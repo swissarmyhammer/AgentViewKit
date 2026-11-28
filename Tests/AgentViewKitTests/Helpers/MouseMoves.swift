@@ -8,7 +8,11 @@ import AppKit
 /// area gives it when the mouse comes in: with no enter, SwiftUI hit-tests
 /// no hover responder for a move. Then the host takes one
 /// `mouseMoved(with:)` for each other point, and the blocks of the main run
-/// loop that each move added run (``PendingRunLoopBlocks``).
+/// loop that each move added run (``PendingRunLoopBlocks``). Last, the host
+/// takes `mouseExited(with:)` at the last point, as its tracking area gives
+/// it when the mouse leaves. SwiftUI keeps the state of the hover for the
+/// process: a window that the mouse entered and never left, and that a test
+/// then closes, makes SwiftUI drop the moves of the windows of later tests.
 @MainActor enum MouseMoves {
   /// Sends the mouse into `host` at the first point, and then to each other
   /// point in order.
@@ -29,6 +33,8 @@ import AppKit
       host.mouseMoved(with: try event(at: point, number: number, in: window))
       PendingRunLoopBlocks.run()
     }
+    host.mouseExited(with: try event(at: points[points.count - 1], number: points.count, in: window))
+    PendingRunLoopBlocks.run()
   }
 
   /// A mouse move of a window.
