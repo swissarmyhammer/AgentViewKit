@@ -101,11 +101,13 @@ import Testing
 
     let selected = (text.string as NSString).substring(with: text.selectedRange())
     try #require(!selected.isEmpty, "the drag selected no text")
-    // ⌘C of the text view writes its selection to the general pasteboard
-    // with this call; the test writes it to a pasteboard of its own, so the
-    // clipboard of the user does not change.
-    NSPasteboard.withIsolated { pasteboard in
-      _ = text.writeSelection(to: pasteboard, type: .string)
+    // ⌘C of the text view (`copy(_:)`) declares its writable types and writes
+    // its selection to the general pasteboard with this call; the test
+    // writes it to a pasteboard of its own, so the clipboard of the user
+    // does not change.
+    try NSPasteboard.withIsolated { pasteboard in
+      let wrote = text.writeSelection(to: pasteboard, types: text.writablePasteboardTypes)
+      try #require(wrote, "the text view wrote no selection")
       #expect(pasteboard.string(forType: .string) == selected)
     }
   }
