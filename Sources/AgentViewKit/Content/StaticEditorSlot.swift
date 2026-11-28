@@ -16,8 +16,11 @@ import SwiftUI
 /// interacts with it (card ^7625j1b). A press of the mouse on the still view
 /// of the slot makes the row real at once: the wait of the row
 /// (``SwiftUI/EnvironmentValues/transcriptRowMount``) ends
-/// (``TranscriptRowMountQueue/release(_:)``). In each other form, the still
-/// view has no such gesture. The still view is one accessibility element
+/// (``TranscriptRowMountQueue/release(_:)``) before the window gives the
+/// press to a view, so the press and its drag reach the editor that mounts
+/// and select its text (``TranscriptStillInteraction``, card ^hrpzmvp). In
+/// each other form, the still view has no such hook. The still view is one
+/// accessibility element
 /// (``StaticSlotAccessibility``): the press of an assistive app on it, or its
 /// focus on it, also makes the row real, so the app reads the text of the
 /// editor. A right click on the still view makes the row real before the
@@ -168,8 +171,12 @@ final class SlotEditorMount {
 /// In a row that waits at rest in the ``TranscriptRowMountQueue``
 /// (``TranscriptSlotForm/waiting``), a press of the mouse on the still view
 /// ends the wait of the row (``SwiftUI/EnvironmentValues/transcriptRowMount``),
-/// so the row shows its real form at once. In each other form, the still
-/// view has no such gesture. The still view is one accessibility element
+/// so the row shows its real form at once. The EditorKit press hook
+/// (`onPressWillBegin(perform:)`) ends the wait before the window gives the
+/// press to a view, and then lays the window out. Thus the window gives the
+/// press to the view of the real row under the pointer, and a press and
+/// drag on the still view selects the text of the editor that mounts (card
+/// ^hrpzmvp). In each other form, the still view has no such hook. The still view is one accessibility element
 /// (``StaticSlotAccessibility``): the press of an assistive app on it, or its
 /// focus on it, also ends the wait. A mouse move into the row ends the wait
 /// too (``TranscriptRowElement``, card ^y4ym5m4); the mouse that only comes
@@ -195,9 +202,7 @@ struct TranscriptStillInteraction: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .simultaneousGesture(
-        DragGesture(minimumDistance: 0).onChanged { _ in noteInteraction() },
-        including: form == .waiting ? .all : .none)
+      .background { pressOpening }
       .background { menuOpening }
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(StaticSlotAccessibility.identifier)
@@ -206,6 +211,15 @@ struct TranscriptStillInteraction: ViewModifier {
       .onChange(of: isAccessibilityFocused) { _, isFocused in
         noteAccessibilityFocus(isFocused)
       }
+  }
+
+  /// The site of the press hook behind the still view of a waiting row,
+  /// whose press ends the wait of the row before the window gives the press
+  /// to a view, or no view in each other form (card ^hrpzmvp).
+  @ViewBuilder private var pressOpening: some View {
+    if form == .waiting {
+      Color.clear.onPressWillBegin(perform: noteInteraction)
+    }
   }
 
   /// The site of the context menu behind the still view of a waiting row,
