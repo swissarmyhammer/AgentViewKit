@@ -24,7 +24,8 @@ import Testing
     hasDefaultLook: true, messageFooter: nil, imageFolder: nil)
 
   /// The setups that differ from ``base`` in one value each: the faces, the
-  /// store, the session, the look, the footer and the image folder.
+  /// store, the session, the look, the footer of each kind and the image
+  /// folder.
   nonisolated static let changed: [TranscriptRowCacheSetup] = [
     TranscriptRowCacheSetup(
       faces: [.monospaced], expandedBlocks: base.expandedBlocks, session: base.session,
@@ -41,6 +42,7 @@ import Testing
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
       hasDefaultLook: base.hasDefaultLook, messageFooter: .messageActions, imageFolder: base.imageFolder),
+    footerSetup(.custom),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
       hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: folder),
@@ -50,6 +52,24 @@ import Testing
   /// value, so a change of that value keeps the old cache.
   @Test(arguments: changed) func aChangeOfOneValueGivesAnotherSetup(setup: TranscriptRowCacheSetup) {
     #expect(setup != Self.base)
+  }
+
+  /// The setup of ``base`` with the footer of `kind`.
+  ///
+  /// - Parameter kind: The kind of the footer, or `nil` for no footer.
+  /// - Returns: The setup.
+  nonisolated static func footerSetup(_ kind: MessageFooterKind?) -> TranscriptRowCacheSetup {
+    TranscriptRowCacheSetup(
+      faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
+      hasDefaultLook: base.hasDefaultLook, messageFooter: kind, imageFolder: base.imageFolder)
+  }
+
+  /// A production change that fails this test: the comparison maps two
+  /// kinds of footer to the same value, so a change from a footer of
+  /// ``MessageActions`` to a custom footer, or the reverse, keeps the old
+  /// cache.
+  @Test func eachKindOfFooterGivesAnotherSetup() {
+    #expect(Self.footerSetup(.custom) != Self.footerSetup(.messageActions))
   }
 
   /// A production change that fails this test: two setups with the same
