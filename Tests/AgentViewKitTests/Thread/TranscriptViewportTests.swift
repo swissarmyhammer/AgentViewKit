@@ -100,4 +100,31 @@ import Testing
 
     #expect(positions == [Self.firstPosition + 1, Self.firstPosition + 2])
   }
+
+  /// A production change that fails this test: the geometry does not add
+  /// its first position to a range of row indices, so a range of rows has
+  /// the wrong positions in the transcript.
+  @Test func aRangeOfRowsHasThePositionsAfterTheFirstPosition() {
+    let positions = Self.geometry().positions(ofRows: 1..<3)
+
+    #expect(positions == (Self.firstPosition + 1)..<(Self.firstPosition + 3))
+  }
+
+  /// A production change that fails this test: the geometry does not
+  /// subtract its first position from a range of positions, so a range of
+  /// positions has the wrong row indices.
+  @Test func aRangeOfPositionsHasTheRowIndicesFromTheFirstPosition() {
+    let rows = Self.geometry().indices(ofPositions: (Self.firstPosition + 1)..<(Self.firstPosition + 3))
+
+    #expect(rows == 1..<3)
+  }
+
+  /// A production change that fails this test: the geometry does not add
+  /// its first position to a row index, so a row has the wrong position in
+  /// the transcript.
+  @Test func aRowHasThePositionAfterTheFirstPosition() {
+    let position = Self.geometry().position(ofIndex: 2)
+
+    #expect(position == Self.firstPosition + 2)
+  }
 }

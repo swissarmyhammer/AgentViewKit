@@ -26,7 +26,7 @@ nonisolated struct TranscriptMountPlan: Sendable {
 
   /// Whether the list is in its start: its first layouts, before the first
   /// scroll to the bottom (card ^mbzdaw3). The window then mounts only the
-  /// rows at the bottom (``bottomPositions(report:)``), whatever offset a
+  /// rows at the bottom (``bottomPositions(report:kept:)``), whatever offset a
   /// report has.
   ///
   /// A layout of the start can read the offset of a scroll view that is
@@ -97,7 +97,7 @@ nonisolated struct TranscriptMountPlan: Sendable {
   ///   when no direction of the motion is known.
   func leadPosition(report: TranscriptViewport?, movesDown: Bool?) -> Int? {
     guard leadsMotion, let report, let movesDown else { return nil }
-    let positions = geometry.firstPosition..<(geometry.firstPosition + geometry.rows.count)
+    let positions = geometry.positions(ofRows: 0..<geometry.rows.count)
     return report.leadPosition(movesDown: movesDown, in: positions)
   }
 
@@ -112,17 +112,13 @@ nonisolated struct TranscriptMountPlan: Sendable {
   /// - Returns: The positions, in order.
   func rows(for report: TranscriptViewport?, kept: [Int]) -> [Int] {
     guard !startsAtBottom else { return bottomPositions(report: report, kept: kept) }
-    let visible = report.map {
-      geometry.index(ofPosition: $0.visible.lowerBound)..<geometry.index(ofPosition: $0.visible.upperBound)
-    }
-    let shown = report.map {
-      geometry.index(ofPosition: $0.shown.lowerBound)..<geometry.index(ofPosition: $0.shown.upperBound)
-    }
+    let visible = report.map { geometry.indices(ofPositions: $0.visible) }
+    let shown = report.map { geometry.indices(ofPositions: $0.shown) }
     let rows = geometry.rows.mountedRows(
       visible: visible, shown: shown, viewportHeight: report?.height ?? Self.fallbackViewportHeight,
       itemRow: itemPosition.map(geometry.index(ofPosition:)), keepsBottom: keepsBottom,
       kept: kept.map(geometry.index(ofPosition:)))
-    return rows.map { $0 + geometry.firstPosition }
+    return rows.map(geometry.position(ofIndex:))
   }
 
   /// The positions in the transcript of the rows that the window mounts in
@@ -146,6 +142,6 @@ nonisolated struct TranscriptMountPlan: Sendable {
     let rows = geometry.rows.mountedRows(
       visible: band, viewportHeight: report?.height ?? Self.fallbackViewportHeight,
       kept: kept.map(geometry.index(ofPosition:)))
-    return rows.map { $0 + geometry.firstPosition }
+    return rows.map(geometry.position(ofIndex:))
   }
 }

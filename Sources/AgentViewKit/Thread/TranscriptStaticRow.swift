@@ -336,7 +336,12 @@ final class TranscriptRowRealViews {
 ///
 /// The layout is the same type in each form, so a change of form keeps the
 /// identity of the row.
-struct TranscriptStaticRowFrame: Layout {
+///
+/// The row has no alignment guide of its own (``GuidelessLayout``). The
+/// scroll view of a thread asks for the guides of the rows
+/// (`.defaultScrollAnchor(.bottom, for: .alignment)`), so the default
+/// guides would lay out the content of each row again.
+struct TranscriptStaticRowFrame: GuidelessLayout {
   /// The start of the ``BodyEvaluationCounter`` key of the layouts of each
   /// row.
   static let counterKeyPrefix = "static-row-frame-"
@@ -413,28 +418,6 @@ struct TranscriptStaticRowFrame: Layout {
       subview.place(
         at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: height))
     }
-  }
-
-  /// No horizontal guide of its own: the row has the default guides.
-  ///
-  /// The default guides of `Layout` place the content and ask it for its
-  /// guides. The scroll view of a thread asks for the guides of the rows
-  /// (`.defaultScrollAnchor(.bottom, for: .alignment)`), so that query
-  /// would lay out the content of each row again.
-  func explicitAlignment(
-    of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
-  }
-
-  /// No vertical guide of its own: the row has the default guides, for
-  /// the reason of the horizontal guide.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
   }
 }
 

@@ -28,9 +28,6 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
   /// The height of each row.
   let heights: [CGFloat]
 
-  /// The spacing between two rows.
-  let spacing: CGFloat
-
   /// The top of each row.
   let tops: [CGFloat]
 
@@ -47,7 +44,6 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
     precondition(rowKeys.count == heights.count, "each row has one key and one height")
     self.rowKeys = rowKeys
     self.heights = heights
-    self.spacing = spacing
     let ends = heights.reduce(into: [CGFloat]()) { ends, height in
       ends.append((ends.last.map { $0 + spacing } ?? .zero) + height)
     }
@@ -216,12 +212,10 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
   /// - Returns: The indices of the rows, with one row at least when the
   ///   geometry has a row.
   func bottomRows(filling height: CGFloat, isKnown: [Bool]) -> Range<Int> {
-    var first = count
-    var filled = -spacing
-    while first > 0, filled < height {
+    guard count > 0 else { return 0..<0 }
+    var first = count - 1
+    while first > 0, totalHeight - top(ofRow: first) < height, isKnown.indices.contains(first), isKnown[first] {
       first -= 1
-      filled += spacing + heights[first]
-      guard isKnown.indices.contains(first), isKnown[first] else { break }
     }
     return first..<count
   }
@@ -251,7 +245,7 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
     var low = 0
     var high = count
     while low < high {
-      let middle = (low + high) / 2
+      let middle = (low + high) >> 1
       if isPast(middle) {
         high = middle
       } else {

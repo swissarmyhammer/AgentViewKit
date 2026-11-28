@@ -135,13 +135,12 @@ public struct MessageActions: View {
   /// The message entry of the row.
   let entry: MessageEntry
 
-  @Environment(\.sessionModel) private var session
+  /// The values of the environment that set the buttons of the row.
+  @EnvironmentContext private var context
+
   @Environment(\.pasteboard) private var pasteboard
   @Environment(\.promptText) private var promptText
-  @Environment(\.agentCommandTarget) private var commandTarget
   @Environment(\.connectionModel) private var connection
-  @Environment(\.forkFromHere) private var forkFromHere
-  @Environment(\.agentCommandGroupsOff) private var groupsOff
 
   /// The report that gets the method of the prompt that Retry starts, or
   /// `nil`.
@@ -198,7 +197,7 @@ public struct MessageActions: View {
   /// - Returns: The button.
   @ViewBuilder
   private func button(for action: Action) -> some View {
-    if let verb = action.verb, commandTarget != nil {
+    if let verb = action.verb, context.commandTarget != nil {
       EditorToolbarButton(command: verb.id)
     } else {
       // The row hides the captions, so the tooltip of an enabled button is
@@ -208,11 +207,6 @@ public struct MessageActions: View {
         .disabled(reason != nil)
         .help(reason ?? action.title)
     }
-  }
-
-  /// The values of the environment that set the buttons of the row.
-  private var context: Context {
-    Context(session: session, commandTarget: commandTarget, forkFromHere: forkFromHere, groupsOff: groupsOff)
   }
 
   /// The buttons for the message, in display order.
@@ -316,7 +310,7 @@ public struct MessageActions: View {
   /// Copies the thread directly, with the same text as the command, for a
   /// row in no command scope.
   private func copyThread() {
-    guard let session else { return }
+    guard let session = context.session else { return }
     pasteboard.copyText(AgentCommandTarget.plainText(of: session))
   }
 
@@ -325,7 +319,7 @@ public struct MessageActions: View {
   /// The button is disabled when the thread has no history
   /// (``disabledReason(of:in:)``).
   private func export() {
-    guard let session else { return }
+    guard let session = context.session else { return }
     markdownExports.presentExport(of: session, agentName: connection?.agentName)
   }
 
@@ -333,7 +327,7 @@ public struct MessageActions: View {
   /// a row in no command scope. The button is disabled when the action
   /// gives a reason (``ForkFromHereAction/unavailableReason(for:)``).
   private func fork() {
-    guard let forkFromHere, let request = ForkFromHereRequest(entry: entry) else {
+    guard let forkFromHere = context.forkFromHere, let request = ForkFromHereRequest(entry: entry) else {
       logger.error("Fork from Here found no fork action or no message ID for \(entry.id.rowKey, privacy: .private).")
       return
     }
@@ -344,7 +338,7 @@ public struct MessageActions: View {
   /// this row again, with `SessionModel.prompt(_:meta:)`.
   private func retry() {
     let id = entry.id
-    guard let session, let user = Self.lastUserEntry(before: id, in: session.transcript) else {
+    guard let session = context.session, let user = Self.lastUserEntry(before: id, in: session.transcript) else {
       logger.error("Retry found no user message entry before \(id.rowKey, privacy: .private).")
       return
     }
@@ -354,7 +348,7 @@ public struct MessageActions: View {
   /// Puts the text of this message in the composer.
   private func edit() {
     let text = markdown
-    if let composer = commandTarget?.composer {
+    if let composer = context.commandTarget?.composer {
       composer.load(text)
       _ = composer.focus()
     } else if let promptText {
@@ -435,6 +429,29 @@ extension MessageActions {
           MessageActionsLook.Button(
             title: action.title, systemImage: action.systemImage, isEnabled: isEnabled(action, for: entry))
         })
+    }
+  }
+
+  /// The ``Context`` of the environment of a view (card ^grwk69d).
+  ///
+  /// The real row (``MessageActions``) and the chrome line of the flat form
+  /// of a static row (``TranscriptMessageActionsLine``) read their context
+  /// with this property, so the two read the same values of the
+  /// environment and make the context in one place.
+  @propertyWrapper
+  struct EnvironmentContext: DynamicProperty {
+    @Environment(\.sessionModel) private var session
+    @Environment(\.agentCommandTarget) private var commandTarget
+    @Environment(\.forkFromHere) private var forkFromHere
+    @Environment(\.agentCommandGroupsOff) private var groupsOff
+
+    /// Makes the property, which reads the context of the environment of
+    /// its view.
+    init() {}
+
+    /// The context of the environment of the view.
+    var wrappedValue: Context {
+      Context(session: session, commandTarget: commandTarget, forkFromHere: forkFromHere, groupsOff: groupsOff)
     }
   }
 }

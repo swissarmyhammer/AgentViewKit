@@ -429,16 +429,11 @@ public struct ConversationView<EmptyState: View>: View {
   /// geometry change corrects the pin state.
   @State private var isNearBottom = true
 
-  /// The row key of the item of the last scroll to an item, until the list
-  /// reports the row in view, or `nil`.
-  ///
-  /// A scroll to an item far from the rows that the lazy stack laid out
-  /// places the row from the estimated heights of the rows before it. The
-  /// estimate can be wrong by tens of points, and the row then stops under
-  /// the top bar of the thread (^zg9tysk). The first report that holds the
-  /// row comes after the stack laid the row out, so the list scrolls to the
-  /// row again then (``settleItemScroll(visible:)``).
-  @State private var unsettledItemID: String?
+  /// The scroll of the kit that did not end: a scroll to the bottom, whose
+  /// rows the virtual stack keeps mounted, a scroll to an item, until the
+  /// list reports its row in view (``settleItemScroll(visible:)``), or none.
+  /// The list starts at the bottom.
+  @State private var scrollSettle = ConversationScrollSettle.initial
 
   /// Whether the list made its first scroll to the bottom.
   ///
@@ -461,13 +456,6 @@ public struct ConversationView<EmptyState: View>: View {
   /// action, the list takes that the content fits, so the first scroll goes
   /// to the bottom edge.
   @State private var contentFitsInView = true
-
-  /// Whether a scroll to the bottom did not end: the virtual stack mounts
-  /// the rows at the bottom (``TranscriptRowStack``), so the list shows them
-  /// in the pass of the scroll. The list starts at the bottom. A scroll of
-  /// the user, a scroll to an item, and a move of the list away from the
-  /// bottom end it.
-  @State private var keepsBottomRows = true
 
   /// Whether the list is in its start: its first layouts, before its first
   /// scroll to the bottom (card ^mbzdaw3). In the start, the virtual stack
@@ -810,8 +798,7 @@ public struct ConversationView<EmptyState: View>: View {
   private func noteScrollPhase(_ phase: ScrollPhase) {
     if TranscriptRowMotion.isLiveMotion(phase) {
       isStarting = false
-      unsettledItemID = nil
-      keepsBottomRows = false
+      scrollSettle = .none
       anchors.noteScrollByUser()
     }
     if changeMotion({ $0.note(phase) }) {
@@ -862,7 +849,7 @@ public struct ConversationView<EmptyState: View>: View {
       noteVisible(ids: anchors.visibleIDs, isNearBottom: new.isNearBottom)
     }
     if old.isNearBottom, !new.isNearBottom {
-      keepsBottomRows = false
+      scrollSettle.leaveBottom()
     }
   }
 
@@ -909,9 +896,8 @@ public struct ConversationView<EmptyState: View>: View {
   /// target layout reads the ids of its direct children.
   ///
   /// The stack mounts the row of a scroll to an item that did not end
-  /// (``unsettledItemID``), so the scroll finds the view of its id, and the
-  /// rows at the bottom while a scroll to the bottom did not end
-  /// (``keepsBottomRows``).
+  /// (``scrollSettle``), so the scroll finds the view of its id, and the
+  /// rows at the bottom while a scroll to the bottom did not end.
   ///
   /// - Parameters:
   ///   - shownCount: The number of rows that the list shows.
@@ -922,8 +908,9 @@ public struct ConversationView<EmptyState: View>: View {
     TranscriptRowStack(
       session: session, shownCount: shownCount, placements: placements, entersWhileMoving: rowsEnterLive,
       rowsMoveLive: rowsMoveLive,
-      itemPosition: unsettledItemID.flatMap { rowIndex.position(ofRowKey: $0, in: session) },
-      keepsBottom: keepsBottomRows, startsAtBottom: isStarting, anchors: anchors, position: scrollPosition,
+      itemPosition: scrollSettle.itemID.flatMap { rowIndex.position(ofRowKey: $0, in: session) },
+      keepsBottom: scrollSettle.keepsBottomRows, startsAtBottom: isStarting, anchors: anchors,
+      position: scrollPosition,
       scrollOffset: scrollOffset,
       insets: scrollInsets, rowHeights: rowHeights)
   }
@@ -1008,15 +995,14 @@ public struct ConversationView<EmptyState: View>: View {
   /// A scroll to an item puts the top of its row at the top edge of the
   /// part of the list in view, below the top bar. The first scroll places
   /// the row from estimated heights, so the list scrolls to the row again
-  /// when it first reports the row in view (``unsettledItemID``).
+  /// when it first reports the row in view (``scrollSettle``).
   ///
   /// - Parameter target: The target.
   private func scroll(to target: ScrollAnchorTarget) {
     isStarting = false
     switch target {
     case .bottom:
-      unsettledItemID = nil
-      keepsBottomRows = true
+      scrollSettle = .bottom
       guard let lastRowKey else { return }
       if !didFirstBottomScroll {
         didFirstBottomScroll = true
@@ -1028,8 +1014,7 @@ public struct ConversationView<EmptyState: View>: View {
       pageCount = ConversationLayout.pageCount(
         forScrollTo: rowIndex.position(ofRowKey: id, in: session), count: session.transcript.count,
         pageSize: pageSize, shownPages: pageCount)
-      unsettledItemID = id
-      keepsBottomRows = false
+      scrollSettle = .item(id)
     }
     ConversationLayout.scroll(&scrollPosition.value, to: target)
   }
@@ -1062,8 +1047,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///
   /// - Parameter ids: The identifiers of the rows in view, in any order.
   private func settleItemScroll(visible ids: [String]) {
-    guard let id = unsettledItemID, ids.contains(id) else { return }
-    unsettledItemID = nil
+    guard let id = scrollSettle.settleItem(visible: ids) else { return }
     ConversationLayout.scroll(&scrollPosition.value, to: .item(id))
   }
 

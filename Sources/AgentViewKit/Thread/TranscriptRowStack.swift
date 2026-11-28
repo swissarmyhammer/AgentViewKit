@@ -70,6 +70,30 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
     position - firstPosition
   }
 
+  /// The position in the transcript of the row at an index of ``rows``.
+  ///
+  /// - Parameter index: The index in ``rows``.
+  /// - Returns: The position, which can be outside the shown rows.
+  func position(ofIndex index: Int) -> Int {
+    index + firstPosition
+  }
+
+  /// The indices in ``rows`` of a range of positions of the transcript.
+  ///
+  /// - Parameter positions: The positions in the transcript.
+  /// - Returns: The indices, which can be outside the shown rows.
+  func indices(ofPositions positions: Range<Int>) -> Range<Int> {
+    index(ofPosition: positions.lowerBound)..<index(ofPosition: positions.upperBound)
+  }
+
+  /// The positions in the transcript of a range of indices of ``rows``.
+  ///
+  /// - Parameter indices: The indices in ``rows``.
+  /// - Returns: The positions, which can be outside the shown rows.
+  func positions(ofRows indices: Range<Int>) -> Range<Int> {
+    position(ofIndex: indices.lowerBound)..<position(ofIndex: indices.upperBound)
+  }
+
   /// The row key of the row at a position of the transcript.
   ///
   /// - Parameter position: The position in the transcript.
@@ -166,11 +190,10 @@ nonisolated struct TranscriptViewport: Equatable, Sendable {
   ///   - insets: The heights of the parts under the bars.
   ///   - geometry: The geometry of the shown rows.
   init(bounds: CGRect, insets: TranscriptScrollInsets, geometry: TranscriptStackGeometry) {
-    let first = geometry.firstPosition
     let rows = geometry.rows.visibleRows(offset: bounds.minY, viewportHeight: bounds.height)
     let shownRows = geometry.rows.rows(from: bounds.minY - insets.top, to: bounds.maxY + insets.bottom)
-    visible = (rows.lowerBound + first)..<(rows.upperBound + first)
-    shown = (shownRows.lowerBound + first)..<(shownRows.upperBound + first)
+    visible = geometry.positions(ofRows: rows)
+    shown = geometry.positions(ofRows: shownRows)
     height = bounds.height
     offset = bounds.minY
     topInset = insets.top
@@ -284,35 +307,18 @@ private nonisolated struct TranscriptRowIndexKey: LayoutValueKey {
 /// The record of the elements (``TranscriptElementHeights``) gives that
 /// height to the geometry, and a row whose height was not known moves the
 /// rows after it in the next pass.
-struct TranscriptStackLayout: Layout {
+///
+/// The stack has no alignment guide of its own (``GuidelessLayout``). The
+/// scroll view asks for the guides of its content on each layout pass (for
+/// its `.alignment` scroll anchor), and the default guides measure each
+/// mounted row again. In the flick trace, that cost was about 12 % of the
+/// main thread (card ^kr7cx7b).
+struct TranscriptStackLayout: GuidelessLayout {
   /// The geometry of the shown rows.
   let geometry: TranscriptRowGeometry
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     CGSize(width: proposal.width ?? .zero, height: geometry.totalHeight)
-  }
-
-  /// The stack has no explicit horizontal alignment guide.
-  ///
-  /// The default implementation of `Layout` places each subview to merge
-  /// their guides, and so it measures each mounted row again. The scroll
-  /// view asks for the guides of its content on each layout pass (for its
-  /// `.alignment` scroll anchor). In the flick trace, that cost was about
-  /// 12 % of the main thread (card ^kr7cx7b).
-  func explicitAlignment(
-    of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
-  }
-
-  /// The stack has no explicit vertical alignment guide, for the same
-  /// reason as the horizontal guide.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

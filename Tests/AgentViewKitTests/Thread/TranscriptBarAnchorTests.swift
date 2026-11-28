@@ -44,12 +44,8 @@ import Testing
   /// The list of answers with the bars, at the bottom.
   ///
   /// - Returns: The list.
-  static func thread() throws -> MovingThread {
-    let thread = try MovingThread(
-      session: .preview(transcript: (0..<answerCount).map { .agent(TranscriptRowAnchorTests.answer($0)) }),
-      frames: TranscriptDisplayLinkFrames(), barHeight: TranscriptBarBandTests.barHeight)
-    thread.settle()
-    return thread
+  static func thread() async throws -> MovingThread {
+    try await TranscriptBarBandTests.thread(answers: (0..<answerCount).map(TranscriptRowAnchorTests.answer))
   }
 
   /// The text view of the answer at an index.
@@ -67,7 +63,7 @@ import Testing
   /// of the scroll position, which start below the top content inset, so
   /// the rows in view jump by the height of the top bar.
   @Test func aRowInViewMovesOnlyByTheScrollWhenTheRowsUnderTheBarGetTheirHeights() async throws {
-    let thread = try Self.thread()
+    let thread = try await Self.thread()
     await thread.jumpAtRest(to: thread.session.transcript[Self.answerCount / 2].rowKey)
     let firstKeyInView = try #require(thread.anchors.visibleIDs.first)
     let index = try #require(thread.session.transcript.firstIndex { $0.rowKey == firstKeyInView })
@@ -85,7 +81,7 @@ import Testing
   /// move brings new rows under the bar, and their heights move the offset
   /// again, so the list goes up to the top of the transcript.
   @Test func aJumpToAnItemStaysOnTheItemWhenTheRowsUnderTheBarGetTheirHeights() async throws {
-    let thread = try Self.thread()
+    let thread = try await Self.thread()
     let key = thread.session.transcript[Self.jumpIndex].rowKey
 
     await thread.jumpAtRest(to: key)
