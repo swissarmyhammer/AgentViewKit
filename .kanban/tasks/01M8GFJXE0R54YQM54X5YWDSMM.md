@@ -40,8 +40,15 @@ comments:
     - So the unit hosts (windows that are never ordered in) do not reproduce the render-server frames. The tests were not RED, so no fix is committed; the test changes stay uncommitted in the worktree.
     - next: a person decides: a hosted run with an ordered window (IntegrationTests) or a trace with the Core Animation instrument, to name the animating layer.
   timestamp: 2026-11-28T13:42:24.736493+00:00
-position_column: doing
-position_ordinal: '8680'
+- actor: claude-code
+  id: 01m8hpzq4g0daq4tyfgwtg7qcn
+  text: |-
+    ### closed — will not do (user approved, 2026-11-28)
+    - evidence: release flick with a real scroll (gesture events, 21 SwiftUI scroll phases, 20,646 pt), 4 rounds each: main 95627ced 1847 ms, 15.8 hitches, 142 ms hitch sum; a8642021 (all rows flat on main + no hover on flat moving rows) 1890 ms, 16.8 hitches, 150 ms, one 25 ms hitch. No gain; it also adds a render-server animation at rest (not found in unit tests).
+    - the work stays on branches worktree-agent-acb92d64a9d4b232c (03d9595b) and zqflat (a8642021); not merged.
+  timestamp: 2026-11-28T18:34:23.248811+00:00
+position_column: done
+position_ordinal: ffffffffc380
 title: Flat moving rows for diffs, outputs and the other row kinds
 ---
 Follow-up of ^9ync5h3 (2026-11-28). The flat form (`TranscriptFlatRow`) covers user and agent messages (prose and code fences), closed thoughts and closed tool calls. These rows still keep the views of their real row in their static form, so each one builds and measures its real chrome when it comes into a moving list:

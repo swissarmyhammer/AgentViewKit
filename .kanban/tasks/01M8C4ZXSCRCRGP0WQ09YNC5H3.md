@@ -291,8 +291,28 @@ comments:
     - evidence: 128a0e63 (Sources/AgentViewKit/Code/CodeBlockView.swift). IntegrationTests 1100/164 green (5 known issues); root 2093/260 + 59/12 green; gallery 47/4 green, no thread image changed.
     - next: parent: /review of 0ee8c5c4..128a0e63; merge decision.
   timestamp: 2026-11-28T08:06:01.585470+00:00
-position_column: doing
-position_ordinal: '8380'
+- actor: claude-code
+  id: 01m8hn8sbkb6rtk6mb9q0bc5h8
+  text: |-
+    ### trace — real scroll, pushed main 95627ced (2026-11-28 12:00)
+    - harness: release 15 s flick with real scroll-wheel gesture events (PROFILE_EVENTS=1, route gesture): path 20,646 pt in each run, 21 SwiftUI scroll phase changes in each run (so rowsMoveLive works as in a real trackpad flick), window at the cursor, EK c4959a34, 4 rounds each.
+    - main 95627ced: main-thread 1847 ms mean (1345, 1234, 2417, 2392), hitches 15.8, hitch sum 142 ms, largest hitch 8.3–16.7 ms, frames delivered 99.95 %, p99 frame 5.8 ms, 5 editor mounts.
+    - a8642021 (all rows flat + no hover on flat moving rows): 1890 ms, 16.8 hitches, 150 ms, largest 8.3–25 ms: no gain with a real scroll, so it does not land.
+    - the runs fall in two groups for both variants (rounds 1–2 about 1300 ms, rounds 3–4 about 2400 ms); the cause is not found yet (both variants show it the same, so it is a run condition, not the code).
+    - the earlier clip-view traces over-stated the hover cost: that driver gave SwiftUI no scroll phase, so the rows kept their hit tests.
+    - start of the card (c92c11cb, clip-view driver): 4432 ms, 80 hitches, 1086 ms hitch sum, largest 42–50 ms, 94.4 %.
+  timestamp: 2026-11-28T18:04:23.283431+00:00
+- actor: claude-code
+  id: 01m8hq6typ0xt44wj6bkzvkw1j
+  text: |-
+    ### acceptance evidence — flick main-thread time (2026-11-28)
+    - evidence: release 15 s flick with a real scroll (gesture events, 21 SwiftUI scroll phases, 20,646 pt in each run), cursor over the list, main 95627ced, 4 rounds: main-thread 1847 ms mean (1345, 1234, 2417, 2392), 15.8 hitches, 142 ms hitch sum, largest hitch 8.3–16.7 ms, 99.95 % frames delivered, p99 frame 5.8 ms. This meets the target of 2000 ms or less.
+    - trace analysis of the two run groups: rounds 3–4 do the same work in each frame (same layout counters), but each frame uses about 1.7x more CPU time, and the main thread runs partly on other cores (a CPU speed / core placement change from 12:01:34; thermal state Nominal). No code cause. Evidence files: /private/tmp/claude-501/-Users-wballard-github-swissarmyhammer-AgentViewKit/cb6ea94a-55e6-4196-a95c-8572bfe4fa85/scratchpad/hitchwork/rounds/
+    - start of the card: 4432 ms, 80 hitches, 1086 ms hitch sum, largest hitch 42–50 ms, 94.4 % frames delivered.
+    - next: check the acceptance item. All other items and all Review Findings items are checked, so the card goes to done.
+  timestamp: 2026-11-28T18:38:16.534099+00:00
+position_column: done
+position_ordinal: ffffffffc580
 title: 'Scroll 3: static rows while the transcript moves, real rows at rest'
 ---
 From spike ^fa3j934 (2026-11-26). This card gives most of the gain: in the spike, static rows in motion (V2) used 1927 ms of main-thread time in a 15 s flick, against 6731 ms for the current list (-71 %), with 16 hitches against 63. The cost is the EK editor that mounts in each row while the list moves.
@@ -304,7 +324,7 @@ From spike ^fa3j934 (2026-11-26). This card gives most of the gain: in the spike
 - [x] The static form looks the same as the real row: the same fonts, colors, padding and chrome. A look difference while the list moves is acceptable only for syntax colors of code, if EK ^8zv7set is not ready.
 
 ## Acceptance Criteria
-- [ ] The flick trace of the spike harness on the real ConversationView shows main-thread time at or below 2000 ms for the 15 s flick (V2 of the spike: 1927 ms).
+- [x] The flick trace of the spike harness on the real ConversationView shows main-thread time at or below 2000 ms for the 15 s flick (V2 of the spike: 1927 ms).
   - Not met (2026-11-26): main d57ae798 with EK c3c46d6a measured 4218 ms (3 rounds: 4119, 4431, 4103); EK 034fbd4e measured 4178 ms. Old main 366d9120 measured 6653 ms. The check on this item was wrong, so it is removed.
 - [x] No row changes its height when it changes from static to real.
 - [x] VoiceOver, text selection, the search marks and the jump targets work on a list at rest as before.

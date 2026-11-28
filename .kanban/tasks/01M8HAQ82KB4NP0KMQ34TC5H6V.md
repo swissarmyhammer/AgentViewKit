@@ -26,8 +26,39 @@ comments:
     - evidence: commit 449e6150 (27 files: SelectableSurface.swift, ChangeHighlightEdge.swift, AgentViewKitStyle.docc, ARCHITECTURE.md, Docs/decisions/focus-audit.md, 18 AgentViewKit sources, 2 unit tests, 2 integration tests). EditorKit pins at b10d886f in root, IntegrationTests, ScreenshotTests. `swift build --build-tests` complete in root, IntegrationTests and ScreenshotTests. Root `swift test`: 2156 tests in 267 suites passed, and 58 tests in 12 suites passed, 0 issues.
     - next: the parent runs IntegrationTests and the gallery. KanbanViewKit and SnapshotViewKit must move off `SurfaceCorners` (see the comment before this one).
   timestamp: 2026-11-28T17:17:08.244128+00:00
-position_column: doing
-position_ordinal: '8880'
+- actor: claude-code
+  id: 01m8hq2pwx8h8chtjjj8504s1q
+  text: |-
+    ### Acceptance evidence (AVK move to the one EditorKit selection decorator)
+    - EditorKit b10d886f (card ^ejdff4s) has one decorator with only the corner enum and the concentric palette row.
+    - AVK IntegrationTests: 1098 passed (5 known). Gallery: 47 passed. Root: 2156 + 58 passed.
+    - AVK gallery against the earlier gallery: 379 PNGs are the same, 7 are different. No different image is a selection image (3 glass scroller-strip images, 4 thread/inspector screens with other changes).
+    - Testudo 3baea0f, KanbanViewKit ebce553 and SnapshotViewKit 700fb57 use the new API.
+  timestamp: 2026-11-28T18:36:01.309834+00:00
+- actor: claude-code
+  id: 01m8hq2rwckfffb36p4egdd4fj
+  text: |-
+    ### review — findings
+    - evidence: review sha 95627ced..449e6150; 1 finding (1 confirmed, 0 refuted) — Sources/AgentViewKitStyle/Theme/SelectableSurface.swift:71 reuse/reuse
+    - next: remove the second overload selectableSurface(_:isFocused:corners:); give selectableSurface(_:corners:) the parameter isFocused: Bool = false. The card stays in review.
+  timestamp: 2026-11-28T18:36:03.340941+00:00
+- actor: claude-code
+  id: 01m8hr893e0dy5f1am8597xnrs
+  text: |-
+    ### implement — changed
+    - evidence: commit b5f18094. 5 files: Sources/AgentViewKitStyle/Theme/SelectableSurface.swift (one `selectableSurface(_ isSelected: Bool, isFocused: Bool = false, corners:)`; the overload `selectableSurface(_:corners:)` is removed), AgentViewKitStyle.docc/AgentViewKitStyle.md (symbol links), Sources/AgentViewKit/Lists/AgentRowList.swift (comment), Docs/decisions/focus-audit.md, ARCHITECTURE.md. Review finding SelectableSurface.swift:71 reuse is checked. `swift build --build-tests` passes in root, IntegrationTests and ScreenshotTests (after `swift package update EditorKit`; no change to Package.resolved). Root `swift test`: 2156 tests in 267 suites pass, 58 tests in 12 suites pass, 0 issues. SnapshotViewKit calls `.selectableSurface(isSelected, isFocused: isFocused, corners:)`, and this call shape is the same. No IntegrationTests run.
+    - note: a kanban `update task` on this card returned the full board plan (188,625 characters), and the tool put it in a file. This is tool friction.
+    - next: review
+  timestamp: 2026-11-28T18:56:32.366348+00:00
+- actor: claude-code
+  id: 01m8hrbyp8wsggdydsf1w2hdxy
+  text: |-
+    ### review — clean
+    - evidence: review sha c0d35fff..b5f18094: 0 findings, 0 confirmed, 0 refuted (7 attempted, 0 failed); 2 files reviewed, 3 Markdown files have no validator. The one earlier finding (SelectableSurface.swift:71 reuse/reuse) is checked.
+    - next: none. The card is in done.
+  timestamp: 2026-11-28T18:58:32.776943+00:00
+position_column: done
+position_ordinal: ffffffffc780
 title: 'EditorKit: one selection surface with only an enum radius, and a concentric radius so the palette row follows the palette panel'
 ---
 ## What
@@ -60,3 +91,14 @@ Change:
 ## Workflow
 
 - Use `/tdd`: write failing tests first, then implement to make them pass. #editorkit
+
+## Review Findings (2026-11-28 12:32)
+
+> Scope: `review sha 95627ced..449e6150` — reviewed the diffs only — lines this change added or modified. 24 file(s) reviewed, 3 not reviewed.
+
+> 3 file(s) not reviewed — no validator matched:
+> - `ARCHITECTURE.md` — no validator matches this file
+> - `Docs/decisions/focus-audit.md` — no validator matches this file
+> - `Sources/AgentViewKitStyle/AgentViewKitStyle.docc/AgentViewKitStyle.md` — no validator matches this file
+
+- [x] `Sources/AgentViewKitStyle/Theme/SelectableSurface.swift:71` `reuse/reuse` — The new `selectableSurface(_:isFocused:corners:)` overload repeats the body of the existing `selectableSurface(_:corners:)` overload and differs only by one argument. `SelectableSurface.init` already defaults `isFocused` to `false`, so the existing function could take `isFocused: Bool = false` and forward it. A second public entry point duplicates the capability and must be kept in step with the first. Extend the existing function instead of adding a parallel one: `public func selectableSurface(_ isSelected: Bool, isFocused: Bool = false, corners: EditorStyle.SelectionCorners) -> some View`. Remove the second overload, and keep the call sites that pass `isFocused:` working through the default argument.

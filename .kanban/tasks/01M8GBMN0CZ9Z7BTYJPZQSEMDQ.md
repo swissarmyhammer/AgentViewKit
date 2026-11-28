@@ -71,8 +71,15 @@ comments:
     - evidence: hover shield experiment dropped (parent choice b). RED b8abcf28 reverted by 5e693ee1. Shield code and scratch probe removed. The tree is the same as zqflat f3e47c11. The probe numbers are in the comment above: a shield on top takes the hover callbacks (hovers 7 to 0), but SwiftUI still hit-tests each responder under it (6 of 6). drawingGroup, compositingGroup and geometryGroup change nothing. Only allowsHitTesting(false) gives 0, and TranscriptRowsHitTest already gives that to each row element in a live motion. No build or test ran after the revert (HOLD).
     - next: the hover update cost needs a different approach. The shield and the responder-leaf container do not work.
   timestamp: 2026-11-28T15:30:27.800602+00:00
-position_column: doing
-position_ordinal: '8780'
+- actor: claude-code
+  id: 01m8hpzsrce5zdfkgpc4yayz11
+  text: |-
+    ### closed — will not do (user approved, 2026-11-28)
+    - evidence: the large hover cost came from the trace driver that moved the clip view: SwiftUI saw no scroll phase, so `rowsMoveLive` stayed false and the rows kept their hit tests. With a real scroll (gesture events, 21 scroll phases), main 95627ced is 1847 ms and the branch with no hover responders on moving rows (604e7feb, a8642021) gives no gain (1890 ms). The hover shield experiment did not cut the hit tests (only allowsHitTesting(false) does, and the rows already get it in a live motion).
+    - the work stays on branches worktree-agent-ab5127c837571196f (604e7feb), worktree-agent-ab1355269a2ae9a3f (b213681f); not merged.
+  timestamp: 2026-11-28T18:34:25.932986+00:00
+position_column: done
+position_ordinal: ffffffffc480
 title: 'Scroll: no EditorKit hover responders in the rows of a live flick, if the trace still shows the hover update'
 ---
 From ^9ync5h3 (2026-11-28). The rows of a thread now have no hover responder of AVK: one `.onContinuousHover` on the stack (`TranscriptRowsHover`) gives the row under the mouse to `TranscriptRowHoverTarget`, and the stack takes no hit test in a live motion. The rows still hold the hover responders of EditorKit controls: `EditorToolbarButton` has `.onHover`, and each `EditorButtonParts` button has `.help` (also with an empty tooltip). The still view of each `StaticEditorSlot` has a press gesture. No unit test can count the responders that SwiftUI walks in its hover update (`EventBindingManager.enqueueHoverUpdateIfNeeded`).
