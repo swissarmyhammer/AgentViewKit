@@ -45,8 +45,15 @@ comments:
     - runs after the fix: the 3 hover suites passed 30 of 30 runs; the 5 tests passed 20 of 20 runs; root `swift test`: 2136 + 59 tests, 0 issues. IntegrationTests were not run.
     - next: release flick trace by the parent.
   timestamp: 2026-11-28T12:47:19.910425+00:00
-position_column: review
-position_ordinal: '8580'
+- actor: claude-code
+  id: 01m8h3bggczw7p6ystvv818433
+  text: |-
+    ### review — clean
+    - evidence: review sha 91af20c0..1199fa57 — 3 files reviewed, 0 findings, 0 confirmed, 2 refuted, 0 failed. The 2 earlier findings (2026-11-28 06:10) are checked.
+    - next: none. The card moved to done.
+  timestamp: 2026-11-28T12:51:18.156406+00:00
+position_column: done
+position_ordinal: ffffffffc180
 title: A mouse move into a static row at rest makes it real, so select, copy and the item menu work on the first try
 ---
 ## What

@@ -23,6 +23,23 @@ comments:
     - left: diff (needs EditorKit `render(diff:)` and a path chip line), output with ANSI colors (code picture draws no color run), plan, error, compaction and session message chrome, tool calls with location chips / child session (uncovered by the rule).
     - next: /review
   timestamp: 2026-11-28T10:58:11.797379+00:00
+- actor: claude-code
+  id: 01m8h3qst6wd0v8g2bfcdqe9sf
+  text: |-
+    ### merge — changed
+    - evidence: merge commit 03d9595b (local main into f69a7d3f). Conflicts: TranscriptRowHeights.Result keeps both `labelHeights` (^5ywdsmm) and `editorInputs` (^y4ym5m4); StaticRowHost keeps `awaitParse(ofModel:)` and `textModel`; ARCHITECTURE.md takes main's paragraphs, then the ^5ywdsmm edits again.
+    - tests: 39 new/changed tests 5 times alone, green; root swift test 2140 + 59 tests, 0 issues.
+    - note: a scratchpad script with a shared name was overwritten by another session; the runs use a script with a unique name.
+    - next: /review
+  timestamp: 2026-11-28T12:58:00.902995+00:00
+- actor: claude-code
+  id: 01m8h69370ty0k5b9tkeyz5ffb
+  text: |-
+    ### implement — stuck (rest hitches of 03d9595b)
+    - evidence: two new tests check the Core Animation animations of the layer tree (`layer.animationKeys()`): each flat row kind made real at rest (StaticRowHost), and a live flick of 60 terminals then rest plus 3 frames of the queue (MovingThread). Both pass on 03d9595b: no layer animation in the unit hosts. No `withAnimation`, `.animation(_:value:)` or `.transition` is on the swap path (AgentViewKit thread, terminal, output, block frame; EditorKit SwiftUI/commands UI).
+    - So the unit hosts (windows that are never ordered in) do not reproduce the render-server frames. The tests were not RED, so no fix is committed; the test changes stay uncommitted in the worktree.
+    - next: a person decides: a hosted run with an ordered window (IntegrationTests) or a trace with the Core Animation instrument, to name the animating layer.
+  timestamp: 2026-11-28T13:42:24.736493+00:00
 position_column: doing
 position_ordinal: '8680'
 title: Flat moving rows for diffs, outputs and the other row kinds

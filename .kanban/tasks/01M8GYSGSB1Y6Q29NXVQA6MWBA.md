@@ -12,8 +12,40 @@ comments:
     - EditorKit gives the submenus (brief at editorkit-8f).
     Added acceptance: [ ] a host can set the menu path and the title of each value command; [ ] the command of the current value has isOn true and the others false, and a value change moves it (unit test).
   timestamp: 2026-11-28T11:34:34.223732+00:00
-position_column: todo
-position_ordinal: '8980'
+- actor: claude-code
+  id: 01m8harbd5225qtxqtc48x8kv7
+  text: |-
+    ### research and code written (build and test wait for GO: a release trace slot runs on the machine)
+    - EditorKit API: no gap. EditorKit main (origin 6aeadbe8, 013cd4f7) has `CommandDefinition.isOn` with `checkKind: .choice` (`CommandCheckKind`) and `MenuPlacement(submenu: MenuSubmenu)`. The old pin in the main checkout .build has neither; the worktree resolves EditorKit main fresh (Package.resolved is gitignored).
+    - Design: new file `Sources/AgentViewKit/Commands/ConfigValueCommands.swift`: `ConfigValueCommand` (one value of a select option; `commands(for:)`; id `agent.configValue.<option>.<value>`, parts percent-encoded), `ConfigValueCommandPresentation` (title + `MenuPlacement?`; standard = "Session: Set <Option> to <Value>" in the Session menu, one submenu per option), `ConfigValueCommandStyle` + `.configValueCommandStyle(_:)` (host hook for title and menu path), `SetConfigValueCommand` (run = `startSetConfigOption(_:to:.id(value):reporting:)`; isOn reads the current value live, checkKind .choice).
+    - `AgentCommandScope` body reads `session.configOptions` and gives `ConfigValueCommand.commands(for:)` and the style to the `Scope` of the mount; `AgentCommandRegistration.register` registers the value definitions and unregisters each value command at the path that is not current; `deregister(at:from:)` removes them too.
+    - New group `AgentCommandGroup.config` (changesSession true): a host can turn the value commands off, and a read-only session gets none (`AgentCommandTarget.registersConfigValues`).
+    - Accessory: `ThoughtLevelPicker` (menu `ChoiceField`, id `thought-level-picker`) next to `PermissionModePicker`; both are one internal view `ConfigCategoryChoice`; `ConfigOptionFields.firstSelect(of:in:)` is the shared lookup.
+    - Small shared refactors: `Availability.threadNotShown` (was the same literal at two sites), `CommandTargetAccess.read(at:absent:_:)` (availability and run go through it).
+    - Tests: `Tests/AgentViewKitTests/Config/ConfigOptionCommandsTests.swift` (registry with no window + one scope test in an NSHostingView with no window), `Tests/AgentViewKitTests/Input/ThoughtLevelAccessoryTests.swift` (ControlProbe, window never ordered in). `AgentCommandGroupTests` gets the `config` row.
+    - RED plan at GO: stub `commands(for:)` to `[]` and the picker body to nothing, run the new tests (RED), restore, run again (GREEN).
+  timestamp: 2026-11-28T15:00:38.949731+00:00
+- actor: claude-code
+  id: 01m8hccacdvgxh04fyzh46p3rg
+  text: |-
+    ### implement — changed
+    - evidence: commit 144d410f on branch worktree-agent-af9013184c61910c1 (16 files). One build fix after GO: `CommandTargetAccess.read` needs `Value: Sendable`.
+    - RED: with `commands(for:)` stubbed to return no commands and the picker stubbed to show nothing, the new tests failed (14 issues in 27 tests). Three absence tests passed with the stubs. They now have a precondition (`#require` that the commands or the field show first), and with the stubs that precondition failed.
+    - GREEN: `swift test --filter "ConfigOptionCommandsTests|ThoughtLevelAccessoryTests|AgentCommandGroupTests"`: 27 tests in 3 suites passed. Then 5 runs alone with `--skip-build`: 27/27 passed each time.
+    - Root `swift test` one time: exit 0. 2156 tests in 267 suites passed, plus 59 tests in 12 suites. 0 issues. No warning in Sources or Tests of the kit.
+    - The two tests that I could not check before GO pass: the menu field gives "Medium" as its accessibility value, and the scope test sees the commands go away after the update and a second layout pass.
+    - No IntegrationTests. No push or merge.
+    - next: /review
+  timestamp: 2026-11-28T15:29:01.837986+00:00
+- actor: claude-code
+  id: 01m8hcncgtej8grkavk36xwfpr
+  text: |-
+    ### review — clean
+    - evidence: review sha 47c09f3e..144d410f — 0 findings (0 confirmed, 0 refuted); 14 files reviewed; 2 files not reviewed (no validator matches): ARCHITECTURE.md, Sources/AgentViewKit/Resources/Localizable.xcstrings
+    - next: none; card moved to done
+  timestamp: 2026-11-28T15:33:58.938237+00:00
+position_column: done
+position_ordinal: ffffffffc280
 title: 'Session config options: one EditorKit command for each select value, and the thought level in the composer accessory'
 ---
 ## What
