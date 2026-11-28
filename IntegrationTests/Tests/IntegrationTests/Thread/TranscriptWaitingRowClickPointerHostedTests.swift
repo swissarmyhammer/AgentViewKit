@@ -112,6 +112,31 @@ import Testing
     }
   }
 
+  /// The length of a drag along a line of the static text, in points: a
+  /// few characters of the line.
+  static let dragLength: CGFloat = 60
+
+  /// A production change that fails this test: the mouse-down of a press on
+  /// the static text of a row that waits at rest goes to the static form and
+  /// not to the editor that the press mounts, so a drag with no mouse move
+  /// before it selects no text (card ^hrpzmvp).
+  @Test func aDragOnTheStaticTextOfAWaitingRowSelectsTheText() async throws {
+    let bed = WaitingRowBed(session: .preview(transcript: [.agent(Self.answer)]))
+    let harness = HostedViewHarness(size: Self.size) { WaitingRowBedView(bed: bed) }
+    defer { harness.close() }
+    try Self.showWaitingRow(in: harness, bed: bed)
+    harness.orderInOffScreen()
+    await harness.settle(passes: Self.settlePasses)
+    let start = try harness.windowCenter(of: ItemRow.identifier(for: bed.entry.rowKey))
+
+    try await harness.sendDrag(from: start, to: NSPoint(x: start.x + Self.dragLength, y: start.y))
+    await harness.settle(passes: Self.settlePasses)
+
+    let text = try #require(harness.textView(showing: Self.answer), "the drag did not make the row real")
+    let selected = (text.string as NSString).substring(with: text.selectedRange())
+    #expect(!selected.isEmpty, "the drag selected no text")
+  }
+
   /// A production change that fails this test: a right click on the code
   /// block of a row that waits at rest keeps the row static, so the menu
   /// that shows has no Copy Code Block.
