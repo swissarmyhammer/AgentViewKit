@@ -6,9 +6,10 @@ import SwiftUI
 
 /// The default accessory row of ``PromptInputView`` (plan.md §9 D).
 ///
-/// The row shows the ``PermissionModePicker`` of the session model of the
-/// environment (``SwiftUI/EnvironmentValues/sessionModel``) when the session
-/// is not read-only, the
+/// The row shows the ``PermissionModePicker`` and the ``ThoughtLevelPicker``
+/// of the session model of the environment
+/// (``SwiftUI/EnvironmentValues/sessionModel``) when the session is not
+/// read-only, the
 /// ``SpeechInputButton``, and the submit button. The submit button shows at
 /// all times, so that the user can send a second prompt while the agent works.
 /// While the user can cancel the work of the session, a Stop button shows
@@ -25,7 +26,8 @@ import SwiftUI
 /// tools puts a ``ToolToggles`` in its own accessory row.
 ///
 /// Each slot is hidden when its data is absent: the suggestions when the
-/// list is empty, and the mic when
+/// list is empty, the mode picker and the thought level picker when the
+/// session reports no such option, and the mic when
 /// ``SwiftUI/EnvironmentValues/speechTranscriber`` is `nil`.
 ///
 /// The row reads the session model from
@@ -74,10 +76,11 @@ public struct DefaultPromptAccessory: View {
     session.map(AgentCommandTarget.canCancel) ?? false
   }
 
-  /// Tells if the row shows the ``PermissionModePicker`` of `session`.
+  /// Tells if the row shows the ``PermissionModePicker`` and the
+  /// ``ThoughtLevelPicker`` of `session`.
   ///
-  /// A read-only session (`SessionModel.isReadOnly`) refuses a change of the
-  /// mode, so the row of its composer
+  /// A read-only session (`SessionModel.isReadOnly`) refuses a change of an
+  /// option, so the row of its composer
   /// (``SwiftUI/View/threadComposer(placeholder:onSubmit:)``) shows no
   /// picker.
   ///
@@ -95,6 +98,9 @@ public struct DefaultPromptAccessory: View {
       HStack(spacing: editorStyle.spacing.s) {
         if let session, Self.showsModePicker(for: session) {
           PermissionModePicker(session: session)
+            .labelsHidden()
+            .fixedSize()
+          ThoughtLevelPicker(session: session)
             .labelsHidden()
             .fixedSize()
         }

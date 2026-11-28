@@ -1,4 +1,3 @@
-import EditorSwiftUI
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
@@ -39,27 +38,15 @@ public struct PermissionModePicker: View {
   /// - Parameter options: The config options of the session.
   /// - Returns: The first select option of the `mode` category, or `nil`.
   public static func modeOption(in options: [SessionConfigOption]) -> SessionConfigOption? {
-    options.first { option in
-      guard option.category == .mode, case .select = option.type else { return false }
-      return true
-    }
+    ConfigOptionFields.firstSelect(of: .mode, in: options)
   }
 
   /// The segmented choice of the mode option, or nothing when the session
   /// reports no select option of the `mode` category.
   public var body: some View {
-    if let option = Self.modeOption(in: session.configOptions ?? []),
-      case .select(let select) = option.type,
-      let choices = select.choices
-    {
-      let selection = session.makeConfigBinding(
-        for: option.configId, current: select.currentValue, send: SetSessionConfigOptionRequest.Value.id)
-      ChoiceField(option.name, selection: selection, options: choices.options.map { $0.choiceOption() })
-        .pickerStyle(.segmented)
-        .help(ConfigOptionFields.tooltip(of: option))
-        .accessibilityIdentifier(Self.pickerIdentifier)
-        .agentControlScope(Self.pickerIdentifier)
-    }
+    ConfigCategoryChoice(
+      session: session, category: .mode, identifier: Self.pickerIdentifier, pickerStyle: .segmented,
+      showsGroups: false)
   }
 }
 

@@ -313,11 +313,9 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   var title: String { verb.title }
 
   func availability(in context: CommandContext) -> Availability {
-    CommandTargetAccess.availability(
-      at: target,
-      unavailable: .unavailable(
-        reason: String(localized: "The thread is not shown.", bundle: .module))
-    ) { $0.availability(of: verb, payload: payload(in: context)) }
+    CommandTargetAccess.availability(at: target, unavailable: .threadNotShown) {
+      $0.availability(of: verb, payload: payload(in: context))
+    }
   }
 
   func run(in context: CommandContext) -> Bool {
@@ -429,6 +427,14 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   ///   the order of the verbs.
   @MainActor static func definitions(for target: AgentCommandTarget) -> [CommandDefinition] {
     AgentCommandVerb.allCases.filter(target.registers).map { definition(of: $0, for: target) }
+  }
+}
+
+/// The reason of a thread command that cannot run.
+nonisolated extension Availability {
+  /// The availability of a thread command whose scope or session is gone.
+  static var threadNotShown: Availability {
+    .unavailable(reason: String(localized: "The thread is not shown.", bundle: .module))
   }
 }
 

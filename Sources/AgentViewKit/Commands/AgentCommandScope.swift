@@ -17,6 +17,15 @@ import SwiftUI
 /// scope still run the commands, and the item scopes in it give their
 /// subjects to that system.
 ///
+/// The scope also registers one value command (``ConfigValueCommand``) for
+/// each value of each select config option of the session. The body of the
+/// scope reads `SessionModel.configOptions`, so a `config_option_update`
+/// updates the scope, and the registration then adds the commands of new
+/// values and removes the commands of values that the session no longer
+/// reports. The style of the environment
+/// (``SwiftUI/View/configValueCommandStyle(_:)``) gives their titles and
+/// menu places.
+///
 /// The scope does not register the verbs of the groups that the host turns
 /// off with ``SwiftUI/View/agentCommandGroups(off:)`` (see
 /// ``AgentCommandGroup``). It registers ``AgentCommandVerb/forkFromHere``
@@ -85,6 +94,9 @@ struct AgentCommandScope: ViewModifier {
   /// The groups of the commands that the host turns off.
   @Environment(\.agentCommandGroupsOff) private var groupsOff
 
+  /// The style of the value commands of the session.
+  @Environment(\.configValueCommandStyle) private var configValueStyle
+
   /// The fork action of the host, or `nil`.
   @Environment(\.forkFromHere) private var forkFromHere
 
@@ -113,7 +125,9 @@ struct AgentCommandScope: ViewModifier {
         system: system, path: path, session: session,
         pasteboard: pasteboard, requestStartReport: reportRequestStart, groupsOff: groupsOff,
         connection: connection ?? hostConnection, forkFromHere: forkFromHere,
-        hostComposer: hostComposer)
+        hostComposer: hostComposer,
+        configValues: ConfigValueCommand.commands(for: session.configOptions ?? []),
+        configValueStyle: configValueStyle)
       content
         .environment(\.agentCommandTarget, ownTarget)
         .environment(\.agentCommandScopeSegment, segment)
@@ -239,28 +253,58 @@ enum AgentCommandRegistration {
   /// ``AgentCommandVerb/clearSearchHits`` and a secondary chord of Stop, so
   /// Esc offers Clear Search Hits before Stop.
   ///
+  /// The call also registers one command for each of `configValues`, in the
+  /// group ``AgentCommandGroup/config``, with the titles and the menu places
+  /// of `configValueStyle`, when the target registers them
+  /// (``AgentCommandTarget/registersConfigValues``). It removes each value
+  /// command at `path` that is not in `configValues`, so a value that the
+  /// session no longer reports loses its command.
+  ///
   /// - Parameters:
   ///   - target: The target that the commands act on.
   ///   - path: The path of the scope.
   ///   - registry: The registry to register into.
   ///   - groupsOff: The groups whose verbs the call does not register.
+  ///   - configValues: The values of the select config options of the
+  ///     session (``ConfigValueCommand/commands(for:)``).
+  ///   - configValueStyle: The style of the value commands.
   static func register(
     _ target: AgentCommandTarget, at path: FocusPath, into registry: inout CommandRegistry,
-    groupsOff: Set<AgentCommandGroup> = []
+    groupsOff: Set<AgentCommandGroup> = [], configValues: [ConfigValueCommand] = [],
+    configValueStyle: ConfigValueCommandStyle = .standard
   ) {
     let verbs = AgentCommandVerb.allCases
-    let definitions = verbs.filter(target.registers).map { verb in
+    let verbDefinitions = verbs.filter(target.registers).map { verb in
       GroupedDefinition(group: verb.group, definition: AgentCommand.definition(of: verb, for: target))
     }
-    register(definitions, at: path, into: &registry, groupsOff: groupsOff)
+    let valueDefinitions = (target.registersConfigValues ? configValues : []).map { value in
+      GroupedDefinition(
+        group: .config, definition: SetConfigValueCommand.definition(of: value, style: configValueStyle, for: target))
+    }
+    let kept = Set(valueDefinitions.map(\.definition.id))
+    for id in valueCommandIDs(at: path, in: registry) where !kept.contains(id) {
+      registry.unregister(id, at: path)
+    }
+    register(verbDefinitions + valueDefinitions, at: path, into: &registry, groupsOff: groupsOff)
     for verb in verbs where !target.registers(verb) {
       registry.unregister(verb.id, at: path)
     }
     AgentKeymap.bindSecondaryChords(into: &registry, at: path, groupsOff: groupsOff)
   }
 
-  /// Removes each verb at `path`, and the `.host` part of the scope node,
-  /// which `register` wrote.
+  /// The id of each value command (``ConfigValueCommand``) that `registry`
+  /// holds at `path`.
+  ///
+  /// - Parameters:
+  ///   - path: The path of the scope.
+  ///   - registry: The registry to read.
+  /// - Returns: The command ids.
+  static func valueCommandIDs(at path: FocusPath, in registry: CommandRegistry) -> [CommandID] {
+    registry.definitions(at: path).map(\.id).filter(ConfigValueCommand.isValueCommandID)
+  }
+
+  /// Removes each verb and each value command at `path`, and the `.host`
+  /// part of the scope node, which `register` wrote.
   ///
   /// `CommandRegistry.unregister` also removes each key of a verb, the
   /// secondary chords of ``AgentKeymap`` too. Thus a surface that reads the
@@ -279,7 +323,8 @@ enum AgentCommandRegistration {
   ///   - path: The path of the scope.
   ///   - registry: The registry to remove the verbs and the part from.
   static func deregister(at path: FocusPath, from registry: inout CommandRegistry) {
-    deregister(AgentCommandVerb.allCases.map(\.id), at: path, from: &registry)
+    deregister(
+      AgentCommandVerb.allCases.map(\.id) + valueCommandIDs(at: path, in: registry), at: path, from: &registry)
   }
 
   /// Removes each command of `ids` at `path`, and the `.host` part of the
@@ -336,6 +381,11 @@ struct AgentCommandMount: NSViewRepresentable {
     let forkFromHere: ForkFromHereAction?
     /// The composer of the host for the read-only threads, or `nil`.
     let hostComposer: ThreadComposerRoute?
+    /// The values of the select config options of the session, one for
+    /// each value command.
+    let configValues: [ConfigValueCommand]
+    /// The style of the value commands.
+    let configValueStyle: ConfigValueCommandStyle
   }
 
   /// The target to keep current.
@@ -450,8 +500,11 @@ struct AgentCommandMount: NSViewRepresentable {
       return
     }
     coordinator.scopeMount.mount(at: scope.path, in: scope.system) {
-      [target, path = scope.path, groupsOff = scope.groupsOff] registry in
-      AgentCommandRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
+      [target, path = scope.path, groupsOff = scope.groupsOff, configValues = scope.configValues,
+      configValueStyle = scope.configValueStyle] registry in
+      AgentCommandRegistration.register(
+        target, at: path, into: &registry, groupsOff: groupsOff, configValues: configValues,
+        configValueStyle: configValueStyle)
     }
   }
 

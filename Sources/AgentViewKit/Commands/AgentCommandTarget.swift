@@ -317,9 +317,7 @@ final class AgentCommandTarget {
   ///   - payload: The payload of the dispatch, or `nil`.
   /// - Returns: The availability.
   func availability(of verb: AgentCommandVerb, payload: CommandPayload?) -> Availability {
-    guard let session else {
-      return .unavailable(reason: String(localized: "The thread is not shown.", bundle: .module))
-    }
+    guard let session else { return .threadNotShown }
     if let reason = unavailableSessionReason(of: verb)
       ?? readOnlyReason(of: verb, payload: payload, in: session)
       ?? missingPartReason(of: verb, payload: payload)

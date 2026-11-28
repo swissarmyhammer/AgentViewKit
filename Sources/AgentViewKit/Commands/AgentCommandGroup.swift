@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The groups of the agent commands that a host can turn off (D105 (f)).
 ///
-/// Each ``AgentCommandVerb`` and each ``AgentAttachmentVerb`` is in exactly
-/// one group. A scope does not
+/// Each ``AgentCommandVerb``, each ``AgentAttachmentVerb`` and each value
+/// command (``ConfigValueCommand``) is in exactly one group. A scope does not
 /// register a verb of a group that is off. Thus the verb does not show in the
 /// menus, the context menus or the command palette, and its keys resolve to
 /// nothing. A host gives the groups to turn off with
@@ -20,10 +20,11 @@ import SwiftUI
 /// | ``find`` | Find Next Hit, Find Previous Hit, Clear Search Hits |
 /// | ``attachment`` | Open, Reveal in Finder, Share, Save, Inspect (``AgentAttachmentVerb``) |
 /// | ``sideCard`` | Send to Chat, Open, Close (``SideCardVerb``) |
+/// | ``config`` | One command for each value of each select config option (``ConfigValueCommand``) |
 ///
 /// A scope of a read-only session (TestudoApp D208 (i)) does not register
 /// the verbs of the groups that change the session (``changesSession``):
-/// ``compose``, ``control`` and ``fork``. With the composer of the host
+/// ``compose``, ``control``, ``fork`` and ``config``. With the composer of the host
 /// (``SwiftUI/View/threadComposer(placeholder:onSubmit:)``), it registers the
 /// verbs of ``compose``, which give the prompt to the host.
 /// While a thread view shows the unavailable message of the host, the verbs
@@ -70,6 +71,11 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   /// ``SideQuestionCard`` registers them, and not the scope of the thread.
   case sideCard
 
+  /// The commands that set a select config option of the session to one of
+  /// its values (TestudoApp D218). The scope of the thread registers one
+  /// command for each value (``ConfigValueCommand``), and they are no verbs.
+  case config
+
   /// The id of the group, `agent.<group>`. It has the prefix of the command
   /// ids of the kit.
   public var id: String {
@@ -77,8 +83,8 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   }
 
   /// The thread verbs of the group, in the order of the verbs. The groups
-  /// ``attachment`` and ``sideCard`` have no thread verb; see
-  /// ``attachmentVerbs`` and ``sideCardVerbs``.
+  /// ``attachment``, ``sideCard`` and ``config`` have no thread verb; see
+  /// ``attachmentVerbs``, ``sideCardVerbs`` and ``ConfigValueCommand``.
   public var verbs: [AgentCommandVerb] {
     AgentCommandVerb.allCases.filter { $0.group == self }
   }
@@ -98,10 +104,11 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   /// Tells if the thread verbs of the group change the session, or act on
   /// the composer that changes it.
   ///
-  /// The groups ``compose``, ``control`` and ``fork`` change the session. A
-  /// thread scope of a read-only session (`SessionModel.isReadOnly`, the
-  /// shared session of TestudoApp D208 (i)) does not register their verbs
-  /// (``AgentCommandTarget/registers(_:)``). Thus no menu, context menu,
+  /// The groups ``compose``, ``control``, ``fork`` and ``config`` change the
+  /// session. A thread scope of a read-only session (`SessionModel.isReadOnly`,
+  /// the shared session of TestudoApp D208 (i)) does not register their
+  /// commands (``AgentCommandTarget/registers(_:)`` and
+  /// ``AgentCommandTarget/registersConfigValues``). Thus no menu, context menu,
   /// palette row or key of the thread gives them. The other groups only
   /// read the thread, so the read-only scope keeps them. When the host gives
   /// its composer to the read-only thread
@@ -110,7 +117,7 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   /// the closure of the host, not to the session.
   public var changesSession: Bool {
     switch self {
-    case .compose, .control, .fork: true
+    case .compose, .control, .fork, .config: true
     case .navigate, .clipboard, .export, .find, .attachment, .sideCard: false
     }
   }

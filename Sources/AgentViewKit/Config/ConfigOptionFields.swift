@@ -34,6 +34,21 @@ enum ConfigOptionFields {
     return select
   }
 
+  /// The first select option of `category`.
+  ///
+  /// - Parameters:
+  ///   - category: The category of the option.
+  ///   - options: The options of the session, in the order of the agent.
+  /// - Returns: The option, or `nil` when no select option has the category.
+  static func firstSelect(
+    of category: SessionConfigOptionCategory, in options: [SessionConfigOption]
+  ) -> SessionConfigOption? {
+    options.first { option in
+      guard option.category == category, case .select = option.type else { return false }
+      return true
+    }
+  }
+
   /// The options of the `ChoiceField` of the select option of `id`.
   ///
   /// - Parameters:
