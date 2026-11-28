@@ -357,7 +357,7 @@ struct TranscriptFlatLeafView: View {
 ///
 /// The chrome rule of a message does not know the buttons of the row and
 /// their states: they come from the environment of the row, as the real
-/// ``MessageActions`` row reads them (``MessageActions/Context``). This
+/// ``MessageActions`` row reads them (``MessageActions/EnvironmentContext``). This
 /// view reads them, so only this view of the flat row observes the session
 /// and the command scope, and it draws the line with that look
 /// (``TranscriptChromeLine/messageActions(_:)``). Each later row with the
@@ -375,15 +375,11 @@ struct TranscriptMessageActionsLine: View {
   /// The log of a line of a row that is not a message.
   private static let logger = Logger(subsystem: "AgentViewKit", category: "TranscriptMessageActionsLine")
 
-  @Environment(\.sessionModel) private var session
-  @Environment(\.agentCommandTarget) private var commandTarget
-  @Environment(\.forkFromHere) private var forkFromHere
-  @Environment(\.agentCommandGroupsOff) private var groupsOff
+  /// The values of the environment that set the buttons of the row.
+  @MessageActions.EnvironmentContext private var context
 
   var body: some View {
     if let entry {
-      let context = MessageActions.Context(
-        session: session, commandTarget: commandTarget, forkFromHere: forkFromHere, groupsOff: groupsOff)
       TranscriptChromeLineView(line: .messageActions(context.look(for: entry)), size: size, chrome: chrome)
     } else {
       Color.clear.frame(width: size.width, height: size.height).onAppear(perform: Self.noteNoMessage)
