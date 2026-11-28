@@ -285,35 +285,18 @@ private nonisolated struct TranscriptRowIndexKey: LayoutValueKey {
 /// The record of the elements (``TranscriptElementHeights``) gives that
 /// height to the geometry, and a row whose height was not known moves the
 /// rows after it in the next pass.
-struct TranscriptStackLayout: Layout {
+///
+/// The stack has no alignment guide of its own (``GuidelessLayout``). The
+/// scroll view asks for the guides of its content on each layout pass (for
+/// its `.alignment` scroll anchor), and the default guides measure each
+/// mounted row again. In the flick trace, that cost was about 12 % of the
+/// main thread (card ^kr7cx7b).
+struct TranscriptStackLayout: GuidelessLayout {
   /// The geometry of the shown rows.
   let geometry: TranscriptRowGeometry
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     CGSize(width: proposal.width ?? .zero, height: geometry.totalHeight)
-  }
-
-  /// The stack has no explicit horizontal alignment guide.
-  ///
-  /// The default implementation of `Layout` places each subview to merge
-  /// their guides, and so it measures each mounted row again. The scroll
-  /// view asks for the guides of its content on each layout pass (for its
-  /// `.alignment` scroll anchor). In the flick trace, that cost was about
-  /// 12 % of the main thread (card ^kr7cx7b).
-  func explicitAlignment(
-    of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
-  }
-
-  /// The stack has no explicit vertical alignment guide, for the same
-  /// reason as the horizontal guide.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

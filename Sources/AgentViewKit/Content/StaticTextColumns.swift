@@ -15,7 +15,11 @@ import SwiftUI
 /// same proposal, so SwiftUI keeps the measure. The layout gives a spacing
 /// of its own, and asks no column for its spacing. The columns stand at
 /// the top of the layout.
-struct StaticTextColumns: Layout {
+///
+/// The layout has no alignment guide of its own (``GuidelessLayout``): the
+/// default guides would place the columns and ask them for their guides,
+/// and each such query lays out the text again.
+struct StaticTextColumns: GuidelessLayout {
   /// The space between two columns, in points.
   let spacing: CGFloat
 
@@ -46,23 +50,6 @@ struct StaticTextColumns: Layout {
   /// asks no column, as each column query of a `Text` lays the text out.
   func spacing(subviews: Subviews, cache: inout ()) -> ViewSpacing {
     ViewSpacing()
-  }
-
-  /// No horizontal guide of its own: the default guides would place the
-  /// columns and ask them for their guides.
-  func explicitAlignment(
-    of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
-  }
-
-  /// No vertical guide of its own, for the reason of the horizontal guide.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
   }
 
   /// The size of each column for a width.

@@ -52,16 +52,34 @@ import Testing
     }
   }
 
+  /// A list of agent answers with clear bars of ``barHeight``, at the
+  /// bottom.
+  ///
+  /// - Parameter answers: The text of each answer, in order.
+  /// - Returns: The list.
+  static func thread(answers: [String]) throws -> MovingThread {
+    let thread = try MovingThread(
+      session: .preview(transcript: answers.map { .agent($0) }), frames: TranscriptDisplayLinkFrames(),
+      barHeight: barHeight)
+    thread.settle()
+    return thread
+  }
+
+  /// Scrolls a list at rest from the bottom to the middle of its
+  /// transcript.
+  ///
+  /// - Parameter thread: The list, at the bottom.
+  static func scrollToMiddle(_ thread: MovingThread) {
+    thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y / 2)
+  }
+
   /// The list with the bars, scrolled at rest to the middle of the
   /// transcript.
   ///
   /// - Returns: The list.
   static func scrolledThread() throws -> MovingThread {
-    let thread = try MovingThread(
-      session: .preview(transcript: (0..<answerCount).map { .agent("Band answer \($0).") }),
-      frames: TranscriptDisplayLinkFrames(), barHeight: barHeight)
-    thread.settle()
-    thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y / 2)
+    let thread = try Self.thread(answers: (0..<answerCount).map { "Band answer \($0)." })
+    scrollToMiddle(thread)
     return thread
   }
 
