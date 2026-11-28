@@ -36,9 +36,9 @@ public struct ArtifactView: View {
     AttachmentActions.identifiers(prefix: identifierPrefix)
   }
 
-  /// The corners of the panel: the medium radius of `\.editorStyle`. The
-  /// edge of the panel has them.
-  static let corners = SurfaceCorners.rounded(.medium)
+  /// The radius step of the panel: the medium radius of `\.editorStyle`. The
+  /// edge of the panel has it.
+  static let radius = EditorStyle.Radius.medium
 
   /// The artifact to show.
   let artifact: ArtifactPayload
@@ -90,7 +90,7 @@ public struct ArtifactView: View {
       }
     }
     .contentTile()
-    .inlineEdge(radius: Self.corners.radius(in: editorStyle))
+    .inlineEdge(radius: editorStyle.radii[Self.radius])
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.identifier)
     .agentAttachmentScope(attachment, focusLook: .contentSurface)

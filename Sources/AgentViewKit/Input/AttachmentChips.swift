@@ -39,7 +39,7 @@ public struct AttachmentChips: View {
 
   /// The corners of a remove button: a borderless button, whose focus ring
   /// is a small rounded rectangle around its icon.
-  static let removeButtonCorners = AgentControlCorners.surface(.rounded(.small))
+  static let removeButtonCorners = AgentControlCorners.surface(.small)
 
   /// The file name, without the extension, of a dropped or pasted image.
   static let imageFileStem = "Image"

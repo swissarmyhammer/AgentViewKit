@@ -106,7 +106,7 @@ public struct AttachmentView: View {
   /// The corners that the shown surface of the default renderer reports
   /// (``AttachmentSurfaceCornersKey``), or `nil` while no surface reports
   /// them.
-  @State private var shownCorners: SurfaceCorners?
+  @State private var shownCorners: EditorStyle.SelectionCorners?
 
   public var body: some View {
     renderedFile
@@ -124,7 +124,7 @@ public struct AttachmentView: View {
   /// both when the default renderer is the chip and when a preview that
   /// cannot load its file shows the chip in its place. Only the value of the
   /// corners changes, so the view keeps its identity and its state.
-  private var surfaceCorners: SurfaceCorners {
+  private var surfaceCorners: EditorStyle.SelectionCorners {
     guard registry.resolve(type: attachment.type) == nil else { return .square }
     return shownCorners ?? .square
   }
@@ -159,14 +159,16 @@ public struct AttachmentView: View {
 ///
 /// The value is `nil` when no surface in the view reports its corners.
 struct AttachmentSurfaceCornersKey: PreferenceKey {
-  static var defaultValue: SurfaceCorners? { nil }
+  static var defaultValue: EditorStyle.SelectionCorners? { nil }
 
   /// Keeps the first corners that a surface reports.
   ///
   /// - Parameters:
   ///   - value: The corners of the surfaces so far.
   ///   - nextValue: The corners of the next surface.
-  static func reduce(value: inout SurfaceCorners?, nextValue: () -> SurfaceCorners?) {
+  static func reduce(
+    value: inout EditorStyle.SelectionCorners?, nextValue: () -> EditorStyle.SelectionCorners?
+  ) {
     value = value ?? nextValue()
   }
 }
@@ -208,10 +210,10 @@ struct AttachmentSurfaceCornersKey: PreferenceKey {
 /// inactive grey. The text of the view stays `.primary`, and the scope draws
 /// no focus ring around the view.
 ///
-/// The fill has the corners of the view (``SurfaceCorners``), and a tap
+/// The fill has the corners of the view (`EditorStyle.SelectionCorners`), and a tap
 /// lands in the same shape (``SelectableSurface``). The corners of an
 /// ``AttachmentView`` change when its preview shows the chip, and only the
-/// value of the radius changes, so the view keeps its identity and its state.
+/// value of the corners changes, so the view keeps its identity and its state.
 ///
 /// ``AttachmentView``, ``ImageView`` and the location chips of a tool call
 /// use this modifier.
@@ -220,7 +222,7 @@ struct InspectorSelectable: ViewModifier {
   let file: Attachment
 
   /// The corners of the surface of the view.
-  let corners: SurfaceCorners
+  let corners: EditorStyle.SelectionCorners
 
   /// The action that changes the selection of the inspector for a press of
   /// a kind.

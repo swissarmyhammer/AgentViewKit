@@ -19,31 +19,18 @@ extension View {
   ///   - isShowing: Whether the view shows the highlight.
   /// - Returns: The view, with the edge.
   public func changeHighlightEdge(radius: EditorStyle.Radius, isShowing: Bool) -> some View {
-    changeHighlightEdge(corners: .rounded(radius), isShowing: isShowing)
-  }
-
-  /// Marks this view as just changed, with an edge in the change color of the
-  /// theme, on the corners of its surface, such as ``SurfaceCorners/card``.
-  ///
-  /// The edge is the edge of ``changeHighlightEdge(radius:isShowing:)``.
-  ///
-  /// - Parameters:
-  ///   - corners: The corners of the surface of the view.
-  ///   - isShowing: Whether the view shows the highlight.
-  /// - Returns: The view, with the edge.
-  public func changeHighlightEdge(corners: SurfaceCorners, isShowing: Bool) -> some View {
-    modifier(ChangeHighlightEdge(corners: corners, isShowing: isShowing))
+    modifier(ChangeHighlightEdge(step: radius, isShowing: isShowing))
   }
 }
 
-/// The edge of ``SwiftUI/View/changeHighlightEdge(corners:isShowing:)``.
+/// The edge of ``SwiftUI/View/changeHighlightEdge(radius:isShowing:)``.
 struct ChangeHighlightEdge: ViewModifier {
   /// The width of the edge, in points: twice the hairline `.separator` edge of a
   /// card or a tile, so the highlight reads on that edge.
   static let width: CGFloat = 2
 
-  /// The corners of the surface of the view.
-  let corners: SurfaceCorners
+  /// The step of the radius scale of the shape of the view.
+  let step: EditorStyle.Radius
 
   /// Whether the view shows the highlight.
   let isShowing: Bool
@@ -55,9 +42,9 @@ struct ChangeHighlightEdge: ViewModifier {
   /// The corner radius of the edge in `style`.
   ///
   /// - Parameter style: The shared style that gives the radius scale.
-  /// - Returns: The radius of ``corners``.
+  /// - Returns: The radius of ``step``.
   func radius(in style: EditorStyle) -> CGFloat {
-    corners.radius(in: style)
+    style.radii[step]
   }
 
   /// The animation that fades the edge in and out.
@@ -85,7 +72,7 @@ struct ChangeHighlightEdge: ViewModifier {
     ForEach([true, false], id: \.self) { isShowing in
       Text(verbatim: StylePreviewFixtures.fileName)
         .contentTile()
-        .changeHighlightEdge(corners: .card, isShowing: isShowing)
+        .changeHighlightEdge(radius: .large, isShowing: isShowing)
     }
   }
   .padding()

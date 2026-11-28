@@ -32,8 +32,13 @@ view kit that names a change in its own words. A status, its symbol and its labe
 Each chip of a file or a folder path is EditorKit's `PathChip`: the file
 chips of a diff, the location chips of a tool call and the path rows of the
 inspector. The library keeps no chip of its own for a path. A kit that
-selects a path chip puts its selection surface in
-``SurfaceCorners/pathChip``.
+selects a path chip puts its selection surface in the corners of the chip,
+`EditorStyle.SelectionCorners.step(.medium)`.
+
+Each selection and each focus fill takes its corners from one EditorKit
+value, `EditorStyle.SelectionCorners`: a step of the radius scale, such as
+`.step(.large)` for a card, `.square` for an image, a fixed number of points
+or a capsule. The library keeps no corner type of its own.
 
 An item that a kit draws itself, such as a card, a chip, a row or a tile,
 shows its selection and its focus as a fill in its own shape, never as an
@@ -45,14 +50,15 @@ the scope draws no focus ring around the item. An item that takes the keyboard f
 a focusable card, gives that focus to
 ``SwiftUI/View/selectableSurface(_:isFocused:corners:)``, and shows it as the
 same fill, with no ring. A part with no scope of its own inside another item,
-such as a tab chip, shows its selection only with
-``SwiftUI/View/selectionSurface(_:corners:)``.
+such as a tab chip, shows its selection only with EditorKit's
+`.selectionSurface(_:corners:)`, the one selection decorator of EditorKit.
 
 The library is the one place of the focus look of the view kits
 (Docs/decisions/focus-audit.md). An item with no surface of its own, such as
 a message or a list, asks for the focus ring of its scope with
 ``SwiftUI/View/surfaceFocusRing(_:)``, which gives the one focus ring of
-EditorKit (`EditorFocusIndicatorKind.ring`) through `.scopeFocusRing`. A
+EditorKit (`EditorFocusIndicatorKind.ring`) through `.scopeFocusRing`, in the
+corners of a step of the radius scale. A
 control of a kit shows no system focus effect. An EditorKit button, toolbar
 button or menu button turns off its own effect. Each other control, such as
 a SwiftUI `List`, takes ``SwiftUI/View/withoutSystemFocusEffect()`` on the
@@ -76,14 +82,10 @@ button of a ``StatusBar`` the focus scope of a bar control with
 - ``ContentTileStack``
 - ``SwiftUI/View/contentTile()``
 - ``SelectableSurface``
-- ``SurfaceCorners``
-- ``SwiftUI/View/selectableSurface(_:radius:)``
 - ``SwiftUI/View/selectableSurface(_:corners:)``
 - ``SwiftUI/View/selectableSurface(_:isFocused:corners:)``
-- ``SwiftUI/View/selectionSurface(_:corners:)``
 - ``SwiftUI/View/surfaceFocusRing(_:)``
 - ``SwiftUI/View/withoutSystemFocusEffect()``
-- ``SwiftUI/View/changeHighlightEdge(corners:isShowing:)``
 - ``SwiftUI/View/changeHighlightEdge(radius:isShowing:)``
 
 ### Text

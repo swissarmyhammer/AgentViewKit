@@ -24,12 +24,15 @@ public struct AttachmentChip: View {
   /// stands beside the two lines of text, so it scales with them.
   private static let iconSide: CGFloat = 28
 
-  /// The corners of the chip: the medium radius of `\.editorStyle`. The base
-  /// fill of the chip and the fill of its selection and its focus both have
-  /// them. The chip reports them (``AttachmentSurfaceCornersKey``), so the
-  /// selectable surface of an ``AttachmentView`` that shows the chip has them
-  /// too.
-  static let corners = SurfaceCorners.rounded(.medium)
+  /// The radius step of the chip: the medium radius of `\.editorStyle`. The
+  /// base fill of the chip has it.
+  static let radius = EditorStyle.Radius.medium
+
+  /// The corners of the chip, in the step of ``radius``. The fill of its
+  /// selection and its focus has them. The chip reports them
+  /// (``AttachmentSurfaceCornersKey``), so the selectable surface of an
+  /// ``AttachmentView`` that shows the chip has them too.
+  static let corners = EditorStyle.SelectionCorners.step(radius)
 
   /// The attached file.
   let attachment: Attachment
@@ -88,7 +91,7 @@ private struct AttachmentChipFill: ViewModifier {
   func body(content: Content) -> some View {
     content.background {
       if !isStateFillShown {
-        SurfaceFill(themeFill.quaternary, radius: AttachmentChip.corners.radius(in: editorStyle))
+        SurfaceFill(themeFill.quaternary, radius: editorStyle.radii[AttachmentChip.radius])
       }
     }
   }

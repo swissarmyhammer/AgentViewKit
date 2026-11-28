@@ -17,8 +17,9 @@ import SwiftUI
 /// While the
 /// inspector shows the file, the chip shows the soft accent fill of its
 /// selection, and while its scope holds the focus, the stronger accent fill,
-/// both in the corners of the chip (`SurfaceCorners.pathChip`, EditorKit
-/// style.md, "Selection and focus"). The chip is the
+/// both in the corners of the chip (`.step(.medium)`, the corners of an
+/// EditorKit `PathChip`; EditorKit style.md, "Selection and focus"). The
+/// chip is the
 /// scope of the file (`agentAttachment:<id>`, AVK-11), so its context menu
 /// and the command palette show the ``AgentAttachmentVerb`` commands for the
 /// file. The chip keeps its short label, because an ``AttachmentView`` would
@@ -72,7 +73,7 @@ private struct LocationChip: View {
     let select = { (change: AttachmentSelectionChange) in selectForInspector(file, change: change) }
     PathChip(location.path, line: location.line)
       .accessibilityIdentifier(location.identifier)
-      .modifier(InspectorSelectable(file: file, corners: .pathChip, action: select))
+      .modifier(InspectorSelectable(file: file, corners: .step(.medium), action: select))
       .agentAttachmentScope(file, focusLook: .contentSurface, select: select)
   }
 }

@@ -129,7 +129,7 @@ extension View {
   /// - Returns: A view in the scope of the attachment, or this view.
   @ViewBuilder
   func agentAttachmentScope(
-    _ attachment: Attachment?, focusLook: AgentItemFocusLook = .ring(.card),
+    _ attachment: Attachment?, focusLook: AgentItemFocusLook = .ring(.large),
     select: ((AttachmentSelectionChange) -> Void)? = nil
   ) -> some View {
     if let attachment {

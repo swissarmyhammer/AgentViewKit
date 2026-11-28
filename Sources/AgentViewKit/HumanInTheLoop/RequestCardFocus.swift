@@ -23,7 +23,7 @@ struct RequestCardFocus: ViewModifier {
   @ViewBuilder func body(content: Content) -> some View {
     let showsFocus = isFocused
     let card = content
-      .requestCardOwnSurface { $0.selectableSurface(false, isFocused: showsFocus, corners: .card) }
+      .requestCardOwnSurface { $0.selectableSurface(false, isFocused: showsFocus, corners: .step(.large)) }
       .focusable()
       .focusEffectDisabled()
       .preference(key: RequestCardFocusKey.self, value: isFocused)

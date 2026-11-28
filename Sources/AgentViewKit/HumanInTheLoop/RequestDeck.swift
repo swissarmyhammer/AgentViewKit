@@ -688,7 +688,7 @@ private struct DeckCard: View {
   private func framed(_ card: some View) -> some View {
     card
       .frame(maxHeight: .infinity, alignment: .top)
-      .selectableSurface(false, isFocused: cardHasFocus && role.showsWhole, corners: .card)
+      .selectableSurface(false, isFocused: cardHasFocus && role.showsWhole, corners: .step(.large))
   }
 
   /// The drawing order of a card: the front card on top, then the waiting

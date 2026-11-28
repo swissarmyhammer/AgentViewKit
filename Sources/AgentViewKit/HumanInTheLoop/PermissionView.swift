@@ -170,7 +170,7 @@ public struct PermissionView: View {
 
   public var body: some View {
     let options = PermissionPresentation.order(of: request.request.options)
-    let edgeRadius = SurfaceCorners.card.radius(in: editorStyle)
+    let edgeRadius = editorStyle.radii[.large]
     ContentTileStack {
       header
     } body: {

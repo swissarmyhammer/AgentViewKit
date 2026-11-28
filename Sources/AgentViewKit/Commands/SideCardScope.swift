@@ -77,7 +77,7 @@ struct SideCardScope: ViewModifier {
       thread: thread, groupsOff: groupsOff)
     content
       .background(SideCardMount(target: target, registration: registration))
-      .agentItemScope(segment, subject: values.session, focusLook: .fill(.card))
+      .agentItemScope(segment, subject: values.session, focusLook: .fill(.step(.large)))
       .environment(\.agentCommandSystem, system)
       .commandSystem(system)
   }

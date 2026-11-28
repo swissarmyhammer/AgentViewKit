@@ -1,5 +1,6 @@
 import EditorCommands
 import EditorCommandsUI
+import EditorStyle
 import SwiftUI
 
 /// The focus scope of one control in a bar of a thread: Send, Stop, the
@@ -103,8 +104,8 @@ struct AgentControlScope: ViewModifier {
   ///   surface, or with no request for the shape of the control.
   @ViewBuilder
   private func withRingCorners(_ scope: some View) -> some View {
-    if let surface = corners.surfaceCorners {
-      scope.surfaceFocusRing(surface)
+    if let radius = corners.surfaceRadius {
+      scope.surfaceFocusRing(radius)
     } else {
       scope
     }
@@ -121,16 +122,16 @@ enum AgentControlCorners: Equatable, Sendable {
   /// takes a capsule, the EditorKit ring of a leaf control scope.
   case control
 
-  /// The corners of a surface of the kit, such as the field of the composer
-  /// around the editor.
-  case surface(SurfaceCorners)
+  /// The corners of a surface of the kit, in a step of the radius scale,
+  /// such as the field of the composer around the editor.
+  case surface(EditorStyle.Radius)
 
-  /// The corners of the surface that the ring of the scope follows, or
+  /// The radius step of the surface that the ring of the scope follows, or
   /// `nil` for the shape of the control, so the scope asks for no corners.
-  var surfaceCorners: SurfaceCorners? {
+  var surfaceRadius: EditorStyle.Radius? {
     switch self {
     case .control: nil
-    case .surface(let corners): corners
+    case .surface(let radius): radius
     }
   }
 }

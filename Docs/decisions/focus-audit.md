@@ -30,12 +30,13 @@ EditorKit names its focus look with `EditorFocusIndicatorKind` (EditorKit
 whose host gives the focus. In a command scope, EditorKit draws the same two
 kinds with these APIs:
 
-- `.selectableItem(isSelected:isFocused:cornerRadius:)` draws the
+- `.selectableItem(isSelected:isFocused:corners:)` draws the
   `.background` kind (EditorKit `EditorFocusLook.ofSelectableItem`), and the
   selection fill of EditorKit. It also tells the scope that an item surface
   shows the focus, so the scope draws no ring, and it tells a base fill of
   the item to step aside (`\.isItemStateFillShown`).
-- `.scopeFocusRing(cornerRadius:)` gives the corners of the ring of a scope,
+- `.scopeFocusRing(radius:)` and `.scopeFocusRing(cornerRadius:)` give the
+  corners of the ring of a scope,
   the `.ring` kind (EditorKit `EditorFocusLook.ofScopeRing`).
 - An EditorKit button component (`EditorButton`, `EditorToolbarButton`,
   `EditorPlainButton`, `EditorMenuButton`) turns off the system focus effect
@@ -107,35 +108,35 @@ after card ^0d2xs1r.
 
 | Place | Before ^b0a65bh | Now | Target | EditorKit API |
 |---|---|---|---|---|
-| `SelectableSurface.swift`, `SelectableSurface` (`.selectableSurface`) | Fill | Fill; it also gives `SurfaceFocusIndicatorKey` | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| `SelectableSurface.swift`, `.surfaceFocusRing(_:)` | Did not exist | Scope ring in the corners of a surface | Ring target | `.scopeFocusRing(cornerRadius:)` |
+| `SelectableSurface.swift`, `SelectableSurface` (`.selectableSurface`) | Fill | Fill; it also gives `SurfaceFocusIndicatorKey` | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| `SelectableSurface.swift`, `.surfaceFocusRing(_:)` | Did not exist | Scope ring in the corners of a surface | Ring target | `.scopeFocusRing(radius:)` |
 | `SelectableSurface.swift`, `.withoutSystemFocusEffect()` | Did not exist | No system ring, on a control that is not an EditorKit button component | No focus visual of its own | None: SwiftUI's `.focusEffectDisabled()` |
-| `SelectableSurface.swift`, `.selectionSurface(_:corners:)` | Selection fill only, no focus | Selection fill only, no focus | No focus visual | `.selectionSurface(_:cornerRadius:)` |
-| `RequestCardFocus.swift`, `requestCardOwnSurface(_:)` | Fill | Fill, through `SelectableSurface` | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| `AgentItemScope.swift`, `AgentItemFocusLook.ring` | Own ring (`.scopeFocusRing(cornerRadius:)`) | Scope ring (`.surfaceFocusRing(_:)`) | Ring target | `.scopeFocusRing(cornerRadius:)` |
-| `AgentItemScope.swift`, `AgentItemFocusLook.fill` | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| `AgentItemScope.swift`, `AgentItemFocusLook.contentSurface` | Fill of the content | Fill of the content | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
+| EditorKit's `.selectionSurface(_:corners:)`, which the kit calls with no copy of its own | Selection fill only, no focus | Selection fill only, no focus | No focus visual | `.selectionSurface(_:corners:)` |
+| `RequestCardFocus.swift`, `requestCardOwnSurface(_:)` | Fill | Fill, through `SelectableSurface` | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| `AgentItemScope.swift`, `AgentItemFocusLook.ring` | Own ring (`.scopeFocusRing(cornerRadius:)`) | Scope ring (`.surfaceFocusRing(_:)`) | Ring target | `.scopeFocusRing(radius:)` |
+| `AgentItemScope.swift`, `AgentItemFocusLook.fill` | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| `AgentItemScope.swift`, `AgentItemFocusLook.contentSurface` | Fill of the content | Fill of the content | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
 | `AgentControlScope.swift`, `AgentControlCorners.control` | Scope ring in the shape of the control, and a system ring on the control | Scope ring in the shape of the control, no system ring | Ring target | The ring of a leaf control scope, in the shape that the control reports |
-| `AgentControlScope.swift`, `AgentControlCorners.surface` | Own ring (`.scopeFocusRing(cornerRadius:)`), and a system ring on the control | Scope ring (`.surfaceFocusRing(_:)`), no system ring | Ring target | `.scopeFocusRing(cornerRadius:)` |
+| `AgentControlScope.swift`, `AgentControlCorners.surface` | Own ring (`.scopeFocusRing(cornerRadius:)`), and a system ring on the control | Scope ring (`.surfaceFocusRing(_:)`), no system ring | Ring target | `.scopeFocusRing(radius:)` |
 
 ## Items
 
 | Place | Before ^b0a65bh | Now | Target | EditorKit API |
 |---|---|---|---|---|
-| Message row (`TranscriptMessageView`, `.ring(.card)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(cornerRadius:)` |
-| Tool call card (`ToolCallView`, `.ring(.card)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(cornerRadius:)` |
-| Attachment actions and attachment inspector (`AttachmentActions`, `AttachmentInspector`, `.ring(.card)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(cornerRadius:)` |
-| Attachment chip (`AttachmentChip`, `.fill`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| Side question card (`SideCardScope`, `.fill(.card)`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| File view of an attachment, image, artifact, tool call location chip (`AttachmentView`, `ImageView`, `ArtifactView`, `ToolCallLocationChips`, `.contentSurface`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| List of an `AgentRowList` (the list scope) | Own ring (`.scopeFocusRing(radius:)`) | Scope ring | Ring target | `.scopeFocusRing(cornerRadius:)` |
-| Row of an `AgentRowList` (`.focusable()`, `@FocusState`) | Fill, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| Permission card (`PermissionView`, `RequestCardFocus`) | Fill, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| Elicitation form (`ElicitationView`, `RequestCardFocus`) | No focus visual, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| URL consent card (`ElicitationURLConsentView`, `RequestCardFocus`) | No focus visual, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| Card of a `RequestDeck` (the fill at the frame of the deck card) | Fill of a permission card only | Fill of each request card | Background target | `.selectableItem(isSelected:isFocused:cornerRadius:)` |
-| Tab chip of a form (`ElicitationTabChip`, `.selectionSurface`) | Selection fill, no system ring (in the form) | Selection fill, no system ring | No focus visual (a part with no scope) | `.selectionSurface(_:cornerRadius:)`; the `EditorPlainButton` draws the ring of its control |
-| File chip of a diff (`DiffView`, `PathChip`, `.selectionSurface`) | Selection fill, system ring | Selection fill, no system ring | Ring target for the chip button | `.selectionSurface(_:cornerRadius:)`; the ring of a leaf control scope when a jump lands |
+| Message row (`TranscriptMessageView`, `.ring(.large)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(radius:)` |
+| Tool call card (`ToolCallView`, `.ring(.large)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(radius:)` |
+| Attachment actions and attachment inspector (`AttachmentActions`, `AttachmentInspector`, `.ring(.large)`) | Own ring | Scope ring | Ring target | `.scopeFocusRing(radius:)` |
+| Attachment chip (`AttachmentChip`, `.fill`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| Side question card (`SideCardScope`, `.fill(.step(.large))`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| File view of an attachment, image, artifact, tool call location chip (`AttachmentView`, `ImageView`, `ArtifactView`, `ToolCallLocationChips`, `.contentSurface`) | Fill | Fill | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| List of an `AgentRowList` (the list scope) | Own ring (`.scopeFocusRing(radius:)`) | Scope ring | Ring target | `.scopeFocusRing(radius:)` |
+| Row of an `AgentRowList` (`.focusable()`, `@FocusState`) | Fill, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| Permission card (`PermissionView`, `RequestCardFocus`) | Fill, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| Elicitation form (`ElicitationView`, `RequestCardFocus`) | No focus visual, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| URL consent card (`ElicitationURLConsentView`, `RequestCardFocus`) | No focus visual, no system ring | Fill, no system ring | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| Card of a `RequestDeck` (the fill at the frame of the deck card) | Fill of a permission card only | Fill of each request card | Background target | `.selectableItem(isSelected:isFocused:corners:)` |
+| Tab chip of a form (`ElicitationTabChip`, `.selectionSurface`) | Selection fill, no system ring (in the form) | Selection fill, no system ring | No focus visual (a part with no scope) | `.selectionSurface(_:corners:)`; the `EditorPlainButton` draws the ring of its control |
+| File chip of a diff (`DiffView`, `PathChip`, `.selectionSurface`) | Selection fill, system ring | Selection fill, no system ring | Ring target for the chip button | `.selectionSurface(_:corners:)`; the ring of a leaf control scope when a jump lands |
 | Load More of a session list (`SessionListView`, leaf control scope) | Scope ring, system ring | Scope ring, no system ring | Ring target | `EditorButton` and the ring of its leaf control scope |
 | Empty state text (`ConversationEmptyState`, `.targetable(false)`) | No focus visual | No focus visual | No focus visual | None |
 | VoiceOver focus (`ThreadAccessibility`, `@AccessibilityFocusState`) | The VoiceOver cursor of the system | The VoiceOver cursor of the system | Out of scope: not a keyboard focus | None |

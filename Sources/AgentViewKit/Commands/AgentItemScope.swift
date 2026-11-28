@@ -1,5 +1,6 @@
 import EditorCommands
 import EditorCommandsUI
+import EditorStyle
 import FoundationModelsACPClient
 import SwiftUI
 
@@ -29,7 +30,7 @@ import SwiftUI
 /// in the theme accent (`\.themeAccent`), never in the `.tint` of a host
 /// (EditorKit ^d5f8cwa), in the corners that the look names. By default the
 /// look is that ring in the corners of a card of the kit
-/// (``SurfaceCorners/card``). A `.focusEffectDisabled()` above the item
+/// (the large step of the radius scale). A `.focusEffectDisabled()` above the item
 /// turns the ring off. When
 /// `isTargetable` is `false`, for example on a deck card that does not show
 /// whole, `.targetable(false)` removes the item from the jump labels and from
@@ -83,15 +84,15 @@ struct AgentItemScope<Subject: Sendable>: ViewModifier {
 /// An item with no surface keeps the focus ring of its scope.
 enum AgentItemFocusLook: Equatable, Sendable {
   /// The item has no surface of its own, such as a message, a tool call or
-  /// the inspector: the scope draws its focus ring around the item, in these
-  /// corners.
-  case ring(SurfaceCorners)
+  /// the inspector: the scope draws its focus ring around the item, in the
+  /// corners of this step of the radius scale.
+  case ring(EditorStyle.Radius)
 
   /// The item has a surface of its own and no selection, such as a card with
   /// an edge or a chip with a fill: a never-selected selectable surface in
   /// these corners, inside the scope, shows the focus as the stronger accent
   /// fill, and the scope draws no ring.
-  case fill(SurfaceCorners)
+  case fill(EditorStyle.SelectionCorners)
 
   /// The content of the item draws its own selectable surface
   /// (`.selectableSurface`) inside the scope, such as a file view that
@@ -124,7 +125,7 @@ private struct AgentItemFocusRing: ViewModifier {
 
   func body(content: Content) -> some View {
     switch look {
-    case .ring(let corners): content.surfaceFocusRing(corners)
+    case .ring(let radius): content.surfaceFocusRing(radius)
     case .fill, .contentSurface: content
     }
   }
@@ -146,7 +147,7 @@ extension View {
   /// - Returns: A view in the scope of the item.
   func agentItemScope(
     _ segment: FocusSegment, subject: some Sendable, isTargetable: Bool = true,
-    focusLook: AgentItemFocusLook = .ring(.card)
+    focusLook: AgentItemFocusLook = .ring(.large)
   ) -> some View {
     modifier(
       AgentItemScope(segment: segment, subject: subject, isTargetable: isTargetable, focusLook: focusLook))

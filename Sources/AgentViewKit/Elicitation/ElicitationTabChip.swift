@@ -47,7 +47,7 @@ struct ElicitationTabChip: View {
       .padding(.horizontal, editorStyle.spacing.s)
       .padding(.vertical, editorStyle.spacing.xs)
     }
-    .selectionSurface(isSelected, corners: .rounded(ElicitationLayout.tabRadius))
+    .selectionSurface(isSelected, corners: .step(ElicitationLayout.tabRadius))
     .inlineEdge(radius: editorStyle.radii[ElicitationLayout.tabRadius])
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isButton)

@@ -295,7 +295,7 @@ struct TranscriptSearchRowMark: ViewModifier {
       .environment(\.transcriptSearchMark, mark)
       .background {
         if let mark, mark.marksWholeEntry {
-          EditorSurface.shape(radius: SurfaceCorners.card.radius(in: editorStyle))
+          EditorSurface.shape(radius: editorStyle.radii[.large])
             .fill(mark.highlight(in: editorTheme))
             .accessibilityHidden(true)
         }

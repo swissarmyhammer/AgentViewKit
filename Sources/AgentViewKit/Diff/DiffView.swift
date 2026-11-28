@@ -249,7 +249,7 @@ public struct DiffView: View {
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier(Self.fileChipIdentifier(for: file.path))
     .withoutSystemFocusEffect()
-    .selectionSurface(isSelected, corners: .pathChip)
+    .selectionSurface(isSelected, corners: .step(.medium))
   }
 
   /// The renderer, the hunk actions, and the attach button, or the note of a

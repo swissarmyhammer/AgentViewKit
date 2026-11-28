@@ -352,7 +352,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
       }
     }
     .commandScope(segment: scope.list)
-    .surfaceFocusRing(.rounded(AgentRowListLayout.radius))
+    .surfaceFocusRing(AgentRowListLayout.radius)
     .agentRowListKeys(listPath: path, focusedPath: focusedPath, target: target)
     .commandSystem(system)
   }
@@ -671,7 +671,7 @@ struct AgentRowListRow<Content: View>: View {
       .padding(density.rowInsets(in: editorStyle))
       .frame(maxWidth: .infinity, alignment: .leading)
       .selectableSurface(
-        isSelected, isFocused: isFocused, corners: .rounded(AgentRowListLayout.radius))
+        isSelected, isFocused: isFocused, corners: .step(AgentRowListLayout.radius))
     if let wrapper {
       wrapper(AnyView(surface))
     } else {

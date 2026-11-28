@@ -164,7 +164,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// The corners of the editor slot, inside the field: one step of the
   /// radius scale under the large corners of the field glass, as the field
   /// pads the editor.
-  static var editorCorners: AgentControlCorners { .surface(.rounded(.medium)) }
+  static var editorCorners: AgentControlCorners { .surface(.medium) }
 
   /// The most height of the editor slot: the bound of `.boundedHeight()` of
   /// the style of the environment (`EditorStyle.previewHeight`), scaled with

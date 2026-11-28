@@ -4,8 +4,8 @@ import EditorStyle
 import SwiftUI
 import Testing
 
-/// Checks the content tile, the tile layout, the surface corners and the
-/// selectable surface through their public API.
+/// Checks the content tile, the tile layout and the selectable surface
+/// through their public API.
 @Suite @MainActor struct SurfaceAndTileTests {
   /// The largest difference, in points, between two lengths that a test
   /// counts as the same length.
@@ -37,21 +37,9 @@ import Testing
     #expect(abs(size.height - (2 * Self.blockSize.height + Self.style.tile.gap)) <= Self.layoutTolerance)
   }
 
-  @Test func roundedCornersHaveTheRadiusOfTheirStep() {
-    #expect(SurfaceCorners.rounded(.medium).radius(in: Self.style) == Self.style.radii[.medium])
-  }
-
-  @Test func squareCornersHaveNoRadius() {
-    #expect(SurfaceCorners.square.radius(in: Self.style) == .zero)
-  }
-
-  @Test func theCardCornersHaveTheLargeRadius() {
-    #expect(SurfaceCorners.card == .rounded(.large))
-  }
-
   @Test func aSelectableSurfaceKeepsTheSizeOfItsItem() {
     for isSelected in [true, false] {
-      let size = StyleViewHost.fittingSize(of: Self.block.selectableSurface(isSelected, radius: .small))
+      let size = StyleViewHost.fittingSize(of: Self.block.selectableSurface(isSelected, corners: .step(.small)))
 
       #expect(abs(size.width - Self.blockSize.width) <= Self.layoutTolerance, "\(isSelected)")
     }
