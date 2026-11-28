@@ -823,8 +823,11 @@ public struct ConversationView<EmptyState: View>: View {
   /// Records a new scroll geometry of the list.
   ///
   /// In the start of the list (``isStarting``), the action takes only the
-  /// fit state of a geometry away from the bottom. The action removes a
-  /// bottom edge that the scroll position keeps
+  /// fit state of a geometry away from the bottom. After a change of the
+  /// bars over the bottom of the list, the action can take only the fit
+  /// state, and wait for a scroll back to the bottom
+  /// (``returnToBottom(from:to:)``). The action removes a bottom edge that
+  /// the scroll position keeps
   /// (``ConversationLayout/releaseBottomEdge(_:isNearBottom:firstScrollRowKey:)``).
   /// Near the end of the list, the first scroll to the bottom is done. A
   /// change of the near state goes to the manager, and a change of the fit
@@ -837,6 +840,9 @@ public struct ConversationView<EmptyState: View>: View {
     if new.contentFitsInView != contentFitsInView {
       contentFitsInView = new.contentFitsInView
     }
+    // The offset of a geometry that waits for the scroll back to the bottom
+    // is not the place of the list after that scroll.
+    guard !returnToBottom(from: old, to: new) else { return }
     // In the start, a geometry away from the bottom comes from a scroll view
     // that is not at the bottom yet (``isStarting``).
     guard !isStarting || new.isNearBottom else { return }
@@ -851,6 +857,43 @@ public struct ConversationView<EmptyState: View>: View {
     if old.isNearBottom, !new.isNearBottom {
       scrollSettle.leaveBottom()
     }
+  }
+
+  /// Scrolls the list to the bottom again when a change of the bars over
+  /// the bottom of the list moves the list while it follows the bottom,
+  /// after the first scroll to the bottom (card ^6cqgyfz).
+  ///
+  /// While a bar over the list is taller than the list, the scroll view has
+  /// no part in view. When the bar gets its real height, the container of
+  /// the scroll view grows in one geometry, and the bottom inset becomes less
+  /// in the same or a later geometry. At these changes, the scroll view puts
+  /// the top of the content in view, also with the bottom anchor for size
+  /// changes (`ConversationFollowAnchor`) and with a bottom edge in the
+  /// scroll position. With no new scroll, the list then stopped away from the
+  /// bottom and unpinned, unless a later layout pass applied the row of the
+  /// first scroll again.
+  ///
+  /// So when the part in view comes back, or when a change of the bottom
+  /// inset leaves the list away from the bottom, the manager sends a scroll
+  /// to the bottom edge after the layout pass of the change, and keeps its
+  /// pin until the list reports the rows at the bottom
+  /// (``ScrollAnchorManager/returnToBottom()``). Thus the reports of the
+  /// rows at the top before the scroll do not unpin it. Before the first
+  /// scroll to the bottom, the manager still sends that scroll, so this
+  /// function does nothing.
+  ///
+  /// - Parameters:
+  ///   - old: The geometry before the change.
+  ///   - new: The geometry after the change.
+  /// - Returns: `true` when the list waits for a scroll to the bottom, so
+  ///   the geometry action takes no more of `new`, whose offset the scroll
+  ///   replaces.
+  private func returnToBottom(from old: ConversationBottomGeometry, to new: ConversationBottomGeometry) -> Bool {
+    let follows = anchors.isPinnedToBottom && anchors.anchorID == nil
+    let insetMovedList = old.bottomInset != new.bottomInset && !new.isNearBottom
+    guard !old.hasPartInView || insetMovedList, didFirstBottomScroll, follows else { return false }
+    anchors.returnToBottom()
+    return true
   }
 
   /// The inset of the content of the list from the edges of the scroll view.
@@ -1318,6 +1361,19 @@ struct ConversationBottomGeometry: Equatable {
   /// The height of the content of the list, in points.
   let contentHeight: CGFloat
 
+  /// Whether the scroll view of the list has a part in view: the height of
+  /// its container is more than zero (card ^6cqgyfz).
+  ///
+  /// While a bar over the list is taller than the list, such as the bottom
+  /// bar of a thread in the first layouts of a host, the container has no
+  /// height. When the container grows again, the scroll view puts the top of
+  /// the content in view (``ConversationView``, `returnToBottom(from:to:)`).
+  let hasPartInView: Bool
+
+  /// The bottom content inset of the scroll view of the list, in points:
+  /// the height of the bars over the bottom of the list.
+  let bottomInset: CGFloat
+
   /// Reads the value from the scroll geometry of the list.
   ///
   /// - Parameters:
@@ -1328,6 +1384,8 @@ struct ConversationBottomGeometry: Equatable {
     isNearBottom = geometry.contentSize.height - geometry.visibleRect.maxY <= tolerance
     contentFitsInView = geometry.contentSize.height <= geometry.containerSize.height
     contentHeight = geometry.contentSize.height
+    hasPartInView = geometry.containerSize.height > .zero
+    bottomInset = geometry.contentInsets.bottom
   }
 
 }

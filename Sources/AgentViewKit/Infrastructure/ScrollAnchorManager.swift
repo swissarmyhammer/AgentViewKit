@@ -276,6 +276,26 @@ public final class ScrollAnchorManager {
     requestScrollToBottom()
   }
 
+  /// Requests a scroll to the end of the list after a change of the bars
+  /// over the list moved a pinned list away from the bottom, and keeps the
+  /// pin until the list reports rows at the bottom (card ^6cqgyfz).
+  ///
+  /// The list calls this function only when a report follows the scroll:
+  /// when the part of the list in view comes back after a bar that was
+  /// taller than the list, or when a change of the bottom bar left the list
+  /// away from the bottom. Until the scroll moves the list to the bottom, the
+  /// list reports the rows at the top of its content, and such a report does
+  /// not unpin the list (see ``noteVisible(ids:distanceFromBottom:)``). The
+  /// manager sends the scroll on the next main-actor tick, after the layout
+  /// pass of the change (``requestScrollToBottom()``): a scroll that the list
+  /// applied in that pass was lost when the scroll view took the new insets.
+  /// An unpinned manager does not change and requests nothing.
+  func returnToBottom() {
+    guard isPinnedToBottom else { return }
+    waitsForBottomReport = true
+    requestScrollToBottom()
+  }
+
   /// Records that the user started a scroll of the list, such as with the
   /// trackpad, the scroll wheel or the scroller.
   ///
