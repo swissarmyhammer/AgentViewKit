@@ -20,6 +20,11 @@ import Testing
 
   /// A layout that takes its guides from ``GuidelessLayout``, and places
   /// each child at its top leading corner.
+  ///
+  /// The test keeps this layout apart from the layouts of the kit, which
+  /// also conform to ``GuidelessLayout``: a layout of the kit can get a guide
+  /// of its own, and the test of the protocol must then still read only the
+  /// guides that the protocol gives.
   struct ProbeLayout: GuidelessLayout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
       proposal.replacingUnspecifiedDimensions(by: .zero)
