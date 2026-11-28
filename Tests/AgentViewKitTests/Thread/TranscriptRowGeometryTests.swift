@@ -247,7 +247,7 @@ import Testing
     let old = Self.geometry()
     let new = Self.geometry([100, 80, 200, 30, 120])
 
-    #expect(new.anchoredOffset(200, anchorRowKey: "row-2", from: old) == 230)
+    #expect(new.anchoredOffset(200, anchorRowKey: "row-2", from: old, viewportHeight: Self.viewportHeight) == 230)
   }
 
   /// A production change that fails this test: a row below the anchor gets
@@ -256,7 +256,7 @@ import Testing
     let old = Self.geometry()
     let new = Self.geometry([100, 50, 200, 90, 120])
 
-    #expect(new.anchoredOffset(200, anchorRowKey: "row-2", from: old) == 200)
+    #expect(new.anchoredOffset(200, anchorRowKey: "row-2", from: old, viewportHeight: Self.viewportHeight) == 200)
   }
 
   /// A production change that fails this test: the anchor is the index of
@@ -266,6 +266,34 @@ import Testing
     let new = TranscriptRowGeometry(
       rowKeys: ["row-new"] + Self.rowKeys(Self.heights.count), heights: [40] + Self.heights, spacing: Self.spacing)
 
-    #expect(new.anchoredOffset(200, anchorRowKey: "row-2", from: old) == 200 + 40 + Self.spacing)
+    let offset = new.anchoredOffset(200, anchorRowKey: "row-2", from: old, viewportHeight: Self.viewportHeight)
+
+    #expect(offset == 200 + 40 + Self.spacing)
+  }
+
+  /// A production change that fails this test: an anchored offset goes
+  /// past the bottom of the new geometry. In the first layouts of a thread,
+  /// the list was already at the new bottom when the stack moved it by the
+  /// change above the anchor row, and the stack wrote an offset past the
+  /// end of the content (card ^mbzdaw3).
+  @Test func anAnchoredOffsetStopsAtTheBottom() {
+    let old = Self.geometry()
+    let new = Self.geometry([300, 50, 200, 30, 120])
+    let bottom = new.bottomOffset(viewportHeight: Self.viewportHeight)
+
+    #expect(new.anchoredOffset(bottom, anchorRowKey: "row-3", from: old, viewportHeight: Self.viewportHeight) == bottom)
+  }
+
+  /// A production change that fails this test: the rows at the bottom go
+  /// on past a row of unknown height. Its real height can be taller than its
+  /// estimate, so the rows above it can be out of view after its first
+  /// layout, and their editors are made for a place that the user never
+  /// sees (card ^mbzdaw3).
+  @Test func theRowsAtTheBottomStopAtTheFirstRowOfUnknownHeight() {
+    let geometry = Self.geometry()
+
+    let rows = geometry.bottomRows(filling: 1_000, isKnown: [true, true, false, true, true])
+
+    #expect(rows == 2..<5)
   }
 }

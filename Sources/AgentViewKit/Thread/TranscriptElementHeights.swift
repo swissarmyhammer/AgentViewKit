@@ -164,6 +164,26 @@ nonisolated struct TranscriptElementMetrics: Equatable, Sendable {
         of: shape, width: width, record: record(of: shape.id, width: width), source: source, metrics: metrics)
   }
 
+  /// Whether the height of the row of an element at a width is known, and
+  /// not an estimate: the element has a record of that width, or the
+  /// source has the exact height of the row or the height of its last real
+  /// layout at that width.
+  ///
+  /// The rows at the bottom of the start of a thread stop at the first row
+  /// whose height is not known
+  /// (``TranscriptRowGeometry/bottomRows(filling:isKnown:)``, card
+  /// ^mbzdaw3).
+  ///
+  /// - Parameters:
+  ///   - id: The id of the entry of the element.
+  ///   - width: The width of the stack.
+  ///   - source: The source of the heights of the rows.
+  /// - Returns: `true` when the height is known.
+  func isKnown(_ id: TranscriptEntry.ID, width: CGFloat, source: some TranscriptRowHeightSource) -> Bool {
+    record(of: id, width: width) != nil || source.exactHeight(of: id, width: width) != nil
+      || source.lastRowHeight(of: id, width: width) != nil
+  }
+
   /// Whether an element is in the stack and has the height of its own
   /// layout at a width: a live record of that width.
   ///

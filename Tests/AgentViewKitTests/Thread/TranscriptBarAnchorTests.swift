@@ -13,6 +13,11 @@ import Testing
 /// not jump. The scroll view gives the heights of the bars as its content
 /// insets. The test shows a ``MovingThread`` of answers of different
 /// heights with clear bars of ``TranscriptBarBandTests/barHeight``.
+///
+/// The tests jump to an item, and do not move the clip view. A list that
+/// the test moves from the bottom can stay pinned, and a pinned list keeps
+/// the bottom when the rows get their heights, so the result depended on
+/// the order of the tests (card ^dwybk4c, card ^mbzdaw3).
 @MainActor @Suite(.serialized) struct TranscriptBarAnchorTests {
   /// The number of answers in the transcript: many more than the rows in
   /// view.
@@ -23,7 +28,7 @@ import Testing
   static let jumpIndex = 30
 
   /// The distance of the scroll up at rest, in points: less than the
-  /// height of the part between the bars (300), so the last row in view
+  /// height of the part between the bars (300), so the first row in view
   /// before the scroll stays in view.
   static let stepDistance: CGFloat = 100
 
@@ -61,11 +66,11 @@ import Testing
   /// in the coordinates of the content offset, and not in the coordinates
   /// of the scroll position, which start below the top content inset, so
   /// the rows in view jump by the height of the top bar.
-  @Test func aRowInViewMovesOnlyByTheScrollWhenTheRowsUnderTheBarGetTheirHeights() throws {
+  @Test func aRowInViewMovesOnlyByTheScrollWhenTheRowsUnderTheBarGetTheirHeights() async throws {
     let thread = try Self.thread()
-    thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y / 2)
-    let lastKeyInView = try #require(thread.anchors.visibleIDs.last)
-    let index = try #require(thread.session.transcript.firstIndex { $0.rowKey == lastKeyInView })
+    await thread.jumpAtRest(to: thread.session.transcript[Self.answerCount / 2].rowKey)
+    let firstKeyInView = try #require(thread.anchors.visibleIDs.first)
+    let index = try #require(thread.session.transcript.firstIndex { $0.rowKey == firstKeyInView })
     let text = try Self.text(ofAnswer: index, in: thread)
     let before = TranscriptRowAnchorTests.windowY(of: text)
 

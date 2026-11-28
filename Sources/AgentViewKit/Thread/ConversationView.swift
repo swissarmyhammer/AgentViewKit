@@ -469,6 +469,23 @@ public struct ConversationView<EmptyState: View>: View {
   /// bottom end it.
   @State private var keepsBottomRows = true
 
+  /// Whether the list is in its start: its first layouts, before its first
+  /// scroll to the bottom (card ^mbzdaw3). In the start, the virtual stack
+  /// mounts only the rows at the bottom, whatever offset a layout reports
+  /// (``TranscriptMountPlan/startsAtBottom``), and a scroll geometry away
+  /// from the bottom does not unpin the manager.
+  ///
+  /// A layout of the start can read the offset of a scroll view that is not
+  /// at the bottom yet: a scroll view that is not in a window keeps its
+  /// offset at zero, and SwiftUI moves it to the bottom only when the view
+  /// goes into a window. The report of that layout gave the rows at the top,
+  /// the stack made their editors, and the manager unpinned.
+  ///
+  /// The start ends at the first scroll that the list applies (to the
+  /// bottom or to an item), at a live scroll of the user, and when the list
+  /// appears with a manager that does not follow the bottom.
+  @State private var isStarting = true
+
   /// The latest scroll offset of the list, which the virtual stack reads
   /// when it keeps the rows in view at their place after a height change.
   @State private var scrollOffset = TranscriptScrollOffset()
@@ -733,6 +750,9 @@ public struct ConversationView<EmptyState: View>: View {
     .onAppear {
       anchors.onScroll = { target in scroll(to: target) }
       anchors.noteLastItemChanged(to: lastRowKey)
+      if !anchors.isPinnedToBottom {
+        isStarting = false
+      }
     }
     .accessibilityReadingScope()
   }
@@ -789,6 +809,7 @@ public struct ConversationView<EmptyState: View>: View {
   /// - Parameter phase: The new scroll phase.
   private func noteScrollPhase(_ phase: ScrollPhase) {
     if TranscriptRowMotion.isLiveMotion(phase) {
+      isStarting = false
       unsettledItemID = nil
       keepsBottomRows = false
       anchors.noteScrollByUser()
@@ -814,7 +835,9 @@ public struct ConversationView<EmptyState: View>: View {
 
   /// Records a new scroll geometry of the list.
   ///
-  /// The action removes a bottom edge that the scroll position keeps
+  /// In the start of the list (``isStarting``), the action takes only the
+  /// fit state of a geometry away from the bottom. The action removes a
+  /// bottom edge that the scroll position keeps
   /// (``ConversationLayout/releaseBottomEdge(_:isNearBottom:firstScrollRowKey:)``).
   /// Near the end of the list, the first scroll to the bottom is done. A
   /// change of the near state goes to the manager, and a change of the fit
@@ -824,6 +847,12 @@ public struct ConversationView<EmptyState: View>: View {
   ///   - old: The geometry before the change.
   ///   - new: The geometry after the change.
   private func geometryDidChange(_ old: ConversationBottomGeometry, _ new: ConversationBottomGeometry) {
+    if new.contentFitsInView != contentFitsInView {
+      contentFitsInView = new.contentFitsInView
+    }
+    // In the start, a geometry away from the bottom comes from a scroll view
+    // that is not at the bottom yet (``isStarting``).
+    guard !isStarting || new.isNearBottom else { return }
     ConversationLayout.releaseBottomEdge(
       &scrollPosition.value, isNearBottom: new.isNearBottom, firstScrollRowKey: firstScrollRowKey)
     if new.isNearBottom {
@@ -834,9 +863,6 @@ public struct ConversationView<EmptyState: View>: View {
     }
     if old.isNearBottom, !new.isNearBottom {
       keepsBottomRows = false
-    }
-    if new.contentFitsInView != contentFitsInView {
-      contentFitsInView = new.contentFitsInView
     }
   }
 
@@ -897,7 +923,8 @@ public struct ConversationView<EmptyState: View>: View {
       session: session, shownCount: shownCount, placements: placements, entersWhileMoving: rowsEnterLive,
       rowsMoveLive: rowsMoveLive,
       itemPosition: unsettledItemID.flatMap { rowIndex.position(ofRowKey: $0, in: session) },
-      keepsBottom: keepsBottomRows, anchors: anchors, position: scrollPosition, scrollOffset: scrollOffset,
+      keepsBottom: keepsBottomRows, startsAtBottom: isStarting, anchors: anchors, position: scrollPosition,
+      scrollOffset: scrollOffset,
       insets: scrollInsets, rowHeights: rowHeights)
   }
 
@@ -985,6 +1012,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///
   /// - Parameter target: The target.
   private func scroll(to target: ScrollAnchorTarget) {
+    isStarting = false
     switch target {
     case .bottom:
       unsettledItemID = nil

@@ -56,11 +56,11 @@ import Testing
   /// transcript.
   ///
   /// - Returns: The list.
-  static func scrolledThread() throws -> MovingThread {
+  static func scrolledThread() async throws -> MovingThread {
     let thread = try MovingThread(
       session: .preview(transcript: (0..<answerCount).map { .agent("Band answer \($0).") }),
       frames: TranscriptDisplayLinkFrames(), barHeight: barHeight)
-    thread.settle()
+    await thread.finishStart()
     thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y / 2)
     return thread
   }
@@ -81,8 +81,8 @@ import Testing
   /// A production change that fails this test: the stack mounts only the
   /// rows in the bounds of the scroll view, which leave out the top
   /// content inset, so the glass of the header shows no row.
-  @Test func aRowDrawsUnderTheTopBar() throws {
-    let thread = try Self.scrolledThread()
+  @Test func aRowDrawsUnderTheTopBar() async throws {
+    let thread = try await Self.scrolledThread()
 
     #expect(Self.aTextView(meets: .top, in: thread))
   }
@@ -90,8 +90,8 @@ import Testing
   /// A production change that fails this test: the stack mounts only the
   /// rows in the bounds of the scroll view, which leave out the bottom
   /// content inset, so the glass of the composer shows no row.
-  @Test func aRowDrawsUnderTheBottomBar() throws {
-    let thread = try Self.scrolledThread()
+  @Test func aRowDrawsUnderTheBottomBar() async throws {
+    let thread = try await Self.scrolledThread()
 
     #expect(Self.aTextView(meets: .bottom, in: thread))
   }

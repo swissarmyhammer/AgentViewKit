@@ -96,6 +96,7 @@
     @Test(arguments: cases) func aRowIsNotDrawnAgainWhenOnlyTheOffsetChanges(_ testCase: Case) async throws {
       let session = SessionModel.preview(transcript: Array(repeating: Self.item(of: testCase.kind), count: Self.rowCount))
       let thread = try MovingThread(session: session)
+      await thread.finishStart()
       thread.showEachRowAtRest()
       if testCase.isMoving {
         thread.startMoving()

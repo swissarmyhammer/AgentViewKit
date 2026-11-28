@@ -166,7 +166,8 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
   }
 
   /// The offset that keeps a row at its place in view after a change of the
-  /// heights: the old offset moved by the move of the top of the row.
+  /// heights: the old offset moved by the move of the top of the row, and
+  /// at most the offset of the bottom of this geometry.
   ///
   /// A change of a row above the anchor row moves the offset, so the rows
   /// in view do not jump. A change of the anchor row or of a row below it
@@ -174,17 +175,55 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
   /// new row before it, such as a row of an earlier page, also keeps it at
   /// its place.
   ///
+  /// The offset does not go past the bottom: a scroll view does not show a
+  /// part past the end of its content. In the first layouts of a thread, the
+  /// list was already at the new bottom when the stack moved it by the
+  /// change above the anchor row, and the stack wrote an offset past the end
+  /// of the content (card ^mbzdaw3).
+  ///
   /// - Parameters:
   ///   - offset: The scroll offset in the old geometry.
   ///   - anchorRowKey: The row key of the anchor row, such as the first row
   ///     in view.
   ///   - old: The geometry before the change.
+  ///   - viewportHeight: The height of the part in view.
   /// - Returns: The offset in this geometry. It is `offset` when one of the
   ///   two geometries has no row of the anchor key.
-  func anchoredOffset(_ offset: CGFloat, anchorRowKey: String, from old: TranscriptRowGeometry) -> CGFloat {
+  func anchoredOffset(
+    _ offset: CGFloat, anchorRowKey: String, from old: TranscriptRowGeometry, viewportHeight: CGFloat
+  ) -> CGFloat {
     guard let oldRow = old.rowKeys.firstIndex(of: anchorRowKey), let row = rowKeys.firstIndex(of: anchorRowKey)
     else { return offset }
-    return offset + top(ofRow: row) - old.top(ofRow: oldRow)
+    return min(offset + top(ofRow: row) - old.top(ofRow: oldRow), bottomOffset(viewportHeight: viewportHeight))
+  }
+
+  /// The rows at the bottom that fill a height: the last row, and each row
+  /// above it until the rows and their spacings fill the height or a row
+  /// has a height that is not known.
+  ///
+  /// The height of a row that is not known is an estimate, and the real
+  /// height of the row can be taller. With the rows of the estimates in the
+  /// bottom band, the first layouts of a thread mounted rows that were above
+  /// the view after the rows got their heights, and their editors were made
+  /// for a place that the user never sees (card ^mbzdaw3). The band takes
+  /// the first row of an unknown height, so each layout mounts at most one
+  /// such row, and its layout gives its height to the next pass.
+  ///
+  /// - Parameters:
+  ///   - height: The height to fill.
+  ///   - isKnown: Whether the height of each row is known, in the order of
+  ///     the rows.
+  /// - Returns: The indices of the rows, with one row at least when the
+  ///   geometry has a row.
+  func bottomRows(filling height: CGFloat, isKnown: [Bool]) -> Range<Int> {
+    var first = count
+    var filled = -spacing
+    while first > 0, filled < height {
+      first -= 1
+      filled += spacing + heights[first]
+      guard isKnown.indices.contains(first), isKnown[first] else { break }
+    }
+    return first..<count
   }
 
   /// The rows of a band of rows, with one row at least.

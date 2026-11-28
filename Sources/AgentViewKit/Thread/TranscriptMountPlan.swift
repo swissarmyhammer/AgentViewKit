@@ -24,6 +24,18 @@ nonisolated struct TranscriptMountPlan: Sendable {
   /// the motion (``leadPosition(report:movesDown:)``).
   let leadsMotion: Bool
 
+  /// Whether the list is in its start: its first layouts, before the first
+  /// scroll to the bottom (card ^mbzdaw3). The window then mounts only the
+  /// rows at the bottom (``bottomPositions(report:)``), whatever offset a
+  /// report has.
+  ///
+  /// A layout of the start can read the offset of a scroll view that is
+  /// not at the bottom yet: a scroll view that is not in a window keeps its
+  /// offset at zero, and SwiftUI moves it to the bottom only when the view
+  /// goes into a window. A report of that layout gave the rows at the top of
+  /// the list, and the window mounted them and made their editors.
+  let startsAtBottom: Bool
+
   /// The height of the part in view before the first report, in points.
   static let fallbackViewportHeight: CGFloat = 1_000
 
@@ -99,6 +111,7 @@ nonisolated struct TranscriptMountPlan: Sendable {
   ///   - kept: The positions of the rows that the window mounted before.
   /// - Returns: The positions, in order.
   func rows(for report: TranscriptViewport?, kept: [Int]) -> [Int] {
+    guard !startsAtBottom else { return bottomPositions(report: report, kept: kept) }
     let visible = report.map {
       geometry.index(ofPosition: $0.visible.lowerBound)..<geometry.index(ofPosition: $0.visible.upperBound)
     }
@@ -108,6 +121,30 @@ nonisolated struct TranscriptMountPlan: Sendable {
     let rows = geometry.rows.mountedRows(
       visible: visible, shown: shown, viewportHeight: report?.height ?? Self.fallbackViewportHeight,
       itemRow: itemPosition.map(geometry.index(ofPosition:)), keepsBottom: keepsBottom,
+      kept: kept.map(geometry.index(ofPosition:)))
+    return rows.map { $0 + geometry.firstPosition }
+  }
+
+  /// The positions in the transcript of the rows that the window mounts in
+  /// the start of the list: the rows at the bottom that fill the part in
+  /// view and the part under the top bar, up to the first row whose height
+  /// is not known (``TranscriptRowGeometry/bottomRows(filling:isKnown:)``).
+  ///
+  /// Before the first report, the height of the part in view is not known,
+  /// so the window mounts only the last row. Each layout mounts at most one
+  /// row whose height is not known, so no row mounts that is above the view
+  /// after the rows below it get their heights.
+  ///
+  /// - Parameters:
+  ///   - report: The report of the rows in view, or `nil` before the first
+  ///     one. Only its heights count, not its offset.
+  ///   - kept: The positions of the rows that the window mounted before.
+  /// - Returns: The positions, in order.
+  private func bottomPositions(report: TranscriptViewport?, kept: [Int]) -> [Int] {
+    let height = report.map { $0.height + $0.topInset } ?? .zero
+    let band = geometry.rows.bottomRows(filling: height, isKnown: geometry.isKnown)
+    let rows = geometry.rows.mountedRows(
+      visible: band, viewportHeight: report?.height ?? Self.fallbackViewportHeight,
       kept: kept.map(geometry.index(ofPosition:)))
     return rows.map { $0 + geometry.firstPosition }
   }

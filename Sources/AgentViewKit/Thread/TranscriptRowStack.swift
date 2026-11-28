@@ -18,6 +18,11 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
   /// the cache or an estimate, and its first layout can change it.
   let isLaidOut: [Bool]
 
+  /// Whether the height of each shown row, in the order of ``rows``, was
+  /// known when the stack computed the geometry, and not an estimate
+  /// (``TranscriptElementHeights/isKnown(_:width:source:)``).
+  let isKnown: [Bool]
+
   /// Makes the geometry of the shown rows.
   ///
   /// - Parameters:
@@ -26,11 +31,15 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
   ///   - rows: The geometry of the shown rows.
   ///   - isLaidOut: Whether each shown row had the height of its own
   ///     layout, in the order of `rows`.
-  init(firstPosition: Int, rows: TranscriptRowGeometry, isLaidOut: [Bool]) {
+  ///   - isKnown: Whether the height of each shown row was known, in the
+  ///     order of `rows`.
+  init(firstPosition: Int, rows: TranscriptRowGeometry, isLaidOut: [Bool], isKnown: [Bool]) {
     precondition(rows.count == isLaidOut.count, "each row has one layout state")
+    precondition(rows.count == isKnown.count, "each row has one height state")
     self.firstPosition = firstPosition
     self.rows = rows
     self.isLaidOut = isLaidOut
+    self.isKnown = isKnown
   }
 
   /// The row key of the anchor of a height change: the first row in view
@@ -138,6 +147,17 @@ nonisolated struct TranscriptViewport: Equatable, Sendable {
   /// so it does not change this distance.
   let firstRowDepth: CGFloat
 
+  /// The offset of the top of the part in view between the bars, in the
+  /// coordinates of the stack. The stack keeps the offset that it writes
+  /// after a height change at most at the bottom of the new geometry
+  /// (``TranscriptRowGeometry/anchoredOffset(_:anchorRowKey:from:viewportHeight:)``).
+  let offset: CGFloat
+
+  /// The height of the part under the top bar, in points. In the start of
+  /// the list, the window mounts the rows at the bottom under that bar too
+  /// (``TranscriptMountPlan/startsAtBottom``).
+  let topInset: CGFloat
+
   /// Reads the value from the part in view of the stack.
   ///
   /// - Parameters:
@@ -152,6 +172,8 @@ nonisolated struct TranscriptViewport: Equatable, Sendable {
     visible = (rows.lowerBound + first)..<(rows.upperBound + first)
     shown = (shownRows.lowerBound + first)..<(shownRows.upperBound + first)
     height = bounds.height
+    offset = bounds.minY
+    topInset = insets.top
     firstRowDepth =
       geometry.rows.heights.indices.contains(rows.lowerBound)
       ? bounds.minY - geometry.rows.top(ofRow: rows.lowerBound) : .zero
@@ -339,11 +361,13 @@ extension View {
 /// out the old geometry, and then it takes the new geometry and moves the
 /// offset in one step, so that the anchor row stays at its place
 /// (``TranscriptRowGeometry/anchoredOffset(_:anchorRowKey:from:)``). The
-/// stack does not move the offset while the list follows the bottom (the
-/// bottom anchor of the list keeps the end in view), while the scroll
-/// position keeps an edge, or while a scroll to an item or to the bottom
-/// did not end. A change of the shown rows, such as an
-/// append or a new page, takes the new geometry at once.
+/// stack does not move the offset in the start of the list (its first
+/// layouts, ``TranscriptMountPlan/startsAtBottom``), while the list follows
+/// the bottom (the bottom anchor of the list keeps the end in view), while
+/// the scroll position keeps an edge, or while a scroll to an item or to
+/// the bottom did not end. The new offset stops at the bottom of the new
+/// geometry. A change of the shown rows, such as an append or a new page,
+/// takes the new geometry at once.
 struct TranscriptRowStack: View {
   /// The session model whose transcript the stack shows.
   let session: SessionModel
@@ -369,6 +393,11 @@ struct TranscriptRowStack: View {
   /// Whether a scroll to the bottom did not end: the stack mounts the rows
   /// at the bottom.
   let keepsBottom: Bool
+
+  /// Whether the list is in its start, before its first scroll to the
+  /// bottom: the window mounts only the rows at the bottom, and the stack
+  /// does not move the offset (``TranscriptMountPlan/startsAtBottom``).
+  let startsAtBottom: Bool
 
   /// The manager of the scroll position of the list.
   let anchors: ScrollAnchorManager
@@ -425,7 +454,8 @@ struct TranscriptRowStack: View {
     TranscriptRowWindow(
       session: session, geometry: shownGeometry(target), placements: placements,
       entersWhileMoving: entersWhileMoving, rowsMoveLive: rowsMoveLive, itemPosition: itemPosition,
-      keepsBottom: keepsBottom, insets: insets, elements: elements, metrics: metrics, rowHeights: rowHeights,
+      keepsBottom: keepsBottom, startsAtBottom: startsAtBottom, insets: insets, elements: elements, metrics: metrics,
+      rowHeights: rowHeights,
       viewportRecord: viewport)
     .modifier(TranscriptRowHeightsFeed(heights: rowHeights, session: session))
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -471,7 +501,8 @@ struct TranscriptRowStack: View {
     let rows = TranscriptRowGeometry(
       rowKeys: positions.map { transcript[$0].rowKey }, heights: heights, spacing: metrics.spacing)
     let isLaidOut = positions.map { elements.isLaidOut(transcript[$0].id, width: width) }
-    return TranscriptStackGeometry(firstPosition: first, rows: rows, isLaidOut: isLaidOut)
+    let isKnown = positions.map { elements.isKnown(transcript[$0].id, width: width, source: rowHeights) }
+    return TranscriptStackGeometry(firstPosition: first, rows: rows, isLaidOut: isLaidOut, isKnown: isKnown)
   }
 
   /// The geometry to lay out: the geometry that the stack laid out last,
@@ -514,23 +545,30 @@ struct TranscriptRowStack: View {
   /// first row in view that was laid out in the old geometry
   /// (``TranscriptStackGeometry/anchorRowKey(visible:)``).
   ///
+  /// The move comes from the offset of the last report, in the coordinates
+  /// of the stack, and it stops at the bottom of the new geometry
+  /// (``TranscriptRowGeometry/anchoredOffset(_:anchorRowKey:from:viewportHeight:)``).
+  /// The new offset is the latest offset of the list moved by that move, in
+  /// the coordinates of the scroll position.
+  ///
   /// - Parameters:
   ///   - old: The geometry before the change.
   ///   - new: The geometry after the change.
   /// - Returns: The new offset, or `nil` when the change does not move the
   ///   anchor row.
   private func anchoredOffset(from old: TranscriptStackGeometry, to new: TranscriptStackGeometry) -> CGFloat? {
-    guard let visible = viewport.value?.visible, let key = old.anchorRowKey(visible: visible) else {
+    guard let report = viewport.value, let key = old.anchorRowKey(visible: report.visible) else {
       return nil
     }
-    let offset = scrollOffset.y
-    let anchored = new.rows.anchoredOffset(offset, anchorRowKey: key, from: old.rows)
-    return anchored == offset ? nil : anchored
+    let anchored = new.rows.anchoredOffset(
+      report.offset, anchorRowKey: key, from: old.rows, viewportHeight: report.height)
+    let move = anchored - report.offset
+    return move == .zero ? nil : scrollOffset.y + move
   }
 
   /// Whether the stack moves the offset after a change of the heights: the
-  /// list does not follow the bottom, no scroll to an item or to the bottom
-  /// waits, and the scroll position keeps no edge.
+  /// list is not in its start, it does not follow the bottom, no scroll to
+  /// an item or to the bottom waits, and the scroll position keeps no edge.
   ///
   /// A view id that the position keeps after its scroll ended, such as the
   /// last row of the first scroll to the bottom after the list moved away,
@@ -538,7 +576,7 @@ struct TranscriptRowStack: View {
   /// new offset keeps the rows in view at their place in the same way.
   private var keepsRowsInView: Bool {
     let follows = anchors.isPinnedToBottom && anchors.anchorID == nil
-    return !follows && itemPosition == nil && !keepsBottom && position.value.edge == nil
+    return !startsAtBottom && !follows && itemPosition == nil && !keepsBottom && position.value.edge == nil
   }
 }
 
@@ -581,6 +619,10 @@ struct TranscriptRowWindow: View {
   /// Whether a scroll to the bottom did not end: the window mounts the
   /// rows at the bottom.
   let keepsBottom: Bool
+
+  /// Whether the list is in its start: the window mounts only the rows at
+  /// the bottom (``TranscriptMountPlan/startsAtBottom``).
+  let startsAtBottom: Bool
 
   /// The heights of the parts of the list under its bars: the window
   /// mounts the rows there too (``TranscriptViewport/shown``).
@@ -642,7 +684,8 @@ struct TranscriptRowWindow: View {
     let transcript = session.transcript
     let geometry = geometry
     let plan = TranscriptMountPlan(
-      geometry: geometry, itemPosition: itemPosition, keepsBottom: keepsBottom, leadsMotion: rowsMoveLive)
+      geometry: geometry, itemPosition: itemPosition, keepsBottom: keepsBottom, leadsMotion: rowsMoveLive,
+      startsAtBottom: startsAtBottom)
     let record = viewportRecord
     let positions = mountedPositions(plan: plan)
     // The window reads the transcript itself, and the geometry comes from

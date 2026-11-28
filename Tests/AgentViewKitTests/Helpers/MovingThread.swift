@@ -36,6 +36,9 @@ import Testing
   /// The heights of the static forms of the rows of the list.
   let heights: TranscriptStaticRowHeights
 
+  /// The scrolls to the bottom that the manager of the list sent.
+  let bottomScrolls = BottomScrollRecord()
+
   /// Shows the list of `session` at the bottom.
   ///
   /// - Parameter session: The session of the list.
@@ -65,23 +68,48 @@ import Testing
   ///     scroll view gets the heights of the bars as its content insets.
   ///   - pictureByteLimit: The most bytes of the bitmaps of the pictures of
   ///     the height cache. The default is the default of the cache.
+  ///   - laysOutBeforeWindow: Whether the host lays the list out one time
+  ///     before it puts the host in the window (the default), as
+  ///     ``AnswerTextHitTests/mount(_:)`` does, or only in the window. In
+  ///     a layout before the window, the scroll view keeps its offset at
+  ///     zero, and SwiftUI moves it to the bottom when the host goes into
+  ///     the window.
   init(
     session: SessionModel, frames: any TranscriptFrameSource, expandedBlocks: ExpandedBlocksStore? = nil,
     messageFooter: MessageFooter? = nil, barHeight: CGFloat = .zero,
-    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
+    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, laysOutBeforeWindow: Bool = true
   ) throws {
     self.session = session
     let heights = TranscriptStaticRowHeights(pictureByteLimit: pictureByteLimit)
     self.heights = heights
-    window = AnswerTextHitTests.mount(
-      ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
-        .environment(\.expandedBlocksStore, expandedBlocks)
-        .environment(\.messageFooter, messageFooter)
-        .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
-        .safeAreaBar(edge: .bottom) { Self.bar(height: barHeight) })
+    let list = ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
+      .environment(\.expandedBlocksStore, expandedBlocks)
+      .environment(\.messageFooter, messageFooter)
+      .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
+      .safeAreaBar(edge: .bottom) { Self.bar(height: barHeight) }
+    window = laysOutBeforeWindow ? AnswerTextHitTests.mount(list) : Self.mountInWindow(list)
     hosting = try #require(window.contentView)
     scrollView = try #require(
       views(ofType: NSScrollView.self, in: hosting).max { $0.frame.height < $1.frame.height })
+    bottomScrolls.observe(anchors)
+  }
+
+  /// A view with no animation at the ``AnswerTextHitTests/size`` of a
+  /// thread, in a host that is in a borderless window before its first
+  /// layout. The window is never ordered in.
+  ///
+  /// - Parameter view: The view.
+  /// - Returns: The window. Its content view is the host of the view.
+  private static func mountInWindow(_ view: some View) -> NSWindow {
+    let size = AnswerTextHitTests.size
+    let hosting = NSHostingView(
+      rootView: view.transaction { $0.disablesAnimations = true }.frame(width: size.width, height: size.height))
+    let window = NSWindow(
+      contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
+    window.isReleasedWhenClosed = false
+    window.contentView = hosting
+    hosting.layoutSubtreeIfNeeded()
+    return window
   }
 
   /// A clear bar of a height, or no view for a height of zero, so a list
@@ -135,6 +163,20 @@ import Testing
     thread.settle()
     try #require(session.transcript.allSatisfy { cache.knowsHeight(of: $0.id) }, "a row has no exact height")
     return thread
+  }
+
+  /// Waits until the list ends its start: the manager sends its first
+  /// scroll to the bottom on a main-actor turn after the first layout, as
+  /// in an app. Then lays the host out after the blocks of the main run
+  /// loop that the layout added (``settle()``).
+  ///
+  /// In the start, the list mounts only the rows at the bottom, whatever
+  /// offset its scroll view has (``TranscriptMountPlan/startsAtBottom``,
+  /// card ^mbzdaw3). A test that moves the clip view must first wait for
+  /// the end of the start.
+  func finishStart() async {
+    await ObservationWait.until { self.bottomScrolls.count > 0 }
+    settle()
   }
 
   /// The row keys of the rows in view.
@@ -278,6 +320,34 @@ import Testing
     hosting.layoutSubtreeIfNeeded()
     PendingRunLoopBlocks.run()
     hosting.layoutSubtreeIfNeeded()
+  }
+}
+
+/// The count of the scrolls to the bottom that the manager of a
+/// ``MovingThread`` sent to its list.
+///
+/// The list sends its first scroll to the bottom on a main-actor turn after
+/// its first layout. A test waits for that event with
+/// `ObservationWait.until` on ``count``, with no clock.
+@MainActor @Observable final class BottomScrollRecord {
+  /// The number of scrolls to the bottom.
+  private(set) var count = 0
+
+  /// Makes a record with no scroll.
+  init() {}
+
+  /// Counts each scroll to the bottom that `anchors` sends from now on,
+  /// and gives each scroll to the closure that the list set.
+  ///
+  /// - Parameter anchors: The manager of the list.
+  func observe(_ anchors: ScrollAnchorManager) {
+    let send = anchors.onScroll
+    anchors.onScroll = { [weak self] target in
+      send(target)
+      if target == .bottom {
+        self?.count += 1
+      }
+    }
   }
 }
 

@@ -37,7 +37,7 @@ import Testing
   static func geometry(isLaidOut: [Bool] = [true, true, true]) -> TranscriptStackGeometry {
     let rows = TranscriptRowGeometry(
       rowKeys: TranscriptRowGeometryTests.rowKeys(heights.count), heights: heights, spacing: spacing)
-    return TranscriptStackGeometry(firstPosition: firstPosition, rows: rows, isLaidOut: isLaidOut)
+    return TranscriptStackGeometry(firstPosition: firstPosition, rows: rows, isLaidOut: isLaidOut, isKnown: isLaidOut)
   }
 
   /// The report of the rows in view at an offset.
@@ -85,5 +85,19 @@ import Testing
     let anchor = geometry.anchorRowKey(visible: Self.firstPosition..<(Self.firstPosition + 2))
 
     #expect(anchor == "row-0")
+  }
+
+  /// A production change that fails this test: in the start of the list, a
+  /// report at the top mounts the rows at the top. A layout of the start can
+  /// read the offset of a scroll view that is not at the bottom yet, such as
+  /// a scroll view that is not in a window, and the editors of those rows
+  /// are made for a place that the user never sees (card ^mbzdaw3).
+  @Test func inTheStartAReportAtTheTopMountsTheRowsAtTheBottom() {
+    let plan = TranscriptMountPlan(
+      geometry: Self.geometry(), itemPosition: nil, keepsBottom: true, leadsMotion: false, startsAtBottom: true)
+
+    let positions = plan.rows(for: Self.report(at: .zero), kept: [])
+
+    #expect(positions == [Self.firstPosition + 1, Self.firstPosition + 2])
   }
 }
