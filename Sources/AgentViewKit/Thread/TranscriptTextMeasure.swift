@@ -191,6 +191,23 @@ nonisolated public protocol PreparedTranscriptTextPart: Sendable {
   /// - Returns: The height and the exact state, equal to
   ///   ``TranscriptTextMeasure/measurement(of:width:)`` at the width.
   nonisolated mutating func measurement(width: CGFloat) -> TranscriptTextMeasurement
+
+  /// The prepared measure of EditorKit that the part keeps, or `nil` for a
+  /// part that EditorKit's `EditorLayoutMeasure` did not prepare.
+  ///
+  /// A mounted EditorKit view of the same text adopts it
+  /// (`EditorModel.adopt(_:)`), so its first mount does not parse, scan or
+  /// wrap the text on the main thread again (card ^y4ym5m4). The default
+  /// is `nil`.
+  nonisolated var editorInput: EditorLayoutMeasure.Prepared? { get }
+}
+
+extension PreparedTranscriptTextPart {
+  /// No prepared measure of EditorKit: the default of a part that a
+  /// measure of its own prepared.
+  public nonisolated var editorInput: EditorLayoutMeasure.Prepared? {
+    nil
+  }
 }
 
 /// A text part that a measure measures again in full at each width: the

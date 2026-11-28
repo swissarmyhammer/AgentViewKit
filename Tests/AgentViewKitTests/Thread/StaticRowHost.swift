@@ -1,5 +1,7 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommandsUI
+import EditorSwiftUI
 import EditorTestSupport
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -57,6 +59,11 @@ import SwiftUI
   /// The find hits of the thread of the row, or `nil` for a thread with
   /// no search. Set it before ``show(rowsMove:)``.
   var search: TranscriptSearch?
+
+  /// Whether the row is in the agent command scope of its session, as the
+  /// rows of a thread are, so its item scopes show their context menus
+  /// (card ^y4ym5m4). Set it before ``show(rowsMove:)``.
+  var hasCommandScope = false
 
   /// The window of the host. It is never ordered in.
   private let window: NSWindow
@@ -216,9 +223,22 @@ import SwiftUI
   ///
   /// - Parameter rowsMove: Whether the rows of the thread move.
   func show(rowsMove: Bool) {
-    let row = row(rowsMove: rowsMove)
+    let element = row(rowsMove: rowsMove)
+    let row = hasCommandScope ? AnyView(element.agentCommandScope(session: session)) : AnyView(element)
     hosting.rootView =
-      isInScrollView ? AnyView(ScrollView { row }.frame(width: width, height: width)) : AnyView(row)
+      isInScrollView ? AnyView(ScrollView { row }.frame(width: width, height: width)) : row
+    layOut()
+  }
+
+  /// Opens the context menu at the center of the row, as the right click
+  /// of a person opens it before the window hands the click to a view: the
+  /// `willOpen` hook of the innermost `.commandContextMenu` under the point
+  /// runs, and the window lays out
+  /// (`CommandContextMenuSiteView.prepareMenu(atWindowPoint:in:)`). Then
+  /// the host lays the row out again. No menu shows.
+  func openContextMenuAtCenter() {
+    let center = hosting.convert(CGPoint(x: hosting.bounds.midX, y: hosting.bounds.midY), to: nil)
+    CommandContextMenuSiteView.prepareMenu(atWindowPoint: center, in: window)
     layOut()
   }
 
@@ -271,6 +291,15 @@ import SwiftUI
     layOut()
   }
 
+  /// The model of the first Markdown segment of the first block of the
+  /// entry, as the cache of the row holds it for its editor. The cache
+  /// keeps the model of the view, so the empty text of the call has no
+  /// effect on a model that the row made.
+  var textModel: EditorModel {
+    let id = EntryContentView.blockID(entryID: entry.rowKey, index: 0)
+    return cache.model(for: ResponseView.segmentModelID(for: id, index: 0, isCode: false), code: "")
+  }
+
   /// The height of the row, in points.
   var rowHeight: CGFloat {
     hosting.fittingSize.height
@@ -319,44 +348,51 @@ import SwiftUI
   }
 
   /// Moves the mouse into the host and over the hover responder of
-  /// `probe`, as AppKit sends the moves of a still mouse while the content
-  /// moves under it, and runs the blocks of the main run loop that each
-  /// move added (``PendingRunLoopBlocks``).
+  /// `probe` (``MouseMoves``).
   ///
-  /// The window is never ordered in, so AppKit sends it no mouse event of
-  /// its own. The host first takes `mouseEntered(with:)`, as its tracking
-  /// area gives it when the mouse comes in: with no enter, SwiftUI
-  /// hit-tests no hover responder for a move. Each move goes to a point one
-  /// point to the right of the last one, at the middle of the responder.
+  /// Each move goes to a point `step` points to the right of the last one,
+  /// at the middle of the responder. With a `step` of zero, each event has
+  /// the same place, as SwiftUI tells a row under a still mouse that the
+  /// mouse is on it when the content moves under the mouse or comes to
+  /// rest under it.
   ///
   /// - Parameters:
   ///   - probe: The probe whose responder is in the footer of the row
   ///     (``messageFooter``).
   ///   - moves: The number of moves.
-  func moveMouse(over probe: HoverResponderProbe, moves: Int) throws {
+  ///   - step: The distance of each move, in points. The default is one
+  ///     point: a real move of the mouse.
+  func moveMouse(over probe: HoverResponderProbe, moves: Int, step: CGFloat = 1) throws {
     guard let marker = probe.marker(in: hosting) else { throw StaticRowHostError.noProbe }
     let start = marker.convert(CGPoint(x: marker.bounds.minX, y: marker.bounds.midY), to: nil)
-    let points = (0...moves).map { CGPoint(x: start.x + CGFloat($0), y: start.y) }
-    hosting.mouseEntered(with: try mouseMoved(at: points[0], number: 0))
-    for (number, point) in points.enumerated().dropFirst() {
-      hosting.mouseMoved(with: try mouseMoved(at: point, number: number))
-      PendingRunLoopBlocks.run()
-    }
+    let points = (0...moves).map { CGPoint(x: start.x + CGFloat($0) * step, y: start.y) }
+    try MouseMoves.send(points, to: hosting, in: window)
   }
 
-  /// A mouse move of the window of the host.
+  /// Moves the mouse into the host and over the top of the row, in the
+  /// middle of its width, where the row shows its first text, and away
+  /// from each hover responder of the footer (``MouseMoves``).
+  ///
+  /// SwiftUI gives the place of each move only to the innermost hover
+  /// responder under the mouse, so the moves stay out of the footer, where
+  /// the row itself takes them (card ^y4ym5m4).
   ///
   /// - Parameters:
-  ///   - point: The place of the mouse, in the coordinates of the window.
-  ///   - number: The number of the event.
-  /// - Returns: The event.
-  private func mouseMoved(at point: CGPoint, number: Int) throws -> NSEvent {
-    let event = NSEvent.mouseEvent(
-      with: .mouseMoved, location: point, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-      context: nil, eventNumber: number, clickCount: 0, pressure: 0)
-    guard let event else { throw StaticRowHostError.noMouseEvent }
-    return event
+  ///   - moves: The number of moves.
+  ///   - step: The distance of each move, in points. With zero, each event
+  ///     has the same place: a still mouse.
+  func moveMouseOverTheText(moves: Int, step: CGFloat) throws {
+    let bounds = hosting.bounds
+    let top = hosting.isFlipped ? bounds.minY + Self.textInset : bounds.maxY - Self.textInset
+    let start = hosting.convert(CGPoint(x: bounds.midX, y: top), to: nil)
+    let points = (0...moves).map { CGPoint(x: start.x + CGFloat($0) * step, y: start.y) }
+    try MouseMoves.send(points, to: hosting, in: window)
   }
+
+  /// The distance from the top of the row to the place of the mouse of
+  /// ``moveMouseOverTheText(moves:step:)``, in points: on the first line
+  /// of text of the row.
+  static let textInset: CGFloat = 12
 
   /// The row drawn into a bitmap at the size of the host.
   ///
@@ -417,9 +453,6 @@ enum StaticRowHostError: Error {
 
   /// The row shows no hover responder of a ``HoverResponderProbe``.
   case noProbe
-
-  /// AppKit gave no mouse event.
-  case noMouseEvent
 }
 
 /// The vertical places of the lines of text in a bitmap: each band of pixel

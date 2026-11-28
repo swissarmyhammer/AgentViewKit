@@ -110,7 +110,8 @@ struct RenderedMarkdownView: View {
     // (card ^9ync5h3).
     let hasMath = mathMemo.value(for: markdown, counterKey: Self.mathCounterKey(for: markdown), parse: Self.hasMath)
     StaticEditorSlot(
-      keepsEditor: hasMath, picturePart: citations.isEmpty ? TranscriptTextPart(text: markdown, style: .markdown) : nil
+      keepsEditor: hasMath, picturePart: citations.isEmpty ? TranscriptTextPart(text: markdown, style: .markdown) : nil,
+      model: model
     ) {
       editor(model: model, selection: selection)
     } still: {

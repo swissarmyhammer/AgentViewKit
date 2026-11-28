@@ -372,6 +372,11 @@ nonisolated struct EditorLayoutPreparedTextPart: PreparedTranscriptTextPart {
   /// When the height is exact.
   let exactness: Exactness
 
+  /// The prepared document, which a mounted view of the same text adopts.
+  var editorInput: EditorLayoutMeasure.Prepared? {
+    prepared
+  }
+
   mutating func measurement(width: CGFloat) -> TranscriptTextMeasurement {
     let measured = prepared.measure(width: width)
     return TranscriptTextMeasurement(height: measured.height, isExact: isExact(measured))

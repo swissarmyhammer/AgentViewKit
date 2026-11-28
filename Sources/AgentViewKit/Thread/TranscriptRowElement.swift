@@ -59,8 +59,13 @@ struct TranscriptRowSlot: Identifiable {
 /// queue: the row under the mouse at the end of a live motion keeps its
 /// static form as each other row of the motion does
 /// (``TranscriptRowHolds/keepsRealRow(waitsToMount:)``). A press of the
-/// mouse on the static text of a row that waits at rest makes the row real
-/// at once (``StaticEditorSlot``).
+/// mouse on the static text of a row that waits at rest, and a right click
+/// on it, make the row real at once (``StaticEditorSlot``). A real move of
+/// the mouse into a row that waits at rest makes the row real too, before
+/// a press, a drag or a right click (card ^y4ym5m4). A list that comes to
+/// rest under a still mouse makes no row real: SwiftUI then calls the
+/// hover of the row under the mouse at the last place of the mouse, and
+/// that is no move (``TranscriptRowMountQueue/notePointer(at:)``).
 ///
 /// Only a row that shows its static form in a live motion of the user
 /// (``SwiftUI/EnvironmentValues/transcriptRowsMoveLive``) waits in the
@@ -179,10 +184,8 @@ struct TranscriptRowElement: View, Equatable {
         // The flat form of the row is outside the content of the static
         // row, so the wait of the row reaches both forms.
         .environment(\.transcriptRowMount, mount)
-        .onHover { hovering in
-          // A row that comes under the mouse while the rows move takes no
-          // hold, so it does not mount its editors during the move.
-          hover.note(hovering: hovering, rowsMove: rowsMove)
+        .onContinuousHover(coordinateSpace: .global) { phase in
+          noteHover(phase, rowsMove: rowsMove)
         }
       TranscriptStatusLines(lines: lines)
     }
@@ -260,6 +263,31 @@ struct TranscriptRowElement: View, Equatable {
   private func readHeightIfNeeded(rowsMoveLive: Bool) {
     guard mounts != nil, rowsMoveLive, !holds.keepsRealRow(waitsToMount: mount.waits) else { return }
     heightReads += 1
+  }
+
+  /// Records a hover callback of the row.
+  ///
+  /// A row that comes under the mouse while the rows move takes no hold,
+  /// so it does not mount its editors during the move. At rest, a real
+  /// move of the mouse on a row that waits in the queue ends its wait, so
+  /// the row is real before the user presses, drags or right-clicks on it
+  /// (card ^y4ym5m4). A callback at the last place of the mouse, such as
+  /// the callback of the row under a still mouse when the list comes to
+  /// rest, is no move (``TranscriptRowMountQueue/notePointer(at:)``), so
+  /// the rest mounts no editor.
+  ///
+  /// - Parameters:
+  ///   - phase: The phase of the hover, with the place of the mouse in the
+  ///     global space.
+  ///   - rowsMove: Whether the rows of the thread move.
+  private func noteHover(_ phase: HoverPhase, rowsMove: Bool) {
+    guard case .active(let location) = phase else {
+      hover.note(hovering: false, rowsMove: rowsMove)
+      return
+    }
+    hover.note(hovering: true, rowsMove: rowsMove)
+    guard let mounts, mounts.notePointer(at: location), !rowsMove, mount.waits else { return }
+    mounts.release(mount)
   }
 
   /// Records that the row leaves the view: its mount leaves the queue of

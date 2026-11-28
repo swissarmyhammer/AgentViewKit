@@ -6,15 +6,18 @@ import Testing
 @testable import AgentViewKit
 
 /// The row under the mouse at the end of a live motion of the user (card
-/// ^9ync5h3, card ^7625j1b).
+/// ^9ync5h3, card ^7625j1b, card ^y4ym5m4).
 ///
 /// At the end of a live motion, the rows take the hit test again, and
 /// SwiftUI tells the row under a still mouse that the mouse is on it. That
 /// row does not make its EditorKit editors real: it waits in the
 /// ``TranscriptRowMountQueue`` for an interaction as each other row of the
-/// motion waits. Each test shows one row of a fixture with two editor slots (its
-/// text and its code fence) in a ``StaticRowHost``, with the height cache of
-/// a thread and frames that the test steps by hand (``ManualFrames``).
+/// motion waits. A real move of the mouse into the row, and a right click
+/// on it, are interactions: the row becomes real, at the same height, and
+/// its editors take the prepared input of the height cache. Each test shows
+/// one row of a fixture with editor slots for its text and its code fence
+/// in a ``StaticRowHost``, with the height cache of a thread and frames that
+/// the test steps by hand (``ManualFrames``).
 @MainActor @Suite struct TranscriptHoverAtRestTests {
   /// The frames of the queue of the row.
   let frames = ManualFrames()
@@ -22,43 +25,134 @@ import Testing
   /// The hover responder in the footer of the row.
   let probe = HoverResponderProbe()
 
+  /// The number of mouse moves of a real move into the row: the first
+  /// hover callback of the thread has no last place of the mouse to
+  /// compare, so the second move is the first move that the row sees
+  /// (``TranscriptRowMountQueue/notePointer(at:)``).
+  static let realMoves = 2
+
   /// The row of a fixture with two editor slots, made in a live motion and
   /// then at rest, with a hover responder in its footer. The row waits in
   /// the queue for an interaction.
   ///
+  /// - Parameter hasCommandScope: Whether the row is in the agent command
+  ///   scope of its session (``StaticRowHost/hasCommandScope``). The
+  ///   default is `false`.
   /// - Returns: The host of the row.
-  func waitingRowAtRest() async throws -> StaticRowHost {
+  func waitingRowAtRest(hasCommandScope: Bool = false) async throws -> StaticRowHost {
     let host = await StaticRowHost.makeCached(.agentFenced, width: TranscriptStaticRowTests.widths[1], frames: frames)
     host.messageFooter = probe.footer
+    host.hasCommandScope = hasCommandScope
     host.show(rowsMove: true)
     host.show(rowsMove: false)
     try #require(host.textViewCount == 0, "the row is real at rest before an interaction")
     return host
   }
 
-  /// A production change that fails this test: the mouse that comes on a
-  /// row at the end of a live motion holds the row, so the row makes each
-  /// of its editor slots real with no press.
-  @Test func aMouseThatComesOnAWaitingRowAtRestMountsNoEditor() async throws {
+  /// The row of the same fixture with no footer, made in a live motion and
+  /// then at rest in its flat form (``TranscriptFlatRow``). The height
+  /// cache knows the exact height of the row, and the row waits in the
+  /// queue for an interaction.
+  ///
+  /// - Parameter hasCommandScope: Whether the row is in the agent command
+  ///   scope of its session (``StaticRowHost/hasCommandScope``). The
+  ///   default is `false`.
+  /// - Returns: The host of the row.
+  func waitingFlatRowAtRest(hasCommandScope: Bool = false) async throws -> StaticRowHost {
+    let host = await StaticRowHost.makeCached(.agentFenced, width: TranscriptStaticRowTests.widths[1], frames: frames)
+    host.hasCommandScope = hasCommandScope
+    try #require(TranscriptFlatRowTests.realViewBodies(whenEntering: host) == 0, "the row is not flat")
+    host.show(rowsMove: false)
+    try #require(host.textViewCount == 0, "the row is real at rest before an interaction")
+    return host
+  }
+
+  /// A production change that fails this test: the still mouse that
+  /// SwiftUI puts on a row at the end of a live motion holds the row, so
+  /// the row makes each of its editor slots real with no interaction.
+  @Test func aStillMouseOnAWaitingRowAtRestMountsNoEditor() async throws {
     let host = try await waitingRowAtRest()
 
-    try host.moveMouse(over: probe, moves: 1)
+    try host.moveMouseOverTheText(moves: Self.realMoves, step: .zero)
     host.layOut()
 
     #expect(host.textViewCount == 0)
   }
 
   /// A production change that fails this test: the frames of a rest mount
-  /// the editors of the row under the mouse, so a hover that stays on a
-  /// row mounts its editors with no press.
-  @Test func theRowUnderTheMouseStaysStaticAfterALongRest() async throws {
+  /// the editors of the row under a still mouse, so a hover that stays on
+  /// a row mounts its editors with no interaction.
+  @Test func theRowUnderAStillMouseStaysStaticAfterALongRest() async throws {
     let host = try await waitingRowAtRest()
-    try host.moveMouse(over: probe, moves: 1)
+    try host.moveMouseOverTheText(moves: Self.realMoves, step: .zero)
 
     frames.advance(ManualFrames.longRest)
     host.layOut()
 
     #expect(host.textViewCount == 0)
+  }
+
+  /// A production change that fails this test: a mouse move into a row
+  /// that waits at rest does not make the row real, so the first drag on
+  /// its text selects nothing (card ^y4ym5m4, card ^hrpzmvp).
+  @Test func aMouseMoveIntoAWaitingRowAtRestMakesTheRowReal() async throws {
+    let host = try await waitingRowAtRest()
+
+    try host.moveMouseOverTheText(moves: Self.realMoves, step: 1)
+    host.layOut()
+
+    #expect(host.textViewCount > 0)
+  }
+
+  /// A production change that fails this test: the mount that a mouse
+  /// move starts changes the height of the row, so the rows below it jump.
+  @Test func aRowKeepsItsHeightWhenAMouseMoveMountsIt() async throws {
+    let host = try await waitingFlatRowAtRest()
+    let still = host.rowHeight
+    try host.moveMouseOverTheText(moves: Self.realMoves, step: 1)
+    host.layOut()
+    try #require(host.textViewCount > 0, "the mouse move did not make the row real")
+
+    host.showAtRestAndSettle()
+
+    #expect(abs(host.rowHeight - still) <= TranscriptStaticRowTests.heightTolerance)
+  }
+
+  /// A production change that fails this test: the Markdown editor that a
+  /// mouse move mounts does not take the prepared input of the height
+  /// cache, so the main thread parses the text of the row again in the
+  /// mount (card ^y4ym5m4, EditorKit ^hdr0fp3).
+  @Test func theMountThatAMouseMoveStartsParsesNoText() async throws {
+    let host = try await waitingFlatRowAtRest()
+    try host.moveMouseOverTheText(moves: Self.realMoves, step: 1)
+    host.layOut()
+    let syntax = try #require(host.textModel.syntax, "the text of the row has no syntax")
+
+    _ = await syntax.ensureParsed(upTo: host.textModel.state.version)
+
+    #expect(syntax.parseCountForTesting == 0)
+  }
+
+  /// A production change that fails this test: a right click on the still
+  /// text of a row that waits at rest keeps the row static, so the menu
+  /// that shows is not the item menu of the real row (card ^y4ym5m4).
+  @Test func aRightClickOnTheStillTextOfAWaitingRowMakesTheRowReal() async throws {
+    let host = try await waitingRowAtRest(hasCommandScope: true)
+
+    host.openContextMenuAtCenter()
+
+    #expect(host.textViewCount > 0)
+  }
+
+  /// A production change that fails this test: a right click on the flat
+  /// form of a row that waits at rest keeps the row flat, so no item menu
+  /// shows (card ^y4ym5m4).
+  @Test func aRightClickOnAFlatRowThatWaitsMakesTheRowReal() async throws {
+    let host = try await waitingFlatRowAtRest(hasCommandScope: true)
+
+    host.openContextMenuAtCenter()
+
+    #expect(host.textViewCount > 0)
   }
 
   /// A production change that fails this test: the hover holds a row that

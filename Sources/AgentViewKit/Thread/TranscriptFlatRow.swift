@@ -18,9 +18,11 @@ import os
 /// the real views of the lines (``TranscriptChromePictures``).
 ///
 /// The view is one accessibility element, with the text of each part of the
-/// row as its label. A press of the mouse on a row that waits at rest, and
-/// a press or the focus of an assistive app, make the row real at once
-/// (``TranscriptStillInteraction``), as on the still view of a text slot.
+/// row as its label. A press of the mouse on a row that waits at rest, a
+/// right click on it, and a press or the focus of an assistive app, make
+/// the row real at once (``TranscriptStillInteraction``), as on the still
+/// view of a text slot. A real move of the mouse into the row makes it real
+/// too (``TranscriptRowElement``, card ^y4ym5m4).
 struct TranscriptFlatRow: View {
   /// The start of the ``BodyEvaluationCounter`` key of each flat row.
   static let counterKeyPrefix = "flat-row-"

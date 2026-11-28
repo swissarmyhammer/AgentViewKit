@@ -100,6 +100,12 @@ import os
   /// (``drawPicturesNearView()``).
   @ObservationIgnored private var picturedRows: Set<String> = []
 
+  /// The published prepared measures of EditorKit of the rows nearest the
+  /// view, by row key and by text part (``editorInput(of:inRow:)``). They
+  /// are not observable: a slot reads them when it mounts its editor.
+  @ObservationIgnored private var editorInputs =
+    TranscriptNewestRows<[TranscriptTextPart: EditorLayoutMeasure.Prepared]>(rowLimit: preparedRank)
+
   /// The signal of the pictures of each row whose picture a slot read, by
   /// row key (``TranscriptPictureSignal``).
   @ObservationIgnored private var pictureSignals: [String: TranscriptPictureSignal] = [:]
@@ -460,7 +466,37 @@ import os
       if picturesAreCurrent {
         publishPictures(result.pictures, of: result.rowKey)
       }
+      publishEditorInputs(result.editorInputs, of: result.rowKey)
     }
+  }
+
+  /// Publishes the prepared measures of EditorKit of a row, or drops the
+  /// old measures of a row with none.
+  ///
+  /// - Parameters:
+  ///   - rowInputs: The measures of the row, by text part.
+  ///   - rowKey: The row key.
+  private func publishEditorInputs(
+    _ rowInputs: [TranscriptTextPart: EditorLayoutMeasure.Prepared], of rowKey: String
+  ) {
+    guard !rowInputs.isEmpty else {
+      editorInputs.remove(rowKey)
+      return
+    }
+    editorInputs.keep(rowInputs, for: rowKey)
+  }
+
+  /// The published prepared measure of EditorKit of a text part of a row:
+  /// the input that a mounted view of the part adopts (card ^y4ym5m4).
+  ///
+  /// - Parameters:
+  ///   - part: A text part of the row.
+  ///   - rowKey: The row key of the entry.
+  /// - Returns: The measure, or `nil` when the worker did not prepare the
+  ///   part with EditorKit, or when the row is not one of the rows nearest
+  ///   the view whose prepared parts the worker keeps.
+  func editorInput(of part: TranscriptTextPart, inRow rowKey: String) -> EditorLayoutMeasure.Prepared? {
+    editorInputs[rowKey]?[part]
   }
 
   /// Publishes the pictures of a row, or drops the old pictures of a row
@@ -500,6 +536,64 @@ import os
 
   /// Makes a signal of a row with no picture.
   init() {}
+}
+
+/// The values of the newest rows of a thread, by row key: the store of the
+/// prepared parts of the rows that the height worker keeps, and of their
+/// EditorKit measures that the height cache publishes (card ^y4ym5m4).
+///
+/// The store keeps the values of only the newest ``rowLimit`` rows. A new
+/// value of a row makes the row the newest, and drops the values of the
+/// oldest rows past the limit.
+nonisolated struct TranscriptNewestRows<Value> {
+  /// The most rows whose values the store keeps.
+  let rowLimit: Int
+
+  /// The value of each row, by row key.
+  private var values: [String: Value] = [:]
+
+  /// The row keys of ``values``, the newest last.
+  private var rows: [String] = []
+
+  /// Makes an empty store.
+  ///
+  /// - Parameter rowLimit: The most rows whose values the store keeps.
+  init(rowLimit: Int) {
+    self.rowLimit = rowLimit
+  }
+
+  /// The value of a row, or `nil` for a row with none.
+  ///
+  /// - Parameter rowKey: The row key.
+  subscript(rowKey: String) -> Value? {
+    values[rowKey]
+  }
+
+  /// Keeps the value of a row as the newest, and drops the values of the
+  /// oldest rows past ``rowLimit``.
+  ///
+  /// - Parameters:
+  ///   - value: The value of the row.
+  ///   - rowKey: The row key.
+  mutating func keep(_ value: Value, for rowKey: String) {
+    rows.removeAll { $0 == rowKey }
+    rows.append(rowKey)
+    values[rowKey] = value
+    for dropped in rows.dropLast(rowLimit) {
+      values[dropped] = nil
+    }
+    rows = Array(rows.suffix(rowLimit))
+  }
+
+  /// Takes the value of a row out of the store.
+  ///
+  /// - Parameter rowKey: The row key.
+  /// - Returns: The value, or `nil` for a row with none.
+  @discardableResult
+  mutating func remove(_ rowKey: String) -> Value? {
+    rows.removeAll { $0 == rowKey }
+    return values.removeValue(forKey: rowKey)
+  }
 }
 
 /// The cache is the height provider of the static rows (^9ync5h3): a row
@@ -584,6 +678,12 @@ actor TranscriptRowHeightWorker {
     /// The pictures of the text parts of the row, by part. A part that
     /// EditorKit does not draw has no picture.
     let pictures: [TranscriptTextPart: EditorStaticRendering]
+
+    /// The prepared measures of EditorKit of the text parts of a row that
+    /// keeps its prepared parts, by part (``Job/keepsPrepared``). A row
+    /// that does not keep them has none. A mounted view of a part adopts
+    /// its measure (card ^y4ym5m4).
+    let editorInputs: [TranscriptTextPart: EditorLayoutMeasure.Prepared]
   }
 
   /// A computed height of a row at one width.
@@ -652,21 +752,16 @@ actor TranscriptRowHeightWorker {
 
   /// The prepared text parts of each row (``TranscriptTextMeasure/prepared(_:)``),
   /// by row key: the parts of the last measure of the row. A measure of the
-  /// row at a new width measures them again, with no new prepare.
-  private var preparedParts: [String: [TranscriptTextPart: any PreparedTranscriptTextPart]] = [:]
-
-  /// The row keys of ``preparedParts``, the newest measure last. The worker
-  /// keeps the prepared parts of only the newest ``preparedRowLimit`` rows,
-  /// as it keeps only the newest ``widthLimit`` widths of a row.
-  private var preparedRows: [String] = []
+  /// row at a new width measures them again, with no new prepare. The
+  /// worker keeps the prepared parts of only the newest
+  /// ``defaultPreparedRowLimit`` rows, or of the limit of its init, as it
+  /// keeps only the newest ``widthLimit`` widths of a row.
+  private var preparedParts: TranscriptNewestRows<[TranscriptTextPart: any PreparedTranscriptTextPart]>
 
   /// The default of the most rows whose prepared parts the worker keeps.
   /// The prepared parts of a row keep the shaped lines of its last width:
   /// about 100 KiB for a message of 4 KB.
   static let defaultPreparedRowLimit = 256
-
-  /// The most rows whose prepared parts the worker keeps.
-  private let preparedRowLimit: Int
 
   /// The count of text parts that the worker prepared for a measure.
   private(set) var prepareCount = 0
@@ -707,7 +802,7 @@ actor TranscriptRowHeightWorker {
   ) {
     self.measure = measure
     self.metrics = metrics
-    self.preparedRowLimit = preparedRowLimit
+    preparedParts = TranscriptNewestRows(rowLimit: preparedRowLimit)
     drawnPictures = TranscriptPictureCache(byteLimit: pictureByteLimit)
   }
 
@@ -728,8 +823,18 @@ actor TranscriptRowHeightWorker {
       let kept = kept(job.content, width: width, keepsPrepared: job.keepsPrepared)
       return Result(
         rowKey: job.content.rowKey, revision: job.revision, height: kept.measured.height,
-        isExact: kept.measured.isExact, pictures: appearance.map { pictures(of: kept.parts, appearance: $0) } ?? [:])
+        isExact: kept.measured.isExact, pictures: appearance.map { pictures(of: kept.parts, appearance: $0) } ?? [:],
+        editorInputs: job.keepsPrepared ? editorInputs(ofRow: job.content.rowKey) : [:])
     }
+  }
+
+  /// The prepared measures of EditorKit of the kept prepared parts of a
+  /// row, by part. A part that EditorKit did not prepare has none.
+  ///
+  /// - Parameter key: The row key.
+  /// - Returns: The measures, by their parts.
+  private func editorInputs(ofRow key: String) -> [TranscriptTextPart: EditorLayoutMeasure.Prepared] {
+    (preparedParts[key] ?? [:]).compactMapValues(\.editorInput)
   }
 
   /// The pictures of the parts of a row, by part: the kept pictures, and
@@ -817,9 +922,9 @@ actor TranscriptRowHeightWorker {
   /// The measure of a part takes its prepared value from the last measure
   /// of the row, or prepares the part. After the measure, a row that keeps
   /// its prepared parts keeps the parts that the measure used, and the
-  /// worker drops the prepared parts of the oldest row past
-  /// ``preparedRowLimit``. A row that does not keep them drops them, and
-  /// pushes out no other row.
+  /// worker drops the prepared parts of the oldest row past the limit of
+  /// its store. A row that does not keep them drops them, and pushes out no
+  /// other row.
   ///
   /// - Parameters:
   ///   - key: The row key.
@@ -831,7 +936,7 @@ actor TranscriptRowHeightWorker {
     of key: String, keeps: Bool, _ body: ((TranscriptTextPart, CGFloat) -> TranscriptTextMeasurement) -> Value
   ) -> Value {
     let measure = measure
-    var last = preparedParts.removeValue(forKey: key) ?? [:]
+    var last = preparedParts.remove(key) ?? [:]
     var used: [TranscriptTextPart: any PreparedTranscriptTextPart] = [:]
     var prepares = 0
     let result = body { part, width in
@@ -845,26 +950,8 @@ actor TranscriptRowHeightWorker {
     }
     prepareCount += prepares
     if keeps {
-      keep(used, for: key)
-    } else {
-      preparedRows.removeAll { $0 == key }
+      preparedParts.keep(used, for: key)
     }
     return result
-  }
-
-  /// Keeps the prepared parts of a row as the newest, and drops the
-  /// prepared parts of the oldest rows past ``preparedRowLimit``.
-  ///
-  /// - Parameters:
-  ///   - parts: The prepared parts of the row.
-  ///   - key: The row key.
-  private func keep(_ parts: [TranscriptTextPart: any PreparedTranscriptTextPart], for key: String) {
-    preparedRows.removeAll { $0 == key }
-    preparedRows.append(key)
-    preparedParts[key] = parts
-    for dropped in preparedRows.dropLast(preparedRowLimit) {
-      preparedParts[dropped] = nil
-    }
-    preparedRows = Array(preparedRows.suffix(preparedRowLimit))
   }
 }

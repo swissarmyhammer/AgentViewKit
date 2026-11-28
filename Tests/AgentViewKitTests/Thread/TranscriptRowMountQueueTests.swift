@@ -203,6 +203,40 @@ import Testing
     #expect(mount.waits)
   }
 
+  // MARK: - The place of the mouse (card ^y4ym5m4)
+
+  /// The place of the mouse in the first hover callback of a test, in the
+  /// global space of the window.
+  static let mousePlace = CGPoint(x: 120, y: 80)
+
+  /// The place of the mouse after a move of one point to the right.
+  static let movedMousePlace = CGPoint(x: mousePlace.x + 1, y: mousePlace.y)
+
+  /// A production change that fails this test: the first hover callback
+  /// of a thread is a mouse move, so the row under a mouse that did not
+  /// move becomes real when the list comes to rest under it.
+  @Test func theFirstPlaceOfTheMouseIsNoMove() {
+    #expect(!queue.notePointer(at: Self.mousePlace))
+  }
+
+  /// A production change that fails this test: a hover callback at the
+  /// last place of the mouse is a mouse move, so a list that comes to rest
+  /// under a still mouse makes the row under the mouse real.
+  @Test func aHoverAtTheLastPlaceOfTheMouseIsNoMove() {
+    _ = queue.notePointer(at: Self.mousePlace)
+
+    #expect(!queue.notePointer(at: Self.mousePlace))
+  }
+
+  /// A production change that fails this test: a hover callback at a new
+  /// place of the mouse is no mouse move, so a mouse move into a waiting
+  /// row does not make it real.
+  @Test func aHoverAtANewPlaceOfTheMouseIsAMove() {
+    _ = queue.notePointer(at: Self.mousePlace)
+
+    #expect(queue.notePointer(at: Self.movedMousePlace))
+  }
+
   // MARK: - The form of a waiting row
 
   /// A production change that fails this test: a row that waits shows its

@@ -133,6 +133,18 @@ import SwiftUI
     cache?.picture(of: part, inRow: rowKey, appearance: appearance)
   }
 
+  /// The prepared measure of EditorKit of a text part of a row, from the
+  /// cache (``TranscriptRowHeights/editorInput(of:inRow:)``, card ^y4ym5m4).
+  ///
+  /// - Parameters:
+  ///   - part: A text part of the row.
+  ///   - rowKey: The row key of the entry.
+  /// - Returns: The measure, or `nil` when the rows have no cache or the
+  ///   cache has no measure of the part.
+  func editorInput(of part: TranscriptTextPart, inRow rowKey: String) -> EditorLayoutMeasure.Prepared? {
+    cache?.editorInput(of: part, inRow: rowKey)
+  }
+
   /// The plan of the flat form of a static row (``TranscriptFlatRowPlan``):
   /// the parts of the layout tree of the cache at the width of the cache,
   /// with the pictures of the cache, at the exact height of the cache.
