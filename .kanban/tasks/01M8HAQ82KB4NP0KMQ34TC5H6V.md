@@ -10,7 +10,23 @@ comments:
   id: 01m8harn4pq5ey0tbg7ctdvjn9
   text: 'AVK side, after EK ^ejdff4s lands: AVK has its own radius wrapper `SurfaceCorners` (Sources/AgentViewKitStyle/Theme/SelectableSurface.swift: cases rounded(EditorStyle.Radius), square; statics card = .rounded(.large), pathChip = .rounded(.medium); radius(in:) gives a CGFloat that goes to EK''s raw cornerRadius forms at lines 272 and 335). For ONE decorator: remove SurfaceCorners.radius(in:) and the raw-radius calls, and pass EK''s new corner enum straight through (SurfaceCorners deleted or a typealias of the EK enum). Uses to move: .card 4, .pathChip 2, .rounded(step) 4 (ElicitationTabChip.swift:50, DiffView.swift:252, AgentRowList, ...). Then AVK root suite, IntegrationTests, and the gallery the same to the pixel except palette images.'
   timestamp: 2026-11-28T15:00:48.918487+00:00
-position_column: todo
+- actor: claude-code
+  id: 01m8hhqej0fb67fs3j24mhvr9y
+  text: |-
+    AVK migration to EK b10d886f (one corner enum `EditorStyle.SelectionCorners`). Findings and decisions:
+    - EK `SelectionCorners.resolved(in:)` is `package`, so AVK cannot get a CGFloat from a SelectionCorners value. A copy of that resolve in AVK would be a second radius path. Thus the non-selection uses that need a number take a step (`EditorStyle.Radius`) and read `editorStyle.radii[step]`: `.surfaceFocusRing(_:)` now takes a step and calls EK `.scopeFocusRing(radius:)`; `AgentItemFocusLook.ring` and `AgentControlCorners.surface` take a step; `.changeHighlightEdge(corners:)` is removed (only `radius:` stays); AttachmentChip and ArtifactView keep a `radius` step; PermissionView and TranscriptSearchMarks read `radii[.large]`.
+    - Removed: `SurfaceCorners` (with `.card`, `.pathChip`, `radius(in:)`), AVK `.selectionSurface(_:corners:)` (same name and type as EK's, so the call sites now use EK's), and AVK `.selectableSurface(_:radius:)` (a second radius form). The selection paths (`.selectableSurface`, `SelectableSurface`, `InspectorSelectable`, `AgentItemFocusLook.fill`, `AttachmentSurfaceCornersKey`) take `EditorStyle.SelectionCorners`.
+    - AVK's removed `.selectionSurface` also set `.contentShape([.interaction, .focusEffect])` in the rounded shape; EK's public `.selectionSurface` sets no hit shape. Its two callers are buttons (EditorPlainButton tab chip, PathChip file chip) that already set their own hit shape and turn off the system focus effect, so the look does not change.
+    - Hosts break on this change, and a typealias does not help (the members `.card`, `.rounded`, `.radius(in:)` go away): KanbanViewKit uses `SurfaceCorners.card.radius(in:)` (BoardDragDrop, BoardTaskPane, ColumnView, BoardView, BoardCardStatusEdge, BoardSurfaces) and `.changeHighlightEdge(corners: .card, ...)` (BoardSurfaces); SnapshotViewKit uses `.selectableSurface(_:isFocused:corners: .rounded(Self.radius))` (CheckpointRowSlot, CheckpointFileSlot). Testudo has no use.
+  timestamp: 2026-11-28T17:02:29.440933+00:00
+- actor: claude-code
+  id: 01m8hjj8rmc93w39y6ndc59rx4
+  text: |-
+    ### implement — changed
+    - evidence: commit 449e6150 (27 files: SelectableSurface.swift, ChangeHighlightEdge.swift, AgentViewKitStyle.docc, ARCHITECTURE.md, Docs/decisions/focus-audit.md, 18 AgentViewKit sources, 2 unit tests, 2 integration tests). EditorKit pins at b10d886f in root, IntegrationTests, ScreenshotTests. `swift build --build-tests` complete in root, IntegrationTests and ScreenshotTests. Root `swift test`: 2156 tests in 267 suites passed, and 58 tests in 12 suites passed, 0 issues.
+    - next: the parent runs IntegrationTests and the gallery. KanbanViewKit and SnapshotViewKit must move off `SurfaceCorners` (see the comment before this one).
+  timestamp: 2026-11-28T17:17:08.244128+00:00
+position_column: doing
 position_ordinal: '8880'
 title: 'EditorKit: one selection surface with only an enum radius, and a concentric radius so the palette row follows the palette panel'
 ---
