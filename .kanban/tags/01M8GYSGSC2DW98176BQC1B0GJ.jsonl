@@ -1,0 +1,1 @@
+{"id":"01M8GYSGSCDQ5Q704JRJVEVDPG","timestamp":"2026-11-28T11:31:34.316214Z","op":"create","item_id":"01M8GYSGSC2DW98176BQC1B0GJ","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: 0e8a16\n+tag_name: commands\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: 0e8a16\n-tag_name: commands\n","transaction_id":null}

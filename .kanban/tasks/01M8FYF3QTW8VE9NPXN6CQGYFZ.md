@@ -1,6 +1,11 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m8h0a7j3z8gakwcbbvscmwh5
+  text: 'Checked in ^mbzdaw3 (commit 907b812e): ConversationStartTests runs 48 start conditions (120/312 answers, with and without the height cache, a layout before the window or in the window, bars of 0 and 150 pt). In each condition, the list ends at the bottom. The first scroll still goes to the last row (scrollTo(id:anchor:.bottom)). The transient bottom inset of the inspector screen was not reproduced, so this card has no RED yet and stays open.'
+  timestamp: 2026-11-28T11:58:10.499009+00:00
 position_column: todo
 position_ordinal: '8780'
 title: The first scroll to the bottom of a thread ends at the bottom without a later layout pass

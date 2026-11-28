@@ -47,10 +47,32 @@ comments:
     - tool friction: each kanban add comment / add task returned the whole board plan (about 187,000 characters).
     - next: review; ^6fax5yx for the rows under the bars.
   timestamp: 2026-11-28T01:15:23.093570+00:00
+- actor: claude-code
+  id: 01m8gxwawd91jy0nmvyacx9ack
+  text: |-
+    ### review — findings
+    - evidence: review sha 97eb14e4..f0063a21; 6 findings (6 confirmed, 1 refuted) — Sources/AgentViewKit/Thread/ConversationView.swift:442, Sources/AgentViewKit/Thread/TranscriptRowGeometry.swift:32, Sources/AgentViewKit/Thread/TranscriptRowGeometry.swift:215, Sources/AgentViewKit/Thread/TranscriptRowStack.swift:172, Sources/AgentViewKit/Thread/TranscriptRowStack.swift:181, Tests/AgentViewKitTests/Thread/TranscriptBarBandTests.swift:59
+    - next: fix the 6 findings on branch fix-kr7cx7b, then review again.
+  timestamp: 2026-11-28T11:15:37.997923+00:00
+- actor: claude-code
+  id: 01m8gzdrjcqe1kkfnkt214ksd2
+  text: |-
+    ### review — clean (partial coverage)
+    - evidence: branch fix-kr7cx7b, commits f02ca252 and 388211c3 (not merged, not pushed). Round 2 `review sha 15519a17..f02ca252`: 2 findings, both checked (GuidelessLayoutTests.swift:23 fixed in 388211c3; TranscriptBarBandTests.swift:60 already done in f02ca252, the engine read the old file of the main checkout). Round 3 `review sha f02ca252..388211c3`: 0 findings. Root `swift test`: 2117 tests in 264 suites and 59 tests in 12 suites passed, 0 issues, 0 warnings.
+    - gap: the engine reads the main checkout. The tool rules disallowed-constructs, function-length, idioms, magic-numbers and missing-docs found no file for GuidelessLayout.swift, ConversationScrollSettle.swift, GuidelessLayoutTests.swift and ConversationScrollSettleTests.swift, so they did not read them.
+    - next: merge fix-kr7cx7b into main, then run `review sha 15519a17..388211c3` from main so the tool rules read the new files. The card stays in review until then.
+  timestamp: 2026-11-28T11:42:37.644883+00:00
+- actor: claude-code
+  id: 01m8h03bwfpzb9atkt4248dr40
+  text: |-
+    ### review — clean
+    - evidence: review sha 15519a17..388211c3 from the main checkout (2026-11-28 05:51). 13 files reviewed, 0 not reviewed. Counts: 0 findings, 0 confirmed, 1 refuted. All prior items are checked. The new files (GuidelessLayout, ConversationScrollSettle and their tests) were read in this run.
+    - next: none. Card moved to done.
+  timestamp: 2026-11-28T11:54:25.551534+00:00
 depends_on:
 - 01M8C4Z702KVEKGM5TY9H7BM9J
-position_column: todo
-position_ordinal: '8580'
+position_column: done
+position_ordinal: ffffffffbe80
 title: 'Scroll 2: a virtual transcript layout with an exact total height in ConversationView'
 ---
 From spike ^fa3j934 (2026-11-26). The LazyVStack of `ConversationView` estimates its total height +72 % too high (88,271 pt against 51,365 pt), and it corrects while the user scrolls. The spike variant V1 (an exact height and a fixed pool of rows) gave -9 % main-thread time and a largest hitch of 33 ms against 50 ms. It is also the base of the static rows (the next card).
@@ -73,3 +95,29 @@ From spike ^fa3j934 (2026-11-26). The LazyVStack of `ConversationView` estimates
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #perf
+
+## Review Findings (2026-11-28 05:08)
+
+> Scope: `review sha 97eb14e4..f0063a21` — reviewed the diffs only — lines this change added or modified. 20 file(s) reviewed, 5 not reviewed.
+
+> 4 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 4 file(s)
+
+> 1 file(s) not reviewed — no validator matched:
+> - `ARCHITECTURE.md` — no validator matches this file
+
+- [x] `Sources/AgentViewKit/Thread/ConversationView.swift:442` `swift/state-modeling` — Two state values, `keepsBottomRows` (Bool) and `unsettledItemID` (String?), are set in lockstep. `scroll(to:)` sets `keepsBottomRows = false` together with `unsettledItemID = id` for an item scroll, and sets `keepsBottomRows = true` together with `unsettledItemID = nil` for a bottom scroll. The combination `keepsBottomRows == true` with a non-nil `unsettledItemID` is impossible, but the types allow it. The rule that only one scroll mode is active is kept by convention, so a future write can break it without a compiler error. Model the scroll settle state as one enum, for example `enum ScrollSettle { case none; case bottom; case item(String) }`, and store one value in `@State`. Then `keepsBottomRows` becomes a computed property (`settle == .bottom`) and `unsettledItemID` becomes a computed property that reads the `.item` case. This removes the impossible combination from the type.
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowGeometry.swift:32` `code-hygiene/dead-code-swift` — var.instance `spacing` is assignOnlyProperty.
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowGeometry.swift:215` `code-hygiene/magic-numbers-swift` — Magic numbers should be replaced by named constants.
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowStack.swift:172` `reuse/reuse` — The horizontal `explicitAlignment` override of `TranscriptStackLayout` repeats the same nil-guide override that the existing layouts already carry. Each copy must be kept in step by hand, and the guide behavior has no single canonical implementation. Share one modifier or helper for the 'no explicit guide' behavior (for example, a `Layout` extension or a shared function that returns `nil` for both axes), and have `TranscriptStackLayout`, `TranscriptFlatRowLayout`, and `StaticTextColumns` call it. If the stack layout is meant to be a fork, add a comment stating why its contract differs from `TranscriptFlatRowLayout`.
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowStack.swift:181` `reuse/reuse` — The vertical `explicitAlignment` override of `TranscriptStackLayout` duplicates the vertical nil-guide override that already exists in other layouts, the same as the horizontal overload. Use the same shared guide helper as the horizontal overload, so that both guides come from one implementation.
+- [x] `Tests/AgentViewKitTests/Thread/TranscriptBarBandTests.swift:59` `reuse/reuse` — scrolledThread() builds the same list as TranscriptBarAnchorTests.thread(): a MovingThread with a preview transcript of agent answers, TranscriptDisplayLinkFrames(), barHeight: barHeight, then settle(). The new helper repeats that construction instead of calling or extending the existing one. Two copies of the bar-list setup will drift apart when the bar setup changes. Move the shared construction (MovingThread with barHeight, then settle) into one helper, such as TranscriptBarAnchorTests.thread(answers:) or a helper in MovingThread. Let scrolledThread() call it, then add its scrollAtRest step to the shared result.
+
+## Review Findings (2026-11-28 05:33)
+
+> Scope: `review sha 15519a17..f02ca252` — reviewed the diffs only — lines this change added or modified. 13 file(s) reviewed, 0 not reviewed.
+
+> ⚠️ tool rules 'code-hygiene/disallowed-constructs-swift', 'code-hygiene/function-length-swift', 'code-hygiene/idioms-swift', 'code-hygiene/magic-numbers-swift' and 'code-hygiene/missing-docs-swift' each declined an item: each found no file at Sources/AgentViewKit/Infrastructure/GuidelessLayout.swift, Sources/AgentViewKit/Thread/ConversationScrollSettle.swift, Tests/AgentViewKitTests/Infrastructure/GuidelessLayoutTests.swift and Tests/AgentViewKitTests/Thread/ConversationScrollSettleTests.swift, so those files are unread by those rules. (The engine reads the main checkout, and these files exist only on branch fix-kr7cx7b.)
+
+- [x] `Tests/AgentViewKitTests/Infrastructure/GuidelessLayoutTests.swift:23` `reuse/reuse` — The test type ProbeLayout reimplements ProposalSizedLayout. Its sizeThatFits returns the proposal with unspecified dimensions set to zero, and its placeSubviews places each child at bounds.origin with topLeading anchor and the bounds size. ProposalSizedLayout does the same, and it is in the same module, which the test reaches through @testable import. Two copies of one layout behavior can drift apart. A test that uses the production layout also tests the layout that ships. Remove ProbeLayout and pass ProposalSizedLayout to guideQueries in its place. ProposalSizedLayout already conforms to GuidelessLayout, so aGuidelessLayoutAsksItsChildForNoGuide still checks the same property. Update the doc comment on that test to name ProposalSizedLayout. If the test needs a layout that is independent of production code, keep ProbeLayout and state the reason in its doc comment.
+- [x] `Tests/AgentViewKitTests/Thread/TranscriptBarBandTests.swift:60` `reuse/reuse` — The new `thread(answers:)` rebuilds the settled list with bars: a `MovingThread` from `.preview(transcript:)`, `TranscriptDisplayLinkFrames()`, `barHeight`, then `settle()`. The same construction already exists in `TranscriptBarAnchorTests.thread()`, and that copy was left in place. The change's stated purpose is that the bar tests share one construction of the list with the bars, so this leaves two parallel constructions that can drift apart. The only difference is the source of the transcript, which the new helper already takes as a parameter. Make `TranscriptBarAnchorTests.thread()` call `TranscriptBarBandTests.thread(answers:)` with `(0..<answerCount).map { TranscriptRowAnchorTests.answer($0) }`, so that one construction of the list with the bars remains. If the anchor tests must stay out of this change, record that as a known follow-up instead of leaving the duplicate silently.

@@ -33,8 +33,29 @@ comments:
     - Gallery (cache cleared, 47 tests passed) copied to scratchpad gallery-footer; compared with gallery-flat. Different PNGs: screens/thread-dark.png (mean 0.0266, large 0.00000, max 2/255, box x0-1519 y1297-1719) and screens/thread-light.png (mean 0.0099, large 0.00000, max 1/255, box y1311-1719): only the backdrop of the bottom bar, no row pixel changes. generated/GlassSnapshotTests/floating-notes-dark.png and floating-notes-reduce-transparency-light.png: mean 0.0023, large 0.00002, box x1502-1513 (scroll indicator; also seen in earlier runs). A second gallery run at HEAD is identical to the first, so the bar backdrop change is certain and comes from HEAD. Its cause is not known yet (probably the content under the bar).
     - next: /review
   timestamp: 2026-11-28T10:08:50.934677+00:00
-position_column: doing
-position_ordinal: '8580'
+- actor: claude-code
+  id: 01m8gy5mn01akme6q64fdtcs6a
+  text: |-
+    ### review — findings
+    - evidence: review sha 15d9bc5d..fddd024e; 2 findings (2 confirmed, 3 refuted) — Sources/AgentViewKit/Thread/TranscriptFlatRow.swift:385, Tests/AgentViewKitTests/Thread/TranscriptRowCacheSetupTests.swift:43
+    - next: fix the 2 findings in worktree branch fix-grwk69d, then review again
+  timestamp: 2026-11-28T11:20:42.912300+00:00
+- actor: claude-code
+  id: 01m8gyxxn8b2hz2wqhd2ny319r
+  text: |-
+    ### review — clean
+    - evidence: fix commit d5061538 on branch fix-grwk69d (worktree .claude/worktrees/fix-grwk69d). swift test: 2108 tests / 262 suites and 59 tests / 12 suites pass, 0 compiler warnings. The new test fails under a mutation of the footer comparison (RED check). review sha 15519a17..d5061538: 0 findings (7 attempted). Both items of the 2026-11-28 05:08 findings are checked.
+    - next: merge branch fix-grwk69d to main (not pushed, not merged)
+  timestamp: 2026-11-28T11:33:58.568250+00:00
+- actor: claude-code
+  id: 01m8h03cxghkbj28cdtnfn7e6b
+  text: |-
+    ### review — clean
+    - evidence: review sha 15519a17..d5061538 from the main checkout (2026-11-28 05:50). 3 files reviewed, 0 not reviewed. Counts: 0 findings, 0 confirmed, 0 refuted. All prior items are checked.
+    - next: none. Card stays in done.
+  timestamp: 2026-11-28T11:54:26.608692+00:00
+position_column: done
+position_ordinal: ffffffffbd80
 title: Static message rows with a footer have a wrong height
 ---
 Found in ^9ync5h3 (2026-11-28). `transcriptRowsHaveDefaultLook` does not look at `messageFooter`, and no chrome rule of `TranscriptRowChrome` has a footer. Thus in a host with a footer (the demo app sets `.messageFooter { MessageActions(entry:) }` in `SessionThreadColumn`), the cache gives each message row a height with no footer.
@@ -49,3 +70,13 @@ Probe (StaticRowHost, agent answer of one line, width 480, footer `MessageAction
 - [x] Unit test: a message row with a footer has the same height in its static form and in its real form.
 
 #perf
+
+## Review Findings (2026-11-28 05:08)
+
+> Scope: `review sha 15d9bc5d..fddd024e` — reviewed the diffs only — lines this change added or modified. 25 file(s) reviewed, 1 not reviewed.
+
+> 1 file(s) not reviewed — no validator matched:
+> - `ARCHITECTURE.md` — no validator matches this file
+
+- [x] `Sources/AgentViewKit/Thread/TranscriptFlatRow.swift:385` `duplication/duplication` — The same `MessageActions.Context` initializer call, with the same four values (session, commandTarget, forkFromHere, groupsOff), is written twice in the changed set. A change to the Context fields must be made in both places, or the message row and its flat picture can show different buttons. Give `MessageActions.Context` one static factory that takes the four values, for example `static func make(session:commandTarget:forkFromHere:groupsOff:)`, or move the construction into one helper. Call it from both `MessageActions.context` and `TranscriptMessageActionsLine.body`, and delete the second copy. Keep the change inside the changed files. This is a small duplicate, so weigh the extra indirection against the drift risk.
+- [x] `Tests/AgentViewKitTests/Thread/TranscriptRowCacheSetupTests.swift:43` `completeness/invariant-propagation` — The `changed` list varies the footer only to `.messageActions`. It never varies it to a custom footer, whose kind is `.custom`. A regression that maps `.custom` to the same stored value as `nil` or as `.messageActions` would keep the old cache and pass this suite. Add a `changed` entry whose footer is `MessageFooter { _ in Text(verbatim: "Custom") }` (or a `.custom`-kind footer built in a `@MainActor` context), so that the custom kind is also required to produce a different setup from `base`.

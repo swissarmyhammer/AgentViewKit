@@ -22,8 +22,15 @@ comments:
   id: 01m8gnreajb481pra0ahq0j30z
   text: 'Root runs at c117b40e: 6 of 6 full `swift test` runs passed (2096 tests in 261 suites, plus 59 tests in 12 suites, 0 issues each). The card''s "6 runs in the root run" item is now proven.'
   timestamp: 2026-11-28T08:53:41.842673+00:00
-position_column: doing
-position_ordinal: '8480'
+- actor: claude-code
+  id: 01m8gy91jtdkt656wxc651ppfd
+  text: |-
+    ### review — clean
+    - evidence: review sha 358706cc..c117b40e; 4 files reviewed; counts: findings 0, confirmed 0, refuted 2, attempted 7, failed 0, skipped 0. No prior Review Findings sections.
+    - next: none. The card is in done.
+  timestamp: 2026-11-28T11:22:34.458081+00:00
+position_column: done
+position_ordinal: ffffffffbc80
 title: 'Lead row: a row made at rest above the view is made again in the step that shows it'
 ---
 Found in ^9ync5h3 (2026-11-28). `TranscriptFlickWorkTests.aSteadyFlickMountsNoRowInTheStepThatShowsIt` depends on the order of the tests. With `--filter "aSteadyFlickMountsNoRowInTheStepThatShowsIt|TranscriptFlatRowTests"` it fails 6 of 6 runs, also with the flat form turned off (the behavior of main 204a33b8); with `--filter TranscriptFlickWorkTests` alone it passes.

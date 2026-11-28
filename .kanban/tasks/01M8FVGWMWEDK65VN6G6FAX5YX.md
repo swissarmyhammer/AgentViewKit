@@ -28,10 +28,31 @@ comments:
   id: 01m8fyr87bezvd3z0qb899hka4
   text: 'IntegrationTests on the final commit 8f4df622: 1100 passed, 5 known issues (15-minute kill guard, not used).'
   timestamp: 2026-11-28T02:11:38.347973+00:00
+- actor: claude-code
+  id: 01m8gxzf4dwb8v50a221j9gp37
+  text: |-
+    ### review — findings
+    - evidence: review sha ea041e5b..8f4df622; 2 findings (2 confirmed, 0 refuted) — Sources/AgentViewKit/Thread/TranscriptRowStack.swift:100, Sources/AgentViewKit/Thread/TranscriptRowStack.swift:609
+    - next: fix the 2 duplication findings in worktree fix-6fax5yx, then review again.
+  timestamp: 2026-11-28T11:17:20.653400+00:00
+- actor: claude-code
+  id: 01m8gyvzjbvqdjm9mqwfadq92s
+  text: |-
+    ### review — clean
+    - evidence: fix commit ac701294 on branch fix-6fax5yx (worktree .claude/worktrees/fix-6fax5yx, from main 15519a17): TranscriptStackGeometry gets position(ofIndex:), positions(ofRows:), indices(ofPositions:); TranscriptViewport.init and TranscriptMountPlan use them. RED: the 3 new tests in TranscriptViewportTests did not compile before the helpers. swift test: 2110 tests in 262 suites and 59 tests in 12 suites pass, 0 failures, 0 skipped. review sha 15519a17..ac701294: 0 findings (3 files). Both 2026-11-28 05:08 items checked.
+    - next: the branch is not merged and not pushed. The card is not done: its What and Tests items are open, and it depends on ^kr7cx7b.
+  timestamp: 2026-11-28T11:32:54.987713+00:00
+- actor: claude-code
+  id: 01m8h03qzbfnn4k9y16xhcscpm
+  text: |-
+    ### review — clean
+    - evidence: review sha 15519a17..ac701294 from the main checkout (2026-11-28 05:47). 3 files reviewed, 0 not reviewed. Counts: 0 findings, 0 confirmed, 0 refuted. All prior items are checked. The dependency ^kr7cx7b is in done.
+    - next: none. Card moved to done.
+  timestamp: 2026-11-28T11:54:37.931691+00:00
 depends_on:
 - 01M8C4ZJVYEF1X702PCKR7CX7B
-position_column: doing
-position_ordinal: '8280'
+position_column: done
+position_ordinal: ffffffffbf80
 title: 'Scroll 2b: the virtual stack mounts the rows under the glass bars of a thread'
 ---
 Found on 2026-11-27 in the gallery check of ^kr7cx7b (worktree virtual4, commit 2461b9cf).
@@ -53,3 +74,10 @@ A record of the content insets (`onScrollGeometryChange` of `contentInsets`, not
 
 ## Workflow
 - Use `/tdd`. #perf
+
+## Review Findings (2026-11-28 05:08)
+
+> Scope: `review sha ea041e5b..8f4df622` — reviewed the diffs only — lines this change added or modified. 7 file(s) reviewed, 0 not reviewed.
+
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowStack.swift:100` `duplication/duplication` — The `shown` range in `TranscriptViewport.init` repeats the offset pattern of the `visible` range on the line above it. Both add `first` to the lower and upper bounds of a row range, so the same arithmetic is written twice. A small shared helper would keep the two in step. Add a local closure or a `TranscriptStackGeometry` helper, for example `func positions(_ rows: Range<Int>) -> Range<Int>` that returns `(rows.lowerBound + first)..<(rows.upperBound + first)`. Then write `visible = positions(rows)` and `shown = positions(shownRows)`.
+- [x] `Sources/AgentViewKit/Thread/TranscriptRowStack.swift:609` `duplication/duplication` — The new `shown` mapping repeats the `visible` mapping on the lines above it. Both convert a report range from positions to row indices with the same `geometry.index(ofPosition:)` pair, and they differ only by the field name (`.visible` or `.shown`). The copies can drift apart. One helper that takes a position range and returns the index range would remove the repeat. Add a private helper in `TranscriptRowWindow`, for example `func rowRange(_ range: Range<Int>) -> Range<Int>`, that returns `geometry.index(ofPosition: range.lowerBound)..<geometry.index(ofPosition: range.upperBound)`. Then write `let visible = report.map { rowRange($0.visible) }` and `let shown = report.map { rowRange($0.shown) }`.
