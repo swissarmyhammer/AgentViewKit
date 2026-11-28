@@ -267,7 +267,10 @@ extension TranscriptFlatRowPlan {
 ///
 /// The layout asks no part for its size: it gives the row its size, and it
 /// places each part with the size of its place.
-struct TranscriptFlatRowLayout: Layout {
+///
+/// The layout has no alignment guide of its own (``GuidelessLayout``): the
+/// default guides of a part would ask the part for its size.
+struct TranscriptFlatRowLayout: GuidelessLayout {
   /// The start of the ``BodyEvaluationCounter`` key of the layouts of each
   /// flat row.
   static let counterKeyPrefix = "flat-row-layout-"
@@ -303,23 +306,6 @@ struct TranscriptFlatRowLayout: Layout {
       let origin = CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY)
       subview.place(at: origin, anchor: .topLeading, proposal: ProposedViewSize(frame.size))
     }
-  }
-
-  /// No horizontal guide of its own: the guides of a part would ask the
-  /// part for its size.
-  func explicitAlignment(
-    of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
-  }
-
-  /// No vertical guide of its own, for the reason of the horizontal guide.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout ()
-  ) -> CGFloat? {
-    nil
   }
 
   /// Notes one size computation or placement of the row.

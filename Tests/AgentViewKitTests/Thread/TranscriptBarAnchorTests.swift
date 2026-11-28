@@ -40,11 +40,7 @@ import Testing
   ///
   /// - Returns: The list.
   static func thread() throws -> MovingThread {
-    let thread = try MovingThread(
-      session: .preview(transcript: (0..<answerCount).map { .agent(TranscriptRowAnchorTests.answer($0)) }),
-      frames: TranscriptDisplayLinkFrames(), barHeight: TranscriptBarBandTests.barHeight)
-    thread.settle()
-    return thread
+    try TranscriptBarBandTests.thread(answers: (0..<answerCount).map(TranscriptRowAnchorTests.answer))
   }
 
   /// The text view of the answer at an index.
@@ -63,7 +59,7 @@ import Testing
   /// the rows in view jump by the height of the top bar.
   @Test func aRowInViewMovesOnlyByTheScrollWhenTheRowsUnderTheBarGetTheirHeights() throws {
     let thread = try Self.thread()
-    thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y / 2)
+    TranscriptBarBandTests.scrollToMiddle(thread)
     let lastKeyInView = try #require(thread.anchors.visibleIDs.last)
     let index = try #require(thread.session.transcript.firstIndex { $0.rowKey == lastKeyInView })
     let text = try Self.text(ofAnswer: index, in: thread)
