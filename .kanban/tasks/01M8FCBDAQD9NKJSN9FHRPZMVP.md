@@ -21,8 +21,23 @@ comments:
   id: 01m8hqccn9tt8wqsz2vhskmekb
   text: 'Blocked on EditorKit: sent the request to editorkit-8f (2026-11-28): a left-press hook that runs before the window dispatches the mouse-down (like the right-click willOpen site), or an API to start a mouse selection at a point. AVK wires it when EK lands it; the RED hosted test `aDragOnTheStaticTextOfAWaitingRowSelectsTheText` stays uncommitted in worktree agent-adc7be7947fea641a until then.'
   timestamp: 2026-11-28T18:41:18.505126+00:00
-position_column: doing
-position_ordinal: '8880'
+- actor: claude-code
+  id: 01m8hwc2611hq26q98k137aewy
+  text: |-
+    ### implement — changed
+    - evidence: 065d76a0 test (RED: 1 of 4 failed, "!selected.isEmpty"); eb4dd3b7 fix, Sources/AgentViewKit/Content/StaticEditorSlot.swift: TranscriptStillInteraction puts `Color.clear.onPressWillBegin(perform: noteInteraction)` behind the still view of a waiting row (EditorKit 0feadbcc, EK card ^90k4sbg), and the old DragGesture press path is removed. The accessibility press and focus and the right click willOpen site stay. TranscriptFlatRow uses the same modifier.
+    - tests: root `swift test` once: 2156 tests in 267 suites and 58 tests in 12 suites passed, 0 issues, no warnings in project code. Hosted `swift test --package-path IntegrationTests --filter TranscriptWaitingRowClickPointerHostedTests`: 4 of 4 passed (GREEN), with the new aDragOnTheStaticTextOfAWaitingRowSelectsTheText.
+    - next: /review.
+  timestamp: 2026-11-28T20:08:30.657894+00:00
+- actor: claude-code
+  id: 01m8hwqg3f5y6p8trmmgd09xpk
+  text: |-
+    ### review — clean
+    - evidence: review sha da40ffcf..eb4dd3b7 (065d76a0 + eb4dd3b7); 2 files reviewed (TranscriptWaitingRowClickPointerHostedTests.swift, StaticEditorSlot.swift); counts findings 0, confirmed 0, refuted 0; 7 validators attempted, 0 failed.
+    - next: none. The card moved to done.
+  timestamp: 2026-11-28T20:14:45.359514+00:00
+position_column: done
+position_ordinal: ffffffffc880
 title: 'Static rows at rest: check and fix the drag selection that starts on static text'
 ---
 From ^7625j1b (2026-11-27). A row that came into the list in a live motion now keeps its static form at rest, until an interaction. A press on its static text makes the row real (StaticEditorSlot, DragGesture of minimum distance 0). The mouse-down of that press went to the SwiftUI still view, before the EditorKit text view was in the view tree. Thus that same drag probably selects no text, and the user must press and drag again. Before ^7625j1b, the queue made the rows real within a few frames at rest, so a later drag reached the editor.
