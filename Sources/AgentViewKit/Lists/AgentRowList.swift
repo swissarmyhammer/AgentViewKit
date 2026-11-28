@@ -129,7 +129,7 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// (`FocusedValues.commandPath`), or
 /// the current row of the host (see below). It sits on the shared selectable
 /// surface
-/// (`.selectableSurface(_:corners:)`), the one place where the list paints the
+/// (`.selectableSurface(_:isFocused:corners:)`), the one place where the list paints the
 /// accent. A click selects a row, or opens it in a list that opens on a click
 /// (``AgentRowOpenTrigger/click``). Each row has the tile padding of the style
 /// (`editorStyle.tile.padding`), and the rows have the tile margin between

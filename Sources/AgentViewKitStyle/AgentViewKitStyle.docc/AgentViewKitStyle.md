@@ -43,13 +43,12 @@ or a capsule. The library keeps no corner type of its own.
 An item that a kit draws itself, such as a card, a chip, a row or a tile,
 shows its selection and its focus as a fill in its own shape, never as an
 outline (EditorKit style.md, "Selection and focus"):
-``SwiftUI/View/selectableSurface(_:corners:)``, inside the `.commandScope` of
+``SwiftUI/View/selectableSurface(_:isFocused:corners:)``, inside the `.commandScope` of
 the item, wraps EditorKit's `.selectableItem`, so the item shows the one
 focus background of EditorKit (`EditorFocusIndicatorKind.background`) and
 the scope draws no focus ring around the item. An item that takes the keyboard focus itself, such as
-a focusable card, gives that focus to
-``SwiftUI/View/selectableSurface(_:isFocused:corners:)``, and shows it as the
-same fill, with no ring. A part with no scope of its own inside another item,
+a focusable card, gives that focus to the same modifier in its `isFocused`
+argument, and shows it as the same fill, with no ring. A part with no scope of its own inside another item,
 such as a tab chip, shows its selection only with EditorKit's
 `.selectionSurface(_:corners:)`, the one selection decorator of EditorKit.
 
@@ -82,7 +81,6 @@ button of a ``StatusBar`` the focus scope of a bar control with
 - ``ContentTileStack``
 - ``SwiftUI/View/contentTile()``
 - ``SelectableSurface``
-- ``SwiftUI/View/selectableSurface(_:corners:)``
 - ``SwiftUI/View/selectableSurface(_:isFocused:corners:)``
 - ``SwiftUI/View/surfaceFocusRing(_:)``
 - ``SwiftUI/View/withoutSystemFocusEffect()``

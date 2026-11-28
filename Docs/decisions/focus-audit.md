@@ -69,8 +69,8 @@ modifier for the two states keeps one look.
   card) takes the keyboard focus with `.requestCardFocus()`: `.focusable()`,
   `.focusEffectDisabled()` and the focus fill, in one modifier.
 - Only `SelectableSurface.swift` asks EditorKit for a focus ring or a focus
-  fill. A view of the kit calls `.selectableSurface(_:corners:)`,
-  `.selectableSurface(_:isFocused:corners:)` or `.surfaceFocusRing(_:)`.
+  fill. A view of the kit calls `.selectableSurface(_:isFocused:corners:)`
+  or `.surfaceFocusRing(_:)`.
 - No view of the kit shows a system focus effect. A focusable card or row
   has `.focusEffectDisabled()` on the same view as its `.focusable()`. An
   EditorKit button, toolbar button or menu button turns off its own system

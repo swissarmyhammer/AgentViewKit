@@ -17,37 +17,19 @@ extension View {
   /// ```
   ///
   /// The item shows a fill in its own shape, never an outline: the soft
-  /// accent while it is selected, a stronger accent while its scope holds the
-  /// focus, and the inactive grey while the window is not key. The scope then
-  /// draws no focus ring. A base fill of the item, such as the fill of a
-  /// chip, stands inside this modifier and draws nothing while
+  /// accent while it is selected, a stronger accent while it has the focus,
+  /// and the inactive grey while the window is not key. The scope then draws
+  /// no focus ring. A base fill of the item, such as the fill of a chip,
+  /// stands inside this modifier and draws nothing while
   /// `\.isItemStateFillShown` is `true`, so no two fills stack. Outside each
   /// scope, for example in a gallery sample, the item shows its selection
   /// only.
   ///
-  /// A part that has no scope of its own inside another item, such as a tab
-  /// chip, uses EditorKit's `.selectionSurface(_:corners:)`: this modifier
-  /// would show the focus of the scope around it.
-  ///
-  /// - Parameters:
-  ///   - isSelected: Whether the item is selected.
-  ///   - corners: The corners of the surface of the item
-  ///     (`EditorStyle.SelectionCorners`), for example `.step(.large)` for a
-  ///     card.
-  /// - Returns: The item with the fill of its state and its hit shape.
-  public func selectableSurface(_ isSelected: Bool, corners: EditorStyle.SelectionCorners) -> some View {
-    modifier(SelectableSurface(isSelected: isSelected, corners: corners))
-  }
-
-  /// Gives a focusable item the look of its selection and of the focus that
-  /// its host gives, in the surface shape of its corners (EditorKit
-  /// style.md, "Selection and focus").
-  ///
-  /// Use it on an item that takes the keyboard focus itself, for example a
-  /// card with `.focusable()` and `.focusEffectDisabled()`. A jump or a move
-  /// then gives the focus to the item and not to the beacon of its scope, so
-  /// ``selectableSurface(_:corners:)`` would show no focus. Give the focus of
-  /// the item from `@FocusState`:
+  /// An item that takes the keyboard focus itself, for example a card with
+  /// `.focusable()` and `.focusEffectDisabled()`, gives that focus in
+  /// `isFocused`. A jump or a move then gives the focus to the item and not
+  /// to the beacon of its scope, so the scope alone would show no focus.
+  /// Give the focus of the item from `@FocusState`:
   ///
   /// ```swift
   /// CardContent(card)
@@ -58,18 +40,23 @@ extension View {
   /// ```
   ///
   /// The item shows the stronger accent fill while `isFocused` is `true` or
-  /// while its scope holds the focus. It shows no focus ring. Each other part
-  /// of the look is the look of ``selectableSurface(_:corners:)``.
+  /// while its scope holds the focus.
+  ///
+  /// A part that has no scope of its own inside another item, such as a tab
+  /// chip, uses EditorKit's `.selectionSurface(_:corners:)`: this modifier
+  /// would show the focus of the scope around it.
   ///
   /// - Parameters:
   ///   - isSelected: Whether the item is selected.
-  ///   - isFocused: Whether the item holds the keyboard focus, as its host
-  ///     knows it.
+  ///   - isFocused: Whether the item holds the keyboard focus itself, as its
+  ///     host knows it. The default is `false`: only the scope of the item
+  ///     gives its focus.
   ///   - corners: The corners of the surface of the item
-  ///     (`EditorStyle.SelectionCorners`).
+  ///     (`EditorStyle.SelectionCorners`), for example `.step(.large)` for a
+  ///     card.
   /// - Returns: The item with the fill of its state and its hit shape.
   public func selectableSurface(
-    _ isSelected: Bool, isFocused: Bool, corners: EditorStyle.SelectionCorners
+    _ isSelected: Bool, isFocused: Bool = false, corners: EditorStyle.SelectionCorners
   ) -> some View {
     modifier(SelectableSurface(isSelected: isSelected, isFocused: isFocused, corners: corners))
   }
