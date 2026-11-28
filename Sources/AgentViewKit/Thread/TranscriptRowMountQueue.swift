@@ -75,8 +75,10 @@ import SwiftUI
 /// rest after a flick does not hitch. The wait of a row ends, and the row
 /// shows its real form, only for an interaction or an edit:
 ///
-/// - a press of the mouse on the static text of the row, or an
-///   accessibility press or focus on it (``StaticEditorSlot``);
+/// - a press of the mouse on the static text of the row, a right click on
+///   it, or an accessibility press or focus on it (``StaticEditorSlot``);
+/// - a real move of the mouse into the row (``notePointer(at:)``, card
+///   ^y4ym5m4);
 /// - a hold of the row (``TranscriptRowHolds``): the keyboard focus in its
 ///   item scope, the text selection of the thread, or the stream of its
 ///   entry;
@@ -87,7 +89,8 @@ import SwiftUI
 ///   pictures of its static form are of the old data;
 /// - a jump session, which mounts each row in view (``mountAll()``).
 ///
-/// The mouse that only hovers a waiting row does not end its wait. A row
+/// The mouse that only comes to rest on a waiting row, such as when the
+/// list comes to rest under a still mouse, does not end its wait. A row
 /// whose wait ended stays real while it stays in view
 /// (``TranscriptRowHolds/wasRealAtRest``). A row that leaves the view
 /// leaves the queue and keeps its wait (``withdraw(_:)``).
@@ -109,6 +112,11 @@ import SwiftUI
   /// The work of the next frame (``afterNextFrame(_:)``), or `nil`.
   private var nextFrameAction: (@MainActor () -> Void)?
 
+  /// The place of the mouse at the last hover callback of a row of the
+  /// thread, in the global space of the window, or `nil` before the first
+  /// callback (``notePointer(at:)``).
+  private var pointerLocation: CGPoint?
+
   /// Makes an empty queue.
   ///
   /// - Parameter frames: The frames that drive the queue.
@@ -129,6 +137,23 @@ import SwiftUI
     }
     mount.waits = true
     waiting[ObjectIdentifier(mount)] = mount
+  }
+
+  /// Records the place of the mouse that a hover callback of a row of the
+  /// thread gives, and tells if the mouse moved to it (card ^y4ym5m4).
+  ///
+  /// SwiftUI calls the hover of a row on each move of the mouse, and also
+  /// when the row comes under a still mouse: when the content moves under
+  /// the mouse, or when the list comes to rest under it. Only a callback at
+  /// a new place of the mouse is a move. The first callback of the thread
+  /// has no place to compare, so it is no move.
+  ///
+  /// - Parameter location: The place of the mouse, in the global space of
+  ///   the window.
+  /// - Returns: `true` when the mouse moved to `location`.
+  func notePointer(at location: CGPoint) -> Bool {
+    defer { pointerLocation = location }
+    return pointerLocation.map { $0 != location } ?? false
   }
 
   /// Takes the mount of a row out of the queue at once: the row does not

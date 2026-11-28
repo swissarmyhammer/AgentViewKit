@@ -21,8 +21,9 @@ import os
 /// end of a live motion, the rows take the hit test again, and SwiftUI
 /// tells the row under a still mouse that the mouse is on it. That row
 /// then keeps its static form at rest, as each other row of the motion
-/// does, so a hover mounts no editor. A press of the mouse on the static
-/// text of a waiting row makes the row real at once (``StaticEditorSlot``).
+/// does, so a still mouse mounts no editor. A real move of the mouse into
+/// a waiting row, and a press or a right click on its static text, make
+/// the row real at once (``TranscriptRowElement``, ``StaticEditorSlot``).
 ///
 /// A find hit that marks words in the text of a waiting row
 /// (``isSearchTarget``) ends the wait at rest only: the static form shows
@@ -483,6 +484,16 @@ nonisolated struct TranscriptRowPictures: Equatable, Sendable {
   ///   part in the appearance.
   @MainActor func picture(of part: TranscriptTextPart, appearance: TranscriptTextAppearance) -> EditorStaticRendering? {
     heights.picture(of: part, inRow: rowKey, appearance: appearance)
+  }
+
+  /// The prepared measure of EditorKit of a text part of the row, which
+  /// the model of the editor of the part adopts when the editor mounts
+  /// (card ^y4ym5m4).
+  ///
+  /// - Parameter part: The text part of a text area of the row.
+  /// - Returns: The measure, or `nil` when the cache has none.
+  @MainActor func editorInput(of part: TranscriptTextPart) -> EditorLayoutMeasure.Prepared? {
+    heights.editorInput(of: part, inRow: rowKey)
   }
 
   /// Tells if two values give the pictures of the same row.

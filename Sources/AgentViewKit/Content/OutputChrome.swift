@@ -131,7 +131,7 @@ struct OutputTextArea: View {
   }
 
   var body: some View {
-    StaticEditorSlot(picturePart: picturePart) {
+    StaticEditorSlot(picturePart: picturePart, model: model) {
       EditorView(model: model)
         .editorTextMenu(.ancestor)
         .sizedToContent()

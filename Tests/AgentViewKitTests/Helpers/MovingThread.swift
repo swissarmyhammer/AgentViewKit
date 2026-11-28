@@ -271,6 +271,28 @@ import Testing
     return textViews.filter { $0.convert($0.bounds, to: nil).intersects(visible) }
   }
 
+  /// The center of the visible area of the scroll view, in the
+  /// coordinates of the window (card ^y4ym5m4).
+  ///
+  /// The list lays out its rows from data, so the row under the center at
+  /// one offset is the same row in each run.
+  var centerOfView: CGPoint {
+    let clip = scrollView.contentView
+    let visible = clip.convert(clip.bounds, to: nil)
+    return CGPoint(x: visible.midX, y: visible.midY)
+  }
+
+  /// Sends the mouse into the list at the first point, and then to each
+  /// other point in order (``MouseMoves``), and lays the host out after
+  /// the blocks of the main run loop that the layout added.
+  ///
+  /// - Parameter points: The places of the mouse, in the coordinates of
+  ///   the window.
+  func moveMouse(through points: [CGPoint]) throws {
+    try MouseMoves.send(points, to: hosting, in: window)
+    settle()
+  }
+
   /// Lays the host out, runs the blocks of the main run loop that the
   /// layout added (``PendingRunLoopBlocks``), and lays the host out again,
   /// so the list reports its rows in view.

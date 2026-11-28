@@ -21,6 +21,10 @@ import Testing
 /// a row that was static in the motion becomes real at rest with no
 /// interaction of the user.
 ///
+/// At rest, the mouse that SwiftUI puts on a row under a still mouse makes
+/// no row real, and a real move of the mouse makes the row under it real,
+/// and no other row (card ^y4ym5m4).
+///
 /// The test counts only the editors in view
 /// (``MovingThread/textViewsInView``). The rows that the lazy stack keeps
 /// out of view, and their number, change with the work on the main actor,
@@ -46,6 +50,7 @@ import Testing
 
   /// The frames of the queue of the list.
   let frames = ManualFrames()
+
 
   /// Shows the list with the height cache at the bottom, moves the rows,
   /// brings new rows into the list in the last step of the motion, ends
@@ -85,5 +90,29 @@ import Testing
     thread.settle()
 
     #expect(thread.textViewsInView.isEmpty, "\(thread.textViewsInView.count) editors in view at rest")
+  }
+
+  /// A production change that fails this test: a list that comes to rest
+  /// under a still mouse makes the row under the mouse real, so the rest
+  /// mounts editors with no move of the mouse (card ^y4ym5m4, `de7bcece`).
+  @Test func aListThatComesToRestUnderAStillMouseMountsNoEditor() async throws {
+    let thread = try await restAfterAMotion()
+    let place = thread.centerOfView
+
+    try thread.moveMouse(through: [place, place])
+
+    #expect(thread.textViewsInView.isEmpty, "\(thread.textViewsInView.count) editors in view at rest")
+  }
+
+  /// A production change that fails this test: a mouse move into a row
+  /// at rest mounts no editor, or mounts the editors of more rows than the
+  /// row under the mouse (card ^y4ym5m4).
+  @Test func aMouseMoveIntoARowAtRestMountsTheEditorOfThatRowOnly() async throws {
+    let thread = try await restAfterAMotion()
+    let place = thread.centerOfView
+
+    try thread.moveMouse(through: [place, place, CGPoint(x: place.x + 1, y: place.y)])
+
+    #expect(thread.textViewsInView.count == 1, "\(thread.textViewsInView.count) editors in view at rest")
   }
 }

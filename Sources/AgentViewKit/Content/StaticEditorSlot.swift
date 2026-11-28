@@ -1,3 +1,5 @@
+import EditorCommandsUI
+import EditorSwiftUI
 import SwiftUI
 
 /// One EditorKit text area of a thread row, with its static form (card
@@ -18,7 +20,10 @@ import SwiftUI
 /// view has no such gesture. The still view is one accessibility element
 /// (``StaticSlotAccessibility``): the press of an assistive app on it, or its
 /// focus on it, also makes the row real, so the app reads the text of the
-/// editor. A hover does not (``TranscriptStillInteraction``).
+/// editor. A right click on the still view makes the row real before the
+/// menu is built, so the item menu of the real row shows
+/// (``TranscriptStillInteraction``). A real move of the mouse into the row
+/// makes it real too (``TranscriptRowElement``, card ^y4ym5m4).
 ///
 /// A slot whose editor was never laid out, such as the slot of a row that
 /// shows its static form from its first frame, shows the still view at the
@@ -42,6 +47,15 @@ import SwiftUI
 /// with math (card ^hh39bp4), keeps its editor in each form
 /// (``keepsEditor``). The row keeps the frame of its static form, at the
 /// exact height of the height cache, so the row does not move.
+///
+/// Each time the slot mounts its editor, such as when a mouse move makes
+/// its row real (card ^y4ym5m4), the slot first gives the model of the
+/// editor (``model``) the prepared measure of EditorKit of its text part,
+/// when the height cache of the thread has one
+/// (``TranscriptRowPictures/editorInput(of:)``). The model adopts the
+/// parse, the scan and the wrap map of the measure (`EditorModel.adopt(_:)`),
+/// so the mount does not parse, scan or wrap the text on the main thread
+/// again.
 struct StaticEditorSlot<Editor: View, Still: View>: View {
   /// The EditorKit editor of the text area.
   let editor: Editor
@@ -58,7 +72,15 @@ struct StaticEditorSlot<Editor: View, Still: View>: View {
   /// view, or `nil` for a slot with no picture.
   let picturePart: TranscriptTextPart?
 
+  /// The model of the editor, which takes the prepared measure of
+  /// ``picturePart`` when the editor mounts, or `nil`.
+  let model: EditorModel?
+
   @Environment(\.transcriptSlotForm) private var form
+  @Environment(\.transcriptRowPictures) private var pictures
+
+  /// Whether the editor of the slot is mounted.
+  @State private var editorMount = SlotEditorMount()
 
   /// The height of the editor at its last layout.
   @State private var laidOutHeight = LaidOutHeight()
@@ -71,26 +93,31 @@ struct StaticEditorSlot<Editor: View, Still: View>: View {
   ///     `false`.
   ///   - picturePart: The text part whose picture the slot shows in its
   ///     static form, or `nil` (the default) for no picture.
+  ///   - model: The model of the editor, which takes the prepared measure
+  ///     of `picturePart` when the editor mounts, or `nil` (the default).
   ///   - editor: The EditorKit editor of the text area.
   ///   - still: Makes the static form of the text.
   init(
-    keepsEditor: Bool = false, picturePart: TranscriptTextPart? = nil, @ViewBuilder editor: () -> Editor,
-    @ViewBuilder still: @escaping () -> Still
+    keepsEditor: Bool = false, picturePart: TranscriptTextPart? = nil, model: EditorModel? = nil,
+    @ViewBuilder editor: () -> Editor, @ViewBuilder still: @escaping () -> Still
   ) {
     self.keepsEditor = keepsEditor
     self.picturePart = picturePart
+    self.model = model
     self.editor = editor()
     self.still = still
   }
 
   var body: some View {
     if !keepsEditor, form.showsStill {
+      let _ = editorMount.noteStill()
       StaticSlotStill(picturePart: picturePart, still: still)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: laidOutHeight.points, alignment: .top)
         .clipped()
         .modifier(TranscriptStillInteraction())
     } else {
+      let _ = editorMount.prepare(model) { picturePart.flatMap { pictures?.editorInput(of: $0) } }
       let laidOutHeight = laidOutHeight
       editor
         .onGeometryChange(for: CGFloat.self) {
@@ -99,6 +126,38 @@ struct StaticEditorSlot<Editor: View, Still: View>: View {
           laidOutHeight.points = $0
         }
     }
+  }
+}
+
+/// Whether the editor of a ``StaticEditorSlot`` is mounted, so the slot
+/// gives the model of the editor its prepared input one time for each mount
+/// (card ^y4ym5m4).
+///
+/// The value is not observable: the slot changes it while it evaluates its
+/// body, and the change evaluates no view.
+final class SlotEditorMount {
+  /// Whether the slot shows its editor since its last still view.
+  private var isMounted = false
+
+  /// Records that the slot shows its still view: the editor is not
+  /// mounted.
+  func noteStill() {
+    isMounted = false
+  }
+
+  /// Gives `model` the prepared input of the text when the editor of the
+  /// slot mounts now: the first time that the slot shows its editor, or the
+  /// first time after a still view.
+  ///
+  /// - Parameters:
+  ///   - model: The model of the editor, or `nil`.
+  ///   - input: The prepared measure of EditorKit of the text, or `nil`
+  ///     when the height cache has none.
+  func prepare(_ model: EditorModel?, input: () -> EditorLayoutMeasure.Prepared?) {
+    guard !isMounted else { return }
+    isMounted = true
+    guard let model, let input = input() else { return }
+    model.adopt(input)
   }
 }
 
@@ -112,11 +171,24 @@ struct StaticEditorSlot<Editor: View, Still: View>: View {
 /// so the row shows its real form at once. In each other form, the still
 /// view has no such gesture. The still view is one accessibility element
 /// (``StaticSlotAccessibility``): the press of an assistive app on it, or its
-/// focus on it, also ends the wait. A hover does not.
+/// focus on it, also ends the wait. A mouse move into the row ends the wait
+/// too (``TranscriptRowElement``, card ^y4ym5m4); the mouse that only comes
+/// to rest on the row does not.
+///
+/// A right click on the still view of a waiting row also ends the wait,
+/// before the menu is built (card ^y4ym5m4). Behind the still view stands
+/// the site of an EditorKit context menu (`.commandContextMenu`) whose
+/// `willOpen` hook ends the wait. EditorKit runs the hook of the innermost
+/// site under a right click before the window gives the click to a view,
+/// and lays the window out. The row is then real, so the click reaches the
+/// views of the real row, and the item menu of the real row shows, such as
+/// Copy Code Block in a code block. The site stands only in a waiting row,
+/// so a moving row makes no site.
 struct TranscriptStillInteraction: ViewModifier {
   @Environment(\.transcriptSlotForm) private var form
   @Environment(\.transcriptRowMount) private var rowMount
   @Environment(\.transcriptRowMounts) private var mounts
+  @Environment(\.agentCommandSystem) private var system
 
   /// Whether an assistive app has its focus on the still view.
   @AccessibilityFocusState private var isAccessibilityFocused: Bool
@@ -126,6 +198,7 @@ struct TranscriptStillInteraction: ViewModifier {
       .simultaneousGesture(
         DragGesture(minimumDistance: 0).onChanged { _ in noteInteraction() },
         including: form == .waiting ? .all : .none)
+      .background { menuOpening }
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(StaticSlotAccessibility.identifier)
       .accessibilityAction { noteInteraction() }
@@ -135,8 +208,17 @@ struct TranscriptStillInteraction: ViewModifier {
       }
   }
 
+  /// The site of the context menu behind the still view of a waiting row,
+  /// whose opening ends the wait of the row, or no view in each other
+  /// form and outside a command system.
+  @ViewBuilder private var menuOpening: some View {
+    if form == .waiting, let system {
+      Color.clear.commandContextMenu(system, unavailable: .agentItem, willOpen: noteInteraction)
+    }
+  }
+
   /// Records an interaction of the user with the still view: a press of
-  /// the mouse, or a press of an assistive app. In a row that waits, the
+  /// the mouse, a right click, or a press of an assistive app. In a row that waits, the
   /// wait of the row ends, so the row shows its real form at once. While
   /// the rows move, the row shows its real form when they come to rest.
   private func noteInteraction() {
