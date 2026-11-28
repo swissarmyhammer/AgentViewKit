@@ -365,6 +365,19 @@ import SwiftUI
   func moveMouse(over probe: HoverResponderProbe, moves: Int, step: CGFloat = 1) throws {
     guard let marker = probe.marker(in: hosting) else { throw StaticRowHostError.noProbe }
     let start = marker.convert(CGPoint(x: marker.bounds.minX, y: marker.bounds.midY), to: nil)
+    try sendMouse(from: start, moves: moves, step: step)
+  }
+
+  /// Sends the mouse into the host at `start`, and then `moves` times
+  /// `step` points to the right of the last place (``MouseMoves``).
+  ///
+  /// - Parameters:
+  ///   - start: The first place of the mouse, in the coordinates of the
+  ///     window.
+  ///   - moves: The number of moves.
+  ///   - step: The distance of each move, in points. With zero, each event
+  ///     has the same place: a still mouse.
+  private func sendMouse(from start: CGPoint, moves: Int, step: CGFloat) throws {
     let points = (0...moves).map { CGPoint(x: start.x + CGFloat($0) * step, y: start.y) }
     try MouseMoves.send(points, to: hosting, in: window)
   }
@@ -385,8 +398,7 @@ import SwiftUI
     let bounds = hosting.bounds
     let top = hosting.isFlipped ? bounds.minY + Self.textInset : bounds.maxY - Self.textInset
     let start = hosting.convert(CGPoint(x: bounds.midX, y: top), to: nil)
-    let points = (0...moves).map { CGPoint(x: start.x + CGFloat($0) * step, y: start.y) }
-    try MouseMoves.send(points, to: hosting, in: window)
+    try sendMouse(from: start, moves: moves, step: step)
   }
 
   /// The distance from the top of the row to the place of the mouse of

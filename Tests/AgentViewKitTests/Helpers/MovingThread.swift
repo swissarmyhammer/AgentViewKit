@@ -308,9 +308,14 @@ import Testing
   /// work on the main actor, such as the work of other tests, so a test
   /// that counts only the text views in view gets the same count each time.
   var textViewsInView: [NSTextView] {
-    let clip = scrollView.contentView
-    let visible = clip.convert(clip.bounds, to: nil)
+    let visible = visibleRectInWindow
     return textViews.filter { $0.convert($0.bounds, to: nil).intersects(visible) }
+  }
+
+  /// The visible area of the scroll view, in the coordinates of the window.
+  private var visibleRectInWindow: CGRect {
+    let clip = scrollView.contentView
+    return clip.convert(clip.bounds, to: nil)
   }
 
   /// The center of the visible area of the scroll view, in the
@@ -319,8 +324,7 @@ import Testing
   /// The list lays out its rows from data, so the row under the center at
   /// one offset is the same row in each run.
   var centerOfView: CGPoint {
-    let clip = scrollView.contentView
-    let visible = clip.convert(clip.bounds, to: nil)
+    let visible = visibleRectInWindow
     return CGPoint(x: visible.midX, y: visible.midY)
   }
 
