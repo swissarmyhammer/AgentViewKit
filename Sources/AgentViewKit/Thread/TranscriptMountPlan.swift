@@ -85,7 +85,7 @@ nonisolated struct TranscriptMountPlan: Sendable {
   ///   when no direction of the motion is known.
   func leadPosition(report: TranscriptViewport?, movesDown: Bool?) -> Int? {
     guard leadsMotion, let report, let movesDown else { return nil }
-    let positions = geometry.firstPosition..<(geometry.firstPosition + geometry.rows.count)
+    let positions = geometry.positions(ofRows: 0..<geometry.rows.count)
     return report.leadPosition(movesDown: movesDown, in: positions)
   }
 
@@ -99,16 +99,12 @@ nonisolated struct TranscriptMountPlan: Sendable {
   ///   - kept: The positions of the rows that the window mounted before.
   /// - Returns: The positions, in order.
   func rows(for report: TranscriptViewport?, kept: [Int]) -> [Int] {
-    let visible = report.map {
-      geometry.index(ofPosition: $0.visible.lowerBound)..<geometry.index(ofPosition: $0.visible.upperBound)
-    }
-    let shown = report.map {
-      geometry.index(ofPosition: $0.shown.lowerBound)..<geometry.index(ofPosition: $0.shown.upperBound)
-    }
+    let visible = report.map { geometry.indices(ofPositions: $0.visible) }
+    let shown = report.map { geometry.indices(ofPositions: $0.shown) }
     let rows = geometry.rows.mountedRows(
       visible: visible, shown: shown, viewportHeight: report?.height ?? Self.fallbackViewportHeight,
       itemRow: itemPosition.map(geometry.index(ofPosition:)), keepsBottom: keepsBottom,
       kept: kept.map(geometry.index(ofPosition:)))
-    return rows.map { $0 + geometry.firstPosition }
+    return rows.map(geometry.position(ofIndex:))
   }
 }

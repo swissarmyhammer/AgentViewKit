@@ -61,6 +61,30 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
     position - firstPosition
   }
 
+  /// The position in the transcript of the row at an index of ``rows``.
+  ///
+  /// - Parameter index: The index in ``rows``.
+  /// - Returns: The position, which can be outside the shown rows.
+  func position(ofIndex index: Int) -> Int {
+    index + firstPosition
+  }
+
+  /// The indices in ``rows`` of a range of positions of the transcript.
+  ///
+  /// - Parameter positions: The positions in the transcript.
+  /// - Returns: The indices, which can be outside the shown rows.
+  func indices(ofPositions positions: Range<Int>) -> Range<Int> {
+    index(ofPosition: positions.lowerBound)..<index(ofPosition: positions.upperBound)
+  }
+
+  /// The positions in the transcript of a range of indices of ``rows``.
+  ///
+  /// - Parameter indices: The indices in ``rows``.
+  /// - Returns: The positions, which can be outside the shown rows.
+  func positions(ofRows indices: Range<Int>) -> Range<Int> {
+    position(ofIndex: indices.lowerBound)..<position(ofIndex: indices.upperBound)
+  }
+
   /// The row key of the row at a position of the transcript.
   ///
   /// - Parameter position: The position in the transcript.
@@ -146,11 +170,10 @@ nonisolated struct TranscriptViewport: Equatable, Sendable {
   ///   - insets: The heights of the parts under the bars.
   ///   - geometry: The geometry of the shown rows.
   init(bounds: CGRect, insets: TranscriptScrollInsets, geometry: TranscriptStackGeometry) {
-    let first = geometry.firstPosition
     let rows = geometry.rows.visibleRows(offset: bounds.minY, viewportHeight: bounds.height)
     let shownRows = geometry.rows.rows(from: bounds.minY - insets.top, to: bounds.maxY + insets.bottom)
-    visible = (rows.lowerBound + first)..<(rows.upperBound + first)
-    shown = (shownRows.lowerBound + first)..<(shownRows.upperBound + first)
+    visible = geometry.positions(ofRows: rows)
+    shown = geometry.positions(ofRows: shownRows)
     height = bounds.height
     firstRowDepth =
       geometry.rows.heights.indices.contains(rows.lowerBound)
