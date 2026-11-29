@@ -3,8 +3,9 @@ import FoundationModelsACPClient
 import SwiftUI
 
 /// The `thought_level` config option of a session as an EditorKit
-/// `ChoiceField` in the menu style, for the accessory of the composer
-/// (TestudoApp D218).
+/// `ChoiceField` in the menu style, for an accessory row of a host
+/// (TestudoApp D218). ``DefaultPromptAccessory`` does not show it: the kit
+/// puts the reasoning effort in the menus and the context menu.
 ///
 /// The view reads `SessionModel.configOptions` in its body, and shows the
 /// first select option of the `thought_level` category, with one menu item

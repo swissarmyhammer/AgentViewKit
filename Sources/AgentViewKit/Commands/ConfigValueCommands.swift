@@ -17,8 +17,8 @@ import SwiftUI
 /// The commands follow the options. A `config_option_update` that adds an
 /// option or a value adds its commands, and one that removes an option or a
 /// value removes them. An option that the session does not report gives no
-/// command. A host gives the title and the menu place of each command with
-/// ``SwiftUI/View/configValueCommandStyle(_:)``.
+/// command. A host gives the title, the menu place and the context menu
+/// place of each command with ``SwiftUI/View/configValueCommandStyle(_:)``.
 public nonisolated struct ConfigValueCommand: Sendable, Hashable {
   /// The start of the command id of each value command.
   static let idPrefix = AgentCommandVerb.idPrefix + "configValue."
@@ -104,7 +104,8 @@ public nonisolated struct ConfigValueCommand: Sendable, Hashable {
   }
 }
 
-/// The title and the menu place of a ``ConfigValueCommand``.
+/// The title, the menu place and the context menu place of a
+/// ``ConfigValueCommand``.
 public nonisolated struct ConfigValueCommandPresentation: Sendable, Equatable {
   /// The group of the Session menu that holds the submenus of the standard
   /// presentation.
@@ -118,20 +119,29 @@ public nonisolated struct ConfigValueCommandPresentation: Sendable, Equatable {
   /// submenu, the row is in that submenu.
   public var menu: MenuPlacement?
 
+  /// The place of the command in the context menu of the thread, or `nil`
+  /// for no context menu. With a submenu (`ContextMenuPlacement.submenu`),
+  /// the row is in that submenu.
+  public var contextMenu: ContextMenuPlacement?
+
   /// Makes a presentation.
   ///
   /// - Parameters:
   ///   - title: The title that the menus and the palette show.
   ///   - menu: The place in the menu bar, or `nil` for no menu.
-  public init(title: String, menu: MenuPlacement?) {
+  ///   - contextMenu: The place in the context menu, or `nil` for no context
+  ///     menu. The default is `nil`.
+  public init(title: String, menu: MenuPlacement?, contextMenu: ContextMenuPlacement? = nil) {
     self.title = title
     self.menu = menu
+    self.contextMenu = contextMenu
   }
 
   /// The presentation of the kit: the title "Session: Set <Option> to
   /// <Value>", in the Session menu, in one submenu for each option. The
   /// submenu has the name of the option, the submenus are in the order of
   /// the options, and the rows of a submenu are in the order of the values.
+  /// The standard presentation puts no row in the context menu.
   ///
   /// - Parameter command: The value command.
   /// - Returns: The presentation.
@@ -145,13 +155,14 @@ public nonisolated struct ConfigValueCommandPresentation: Sendable, Equatable {
   }
 }
 
-/// How the value commands of a scope show: the title and the menu place of
-/// each ``ConfigValueCommand``.
+/// How the value commands of a scope show: the title, the menu place and the
+/// context menu place of each ``ConfigValueCommand``.
 ///
 /// A host gives its own style with
 /// ``SwiftUI/View/configValueCommandStyle(_:)``. For example, TestudoApp puts
 /// the values of the `thought_level` option in its Model menu, in the
-/// submenu Reasoning Effort, as "Model: Use the High Effort", and keeps the
+/// submenu Reasoning Effort, as "Model: Use the High Effort", and also in a
+/// submenu Reasoning Effort of the context menu of the chat. It keeps the
 /// standard presentation for the other options.
 public nonisolated struct ConfigValueCommandStyle: Sendable {
   /// The style of the kit: ``ConfigValueCommandPresentation/standard(for:)``
@@ -225,7 +236,8 @@ nonisolated struct SetConfigValueCommand: EditorCommands.Command {
   ///
   /// - Parameters:
   ///   - value: The value command.
-  ///   - style: The style that gives the title and the menu place.
+  ///   - style: The style that gives the title, the menu place and the
+  ///     context menu place.
   ///   - target: The target that the command acts on.
   /// - Returns: The definition.
   static func definition(
@@ -234,6 +246,7 @@ nonisolated struct SetConfigValueCommand: EditorCommands.Command {
     let presentation = style.presentation(of: value)
     return CommandDefinition(
       id: value.id, title: .static(presentation.title), menu: presentation.menu,
+      contextMenu: presentation.contextMenu,
       isOn: { [weak target] _ in CommandTargetAccess.read(at: target, absent: false) { $0.isCurrent(value) } },
       checkKind: .choice,
       make: { [weak target] _ in SetConfigValueCommand(value: value, title: presentation.title, target: target) })
@@ -293,8 +306,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-  /// Gives the title and the menu place of each value command of the agent
-  /// command scopes in this view (TestudoApp D218).
+  /// Gives the title, the menu place and the context menu place of each
+  /// value command of the agent command scopes in this view (TestudoApp
+  /// D218).
   ///
   /// Each scope registers one ``ConfigValueCommand`` for each value of each
   /// select option of its session. Apply the modifier outside the scope. A
@@ -304,10 +318,13 @@ extension View {
   /// AgentThreadView(session: session)
   ///   .configValueCommandStyle(ConfigValueCommandStyle { command in
   ///     guard command.category == .thoughtLevel else { return .standard(for: command) }
+  ///     let order = Double(command.valueIndex)
   ///     let effort = MenuSubmenu(id: "model.effort", title: "Reasoning Effort", group: "effort", order: 0)
+  ///     let chatEffort = ContextMenuSubmenu(id: "chat.effort", title: "Reasoning Effort", group: 3, order: 0)
   ///     return ConfigValueCommandPresentation(
   ///       title: "Model: Use the \(command.valueName) Effort",
-  ///       menu: MenuPlacement(path: "Model", group: "effort", order: Double(command.valueIndex), submenu: effort))
+  ///       menu: MenuPlacement(path: "Model", group: "effort", order: order, submenu: effort),
+  ///       contextMenu: ContextMenuPlacement(group: 0, order: order, submenu: chatEffort))
   ///   })
   /// ```
   ///
