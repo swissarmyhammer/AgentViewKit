@@ -29,8 +29,15 @@ comments:
     - ThoughtLevelPicker is kept: TestudoApp production code calls `ThoughtLevelPicker.thoughtLevelOption(in:)`.
     - next: TestudoApp must change Tests/SAHKitTests/ReasoningEffortHostedTests.swift (it expects the field in the composer) and give its style a `contextMenu` placement. Not pushed.
   timestamp: 2026-11-29T13:55:08.885377+00:00
-position_column: doing
-position_ordinal: '8180'
+- actor: claude-code
+  id: 01m8ktw5cjvhbyakx5k6nezste
+  text: |-
+    ### review — clean
+    - evidence: review sha 681a7fc8~1..681a7fc8; 0 findings, 0 confirmed, 0 refuted; 6 files reviewed; ARCHITECTURE.md not reviewed (no validator matches it).
+    - next: none. The task is in done.
+  timestamp: 2026-11-29T14:20:49.938159+00:00
+position_column: done
+position_ordinal: ffffffffcc80
 title: Move the reasoning effort control out of the composer into menus
 ---
 ## What

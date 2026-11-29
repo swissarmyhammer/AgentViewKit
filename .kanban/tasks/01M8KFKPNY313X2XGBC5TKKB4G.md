@@ -61,8 +61,22 @@ comments:
     - evidence: swift test 2168 tests / 270 suites + 58 tests / 12 suites passed; new suite 10/10 (RED 8 failed before the fix); 4 files: TranscriptRowMotion.swift, ConversationView.swift, TranscriptRowStack.swift, Tests/AgentViewKitTests/Thread/TranscriptUnphasedMotionTests.swift
     - next: IntegrationTests run after coordinator approval; then /review
   timestamp: 2026-11-29T14:03:23.103580+00:00
-position_column: doing
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8ktqws8cqesb8q8xwza8ndf
+  text: |-
+    ### review — clean
+    - evidence: review sha e61aaf4b~1..e61aaf4b — 0 findings, 0 confirmed, 0 refuted (7 attempted, 0 failed). No prior review findings sections.
+    - next: none. The card is in done.
+  timestamp: 2026-11-29T14:18:30.056965+00:00
+- actor: claude-code
+  id: 01m8ktreny8bdj2qjzwsr44fgb
+  text: |-
+    ### test — green
+    - evidence: on merged main 37961355: swift test 2174 tests / 271 suites + 58 / 12 passed; swift test --package-path IntegrationTests --filter 'Conversation|Thread|Transcript|Scroll' 175 tests / 49 suites passed.
+    - next: none. The IntegrationTests item of the card is met.
+  timestamp: 2026-11-29T14:18:48.382042+00:00
+position_column: done
+position_ordinal: ffffffffca80
 title: Rows mount editors in a flick when SwiftUI reports no live scroll phase
 ---
 ## What

@@ -1,8 +1,16 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '80'
+comments:
+- actor: claude-code
+  id: 01m8ktt0pb1sfrdfmwvhrnnf98
+  text: |-
+    ### review — clean
+    - evidence: review sha ba5b69e9~1..ba5b69e9; 3 files reviewed; 0 findings, 0 confirmed, 0 refuted (7 attempted, 0 failed).
+    - next: none. The card moved to done.
+  timestamp: 2026-11-29T14:19:39.595515+00:00
+position_column: done
+position_ordinal: ffffffffcb80
 title: The list jumps up when a flick from the bottom comes to rest
 ---
 ## What
