@@ -20,8 +20,7 @@ enum InspectionField {
   static func present<Object: AnyObject>(
     _ label: FieldLabel, _ value: @escaping @MainActor (Object) -> String?
   ) -> Field<Object, String> {
-    Field(label) { value($0) ?? "" }
-      .visible { value($0) != nil }
+    present(label, placeholder: "", value) { Field($0, $1) }
   }
 
   /// A count row that shows only while the model has its count.
@@ -33,8 +32,7 @@ enum InspectionField {
   static func present<Object: AnyObject>(
     _ label: FieldLabel, _ value: @escaping @MainActor (Object) -> Int?
   ) -> Field<Object, Int> {
-    Field(label) { value($0) ?? .zero }
-      .visible { value($0) != nil }
+    present(label, placeholder: .zero, value) { Field($0, $1) }
   }
 
   /// A number row that shows only while the model has its number.
@@ -46,8 +44,7 @@ enum InspectionField {
   static func present<Object: AnyObject>(
     _ label: FieldLabel, _ value: @escaping @MainActor (Object) -> Double?
   ) -> Field<Object, Double> {
-    Field(label) { value($0) ?? .zero }
-      .visible { value($0) != nil }
+    present(label, placeholder: .zero, value) { Field($0, $1) }
   }
 
   /// A preview row that shows only while the model has its preview.
@@ -59,7 +56,28 @@ enum InspectionField {
   static func present<Object: AnyObject>(
     _ label: FieldLabel, _ value: @escaping @MainActor (Object) -> PreviewValue?
   ) -> Field<Object, PreviewValue> {
-    Field(label) { value($0) ?? InspectionPreview.none }
+    present(label, placeholder: InspectionPreview.none, value) { Field($0, $1) }
+  }
+
+  /// A row of any value type that shows only while the model has its value:
+  /// the one body of the typed rows above.
+  ///
+  /// The field kind of a value type comes from the `Field` initializer of
+  /// that type, so each typed row gives its initializer as `field`.
+  ///
+  /// - Parameters:
+  ///   - label: The label of the row.
+  ///   - placeholder: The stand-in value of the get block while the object
+  ///     has no value. No row shows it.
+  ///   - value: The value of one object, or `nil` when it has none.
+  ///   - field: The `Field` initializer of the value type, which takes the
+  ///     label and the get block.
+  /// - Returns: The read-only field, visible only while the value is present.
+  private static func present<Object: AnyObject, Value>(
+    _ label: FieldLabel, placeholder: Value, _ value: @escaping @MainActor (Object) -> Value?,
+    field: (FieldLabel, @escaping @MainActor (Object) -> Value) -> Field<Object, Value>
+  ) -> Field<Object, Value> {
+    field(label) { value($0) ?? placeholder }
       .visible { value($0) != nil }
   }
 }

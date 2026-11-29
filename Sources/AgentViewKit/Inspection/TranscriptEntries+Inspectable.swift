@@ -50,7 +50,7 @@ extension ObservableTranscriptEntry where Self: InspectableClientModel {
   /// second). A shorter duration rounds to zero seconds and shows no row.
   static var timeGroup: FieldGroup<InspectedClientModel<Self>> {
     FieldGroup(InspectionLabel.time) {
-      startedField
+      startedField(InspectionLabel.started)
       DisplayField(InspectionLabel.ended, format: EntryTimingView.startStyle) { $0.model.timing.endedAt }
       durationField
     }
@@ -61,14 +61,22 @@ extension ObservableTranscriptEntry where Self: InspectableClientModel {
   /// entry. The rows are the Started and Duration rows of ``timeGroup``.
   static var startAndDurationGroup: FieldGroup<InspectedClientModel<Self>> {
     FieldGroup(InspectionLabel.time) {
-      startedField
+      startedField(InspectionLabel.started)
       durationField
     }
   }
 
-  /// The Started row of the time groups: the time of day the entry started.
-  private static var startedField: DisplayField<InspectedClientModel<Self>, Date?> {
-    DisplayField(InspectionLabel.started, format: EntryTimingView.startStyle) { $0.model.timing.startedAt }
+  /// The row of the time of day the entry started, such as the Started row
+  /// of the time groups and the Sent row of a user message.
+  ///
+  /// - Parameter label: The label of the row, such as
+  ///   ``InspectionLabel/started``.
+  /// - Returns: The read-only row, in the style of
+  ///   ``EntryTimingView/startStyle``.
+  fileprivate static func startedField(
+    _ label: FieldLabel
+  ) -> DisplayField<InspectedClientModel<Self>, Date?> {
+    DisplayField(label, format: EntryTimingView.startStyle) { $0.model.timing.startedAt }
   }
 
   /// The Duration row of the time groups, shown where the transcript row
@@ -139,9 +147,7 @@ extension ToolCallEntry: InspectableClientModel {
       .opening { $0.openPath($1) }
     } more: {
       FieldGroup(FieldLabel(localized: "Input", bundle: .module)) {
-        InspectionField.present(FieldLabel(localized: "Raw Input", bundle: .module)) { entry in
-          entry.model.rawInput.map(InspectionPreview.json)
-        }
+        jsonField(FieldLabel(localized: "Raw Input", bundle: .module)) { $0.rawInput }
       }
       FieldGroup(FieldLabel(localized: "Output", bundle: .module)) {
         InspectionField.present(FieldLabel(localized: "Changes", bundle: .module)) { entry in
@@ -150,13 +156,25 @@ extension ToolCallEntry: InspectableClientModel {
         InspectionField.present(FieldLabel(localized: "Content", bundle: .module)) { entry in
           InspectionPreview.content(of: entry.model)
         }
-        InspectionField.present(FieldLabel(localized: "Raw Output", bundle: .module)) { entry in
-          entry.model.rawOutput.map(InspectionPreview.json)
-        }
+        jsonField(FieldLabel(localized: "Raw Output", bundle: .module)) { $0.rawOutput }
       }
       timeGroup
       identityGroup { $0.toolCallId.rawValue }
     }
+  }
+
+  /// A row of a raw JSON value of the call, as pretty-printed JSON code
+  /// (``InspectionPreview/json(_:)``), that shows only while the call has
+  /// the value.
+  ///
+  /// - Parameters:
+  ///   - label: The label of the row, such as Raw Input.
+  ///   - json: The JSON value of a call, or `nil` while the agent gave none.
+  /// - Returns: The read-only preview field.
+  private static func jsonField(
+    _ label: FieldLabel, _ json: @escaping @MainActor (ToolCallEntry) -> JSONValue?
+  ) -> Field<InspectedClientModel<ToolCallEntry>, PreviewValue> {
+    InspectionField.present(label) { entry in json(entry.model).map(InspectionPreview.json) }
   }
 }
 
@@ -276,9 +294,7 @@ extension UserMessageEntry: InspectableClientModel {
       MessageInspection.textField { $0.content }
     } more: {
       FieldGroup(InspectionLabel.time) {
-        DisplayField(FieldLabel(localized: "Sent", bundle: .module), format: EntryTimingView.startStyle) {
-          $0.model.timing.startedAt
-        }
+        startedField(FieldLabel(localized: "Sent", bundle: .module))
       }
     }
   }

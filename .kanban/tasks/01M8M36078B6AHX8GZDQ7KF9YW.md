@@ -39,8 +39,32 @@ comments:
     - evidence: `swift test`: 2221 tests in 274 suites passed, 58 tests in 12 suites passed, zero warnings
     - next: review
   timestamp: 2026-11-29T17:07:11.010478+00:00
+- actor: claude-code
+  id: 01m8m4tgt4q2m03s20wzdeyr44
+  text: |-
+    ### review — findings
+    - evidence: review sha 37961355..11c78d21; 6 findings (6 confirmed, 4 refuted) — Sources/AgentViewKit/Inspection/InspectionField.swift:23, :36, :49, :62; Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift:154, :279
+    - next: implement the 6 open findings in the Review Findings section (2026-11-29 11:08). The task stays in review.
+  timestamp: 2026-11-29T17:14:41.860747+00:00
+- actor: claude-code
+  id: 01m8m55apbvw1t8y55h34r8t22
+  text: |-
+    Review findings (2026-11-29 11:08) worked.
+    - InspectionField: the four typed present(_:_:) rows are now thin wrappers. They forward to one private generic present(_:placeholder:_:field:). The generic helper must take the Field initializer as a parameter, because EditorKit picks the field kind through constrained public Field inits; the init that takes a kind is internal to EditorInspector.
+    - ToolCallEntry: a private jsonField(_:_:) builds the Raw Input and the Raw Output rows.
+    - startedField is now fileprivate startedField(_ label:). The time groups give InspectionLabel.started, and the Sent row of a user message gives its own "Sent" label.
+    - No test changed. Behavior is the same.
+    - Tool friction: "move task" and "update task" return the whole board plan (about 190k characters), so the output overflows to a file each time.
+  timestamp: 2026-11-29T17:20:36.043649+00:00
+- actor: claude-code
+  id: 01m8m55ctwgr2s6j2gf0x6gxr9
+  text: |-
+    ### implement — changed
+    - evidence: 2 files — Sources/AgentViewKit/Inspection/InspectionField.swift, Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift. swift test: 2221 tests in 274 suites passed, 58 tests in 12 suites passed, 0 failures, 0 compiler warnings (the known llbuild "missing creator" note for the mlx bundle only). 6 of 6 findings ticked.
+    - next: review
+  timestamp: 2026-11-29T17:20:38.236285+00:00
 position_column: doing
-position_ordinal: '80'
+position_ordinal: '8280'
 title: Strong inspections of the transcript entries
 ---
 ## What
@@ -72,3 +96,21 @@ Make the inspections of the transcript entries strong, in the Mac HIG style: sho
 ## Workflow
 
 - TDD: failing test first, then the code. Headless `swift test` only.
+
+## Review Findings (2026-11-29 11:08)
+
+> Scope: `review sha 37961355..11c78d21` — reviewed the diffs only — lines this change added or modified. 17 file(s) reviewed, 6 not reviewed.
+
+> 4 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 4 file(s)
+
+> 2 file(s) not reviewed — no validator matched:
+> - `ARCHITECTURE.md` — no validator matches this file
+> - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
+
+- [x] `Sources/AgentViewKit/Inspection/InspectionField.swift:23` `duplication/duplication` — The four overloads of present(_:_:) have the same body. Each one wraps the value in a Field, falls back to a placeholder, and hides the row when the value is nil. Only the value type and the placeholder differ. A fix to one overload must be copied to the others by hand, and the copies can drift apart. Write one generic present(_:placeholder:_:) that takes the value type V and the placeholder as parameters. Keep the four call sites, or give each a thin named wrapper, so the body exists in one place.
+- [x] `Sources/AgentViewKit/Inspection/InspectionField.swift:36` `duplication/duplication` — This Int overload of present(_:_:) repeats the body of the String overload (line 23). The only difference is the placeholder value and the type. Replace the overloads with one generic helper that takes the placeholder as a parameter, as described for line 23.
+- [x] `Sources/AgentViewKit/Inspection/InspectionField.swift:49` `duplication/duplication` — This Double overload of present(_:_:) repeats the body of the String overload (line 23). The only difference is the placeholder value and the type. Replace the overloads with one generic helper that takes the placeholder as a parameter, as described for line 23.
+- [x] `Sources/AgentViewKit/Inspection/InspectionField.swift:62` `duplication/duplication` — This PreviewValue overload of present(_:_:) repeats the body of the String overload (line 23). The only difference is the placeholder value and the type. Replace the overloads with one generic helper that takes the placeholder as a parameter, as described for line 23.
+- [x] `Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift:154` `duplication/duplication` — The Raw Output row repeats the pattern of the Raw Input row. Both wrap an optional JSON value in InspectionField.present and then map it through InspectionPreview.json. Only the label and the source property differ. A change to the JSON preview rule must be made in both rows. Add a small helper, such as a JSON row builder that takes a label and a `(Object) -> JSONValue?` accessor, and use it for both Raw Input and Raw Output.
+- [x] `Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift:279` `duplication/duplication` — The Sent row in the UserMessageEntry inspection repeats the Started row built in startedField. Both show timing.startedAt with EntryTimingView.startStyle. Only the label differs. A change to the format or the value must be made in both places. Give startedField a label parameter, or extract a shared builder that takes the label and reuse it for the Sent row. Keep the Sent label as its own argument.
