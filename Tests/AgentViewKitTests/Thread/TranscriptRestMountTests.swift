@@ -48,6 +48,16 @@ import Testing
   /// (``AnswerText/answer(_:in:withCodeFence:)``).
   static let textName = "restMount"
 
+  /// The distance from the center of the view up to the place of the
+  /// mouse in the tests of the mouse, in points (card ^st3t0wb).
+  ///
+  /// The list stays at its offset at rest. At that offset, the center of
+  /// the view is in the gap between two rows, so the place of the mouse is
+  /// that far above the center, in the row above the gap. Before ^st3t0wb,
+  /// the list jumped 28 pt in its first layout at rest, and the center was
+  /// in a row.
+  static let mouseDistanceAboveCenter: CGFloat = 15
+
   /// The frames of the queue of the list.
   let frames = ManualFrames()
 
@@ -69,6 +79,16 @@ import Testing
     frames.advance()
     thread.settle()
     return thread
+  }
+
+  /// The place of the mouse in the tests of the mouse: in a row of the
+  /// list at rest (``mouseDistanceAboveCenter``).
+  ///
+  /// - Parameter thread: The list at rest.
+  /// - Returns: The place, in the coordinates of the window.
+  static func mousePlace(in thread: MovingThread) -> CGPoint {
+    let center = thread.centerOfView
+    return CGPoint(x: center.x, y: center.y + mouseDistanceAboveCenter)
   }
 
   /// A production change that fails this test: a row that was static in
@@ -97,7 +117,7 @@ import Testing
   /// mounts editors with no move of the mouse (card ^y4ym5m4, `de7bcece`).
   @Test func aListThatComesToRestUnderAStillMouseMountsNoEditor() async throws {
     let thread = try await restAfterAMotion()
-    let place = thread.centerOfView
+    let place = Self.mousePlace(in: thread)
 
     try thread.moveMouse(through: [place, place])
 
@@ -109,7 +129,7 @@ import Testing
   /// row under the mouse (card ^y4ym5m4).
   @Test func aMouseMoveIntoARowAtRestMountsTheEditorOfThatRowOnly() async throws {
     let thread = try await restAfterAMotion()
-    let place = thread.centerOfView
+    let place = Self.mousePlace(in: thread)
 
     try thread.moveMouse(through: [place, place, CGPoint(x: place.x + 1, y: place.y)])
 

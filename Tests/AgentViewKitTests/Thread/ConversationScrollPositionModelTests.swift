@@ -55,6 +55,37 @@ import Testing
     #expect(noted?.viewID(type: String.self) == Self.rowID)
   }
 
+  /// A production change that fails this test: a write of the scroll view
+  /// while the user moves the rows keeps the row id of the write as a
+  /// request (card ^st3t0wb).
+  ///
+  /// In a flick, SwiftUI writes the row at the top edge as a position that
+  /// the user did not set. The binding holds such writes, so its reader is
+  /// not evaluated. At the end of the motion, the reader gives the scroll
+  /// view a new binding with that position, and the scroll view applied it
+  /// as a scroll to the row: the list jumped 238 pt in the first frame of
+  /// rest (real-scroll trace of main 67cd3205).
+  @Test func aHeldWriteOfTheScrollViewKeepsAPositionOfTheUser() {
+    let model = ConversationScrollPosition()
+
+    model.binding(holdsWrites: true) { _ in }.wrappedValue.scrollTo(id: Self.rowID)
+
+    #expect(model.value.isPositionedByUser)
+    #expect(model.value.viewID(type: String.self) == nil)
+  }
+
+  /// A production change that fails this test: a held write of the scroll
+  /// view goes to the note, so it evaluates the reader in each step of a
+  /// flick (card ^9ync5h3).
+  @Test func aHeldWriteOfTheScrollViewGoesToNoNote() {
+    let model = ConversationScrollPosition()
+    var noted: ScrollPosition?
+
+    model.binding(holdsWrites: true) { noted = $0 }.wrappedValue.scrollTo(id: Self.rowID)
+
+    #expect(noted == nil)
+  }
+
   /// A production change that fails this test: a write of the list does not
   /// tell a change, so the scroll view does not get the request.
   @Test func aWriteOfTheListTellsAChange() {
