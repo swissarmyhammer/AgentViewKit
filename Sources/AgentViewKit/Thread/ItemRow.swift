@@ -18,6 +18,11 @@ import SwiftUI
 /// the entry: the item view reads the content, so a streamed chunk evaluates
 /// the item view and not the row.
 ///
+/// Each default view is in the item scope of its entry
+/// (``AgentScopeKind``), so a host selects each row from the focused path.
+/// A message and a tool call set their scope in their own views; the row
+/// puts each other default view in its scope.
+///
 /// The row is the one place where the time decorator attaches to each row of
 /// a ``ConversationView`` and an ``AgentThreadView``. When
 /// ``SwiftUI/EnvironmentValues/showsTranscriptTiming`` is `true` (see
@@ -135,22 +140,40 @@ public struct ItemRow: View, Equatable {
     case .agentMessage(let message):
       OverridableItemView(\.assistantMessageViewOverride, entry: message) { AssistantMessageView(entry: $0) }
     case .thought(let thought):
-      OverridableItemView(\.reasoningViewOverride, entry: thought) { ReasoningView(entry: $0) }
+      OverridableItemView(\.reasoningViewOverride, entry: thought) { scoped(ReasoningView(entry: $0), subject: $0) }
     case .toolCall(let toolCall):
       OverridableItemView(\.toolCallViewOverride, entry: toolCall) { ToolCallView(entry: $0) }
     case .terminal(let terminal):
-      OverridableItemView(\.terminalViewOverride, entry: terminal) { TerminalView(entry: $0) }
+      OverridableItemView(\.terminalViewOverride, entry: terminal) { scoped(TerminalView(entry: $0), subject: $0) }
     case .plan(let plan):
-      OverridableItemView(\.planViewOverride, entry: plan) { TaskListView(entry: $0) }
+      OverridableItemView(\.planViewOverride, entry: plan) { scoped(TaskListView(entry: $0), subject: $0) }
     case .unknown(let unknown):
-      OverridableItemView(\.unknownItemViewOverride, entry: unknown) { UnknownItemView(entry: $0) }
+      OverridableItemView(\.unknownItemViewOverride, entry: unknown) { scoped(UnknownItemView(entry: $0), subject: $0) }
     case .error(let error):
-      OverridableItemView(\.errorViewOverride, entry: error) { ErrorView(entry: $0) }
+      OverridableItemView(\.errorViewOverride, entry: error) { scoped(ErrorView(entry: $0), subject: $0) }
     case .compaction(let compaction):
-      OverridableItemView(\.compactionEntryViewOverride, entry: compaction) { CompactionEntryView(entry: $0) }
+      OverridableItemView(\.compactionEntryViewOverride, entry: compaction) { scoped(CompactionEntryView(entry: $0), subject: $0) }
     case .sessionMessage(let message):
-      OverridableItemView(\.sessionMessageViewOverride, entry: message) { SessionMessageView(entry: $0) }
+      OverridableItemView(\.sessionMessageViewOverride, entry: message) { scoped(SessionMessageView(entry: $0), subject: $0) }
     }
+  }
+
+  /// The default view of a row kind with no item scope of its own, in the
+  /// item scope of the entry (``FoundationModelsACPClient/TranscriptEntry/itemScopeSegment``).
+  ///
+  /// A message and a tool call set their scope in their own views. The other
+  /// views also show outside a thread, such as a terminal in a permission
+  /// request card, so the row and not the view adds their scope. An override
+  /// of a case replaces the default view and its scope, as an override of a
+  /// message or a tool call does.
+  ///
+  /// - Parameters:
+  ///   - view: The default view of the entry.
+  ///   - subject: The entry object, which a command reads with
+  ///     `@FromTarget(kind:)` of the kind of the scope.
+  /// - Returns: The view in the item scope of the entry.
+  private func scoped(_ view: some View, subject: some Sendable) -> some View {
+    view.agentItemScope(entry.itemScopeSegment, subject: subject)
   }
 }
 

@@ -13,11 +13,16 @@ import FoundationModelsACPClient
 /// An ``AgentThreadView`` adds the segment `agentThread:<sessionId>`. In that
 /// scope, each message row adds `agentMessage:<rowKey>`, each permission
 /// request card adds `agentRequest:<id>`, and each tool call card adds
-/// `agentToolCall:<toolCallId>`. The id of a request is the `uuidString` of
-/// the local id of the `PendingPermissionRequest`. The id of a tool call is
-/// its ACP `toolCallId`. A host registers its own commands for a message, a
-/// request or a tool call in these scopes, for example with
-/// `requires: .enclosing(AgentScopeKind.message)`.
+/// `agentToolCall:<toolCallId>`. Each other row of the thread adds the
+/// segment of its kind and its row key: `agentThought:<rowKey>`,
+/// `agentTerminal:<rowKey>`, `agentPlan:<rowKey>`, `agentCompaction:<rowKey>`,
+/// `agentError:<rowKey>`, `agentSessionMessage:<rowKey>` and
+/// `agentUnknownUpdate:<rowKey>`. Thus a host selects each row from the
+/// focused path, with no scope of its own. The id of a request is the
+/// `uuidString` of the local id of the `PendingPermissionRequest`. The id of
+/// a tool call is its ACP `toolCallId`. A host registers its own commands for
+/// a message, a request, a tool call or another row in these scopes, for
+/// example with `requires: .enclosing(AgentScopeKind.message)`.
 ///
 /// No agent verb shows in the context menu of a tool call. That menu shows
 /// only the commands that a host or another kit registers for
@@ -57,6 +62,13 @@ import FoundationModelsACPClient
 /// | ``message`` | the `TranscriptEntry` of the message |
 /// | ``request`` | the `PendingPermissionRequest` |
 /// | ``toolCall`` | the `ToolCallEntry` |
+/// | ``thought`` | the `ThoughtEntry` |
+/// | ``terminal`` | the `TerminalEntry` |
+/// | ``plan`` | the `PlanTranscriptEntry` |
+/// | ``compaction`` | the `CompactionEntry` |
+/// | ``error`` | the `ErrorEntry` |
+/// | ``sessionMessage`` | the `SessionMessageEntry` |
+/// | ``unknownUpdate`` | the `UnknownEntry` |
 /// | ``attachment`` | the ``Attachment`` |
 /// | ``sideCard`` | the `SessionModel` of the fork |
 ///
@@ -84,13 +96,39 @@ nonisolated extension AgentScopeKind {
   /// The kind of the scope of a side card of `/btw` (``SideQuestionCard``).
   public static let sideCard = "agentSideCard"
 
+  /// The kind of the scope of a thought row.
+  public static let thought = "agentThought"
+
+  /// The kind of the scope of a terminal row.
+  public static let terminal = "agentTerminal"
+
+  /// The kind of the scope of a plan row.
+  public static let plan = "agentPlan"
+
+  /// The kind of the scope of a compaction row.
+  public static let compaction = "agentCompaction"
+
+  /// The kind of the scope of an error row.
+  public static let error = "agentError"
+
+  /// The kind of the scope of the row of a message between two sessions.
+  public static let sessionMessage = "agentSessionMessage"
+
+  /// The kind of the scope of the row of an update that the client does not
+  /// know.
+  public static let unknownUpdate = "agentUnknownUpdate"
+
   /// The kinds of the item scopes in a thread.
   ///
   /// An attachment is an item, so the context menu of an attachment in a
   /// message shows the attachment verbs and not the verbs of the message. A
   /// side card is an item, so its context menu shows the side card verbs and
-  /// not the verbs of the thread.
-  static let items: Set<String> = [message, request, toolCall, attachment, sideCard]
+  /// not the verbs of the thread. Each row of a thread is an item, so the
+  /// context menu of a thought shows no verb of a message.
+  static let items: Set<String> = [
+    message, request, toolCall, attachment, sideCard, thought, terminal, plan, compaction, error, sessionMessage,
+    unknownUpdate,
+  ]
 
   /// The segment of the scope of a message row.
   ///

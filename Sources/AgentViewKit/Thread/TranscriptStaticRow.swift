@@ -66,13 +66,12 @@ struct TranscriptRowHolds: Equatable {
   ///
   /// - Parameters:
   ///   - segment: The segment of the item scope of the row
-  ///     (``FoundationModelsACPClient/TranscriptEntry/itemScopeSegment``),
-  ///     or `nil` for a row with no item scope.
+  ///     (``FoundationModelsACPClient/TranscriptEntry/itemScopeSegment``).
   ///   - focusedPath: The path of the focused command scope of the window,
   ///     or `nil`.
   /// - Returns: `true` when the focused path goes through the item scope.
-  static func hasFocus(itemScope segment: FocusSegment?, focusedPath: FocusPath?) -> Bool {
-    guard let segment, let focusedPath else { return false }
+  static func hasFocus(itemScope segment: FocusSegment, focusedPath: FocusPath?) -> Bool {
+    guard let focusedPath else { return false }
     return focusedPath.segments.contains(segment)
   }
 
@@ -491,18 +490,26 @@ nonisolated struct TranscriptRowPictures: Equatable, Sendable {
 }
 
 extension TranscriptEntry {
-  /// The segment of the item scope of the row of the entry, or `nil` for an
-  /// entry whose row has no item scope.
+  /// The segment of the item scope of the row of the entry.
   ///
-  /// A message and a tool call each have an item scope
-  /// (``TranscriptMessageView``, ``ToolCallView``). The row reads the
-  /// focused command path, and holds its real form while the path has this
-  /// segment (``TranscriptRowHolds/hasFocus``).
-  var itemScopeSegment: FocusSegment? {
+  /// Each row kind has an item scope. A message and a tool call set their
+  /// scope in their own views (``TranscriptMessageView``, ``ToolCallView``).
+  /// The default view of each other row kind gets its scope in ``ItemRow``:
+  /// the kind of its entry and its row key, such as
+  /// `agentThought:<rowKey>`. The row reads the focused command path, and
+  /// holds its real form while the path has this segment
+  /// (``TranscriptRowHolds/hasFocus``).
+  var itemScopeSegment: FocusSegment {
     switch self {
     case .userMessage, .agentMessage: AgentScopeKind.message(rowKey: rowKey)
     case .toolCall(let call): AgentScopeKind.toolCall(call.toolCallId.rawValue)
-    case .thought, .terminal, .plan, .unknown, .error, .compaction, .sessionMessage: nil
+    case .thought: FocusSegment(kind: AgentScopeKind.thought, id: rowKey)
+    case .terminal: FocusSegment(kind: AgentScopeKind.terminal, id: rowKey)
+    case .plan: FocusSegment(kind: AgentScopeKind.plan, id: rowKey)
+    case .unknown: FocusSegment(kind: AgentScopeKind.unknownUpdate, id: rowKey)
+    case .error: FocusSegment(kind: AgentScopeKind.error, id: rowKey)
+    case .compaction: FocusSegment(kind: AgentScopeKind.compaction, id: rowKey)
+    case .sessionMessage: FocusSegment(kind: AgentScopeKind.sessionMessage, id: rowKey)
     }
   }
 }

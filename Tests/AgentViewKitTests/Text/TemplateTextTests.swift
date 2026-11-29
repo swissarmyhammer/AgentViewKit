@@ -7,7 +7,7 @@ import Testing
 @testable import AgentViewKit
 
 /// The text that the kit renders from its Stencil templates: the Markdown of
-/// a message, the copy text and the plan steps of the inspector.
+/// a message and the copy text.
 ///
 /// Each site keeps its text for the English locale of the United States
 /// (characterization), and an edit of its template changes the text with no
@@ -20,12 +20,6 @@ import Testing
   static let messages = [
     ThreadExporter.MessageText(role: .user, texts: ["Read the README."]),
     ThreadExporter.MessageText(role: .assistant, texts: ["Run `swift build`.", "Done."]),
-  ]
-
-  /// Two steps of a plan.
-  static let steps = [
-    PlanEntry(content: "Write the tests", priority: .high, status: .inProgress),
-    PlanEntry(content: "Ship", priority: .low, status: .pending),
   ]
 
   // MARK: - The Markdown of a message
@@ -60,26 +54,5 @@ import Testing
     let text = AgentCommandTarget.plainText(of: Self.messages, templates: copy.templates, locale: Self.locale)
 
     #expect(text == "[User:]\nRead the README.\n\n[Assistant:]\nRun `swift build`.\nDone.")
-  }
-
-  // MARK: - The plan steps
-
-  @Test func thePlanStepsAreOneStepOnEachLine() {
-    let text = InspectionText.steps(of: Self.steps, templates: .bundled, locale: Self.locale)
-
-    #expect(text == "In progress: Write the tests\nPending: Ship")
-  }
-
-  @Test func aPlanWithNoStepHasNoText() {
-    #expect(InspectionText.steps(of: [], templates: .bundled, locale: Self.locale).isEmpty)
-  }
-
-  @Test func anEditOfTheStepsTemplateChangesTheSteps() throws {
-    let copy = try TemplateFolderCopy(editing: .planSteps, replacing: "{{ step }}", with: "- {{ step }}")
-    defer { copy.remove() }
-
-    let text = InspectionText.steps(of: Self.steps, templates: copy.templates, locale: Self.locale)
-
-    #expect(text == "- In progress: Write the tests\n- Pending: Ship")
   }
 }

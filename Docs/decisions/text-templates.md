@@ -29,7 +29,8 @@ the string catalog, and the site passes it in the model:
 - The role line of the copy text is the catalog string `copy-text.role-line`
   (`%@:`) over the sender name `User` or `Assistant`, so a language can
   change the colon.
-- Each plan step is the catalog string `inspection.plan-step` (`%1$@: %2$@`).
+- Each plan step is the catalog string `inspection.plan-step`
+  (`%1$@, %2$@: %3$@`): its status, its priority and its text.
 
 A template holds only layout: the line breaks and the blank lines.
 
@@ -39,7 +40,7 @@ A template holds only layout: the line breaks and the blank lines.
 |---|---|---|---|
 | T1 | `ThreadExporter.markdown(for:)` | Template `message-markdown` | The Markdown of the content of a message: a blank line between two texts. Layout, not language. The Markdown export of a thread (Export as Markdown…, D202) is not a template of the kit: `SessionModel.markdown(options:)` of FoundationModelsACPClient renders it. |
 | T2 | `AgentCommandTarget.plainText(of:)` | Template `copy-text` | A plain text document: a role line, then a line for each text, with a blank line between messages. |
-| T3 | The `Steps` field of a plan in the inspector | Template `plan-steps` | One catalog step on each line: a document of lines. |
+| T3 | The `Steps` field of a plan in the inspector | No template: an EditorKit list row (`Field.list()`), one row for each catalog step (^0yxzqa6) | Each step is a row of its own, so the inspector, and not a template, puts the steps on their lines. The template `plan-steps` is removed. |
 | T4 | `ElicitationView.fieldErrorText(title:validation:locale:)` and the error text of a form | Catalog: `“%1$@”: %2$@` for a field, and the sentence pattern `chain.sentences` (`%1$@ %2$@`) | The parts are sentences of the catalog, and the separator of two sentences depends on the language (none in Japanese or Chinese). A template is not localized, so it would fix one space for every language. |
 | T5 | The visible who-asks line, `SessionJumpList.pathText(of:agent:locale:)`, the explanation of `WaitingDescendantBanner` | Catalog: the path pattern `chain.visible-path` (`%1$@ › %2$@`) | A path is a chain with one separator. A language can change the separator, or turn the order for a right-to-left script, in the pattern. A template would be a resource for one separator. |
 | T5 | `SessionPathText.label(_:locale:)` | Catalog: the spoken path pattern `chain.spoken-path` (`%1$@, then %2$@`) inside `Path: %@` | The same chain, with words that VoiceOver reads, so it needs a translation. |

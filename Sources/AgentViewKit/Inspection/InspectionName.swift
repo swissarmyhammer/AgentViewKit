@@ -7,6 +7,11 @@ import FoundationModelsACP
 /// EditorKit shows the name of each block in its name row. An inspection
 /// that gives no name, a name of `nil`, or a name that is not
 /// ``present(_:)``, names each block by the title of its type.
+///
+/// EditorKit keeps the name of a block internal. So each inspectable model
+/// of the kit gives the same name in public, as its `inspectionName`
+/// (``InspectableClientModel/inspectionName``), and its inspection names its
+/// block with it. A host shows that name in the header of a pane.
 enum InspectionName {
   /// The largest number of words in a name made from a text.
   static let firstWordCount = 6
@@ -24,6 +29,17 @@ enum InspectionName {
   static func present(_ text: String?) -> String? {
     guard let text, text.contains(where: { !$0.isWhitespace }) else { return nil }
     return text
+  }
+
+  /// The name of a block: a name of the object, or the title of its type.
+  ///
+  /// - Parameters:
+  ///   - name: The name of the object, or `nil`. A name that is not
+  ///     ``present(_:)`` is absent.
+  ///   - title: The title of a block of the type of the object.
+  /// - Returns: `name` when it is present, else `title`.
+  static func name(_ name: String?, or title: String) -> String {
+    present(name) ?? title
   }
 
   /// The first words of a text, as the name of the object of the text.

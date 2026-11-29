@@ -107,9 +107,17 @@ extension ObservableTranscriptEntry where Self: InspectableClientModel {
 }
 
 extension ToolCallEntry: InspectableClientModel {
+  /// The title of a block of a tool call.
+  private static var inspectionTitle: FieldLabel { FieldLabel(localized: "Tool Call", bundle: .module) }
+
+  /// The name of the block of the call: its title, or the title of a block
+  /// of a tool call when the call has no title.
+  public var inspectionName: String { InspectionName.name(shownTitle, or: Self.inspectionTitle.text) }
+
   /// The facts of the call, its input, its output, its times and its id.
   ///
-  /// The first group shows the title, the tool name, the kind, the status,
+  /// The first group shows the title, the tool name, the readable name of
+  /// the kind (``InspectionText/kind(_:locale:)``), the status,
   /// whether the call is a background run (``ToolCallEntry/backgroundRun``)
   /// and the locations of the call. The Locations row shows a path chip for
   /// the file of each location, in the order of the agent, with the line in
@@ -132,13 +140,10 @@ extension ToolCallEntry: InspectableClientModel {
   ///   .inspectorFieldLabels(.visible)
   /// ```
   public static var inspection: Inspection<InspectedClientModel<ToolCallEntry>> {
-    .named(
-      FieldLabel(localized: "Tool Call", bundle: .module), id: ClientInspectionID.toolCall,
-      name: { $0.model.shownTitle }
-    ) {
+    .named(inspectionTitle, id: ClientInspectionID.toolCall, name: { $0.model.inspectionName }) {
       Field(InspectionLabel.title) { $0.model.shownTitle }
       Field(FieldLabel(localized: "Tool", bundle: .module)) { $0.model.name }
-      Field(FieldLabel(localized: "Kind", bundle: .module)) { $0.model.shownKind.wireValue }
+      Field(FieldLabel(localized: "Kind", bundle: .module)) { InspectionText.kind($0.model.shownKind) }
       Field(InspectionLabel.status) { EditorStatus($0.model.shownStatus) }
       Field(FieldLabel(localized: "Background", bundle: .module)) { $0.model.backgroundRun != nil }
       Field(FieldLabel(localized: "Locations", bundle: .module)) { entry in
@@ -179,6 +184,13 @@ extension ToolCallEntry: InspectableClientModel {
 }
 
 extension TerminalEntry: InspectableClientModel {
+  /// The title of a block of a terminal.
+  private static var inspectionTitle: FieldLabel { FieldLabel(localized: "Terminal", bundle: .module) }
+
+  /// The name of the block of the terminal: its command, or the title of a
+  /// block of a terminal when the terminal has no command.
+  public var inspectionName: String { InspectionName.name(command, or: Self.inspectionTitle.text) }
+
   /// The command, the exit, the output and the working directory of the
   /// terminal, its times and its id.
   ///
@@ -192,10 +204,7 @@ extension TerminalEntry: InspectableClientModel {
   ///   .inspectorFieldLabels(.visible)
   /// ```
   public static var inspection: Inspection<InspectedClientModel<TerminalEntry>> {
-    .named(
-      FieldLabel(localized: "Terminal", bundle: .module), id: ClientInspectionID.terminal,
-      name: { $0.model.command }
-    ) {
+    .named(inspectionTitle, id: ClientInspectionID.terminal, name: { $0.model.inspectionName }) {
       Field(FieldLabel(localized: "Command", bundle: .module)) { $0.model.command }
       Field(FieldLabel(localized: "Exit Status", bundle: .module)) { entry in
         entry.model.exitStatus.map { TerminalView.ExitSummary(code: $0.exitCode, signal: $0.signal).label }
@@ -216,17 +225,14 @@ enum MessageInspection {
   /// The inspection of a message entry: the Message group of `fields`, the
   /// groups of `more` after it, and the ACP id of the message last.
   ///
-  /// The name of the block of an entry is its author and its start time,
-  /// or the first words of its text (``InspectionName/message(author:startedAt:text:locale:timeZone:)``),
+  /// The name of the block of an entry is its
+  /// ``InspectableClientModel/inspectionName`` (``name(of:title:content:author:)``),
   /// so two blocks of one type have two names.
   ///
   /// - Parameters:
   ///   - id: The id of the inspection: the view part of the scheme id of each
   ///     row, such as `user-message`. It never follows the locale.
   ///   - title: The title of a block of the entry type.
-  ///   - content: The content blocks of an entry.
-  ///   - author: The author of an entry, or `nil` for an entry with no
-  ///     author.
   ///   - messageID: The id of the message of an entry, or `nil` while no
   ///     agent gave one.
   ///   - fields: The fields of the Message group, such as ``textField(_:)``.
@@ -234,26 +240,40 @@ enum MessageInspection {
   ///     the times.
   /// - Returns: The inspection.
   static func inspection<Entry: ObservableTranscriptEntry & InspectableClientModel>(
-    id: String, title: String, content: @escaping @MainActor (Entry) -> [FoundationModelsACP.ContentBlock],
-    author: @escaping @MainActor (Entry) -> String? = { _ in nil },
+    id: String, title: String,
     messageID: @escaping @MainActor (Entry) -> String?,
     @FieldBuilder<InspectedClientModel<Entry>> fields: () -> [AnyField<InspectedClientModel<Entry>>],
     @InspectionBuilder<InspectedClientModel<Entry>> more: () -> [FieldGroup<InspectedClientModel<Entry>>]
   ) -> Inspection<InspectedClientModel<Entry>> {
     let built = fields()
     let rest = more()
-    let name = Inspection<InspectedClientModel<Entry>>.objectName(
-      { entry in
-        InspectionName.message(
-          author: author(entry.model), startedAt: entry.model.timing.startedAt,
-          text: InspectionText.text(of: content(entry.model)))
-      }, title: title)
-    return Inspection(id: id, title: title, name: name) {
+    return Inspection(id: id, title: title, name: { $0.model.inspectionName }) {
       // A closure with a `return` takes no builder: the fields are built.
       FieldGroup(InspectionLabel.message) { return built }
       for group in rest { group }
       Entry.identityGroup(messageID)
     }
+  }
+
+  /// The name of the block of a message entry: its author and its start
+  /// time, or the first words of its text
+  /// (``InspectionName/message(author:startedAt:text:locale:timeZone:)``),
+  /// or the title of its type for a message with no such name.
+  ///
+  /// - Parameters:
+  ///   - entry: The message entry.
+  ///   - title: The title of a block of the entry type.
+  ///   - content: The content blocks of the entry.
+  ///   - author: The author of the entry, or `nil` for an entry with no
+  ///     author.
+  /// - Returns: The name.
+  static func name(
+    of entry: some ObservableTranscriptEntry, title: String, content: [FoundationModelsACP.ContentBlock],
+    author: String? = nil
+  ) -> String {
+    let name = InspectionName.message(
+      author: author, startedAt: entry.timing.startedAt, text: InspectionText.text(of: content))
+    return InspectionName.name(name, or: title)
   }
 
   /// The text row of a message entry: its text as rendered Markdown
@@ -269,6 +289,13 @@ enum MessageInspection {
 }
 
 extension UserMessageEntry: InspectableClientModel {
+  /// The title of a block of a user message.
+  private static var inspectionTitle: String { String(localized: "User Message", bundle: .module) }
+
+  /// The name of the block of the message: the first words of its text, or
+  /// the title of a block of a user message.
+  public var inspectionName: String { MessageInspection.name(of: self, title: Self.inspectionTitle, content: content) }
+
   /// The source, the send state, the attachments and the text of the
   /// message, the time it was sent, and its id.
   ///
@@ -280,8 +307,7 @@ extension UserMessageEntry: InspectableClientModel {
   /// with a file. A press on a chip opens its file.
   public static var inspection: Inspection<InspectedClientModel<UserMessageEntry>> {
     MessageInspection.inspection(
-      id: ClientInspectionID.userMessage, title: String(localized: "User Message", bundle: .module),
-      content: { $0.content },
+      id: ClientInspectionID.userMessage, title: inspectionTitle,
       messageID: { $0.messageId?.rawValue }
     ) {
       InspectionField.present(FieldLabel(localized: "From", bundle: .module)) { entry in
@@ -301,6 +327,13 @@ extension UserMessageEntry: InspectableClientModel {
 }
 
 extension AgentMessageEntry: InspectableClientModel {
+  /// The title of a block of an agent message.
+  private static var inspectionTitle: String { String(localized: "Agent Message", bundle: .module) }
+
+  /// The name of the block of the message: the first words of its text, or
+  /// the title of a block of an agent message.
+  public var inspectionName: String { MessageInspection.name(of: self, title: Self.inspectionTitle, content: content) }
+
   /// The text of the message, the generation of its turn, its start and
   /// duration, and its id.
   ///
@@ -310,8 +343,7 @@ extension AgentMessageEntry: InspectableClientModel {
   /// shows no Generation group.
   public static var inspection: Inspection<InspectedClientModel<AgentMessageEntry>> {
     MessageInspection.inspection(
-      id: ClientInspectionID.agentMessage, title: String(localized: "Agent Message", bundle: .module),
-      content: { $0.content },
+      id: ClientInspectionID.agentMessage, title: inspectionTitle,
       messageID: { $0.messageId?.rawValue }
     ) {
       MessageInspection.textField { $0.content }
@@ -323,10 +355,17 @@ extension AgentMessageEntry: InspectableClientModel {
 }
 
 extension ThoughtEntry: InspectableClientModel {
+  /// The title of a block of a thought.
+  private static var inspectionTitle: String { String(localized: "Thought", bundle: .module) }
+
+  /// The name of the block of the thought: the first words of its text, or
+  /// the title of a block of a thought.
+  public var inspectionName: String { MessageInspection.name(of: self, title: Self.inspectionTitle, content: content) }
+
   /// The text of the thought, its start and duration, and its id.
   public static var inspection: Inspection<InspectedClientModel<ThoughtEntry>> {
     MessageInspection.inspection(
-      id: ClientInspectionID.thought, title: String(localized: "Thought", bundle: .module), content: { $0.content },
+      id: ClientInspectionID.thought, title: inspectionTitle,
       messageID: { $0.messageId?.rawValue }
     ) {
       MessageInspection.textField { $0.content }
@@ -337,13 +376,22 @@ extension ThoughtEntry: InspectableClientModel {
 }
 
 extension SessionMessageEntry: InspectableClientModel {
+  /// The title of a block of a message between two sessions.
+  private static var inspectionTitle: String { String(localized: "Session Message", bundle: .module) }
+
+  /// The name of the block of the message: the id of the session that sent
+  /// it and its start time, or the first words of its text, or the title of
+  /// a block of a session message.
+  public var inspectionName: String {
+    MessageInspection.name(
+      of: self, title: Self.inspectionTitle, content: content, author: senderSessionId?.rawValue)
+  }
+
   /// The text of the message between two sessions, its sender and its
   /// recipient, its times, and its id.
   public static var inspection: Inspection<InspectedClientModel<SessionMessageEntry>> {
     MessageInspection.inspection(
-      id: ClientInspectionID.sessionMessage, title: String(localized: "Session Message", bundle: .module),
-      content: { $0.content },
-      author: { $0.senderSessionId?.rawValue },
+      id: ClientInspectionID.sessionMessage, title: inspectionTitle,
       messageID: { $0.messageId.rawValue }
     ) {
       MessageInspection.textField { $0.content }
@@ -362,22 +410,28 @@ extension SessionMessageEntry: InspectableClientModel {
 }
 
 extension PlanTranscriptEntry: InspectableClientModel {
-  /// The progress of the plan, its steps, each with its status, its times,
-  /// and its id.
+  /// The title of a block of a plan.
+  private static var inspectionTitle: FieldLabel { FieldLabel(localized: "Plan", bundle: .module) }
+
+  /// The name of the block of the plan: the first words of its current step
+  /// (``InspectionName/plan(_:)``), or the title of a block of a plan for a
+  /// plan with no step.
+  public var inspectionName: String { InspectionName.name(InspectionName.plan(entries), or: Self.inspectionTitle.text) }
+
+  /// The progress of the plan, its steps, its times, and its id.
   ///
   /// The Progress row shows the completed steps of all the steps, such as
   /// "1 of 3" (``InspectionText/progress(of:locale:)``), for a plan with at
-  /// least one step. The name of the block of a plan is the first words of
-  /// its current step (``InspectionName/plan(_:)``).
+  /// least one step. The Steps row is a list: one row for each step, with
+  /// its status, its priority and its text
+  /// (``InspectionText/steps(of:locale:)``), and a dash for a plan with no
+  /// step.
   public static var inspection: Inspection<InspectedClientModel<PlanTranscriptEntry>> {
-    .named(
-      FieldLabel(localized: "Plan", bundle: .module), id: ClientInspectionID.plan,
-      name: { InspectionName.plan($0.model.entries) }
-    ) {
+    .named(inspectionTitle, id: ClientInspectionID.plan, name: { $0.model.inspectionName }) {
       Field(FieldLabel(localized: "Progress", bundle: .module)) { InspectionText.progress(of: $0.model.entries) }
         .visible { !$0.model.entries.isEmpty }
       Field(FieldLabel(localized: "Steps", bundle: .module)) { entry in InspectionText.steps(of: entry.model.entries) }
-        .multiline()
+        .list()
     } more: {
       timeGroup
       identityGroup { $0.planId?.rawValue }
@@ -386,18 +440,18 @@ extension PlanTranscriptEntry: InspectableClientModel {
 }
 
 extension CompactionEntry: InspectableClientModel {
+  /// The name of the block of the compaction: the first words of its
+  /// summary, or its status while it has no summary.
+  public var inspectionName: String {
+    InspectionName.firstWords(of: InspectionText.text(of: summary)) ?? EditorStatus(status).summary
+  }
+
   /// The status, the summary and the error of the compaction, its times,
   /// and its id.
-  ///
-  /// The name of the block of a compaction is the first words of its
-  /// summary, or its status while it has no summary.
   public static var inspection: Inspection<InspectedClientModel<CompactionEntry>> {
     .named(
       FieldLabel(localized: "Compaction", bundle: .module), id: ClientInspectionID.compaction,
-      name: { entry in
-        InspectionName.firstWords(of: InspectionText.text(of: entry.model.summary))
-          ?? EditorStatus(entry.model.status).summary
-      }
+      name: { $0.model.inspectionName }
     ) {
       Field(InspectionLabel.status) { EditorStatus($0.model.status) }
       Field(FieldLabel(localized: "Summary", bundle: .module)) { InspectionText.text(of: $0.model.summary) }
@@ -411,19 +465,25 @@ extension CompactionEntry: InspectableClientModel {
 }
 
 extension ErrorEntry: InspectableClientModel {
-  /// The code and the message of the error, and its times. An error has no
-  /// ACP id, so its inspection has no ACP ID row.
+  /// The name of the block of the error: the first words of its message, or
+  /// its code while it has no message.
+  public var inspectionName: String { InspectionName.firstWords(of: message) ?? String(code.wireValue) }
+
+  /// The code, the message and the data of the error, and its times. An
+  /// error has no ACP id, so its inspection has no ACP ID row.
   ///
-  /// The name of the block of an error is the first words of its message,
-  /// or its code while it has no message.
+  /// The Data row shows the data of the error as pretty-printed JSON code
+  /// (``InspectionPreview/data(of:)``), and shows only for an error with
+  /// data.
   public static var inspection: Inspection<InspectedClientModel<ErrorEntry>> {
     .named(
       FieldLabel(localized: "Error", bundle: .module), id: ClientInspectionID.error,
-      name: { InspectionName.firstWords(of: $0.model.message) ?? String($0.model.code.wireValue) }
+      name: { $0.model.inspectionName }
     ) {
       Field(FieldLabel(localized: "Code", bundle: .module)) { $0.model.code.wireValue }
       Field(InspectionLabel.message) { $0.model.message }
         .multiline()
+      InspectionField.present(FieldLabel(localized: "Data", bundle: .module)) { InspectionPreview.data(of: $0.model) }
     } more: {
       timeGroup
     }
@@ -431,6 +491,13 @@ extension ErrorEntry: InspectableClientModel {
 }
 
 extension UnknownEntry: InspectableClientModel {
+  /// The title of a block of an update that the client does not know.
+  private static var inspectionTitle: String { String(localized: "Unknown Update", bundle: .module) }
+
+  /// The name of the block of the update: its type, or the title of a block
+  /// of an unknown update for an update with an empty type.
+  public var inspectionName: String { InspectionName.name(type, or: Self.inspectionTitle) }
+
   /// The type of the update that the client does not know, and its times.
   /// An update that the client does not know has no ACP id, so its
   /// inspection has no ACP ID row.
@@ -438,10 +505,9 @@ extension UnknownEntry: InspectableClientModel {
   /// The name of the block of an update is its type, such as
   /// `x_board_update`, or the title for an update with an empty type.
   public static var inspection: Inspection<InspectedClientModel<UnknownEntry>> {
-    let title = String(localized: "Unknown Update", bundle: .module)
-    let name = Inspection<InspectedClientModel<UnknownEntry>>.objectName(
-      { $0.model.type }, title: title)
-    return Inspection(id: ClientInspectionID.unknownUpdate, title: title, name: name) {
+    Inspection(
+      id: ClientInspectionID.unknownUpdate, title: inspectionTitle, name: { $0.model.inspectionName }
+    ) {
       FieldGroup(FieldLabel(localized: "Update", bundle: .module)) {
         Field(FieldLabel(localized: "Type", bundle: .module)) { $0.model.type }
       }

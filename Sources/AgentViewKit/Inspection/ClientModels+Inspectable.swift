@@ -31,6 +31,10 @@ extension SessionModel: InspectableClientModel {
   /// The object id of the session: its raw session id, such as `sess_1`.
   public var inspectorObjectID: String { sessionId.rawValue }
 
+  /// The name of the block of the session: its title, or its raw session id
+  /// while it has no title.
+  public var inspectionName: String { InspectionName.name(title, or: sessionId.rawValue) }
+
   /// The title, the status, the id, the working directory and the
   /// additional directories of the session, and its use of the context
   /// window, its subagents and its transcript.
@@ -52,7 +56,7 @@ extension SessionModel: InspectableClientModel {
   public static var inspection: Inspection<InspectedClientModel<SessionModel>> {
     .named(
       FieldLabel(localized: "Session", bundle: .module), id: ClientInspectionID.session,
-      name: { InspectionName.present($0.model.title) ?? $0.model.sessionId.rawValue }
+      name: { $0.model.inspectionName }
     ) {
       Field(InspectionLabel.title) { $0.model.title }
       Field(InspectionLabel.status) { $0.model.status.text }
@@ -76,14 +80,18 @@ extension SessionModel: InspectableClientModel {
 }
 
 extension ConnectionModel: @retroactive Inspectable {
+  /// The name of the block of the connection: the name of its agent, or its
+  /// state while the agent did not tell its name or told an empty name. A
+  /// host shows it in the header of a pane.
+  public var inspectionName: String {
+    InspectionName.name(initializeResponse?.info.name, or: EditorStatus(state).summary)
+  }
+
   /// The state of the connection, the agent, and its sessions.
-  ///
-  /// The name of the block of a connection is the name of its agent, or its
-  /// state while the agent did not tell its name or told an empty name.
   public static var inspection: Inspection<ConnectionModel> {
     .named(
       FieldLabel(localized: "Connection", bundle: .module), id: ClientInspectionID.connection,
-      name: { InspectionName.present($0.initializeResponse?.info.name) ?? EditorStatus($0.state).summary }
+      name: { $0.inspectionName }
     ) {
       Field(FieldLabel(localized: "State", bundle: .module)) { EditorStatus($0.state) }
       Field(FieldLabel(localized: "Agent", bundle: .module)) { $0.initializeResponse?.info.name }
@@ -94,14 +102,17 @@ extension ConnectionModel: @retroactive Inspectable {
 }
 
 extension MCPServerItem: @retroactive Inspectable {
+  /// The title of a block of an MCP server.
+  private static var inspectionTitle: String { String(localized: "MCP Server", bundle: .module) }
+
+  /// The name of the block of the server: its name, or the title of a block
+  /// of an MCP server while the server has an empty name. A host shows it in
+  /// the header of a pane.
+  public var inspectionName: String { InspectionName.name(name, or: Self.inspectionTitle) }
+
   /// The name, the transport and the status of the server.
-  ///
-  /// The name of the block of a server is its name, or the title while the
-  /// server has an empty name.
   public static var inspection: Inspection<MCPServerItem> {
-    let title = String(localized: "MCP Server", bundle: .module)
-    let name = Inspection<MCPServerItem>.objectName({ $0.name }, title: title)
-    return Inspection(id: ClientInspectionID.mcpServer, title: title, name: name) {
+    Inspection(id: ClientInspectionID.mcpServer, title: inspectionTitle, name: { $0.inspectionName }) {
       FieldGroup(FieldLabel(localized: "Server", bundle: .module)) {
         Field(InspectionLabel.name) { $0.name }
         Field(FieldLabel(localized: "Transport", bundle: .module)) { $0.transport.map(ConnectionRow.label(for:)) }

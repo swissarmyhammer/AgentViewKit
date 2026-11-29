@@ -721,6 +721,16 @@
         }
       }
     },
+    "Data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
     "Decline" : {
       "localizations" : {
         "en" : {
@@ -4218,12 +4228,12 @@
       }
     },
     "inspection.plan-step" : {
-      "comment" : "A step of a plan in the inspector: its status, then its text.",
+      "comment" : "A step of a plan in the inspector: its status, its priority, then its text.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: %2$@"
+            "value" : "%1$@, %2$@: %3$@"
           }
         }
       }
@@ -4694,6 +4704,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "tool-kind.delete" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "tool-kind.edit" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "tool-kind.execute" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute"
+          }
+        }
+      }
+    },
+    "tool-kind.fetch" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch"
+          }
+        }
+      }
+    },
+    "tool-kind.move" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        }
+      }
+    },
+    "tool-kind.other" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
+    "tool-kind.read" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read"
+          }
+        }
+      }
+    },
+    "tool-kind.search" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search"
+          }
+        }
+      }
+    },
+    "tool-kind.switch-mode" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch Mode"
+          }
+        }
+      }
+    },
+    "tool-kind.think" : {
+      "comment" : "The kind of a tool call in the inspector.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Think"
           }
         }
       }
