@@ -188,6 +188,16 @@
         }
       }
     },
+    "ACP ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACP ID"
+          }
+        }
+      }
+    },
     "Accept" : {
       "localizations" : {
         "en" : {
@@ -371,6 +381,16 @@
         }
       }
     },
+    "Attachments" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachments"
+          }
+        }
+      }
+    },
     "Audio" : {
       "localizations" : {
         "en" : {
@@ -387,6 +407,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Available"
+          }
+        }
+      }
+    },
+    "Background" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
+    },
+    "Cached Tokens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cached Tokens"
           }
         }
       }
@@ -557,6 +597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connection"
+          }
+        }
+      }
+    },
+    "Content" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content"
           }
         }
       }
@@ -751,6 +801,16 @@
         }
       }
     },
+    "Effort" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
+          }
+        }
+      }
+    },
     "Ended" : {
       "localizations" : {
         "en" : {
@@ -891,6 +951,16 @@
         }
       }
     },
+    "First Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First Token"
+          }
+        }
+      }
+    },
     "Focus Composer" : {
       "localizations" : {
         "en" : {
@@ -907,6 +977,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fork from Here"
+          }
+        }
+      }
+    },
+    "From" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
           }
         }
       }
@@ -961,6 +1041,16 @@
         }
       }
     },
+    "Generation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generation"
+          }
+        }
+      }
+    },
     "Hide Terminal" : {
       "localizations" : {
         "en" : {
@@ -1008,6 +1098,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Id"
+          }
+        }
+      }
+    },
+    "Identity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identity"
           }
         }
       }
@@ -1199,16 +1299,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message"
-          }
-        }
-      }
-    },
-    "Message Id" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Message Id"
           }
         }
       }
@@ -1652,6 +1742,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous Request"
+          }
+        }
+      }
+    },
+    "Progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        }
+      }
+    },
+    "Raw Input" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raw Input"
+          }
+        }
+      }
+    },
+    "Raw Output" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raw Output"
           }
         }
       }
@@ -2326,6 +2446,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign-out failed"
+          }
+        }
+      }
+    },
+    "Slot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slot"
           }
         }
       }
@@ -3592,6 +3722,36 @@
         }
       }
     },
+    "Tokens In" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens In"
+          }
+        }
+      }
+    },
+    "Tokens Out" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens Out"
+          }
+        }
+      }
+    },
+    "Tokens/s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens/s"
+          }
+        }
+      }
+    },
     "Took %@" : {
       "comment" : "The VoiceOver label of the time of a transcript entry with no start time: its duration in words.",
       "localizations" : {
@@ -4042,6 +4202,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@…"
+          }
+        }
+      }
+    },
+    "inspection.plan-progress" : {
+      "comment" : "The progress of a plan in the inspector: its completed steps of all its steps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
           }
         }
       }

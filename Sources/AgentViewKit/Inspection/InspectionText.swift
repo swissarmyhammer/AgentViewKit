@@ -43,4 +43,34 @@ enum InspectionText {
   ) -> String {
     templates.render(.planSteps, model: ["steps": entries.map { step($0, locale: locale) }])
   }
+
+  /// The progress of a plan: the number of its completed steps of the
+  /// number of all its steps.
+  ///
+  /// - Parameters:
+  ///   - entries: The steps of the plan.
+  ///   - locale: The locale of the text.
+  /// - Returns: The text, such as `1 of 3`.
+  static func progress(of entries: [PlanEntry], locale: Locale = .autoupdatingCurrent) -> String {
+    let completed = entries.count { $0.status == .completed }
+    let total = entries.count
+    return String(
+      localized: "inspection.plan-progress", defaultValue: "\(completed) of \(total)", bundle: .module,
+      locale: locale, comment: "The progress of a plan in the inspector: its completed steps of all its steps.")
+  }
+
+  /// The sender of a message, from its `_meta.sah.message` object: the
+  /// title of the session that sent it, else the name of its agent, else
+  /// the id of its session, else the word for the user when the user sent
+  /// it through a UI.
+  ///
+  /// - Parameter message: The `_meta.sah.message` object of the message
+  ///   (``SessionMessageView/sender(in:)``), or `nil`.
+  /// - Returns: The sender, or `nil` when the message has no such object, or
+  ///   the object names no sender.
+  static func sender(of message: SAH.SessionMessage?) -> String? {
+    guard let sender = message?.sender else { return nil }
+    if let name = sender.title ?? sender.agent ?? sender.sessionId?.rawValue { return name }
+    return sender.kind == .user ? String(localized: "User", bundle: .module) : nil
+  }
 }

@@ -58,6 +58,32 @@ enum InspectionPath {
     PathLocation(file(location.path), line: location.line.map { Int($0.rawValue) })
   }
 
+  /// The files that a message attaches: the file of each resource link and
+  /// of each embedded resource with a `file:` URL, in order, as the
+  /// attachment chips of the thread show them
+  /// (`ResourceLink.fileAttachment`). A link to a page on the web is not an
+  /// attachment.
+  ///
+  /// - Parameter content: The content blocks of the message.
+  /// - Returns: The file URLs.
+  static func attachments(of content: [FoundationModelsACP.ContentBlock]) -> [URL] {
+    content.compactMap { block in
+      switch block {
+      case .resourceLink(let link): link.fileAttachment?.url
+      case .resource(let resource): resource.resourceURI.flatMap(fileURL)
+      case .text, .image, .audio, .unknown: nil
+      }
+    }
+  }
+
+  /// The URL of a URI, when it is a `file:` URL.
+  ///
+  /// - Parameter uri: The URI.
+  /// - Returns: The file URL, or `nil` for a URI of another scheme.
+  private static func fileURL(_ uri: String) -> URL? {
+    URL(string: uri).flatMap { $0.isFileURL ? $0 : nil }
+  }
+
   /// The Working Directory row of a model: the path chip of its folder,
   /// shown only while the model knows the folder. A press on the chip opens
   /// the folder (``InspectedClientModel/openPath(_:)``).

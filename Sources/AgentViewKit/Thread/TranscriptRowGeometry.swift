@@ -5,7 +5,8 @@ import CoreGraphics
 /// row, and the exact height of all the rows.
 ///
 /// The top of each row is the prefix sum of the heights and the spacings of
-/// the rows before it. Thus the stack knows its total height without a
+/// the rows before it. A row with no height adds no spacing: it is the row
+/// of an entry that draws no row (``TranscriptEntry/drawsNoRow``). Thus the stack knows its total height without a
 /// layout of each row, and a scroll to a row or to the bottom goes to an
 /// exact offset. The offsets are in the coordinates of the stack: the top of
 /// the first row is zero.
@@ -44,11 +45,29 @@ nonisolated struct TranscriptRowGeometry: Equatable, Sendable {
     precondition(rowKeys.count == heights.count, "each row has one key and one height")
     self.rowKeys = rowKeys
     self.heights = heights
-    let ends = heights.reduce(into: [CGFloat]()) { ends, height in
-      ends.append((ends.last.map { $0 + spacing } ?? .zero) + height)
+    tops = Self.tops(of: heights, spacing: spacing)
+    totalHeight = zip(tops, heights).map { $0 + $1 }.last ?? .zero
+  }
+
+  /// The top of each row: the bottom of the row before it, and the spacing
+  /// when a row with a height is above it. A row with no height, such as
+  /// the row of an entry that draws no row (``TranscriptEntry/drawsNoRow``),
+  /// adds no spacing, so the thread shows no gap for it.
+  ///
+  /// - Parameters:
+  ///   - heights: The height of each row.
+  ///   - spacing: The spacing between two rows.
+  /// - Returns: The top of each row, in order.
+  private static func tops(of heights: [CGFloat], spacing: CGFloat) -> [CGFloat] {
+    var bottom = CGFloat.zero
+    var hasRowAbove = false
+    return heights.map { height in
+      guard height > .zero else { return bottom }
+      let top = hasRowAbove ? bottom + spacing : bottom
+      bottom = top + height
+      hasRowAbove = true
+      return top
     }
-    tops = zip(ends, heights).map { end, height in end - height }
-    totalHeight = ends.last ?? .zero
   }
 
   /// The number of rows.

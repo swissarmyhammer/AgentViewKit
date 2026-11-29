@@ -65,6 +65,7 @@ nonisolated private struct TranscriptRowRule {
     case .error(let detail): error(detail: detail)
     case .compaction(let compaction): self.compaction(compaction)
     case .sessionMessage(let participants, let blocks): sessionMessage(participants: participants, blocks: blocks)
+    case .blank: .chrome(height: .zero, line: nil)
     case .uncovered: nil
     }
   }

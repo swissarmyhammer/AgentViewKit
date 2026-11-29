@@ -156,6 +156,14 @@ extension SessionEntry.ID {
     case .unidentified(let position): (Self.positionKind, String(position))
     }
   }
+
+  /// The ACP id of the entry: its raw wire id, such as the `toolCallId` of
+  /// a tool call or the `messageId` of a message, or `nil` for an entry with
+  /// no wire id. The ACP ID row of an inspector shows it.
+  var acpID: String? {
+    if case .unidentified = self { return nil }
+    return objectIDParts.rawID
+  }
 }
 
 extension InspectorView {

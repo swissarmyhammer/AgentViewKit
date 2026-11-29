@@ -51,6 +51,10 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// A message from another session.
     case sessionMessage(participants: String, blocks: [String])
 
+    /// An agent message with no text for the user, which draws no row
+    /// (``TranscriptEntry/drawsNoRow``): its height is zero.
+    case blank
+
     /// A row that no chrome rule covers.
     case uncovered
   }
@@ -154,7 +158,8 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     case .userMessage(let message):
       messageKind(role: .user, content: message.content, sendState: message.sendState, footer: footer)
     case .agentMessage(let message):
-      messageKind(role: .assistant, content: message.content, sendState: nil, footer: footer)
+      isBlank(message.content)
+        ? .blank : messageKind(role: .assistant, content: message.content, sendState: nil, footer: footer)
     case .thought:
       isExpanded ? .uncovered : .collapsedThought(title: ReasoningView.completedTitle(duration: entry.timing.duration))
     case .toolCall(let call):
@@ -189,6 +194,25 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ) -> Kind {
     guard footer != .custom, let blocks = textBlocks(of: content) else { return .uncovered }
     return .message(role: role, blocks: blocks, sendState: sendState, hasActions: footer == .messageActions)
+  }
+
+  /// Whether a content list has nothing for the user to read: each block
+  /// that the user sees is a text of white space only, or the list has no
+  /// such block. An agent message with such content draws no row
+  /// (``TranscriptEntry/drawsNoRow``).
+  ///
+  /// The check stops at the first character that is not white space, so a
+  /// view that reads it on each chunk of a message does little work.
+  ///
+  /// - Parameter content: The content blocks.
+  /// - Returns: `true` when the content has no text and no other block for
+  ///   the user.
+  static func isBlank(_ content: [ContentBlock]) -> Bool {
+    content.allSatisfy { block in
+      guard block.isVisibleToUser else { return true }
+      guard case .text(let text) = block else { return false }
+      return text.text.allSatisfy(\.isWhitespace)
+    }
   }
 
   /// The texts of the shown blocks of a content list, with adjacent text
@@ -342,5 +366,18 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
       sender: message.senderSessionId, recipient: message.recipientSessionId,
       message: SessionMessageView.sender(in: message.meta))
     return .sessionMessage(participants: participants, blocks: blocks)
+  }
+}
+
+extension TranscriptEntry {
+  /// Whether the entry draws no row in the thread: an agent message with
+  /// no text for the user (``TranscriptRowContent/isBlank(_:)``), such as the
+  /// message that only carries the usage of a turn with no text. The row of
+  /// such an entry has no bubble, no header and no footer, and its height is
+  /// zero, so the thread puts no spacing around it
+  /// (``TranscriptRowGeometry``).
+  var drawsNoRow: Bool {
+    guard case .agentMessage(let message) = self else { return false }
+    return TranscriptRowContent.isBlank(message.content)
   }
 }

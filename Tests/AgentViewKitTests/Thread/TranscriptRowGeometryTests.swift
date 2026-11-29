@@ -41,6 +41,25 @@ import Testing
     #expect(geometry.totalHeight == 500 + 4 * Self.spacing)
   }
 
+  /// A production change that fails this test: a row with no height, such
+  /// as the row of an agent message with no text, adds a spacing, so the
+  /// thread shows a gap where it draws no row.
+  @Test func aRowWithNoHeightAddsNoSpacing() {
+    #expect(Self.geometry([100, 0, 50]).totalHeight == 150 + Self.spacing)
+  }
+
+  /// A production change that fails this test: a first row with no height
+  /// puts a spacing above the next row.
+  @Test func aFirstRowWithNoHeightPutsNoSpacingAboveTheNextRow() {
+    #expect(Self.geometry([0, 50]).top(ofRow: 1) == 0)
+  }
+
+  /// A production change that fails this test: a row with no height is not
+  /// at the bottom of the row before it.
+  @Test func aRowWithNoHeightIsAtTheBottomOfTheRowBeforeIt() {
+    #expect(Self.geometry([100, 0, 50]).top(ofRow: 1) == 100)
+  }
+
   /// A production change that fails this test: the stack with no row has a
   /// height.
   @Test func aStackWithNoRowHasNoHeight() {

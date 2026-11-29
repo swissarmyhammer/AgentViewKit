@@ -15,8 +15,13 @@ enum InspectionLabel {
   /// The text of a message.
   static var text: FieldLabel { FieldLabel(localized: "Text", bundle: .module) }
 
-  /// The id of a message.
-  static var messageID: FieldLabel { FieldLabel(localized: "Message Id", bundle: .module) }
+  /// The group of the ACP id of an entry: the last group of its inspector,
+  /// with no header.
+  static var identity: FieldLabel { FieldLabel(localized: "Identity", bundle: .module) }
+
+  /// The ACP id of an entry: the id of a message, of a tool call, of a
+  /// plan, of a terminal or of a compaction, as the agent gave it.
+  static var acpID: FieldLabel { FieldLabel(localized: "ACP ID", bundle: .module) }
 
   /// The working directory of a session or a terminal.
   static var workingDirectory: FieldLabel { FieldLabel(localized: "Working Directory", bundle: .module) }

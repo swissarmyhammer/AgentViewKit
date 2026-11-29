@@ -90,6 +90,23 @@ struct TranscriptRowSlot: Identifiable {
 /// test (``TranscriptRowsHitTest``, which ``ConversationView`` gives to
 /// each element), and the live motion ends the hover of the row
 /// (``TranscriptRowHover``).
+/// The row of an entry, or no view for an entry that draws no row
+/// (``TranscriptEntry/drawsNoRow``), such as an agent message with no text.
+///
+/// The modifier reads the content of the entry in its own body, so a chunk
+/// of a message evaluates only this body, and not the body of the element.
+/// The check stops at the first character that is not white space.
+private struct TranscriptNoRow: ViewModifier {
+  /// The entry of the row.
+  let entry: TranscriptEntry
+
+  func body(content: Content) -> some View {
+    if !entry.drawsNoRow {
+      content
+    }
+  }
+}
+
 struct TranscriptRowElement: View, Equatable {
   /// The entry of the row, and its position.
   let slot: TranscriptRowSlot
@@ -187,6 +204,7 @@ struct TranscriptRowElement: View, Equatable {
         .onContinuousHover(coordinateSpace: .global) { phase in
           noteHover(phase, rowsMove: rowsMove)
         }
+        .modifier(TranscriptNoRow(entry: slot.entry))
       TranscriptStatusLines(lines: lines)
     }
     .padding(.bottom, isLast ? editorStyle.rowPadding : 0)
