@@ -8,8 +8,9 @@ import SwiftUI
 /// A thin vertical rail that shows the entries of the transcript of a
 /// `SessionModel` and moves the conversation to an entry (plan.md §9 A).
 ///
-/// The rail shows one tick for each entry of `SessionModel.transcript`, in
-/// transcript order, tinted by the case of the entry. A tool call tick shows
+/// The rail shows one tick for each entry of `SessionModel.transcript` that
+/// draws a row (``tickEntries(of:)``), in transcript order, tinted by the
+/// case of the entry. A tool call tick shows
 /// the status color of `ToolCallEntry.status`, and the shape of the tick also
 /// shows the status, so the status does not show with color only. The rail
 /// reads the model each time that it draws, so a new entry adds a tick and a
@@ -24,7 +25,7 @@ import SwiftUI
 /// ``ScrollAnchorTarget/item(_:)`` to ``ScrollAnchorManager/onScroll``.
 /// ``ConversationView/init(session:anchors:)`` sets that closure.
 ///
-/// The rail shows nothing when the transcript has fewer entries than
+/// The rail shows nothing when the transcript has fewer ticks than
 /// `minimumItemCount`. To also hide the rail in a narrow conversation, use
 /// ``SwiftUI/View/threadMinimap(session:anchors:proxy:minimumItemCount:minimumWidth:)``.
 ///
@@ -217,8 +218,21 @@ public struct ThreadMinimapView: View {
     return min(Int(clamped * CGFloat(count)), count - 1)
   }
 
+  /// The entries of a transcript that have a tick on the rail, in
+  /// transcript order: each entry that draws a row in the thread.
+  ///
+  /// An entry that draws no row (``TranscriptEntry/drawsNoRow``), such as
+  /// an agent message with no text, has no tick. The rail counts, scrubs and
+  /// adjusts over these entries only, so each tick goes to a row in view.
+  ///
+  /// - Parameter transcript: The entries of `SessionModel.transcript`.
+  /// - Returns: The entries.
+  static func tickEntries(of transcript: [TranscriptEntry]) -> [TranscriptEntry] {
+    transcript.filter { !$0.drawsNoRow }
+  }
+
   public var body: some View {
-    let entries = session.transcript
+    let entries = Self.tickEntries(of: session.transcript)
     if entries.count >= minimumItemCount, !entries.isEmpty {
       rail(entries: entries)
     }
