@@ -478,6 +478,11 @@ public struct ConversationView<EmptyState: View>: View {
   /// when it keeps the rows in view at their place after a height change.
   @State private var scrollOffset = TranscriptScrollOffset()
 
+  /// The record of the free steps of the list: the moves of its content
+  /// for which SwiftUI reports no live scroll phase (card ^5tkkb4g). No
+  /// body reads it.
+  @State private var unphased = TranscriptUnphasedScroll()
+
   /// The heights of the parts of the list under the bars of the thread:
   /// the virtual stack mounts the rows there too, so the glass of the bars
   /// shows them (card ^6fax5yx). Only the window of the stack reads it in a
@@ -710,7 +715,9 @@ public struct ConversationView<EmptyState: View>: View {
       noteScrollPhase(phase)
     }
     .modifier(
-      TranscriptScrollOffsetRecord(offset: scrollOffset, counterKey: ConversationLayout.offsetCounterKey(for: anchors)))
+      TranscriptScrollOffsetRecord(
+        offset: scrollOffset, unphased: unphased, position: scrollPosition,
+        counterKey: ConversationLayout.offsetCounterKey(for: anchors), onFreeStep: noteFreeStep))
     .onScrollGeometryChange(for: TranscriptScrollInsets.self) {
       TranscriptScrollInsets(top: $0.contentInsets.top, bottom: $0.contentInsets.bottom)
     } action: { _, insets in
@@ -796,6 +803,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///
   /// - Parameter phase: The new scroll phase.
   private func noteScrollPhase(_ phase: ScrollPhase) {
+    unphased.notePhase(phase)
     if TranscriptRowMotion.isLiveMotion(phase) {
       isStarting = false
       scrollSettle = .none
@@ -803,6 +811,38 @@ public struct ConversationView<EmptyState: View>: View {
     }
     if changeMotion({ $0.note(phase) }) {
       rowMounts.afterNextFrame { changeMotion { $0.endMotion() } }
+    }
+  }
+
+  /// Records a free step of the list: a move of its content for which
+  /// SwiftUI reports no live scroll phase (``TranscriptUnphasedScroll``,
+  /// card ^5tkkb4g). A free step in the frame after a free step starts a
+  /// live motion with no phase, and a step in that motion continues it.
+  /// The view then watches the frames of the queue of the rows
+  /// (``noteMotionFrame()``).
+  private func noteFreeStep() {
+    if unphased.noteStep(continuesMotion: motion.isUnphased) {
+      changeMotion { $0.noteUnphasedMotion() }
+    }
+    rowMounts.afterNextFrame { noteMotionFrame() }
+  }
+
+  /// Records one frame of the watch of the free steps.
+  ///
+  /// The frame brings the rows to rest when a live motion ended in the
+  /// frame before, as the frame of ``noteScrollPhase(_:)`` does: a free
+  /// step can replace that frame. A frame with no free step ends a live
+  /// motion with no phase (``TranscriptMotionState/endUnphasedMotion()``).
+  /// The watch goes on while free steps come or a live motion ends.
+  private func noteMotionFrame() {
+    let stepped = unphased.noteFrame()
+    if motion.endsLiveMotion {
+      changeMotion { $0.endMotion() }
+    } else if !stepped {
+      changeMotion { _ = $0.endUnphasedMotion() }
+    }
+    if stepped || motion.endsLiveMotion {
+      rowMounts.afterNextFrame { noteMotionFrame() }
     }
   }
 
@@ -1433,9 +1473,17 @@ struct ConversationBottomGeometry: Equatable {
     }
     set {
       guard newValue != stored else { return }
+      writeCount += 1
       withMutation(keyPath: \.value) { stored = newValue }
     }
   }
+
+  /// The number of writes of the list that changed the position. No body
+  /// reads it: the record of the free steps of the list reads it, so the
+  /// scroll that a write applies is no free step (``TranscriptUnphasedScroll``,
+  /// card ^5tkkb4g). A write of the scroll view through ``binding`` does not
+  /// count.
+  @ObservationIgnored private(set) var writeCount = 0
 
   /// The binding of the position that the scroll view gets. A read of the
   /// binding is a read of ``value``, so a write of the list evaluates the
@@ -1508,24 +1556,40 @@ private struct ConversationScrollPositionBinding: ViewModifier {
 /// (``TranscriptScrollOffset``), with no action of SwiftUI (card ^9ync5h3).
 ///
 /// The transform of the scroll geometry writes the offset to the record,
-/// which no body reads, and gives the same value on each frame. Thus a
-/// scroll step runs no action for the offset: an action that SwiftUI runs
-/// after the update of a frame is one more transaction of that frame.
+/// which no body reads. It also records the geometry in the record of the
+/// free steps (``TranscriptUnphasedScroll``, card ^5tkkb4g), and gives the
+/// number of free steps, which changes only on a free step. Thus a scroll
+/// step in a live phase runs no action for the offset: an action that
+/// SwiftUI runs after the update of a frame is one more transaction of that
+/// frame. Only a free step runs the action, which tells the list
+/// (``onFreeStep``).
 private struct TranscriptScrollOffsetRecord: ViewModifier {
   /// The record of the offset.
   let offset: TranscriptScrollOffset
+
+  /// The record of the free steps of the list.
+  let unphased: TranscriptUnphasedScroll
+
+  /// The scroll position of the list, whose write count tells the scrolls
+  /// of the list (``ConversationScrollPosition/writeCount``).
+  let position: ConversationScrollPosition
 
   /// The ``BodyEvaluationCounter`` key of the actions of the offset
   /// (``ConversationLayout/offsetCounterKey(for:)``).
   let counterKey: String
 
+  /// Runs for each free step of the list.
+  let onFreeStep: () -> Void
+
   func body(content: Content) -> some View {
-    content.onScrollGeometryChange(for: Bool.self) { geometry in
+    content.onScrollGeometryChange(for: Int.self) { geometry in
       offset.record(geometry)
+      return unphased.record(TranscriptScrollSample(geometry, listWrites: position.writeCount))
     } action: { _, _ in
       #if DEBUG
         BodyEvaluationCounter.note(counterKey)
       #endif
+      onFreeStep()
     }
   }
 }

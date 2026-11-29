@@ -8,7 +8,9 @@ import SwiftUI
 /// `Text`, and no EditorKit editor. At rest, each row shows its real form.
 /// The list moves while the SwiftUI scroll phase is not idle: the user
 /// drags, flicks or scrolls the list, the list decelerates, or the kit
-/// animates a scroll.
+/// animates a scroll. The list also moves in a motion that SwiftUI reports
+/// with no live phase: free steps of its offset in consecutive frames
+/// (``TranscriptUnphasedScroll``, card ^5tkkb4g).
 ///
 /// While a jump session of EditorKit is open, the rows do not move: each
 /// row shows its real form, so that the jump targets of the rows are the
@@ -60,6 +62,9 @@ enum TranscriptRowMotion {
 /// for its frame (``endsLiveMotion``), a row that the list makes waits in
 /// the ``TranscriptRowMountQueue`` as a row of the motion does. The end of
 /// a scroll of the kit comes in one frame.
+///
+/// A motion with no live phase (``noteUnphasedMotion()``) is a live motion
+/// too. Its end (``endUnphasedMotion()``) comes in the same two frames.
 struct TranscriptMotionState: Equatable {
   /// Whether the rows move: the list moves (``TranscriptRowMotion/isMoving(_:)``),
   /// or a live motion ended and its next frame did not come yet.
@@ -73,6 +78,14 @@ struct TranscriptMotionState: Equatable {
   /// come to rest (``endMotion()``).
   private(set) var endsLiveMotion = false
 
+  /// Whether the rows move in a motion for which SwiftUI reports no live
+  /// phase (``noteUnphasedMotion()``, card ^5tkkb4g).
+  private(set) var isUnphased = false
+
+  /// Whether the last scroll phase of the list is idle. Only then can a
+  /// motion with no live phase start.
+  private var phaseIsIdle = true
+
   /// Records a new scroll phase of the list.
   ///
   /// - Parameter phase: The new scroll phase.
@@ -83,6 +96,8 @@ struct TranscriptMotionState: Equatable {
     let moving = TranscriptRowMotion.isMoving(phase)
     endsLiveMotion = isLiveMoving && !isLive && !moving
     isLiveMoving = isLive
+    phaseIsIdle = phase == .idle
+    isUnphased = false
     isMoving = moving || endsLiveMotion
     return endsLiveMotion
   }
@@ -93,6 +108,34 @@ struct TranscriptMotionState: Equatable {
     guard endsLiveMotion else { return }
     endsLiveMotion = false
     isMoving = false
+    isUnphased = false
+  }
+
+  /// Starts or continues a live motion for which SwiftUI reports no live
+  /// phase: the offset of the list moves in free steps in consecutive
+  /// frames while the phase stays idle (``TranscriptUnphasedScroll``). In
+  /// any other phase, the phase gives the motion, and the call changes
+  /// nothing. A step in the frame of the end of the motion continues the
+  /// motion.
+  mutating func noteUnphasedMotion() {
+    guard phaseIsIdle else { return }
+    isUnphased = true
+    isLiveMoving = true
+    isMoving = true
+    endsLiveMotion = false
+  }
+
+  /// Ends a live motion with no live phase, in the first frame with no free
+  /// step. The rows take the hit test again, and come to rest in the next
+  /// frame (``endMotion()``), as at the end of a live phase.
+  ///
+  /// - Returns: `true` when the call ends such a motion: the caller then
+  ///   calls ``endMotion()`` in the next frame.
+  mutating func endUnphasedMotion() -> Bool {
+    guard isUnphased, isLiveMoving else { return false }
+    isLiveMoving = false
+    endsLiveMotion = true
+    return true
   }
 }
 
@@ -145,4 +188,164 @@ extension EnvironmentValues {
   /// in that frame (``TranscriptRowsHitTest``). Outside a thread, the value
   /// is `false`.
   @Entry var transcriptRowsMoveLive = false
+}
+
+/// One sample of the scroll geometry of the list of a thread, for the
+/// steps of a motion with no live scroll phase (``TranscriptUnphasedScroll``,
+/// card ^5tkkb4g).
+struct TranscriptScrollSample: Equatable {
+  /// The vertical content offset of the scroll view, in points.
+  var offsetY: CGFloat
+
+  /// The size of the content of the scroll view.
+  var contentSize: CGSize
+
+  /// The size of the container of the scroll view.
+  var containerSize: CGSize
+
+  /// The content insets of the scroll view.
+  var insets: EdgeInsets
+
+  /// The number of writes of the list to its scroll position
+  /// (``ConversationScrollPosition/writeCount``) when the sample was made.
+  var listWrites: Int
+
+  /// Makes a sample from a scroll geometry of the list.
+  ///
+  /// - Parameters:
+  ///   - geometry: The scroll geometry.
+  ///   - listWrites: The number of writes of the list to its scroll
+  ///     position.
+  init(_ geometry: ScrollGeometry, listWrites: Int) {
+    self.init(
+      offsetY: geometry.contentOffset.y, contentSize: geometry.contentSize, containerSize: geometry.containerSize,
+      insets: geometry.contentInsets, listWrites: listWrites)
+  }
+
+  /// Makes a sample from its values.
+  ///
+  /// - Parameters:
+  ///   - offsetY: The vertical content offset.
+  ///   - contentSize: The size of the content.
+  ///   - containerSize: The size of the container.
+  ///   - insets: The content insets.
+  ///   - listWrites: The number of writes of the list to its scroll
+  ///     position.
+  init(offsetY: CGFloat, contentSize: CGSize, containerSize: CGSize, insets: EdgeInsets, listWrites: Int) {
+    self.offsetY = offsetY
+    self.contentSize = contentSize
+    self.containerSize = containerSize
+    self.insets = insets
+    self.listWrites = listWrites
+  }
+
+  /// Tells if the sample has the same content, container and insets as
+  /// `other`: a change of the offset between the two then moves only the
+  /// content, as a scroll of the user does.
+  ///
+  /// - Parameter other: The other sample.
+  /// - Returns: `true` when only the offset or the write count can differ.
+  func hasSameFrame(as other: TranscriptScrollSample) -> Bool {
+    contentSize == other.contentSize && containerSize == other.containerSize && insets == other.insets
+  }
+}
+
+/// The record of the free steps of the list of a thread: the moves of its
+/// content for which SwiftUI reports no live scroll phase (card ^5tkkb4g).
+///
+/// In a real-scroll trace, the first flick of a thread reported no
+/// `.interacting` phase and no `.decelerating` phase. The phase stayed
+/// idle, but the scroll geometry moved on each frame, so the rows that came
+/// into view mounted their editors. A free step is a change of the offset
+/// with an idle phase, with the same content size, container size and
+/// insets, and with no write of the list to its scroll position since the
+/// last change of the offset (``record(_:)``). The geometry of a scroll of
+/// the kit, of a bottom anchor that follows a growing row, and of a resize
+/// of the list is no free step.
+///
+/// One free step is not a motion: a jump that does not write the scroll
+/// position, such as a jump of the minimap, is one step. A free step in the
+/// frame after a free step moves the rows (``noteStep(continuesMotion:)``,
+/// ``noteFrame()``), as the frames of a flick do. A move of the clip view
+/// with no frame between its steps, as in a test at rest, is no motion.
+///
+/// The record is a class that no body reads: the transform of the scroll
+/// geometry writes it on each frame, with no action of SwiftUI
+/// (``TranscriptScrollOffset`` does the same for the offset).
+@MainActor final class TranscriptUnphasedScroll {
+  /// Whether the last scroll phase of the list is idle. In any other
+  /// phase, the phase gives the motion, and no step is free.
+  private var phaseIsIdle = true
+
+  /// The last sample of the geometry, or `nil` before the first sample.
+  private var last: TranscriptScrollSample?
+
+  /// The write count of the scroll position at the last change of the
+  /// offset (``TranscriptScrollSample/listWrites``).
+  private var writesAtLastMove = 0
+
+  /// The number of free steps. The transform of the geometry returns it,
+  /// so only a free step runs the action of the geometry.
+  private var freeSteps = 0
+
+  /// Whether a free step came since the last frame.
+  private var steppedInFrame = false
+
+  /// Whether a free step came in the frame before the last frame.
+  private var steppedInLastFrame = false
+
+  /// Makes a record with no sample.
+  init() {}
+
+  /// Records a new scroll phase of the list. A phase change ends the
+  /// watch of the frames: the phase now gives the motion.
+  ///
+  /// - Parameter phase: The new scroll phase.
+  func notePhase(_ phase: ScrollPhase) {
+    phaseIsIdle = phase == .idle
+    steppedInFrame = false
+    steppedInLastFrame = false
+  }
+
+  /// Records a sample of the geometry of the list.
+  ///
+  /// - Parameter sample: The sample.
+  /// - Returns: The number of free steps, which changes only when the
+  ///   sample is a free step.
+  func record(_ sample: TranscriptScrollSample) -> Int {
+    defer { last = sample }
+    guard let last else {
+      writesAtLastMove = sample.listWrites
+      return freeSteps
+    }
+    guard sample.offsetY != last.offsetY else { return freeSteps }
+    let listScrolled = sample.listWrites != writesAtLastMove
+    writesAtLastMove = sample.listWrites
+    if phaseIsIdle, !listScrolled, sample.hasSameFrame(as: last) {
+      freeSteps += 1
+    }
+    return freeSteps
+  }
+
+  /// Records a free step.
+  ///
+  /// - Parameter continuesMotion: Whether the rows move in a motion with
+  ///   no live phase (``TranscriptMotionState/isUnphased``).
+  /// - Returns: `true` when the step moves the rows: the rows move with no
+  ///   live phase already, or a free step came in the last frame.
+  func noteStep(continuesMotion: Bool) -> Bool {
+    steppedInFrame = true
+    return continuesMotion || steppedInLastFrame
+  }
+
+  /// Records a frame of the display.
+  ///
+  /// - Returns: `true` when a free step came since the last frame. The
+  ///   caller then watches the next frame.
+  func noteFrame() -> Bool {
+    let stepped = steppedInFrame
+    steppedInLastFrame = stepped
+    steppedInFrame = false
+    return stepped
+  }
 }

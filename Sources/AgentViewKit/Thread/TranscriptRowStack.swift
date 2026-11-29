@@ -285,11 +285,8 @@ nonisolated struct TranscriptViewport: Equatable, Sendable {
   /// of a scroll writes the offset with no action of SwiftUI.
   ///
   /// - Parameter geometry: The scroll geometry of the list.
-  /// - Returns: `true`, the same value on each frame, so the change of the
-  ///   geometry runs no action.
-  func record(_ geometry: ScrollGeometry) -> Bool {
+  func record(_ geometry: ScrollGeometry) {
     y = Self.positionY(contentOffsetY: geometry.contentOffset.y, topInset: geometry.contentInsets.top)
-    return true
   }
 }
 
