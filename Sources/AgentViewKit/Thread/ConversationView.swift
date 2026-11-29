@@ -1488,19 +1488,51 @@ struct ConversationBottomGeometry: Equatable {
   /// The binding of the position that the scroll view gets. A read of the
   /// binding is a read of ``value``, so a write of the list evaluates the
   /// reader again. A write through the binding keeps the position, tells
-  /// no change, and goes to `note`.
+  /// no change, and goes to `note`. While the binding holds the writes, a
+  /// write keeps a position of the user and goes to no note
+  /// (``positionOfUser(_:)``).
   ///
-  /// - Parameter note: Gets each position that the scroll view writes
-  ///   through the binding, after the model keeps it.
+  /// - Parameters:
+  ///   - holdsWrites: Whether the user moves the rows, so that a write of
+  ///     the scroll view evaluates no reader.
+  ///   - note: Gets each position that the scroll view writes through the
+  ///     binding, after the model keeps it, while the binding does not hold
+  ///     the writes.
   /// - Returns: The binding.
-  func binding(noting note: @escaping (ScrollPosition) -> Void) -> Binding<ScrollPosition> {
+  func binding(
+    holdsWrites: Bool = false, noting note: @escaping (ScrollPosition) -> Void
+  ) -> Binding<ScrollPosition> {
     access(keyPath: \.value)
     return Binding(
       get: { self.stored },
       set: { written in
+        guard !holdsWrites else {
+          self.stored = Self.positionOfUser(written)
+          return
+        }
         self.stored = written
         note(written)
       })
+  }
+
+  /// The position that the model keeps for a write of the scroll view while
+  /// the user moves the rows: a position of the user, with no row id
+  /// (card ^st3t0wb).
+  ///
+  /// In a flick, SwiftUI writes the row at the top edge as a position that
+  /// the user did not set. A held write evaluates no reader, so at the end
+  /// of the motion the reader gives the scroll view a new binding with the
+  /// held position. The scroll view applied a row id in that binding as a
+  /// scroll to the row, and the list jumped in the first frame of rest. A
+  /// position of the user holds no request, so the list stays where the
+  /// user left it.
+  ///
+  /// - Parameter written: The position that the scroll view wrote.
+  /// - Returns: `written` as a position of the user.
+  private static func positionOfUser(_ written: ScrollPosition) -> ScrollPosition {
+    var kept = written
+    kept.isPositionedByUser = true
+    return kept
   }
 }
 
@@ -1514,10 +1546,11 @@ struct ConversationBottomGeometry: Equatable {
 /// While the user moves the rows (``holdsWrites``), a write of the scroll
 /// view evaluates no body: SwiftUI writes the position each time a new row
 /// comes to the top edge, and that body was the only body of a flick step
-/// that mounts no row (card ^9ync5h3). The model keeps each write. When the
-/// live motion ends, ``holdsWrites`` changes, so the modifier evaluates its
-/// body in the same update as the list, and the scroll view gets a binding
-/// that holds the last position that it wrote.
+/// that mounts no row (card ^9ync5h3). The model keeps each write as a
+/// position of the user, with no row id. When the live motion ends,
+/// ``holdsWrites`` changes, so the modifier evaluates its body in the same
+/// update as the list, and the scroll view gets a binding that holds no
+/// request: the list stays where the user left it (card ^st3t0wb).
 private struct ConversationScrollPositionBinding: ViewModifier {
   /// The scroll position of the list.
   let position: ConversationScrollPosition
@@ -1542,12 +1575,7 @@ private struct ConversationScrollPositionBinding: ViewModifier {
     // The body reads the state, so a write of the scroll view evaluates it.
     let _ = scrollViewWrite
     let holdsWrites = holdsWrites
-    content.scrollPosition(
-      position.binding { written in
-        if !holdsWrites {
-          scrollViewWrite = written
-        }
-      })
+    content.scrollPosition(position.binding(holdsWrites: holdsWrites) { scrollViewWrite = $0 })
   }
 }
 
