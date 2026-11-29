@@ -277,6 +277,7 @@ import Testing
     let items = try TranscriptStaticRowTests.itemOfEachKind()
     let pairs = SessionModel.preview(transcript: items).transcript.map(publicAndBlockNames(of:))
 
+    #expect(pairs.count == items.count)
     #expect(pairs.allSatisfy { $0[0] == $0[1] })
   }
 
@@ -301,6 +302,7 @@ import Testing
 
     let pairs = connections.map { [$0.inspectionName, name(of: $0, in: ConnectionModel.inspection)] }
 
+    #expect(pairs.count == connections.count)
     #expect(pairs.allSatisfy { $0[0] == $0[1] })
   }
 

@@ -389,7 +389,7 @@ import Testing
   }
 
   /// The JSON data of the errors of the tests.
-  static let errorData = JSONValue.object(["path": .string("/p/a.swift")])
+  nonisolated static let errorData = JSONValue.object(["path": .string("/p/a.swift")])
 
   /// A production change that fails this test: the Error inspection has no
   /// Data row, or the row is not after the message.
@@ -407,19 +407,17 @@ import Testing
   }
 
   /// A production change that fails this test: the Data row shows for an
-  /// error with no data.
-  @Test func anErrorWithNoDataShowsNoDataRow() throws {
-    let error = InspectedClientModel(try Self.error(data: nil))
+  /// error with no data, or does not show for an error with data.
+  ///
+  /// - Parameters:
+  ///   - data: The JSON data of the error, or `nil` for an error with no
+  ///     data.
+  ///   - shows: `true` when the Data row must show.
+  @Test(arguments: [(nil, false), (errorData, true)] as [(JSONValue?, Bool)])
+  func theDataRowOfAnErrorShowsOnlyWhenTheErrorHasData(data: JSONValue?, shows: Bool) throws {
+    let error = InspectedClientModel(try Self.error(data: data))
 
-    #expect(!Self.shown(for: error, in: ErrorEntry.inspection).contains("error.data"))
-  }
-
-  /// A production change that fails this test: the Data row does not show
-  /// for an error with data.
-  @Test func anErrorWithDataShowsTheDataRow() throws {
-    let error = InspectedClientModel(try Self.error(data: Self.errorData))
-
-    #expect(Self.shown(for: error, in: ErrorEntry.inspection).contains("error.data"))
+    #expect(Self.shown(for: error, in: ErrorEntry.inspection).contains("error.data") == shows)
   }
 
   /// A production change that fails this test: the data of an error shows

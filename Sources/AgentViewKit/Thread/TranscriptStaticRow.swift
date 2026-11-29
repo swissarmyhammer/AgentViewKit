@@ -500,16 +500,18 @@ extension TranscriptEntry {
   /// holds its real form while the path has this segment
   /// (``TranscriptRowHolds/hasFocus``).
   var itemScopeSegment: FocusSegment {
+    let kind: String
     switch self {
-    case .userMessage, .agentMessage: AgentScopeKind.message(rowKey: rowKey)
-    case .toolCall(let call): AgentScopeKind.toolCall(call.toolCallId.rawValue)
-    case .thought: FocusSegment(kind: AgentScopeKind.thought, id: rowKey)
-    case .terminal: FocusSegment(kind: AgentScopeKind.terminal, id: rowKey)
-    case .plan: FocusSegment(kind: AgentScopeKind.plan, id: rowKey)
-    case .unknown: FocusSegment(kind: AgentScopeKind.unknownUpdate, id: rowKey)
-    case .error: FocusSegment(kind: AgentScopeKind.error, id: rowKey)
-    case .compaction: FocusSegment(kind: AgentScopeKind.compaction, id: rowKey)
-    case .sessionMessage: FocusSegment(kind: AgentScopeKind.sessionMessage, id: rowKey)
+    case .userMessage, .agentMessage: return AgentScopeKind.message(rowKey: rowKey)
+    case .toolCall(let call): return AgentScopeKind.toolCall(call.toolCallId.rawValue)
+    case .thought: kind = AgentScopeKind.thought
+    case .terminal: kind = AgentScopeKind.terminal
+    case .plan: kind = AgentScopeKind.plan
+    case .unknown: kind = AgentScopeKind.unknownUpdate
+    case .error: kind = AgentScopeKind.error
+    case .compaction: kind = AgentScopeKind.compaction
+    case .sessionMessage: kind = AgentScopeKind.sessionMessage
     }
+    return FocusSegment(kind: kind, id: rowKey)
   }
 }
