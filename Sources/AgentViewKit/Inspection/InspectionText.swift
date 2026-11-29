@@ -16,33 +16,64 @@ enum InspectionText {
     ThreadExporter.markdown(for: content)
   }
 
-  /// The text of a step of a plan: its status, then its content.
+  /// The text of a step of a plan: its status and its priority, then its
+  /// content.
   ///
   /// - Parameters:
   ///   - entry: The step.
   ///   - locale: The locale of the text.
-  /// - Returns: The text, such as `In progress: Write the tests`.
+  /// - Returns: The text, such as `In progress, High priority: Write the
+  ///   tests`.
   static func step(_ entry: PlanEntry, locale: Locale = .autoupdatingCurrent) -> String {
     let status = EditorStatus(entry.status).summary
+    let priority = TaskListView.priorityLabel(entry.priority)
     return String(
-      localized: "inspection.plan-step", defaultValue: "\(status): \(entry.content)", bundle: .module,
-      locale: locale, comment: "A step of a plan in the inspector: its status, then its text.")
+      localized: "inspection.plan-step", defaultValue: "\(status), \(priority): \(entry.content)", bundle: .module,
+      locale: locale, comment: "A step of a plan in the inspector: its status, its priority, then its text.")
   }
 
-  /// The text of the steps of a plan: the `plan-steps` template over the
-  /// ``step(_:locale:)`` text of each step.
+  /// The rows of the steps of a plan: the ``step(_:locale:)`` text of each
+  /// step, one row for each step.
   ///
   /// - Parameters:
   ///   - entries: The steps, in plan order.
-  ///   - templates: The templates of the text.
   ///   - locale: The locale of the text.
-  /// - Returns: The text, one step on each line, or an empty text for a plan
-  ///   with no step.
-  static func steps(
-    of entries: [PlanEntry], templates: TextTemplates = .bundled, locale: Locale = .autoupdatingCurrent
-  ) -> String {
-    templates.render(.planSteps, model: ["steps": entries.map { step($0, locale: locale) }])
+  /// - Returns: The texts, in plan order, or no text for a plan with no step.
+  static func steps(of entries: [PlanEntry], locale: Locale = .autoupdatingCurrent) -> [String] {
+    entries.map { step($0, locale: locale) }
   }
+
+  /// The readable name of a tool kind, such as `Execute` for `execute`.
+  ///
+  /// - Parameters:
+  ///   - kind: The ACP kind of a tool.
+  ///   - locale: The locale of the name.
+  /// - Returns: The name in the String Catalog, or the wire value of a kind
+  ///   that the kit does not know.
+  static func kind(_ kind: ToolKind, locale: Locale = .autoupdatingCurrent) -> String {
+    switch kind {
+    case .read: String(localized: "tool-kind.read", defaultValue: "Read", bundle: .module, locale: locale, comment: toolKindComment)
+    case .edit: String(localized: "tool-kind.edit", defaultValue: "Edit", bundle: .module, locale: locale, comment: toolKindComment)
+    case .delete:
+      String(localized: "tool-kind.delete", defaultValue: "Delete", bundle: .module, locale: locale, comment: toolKindComment)
+    case .move: String(localized: "tool-kind.move", defaultValue: "Move", bundle: .module, locale: locale, comment: toolKindComment)
+    case .search:
+      String(localized: "tool-kind.search", defaultValue: "Search", bundle: .module, locale: locale, comment: toolKindComment)
+    case .execute:
+      String(localized: "tool-kind.execute", defaultValue: "Execute", bundle: .module, locale: locale, comment: toolKindComment)
+    case .think: String(localized: "tool-kind.think", defaultValue: "Think", bundle: .module, locale: locale, comment: toolKindComment)
+    case .fetch: String(localized: "tool-kind.fetch", defaultValue: "Fetch", bundle: .module, locale: locale, comment: toolKindComment)
+    case .switchMode:
+      String(
+        localized: "tool-kind.switch-mode", defaultValue: "Switch Mode", bundle: .module, locale: locale,
+        comment: toolKindComment)
+    case .other: String(localized: "tool-kind.other", defaultValue: "Other", bundle: .module, locale: locale, comment: toolKindComment)
+    case .unknown(let wireValue): wireValue
+    }
+  }
+
+  /// The comment of the name of each tool kind in the String Catalog.
+  private static let toolKindComment: StaticString = "The kind of a tool call in the inspector."
 
   /// The progress of a plan: the number of its completed steps of the
   /// number of all its steps.

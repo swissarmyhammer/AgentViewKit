@@ -22,6 +22,14 @@ enum InspectionPreview {
     return .code(value.prettyPrinted, language: .json)
   }
 
+  /// The data of an error as JSON code (``json(_:)``).
+  ///
+  /// - Parameter error: The error entry.
+  /// - Returns: The code preview, or `nil` when the error has no data.
+  static func data(of error: ErrorEntry) -> PreviewValue? {
+    error.data.map { json($0) }
+  }
+
   /// The text of a message as rendered Markdown, as the thread shows it
   /// (``InspectionText/text(of:)``).
   ///

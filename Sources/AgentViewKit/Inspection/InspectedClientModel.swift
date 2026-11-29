@@ -32,6 +32,13 @@ public protocol InspectableClientModel: AnyObject, Observable {
   ///   `local-6F9619FF-8B86-D011-B42D-00C04FC964FF`.
   var inspectorObjectID: String { get }
 
+  /// The name of the block of the model in an inspector: the text of its
+  /// name row, such as the title of a tool call or the first words of a
+  /// message. A host shows it in the header of a pane. It is never empty: a
+  /// model with no name of its own gives the title of its type, such as
+  /// `Tool Call`.
+  var inspectionName: String { get }
+
   /// The groups and fields that the inspector shows for the model.
   static var inspection: Inspection<InspectedClientModel<Self>> { get }
 }

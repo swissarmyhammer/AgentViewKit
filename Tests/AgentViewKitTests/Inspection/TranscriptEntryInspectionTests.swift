@@ -13,6 +13,9 @@ import Testing
 /// view: the groups and the fields in their order, the kind of each row, the
 /// rows that show for an entry, and the last row, the ACP ID.
 @Suite @MainActor struct TranscriptEntryInspectionTests {
+  /// The locale of the texts of the tests.
+  nonisolated static let locale = Locale(identifier: "en_US")
+
   /// The id of the tool call of the tests.
   static let toolCallID = "call_1"
 
@@ -188,6 +191,26 @@ import Testing
     #expect([InspectionPreview.changes(of: call), InspectionPreview.content(of: call)] == [nil, nil])
   }
 
+  /// The readable name of each tool kind that ACP names, in the English of
+  /// the String Catalog.
+  nonisolated static let kindNames: [(ToolKind, String)] = [
+    (.read, "Read"), (.edit, "Edit"), (.delete, "Delete"), (.move, "Move"), (.search, "Search"),
+    (.execute, "Execute"), (.think, "Think"), (.fetch, "Fetch"), (.switchMode, "Switch Mode"), (.other, "Other"),
+  ]
+
+  /// A production change that fails this test: the Kind row shows the wire
+  /// value of a kind, such as `execute` or `switch_mode`.
+  @Test(arguments: kindNames)
+  func theKindOfACallIsTheReadableNameOfItsKind(kind: ToolKind, name: String) {
+    #expect(InspectionText.kind(kind, locale: Self.locale) == name)
+  }
+
+  /// A production change that fails this test: a kind that the kit does not
+  /// know shows no text, so the Kind row is empty.
+  @Test func aKindThatTheKitDoesNotKnowIsItsWireValue() {
+    #expect(InspectionText.kind(.unknown("x_deploy"), locale: Self.locale) == "x_deploy")
+  }
+
   // MARK: - The ACP ID
 
   @Test func theACPIDIsTheLastFieldOfEachInspection() {
@@ -330,5 +353,80 @@ import Testing
     ]
 
     #expect(InspectionText.progress(of: steps, locale: Locale(identifier: "en_US")) == "1 of 3")
+  }
+
+  /// A production change that fails this test: the steps of a plan show in
+  /// one text field, and not one row for each step.
+  @Test func theStepsOfAPlanAreAList() {
+    #expect(Self.kind(of: "plan.steps", in: PlanTranscriptEntry.inspection) == .list)
+  }
+
+  /// A production change that fails this test: a step row does not show
+  /// the status or the priority of its step.
+  @Test func eachStepOfAPlanShowsItsStatusAndItsPriority() {
+    let steps = [
+      PlanEntry(content: "Write the tests", priority: .high, status: .inProgress),
+      PlanEntry(content: "Ship", priority: .low, status: .pending),
+    ]
+
+    #expect(
+      InspectionText.steps(of: steps, locale: Self.locale) == [
+        "In progress, High priority: Write the tests", "Pending, Low priority: Ship",
+      ])
+  }
+
+  // MARK: - Error
+
+  /// The error entry of a session with the error data `data`.
+  ///
+  /// - Parameter data: The JSON data of the error, or `nil` for an error
+  ///   with no data.
+  /// - Returns: The entry.
+  private static func error(data: JSONValue?) throws -> ErrorEntry {
+    let session = SessionModel.preview()
+    session.appendError(code: .internalError, message: "The tool did not start.", data: data)
+    return try #require(PreviewFixtures.firstEntry(in: session, as: ErrorEntry.self))
+  }
+
+  /// The JSON data of the errors of the tests.
+  static let errorData = JSONValue.object(["path": .string("/p/a.swift")])
+
+  /// A production change that fails this test: the Error inspection has no
+  /// Data row, or the row is not after the message.
+  @Test func anErrorHasItsCodeItsMessageAndItsDataThenItsTimes() {
+    #expect(
+      Self.layout(of: ErrorEntry.inspection) == [
+        "error.code", "error.message", "error.data", "time.started", "time.ended", "time.duration",
+      ])
+  }
+
+  /// A production change that fails this test: the Data row is a text, and
+  /// not a preview of code.
+  @Test func theDataRowOfAnErrorIsAPreview() {
+    #expect(Self.kind(of: "error.data", in: ErrorEntry.inspection) == .preview)
+  }
+
+  /// A production change that fails this test: the Data row shows for an
+  /// error with no data.
+  @Test func anErrorWithNoDataShowsNoDataRow() throws {
+    let error = InspectedClientModel(try Self.error(data: nil))
+
+    #expect(!Self.shown(for: error, in: ErrorEntry.inspection).contains("error.data"))
+  }
+
+  /// A production change that fails this test: the Data row does not show
+  /// for an error with data.
+  @Test func anErrorWithDataShowsTheDataRow() throws {
+    let error = InspectedClientModel(try Self.error(data: Self.errorData))
+
+    #expect(Self.shown(for: error, in: ErrorEntry.inspection).contains("error.data"))
+  }
+
+  /// A production change that fails this test: the data of an error shows
+  /// as one line of text, and not as JSON code.
+  @Test func theDataOfAnErrorIsPrettyPrintedJSONCode() throws {
+    let error = try Self.error(data: Self.errorData)
+
+    #expect(InspectionPreview.data(of: error) == .code("{\n  \"path\" : \"/p/a.swift\"\n}", language: .json))
   }
 }

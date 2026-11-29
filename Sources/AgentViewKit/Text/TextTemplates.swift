@@ -16,9 +16,6 @@ enum TextTemplate: String {
   /// The copy text of a thread (`AgentCommandTarget.plainText(of:)`).
   case copyText = "copy-text"
 
-  /// The steps of a plan in the inspector (`InspectionText.steps(of:)`).
-  case planSteps = "plan-steps"
-
   /// The file name of the template in the template folder.
   var fileName: String { rawValue + ".stencil" }
 }

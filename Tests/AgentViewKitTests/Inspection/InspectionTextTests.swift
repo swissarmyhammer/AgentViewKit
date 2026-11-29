@@ -17,9 +17,11 @@ import Testing
     #expect(InspectionText.text(of: content) == "First\n\nSecond")
   }
 
-  @Test func aPlanStepStartsWithItsStatus() {
+  @Test func aPlanStepStartsWithItsStatusThenItsPriority() {
     let entry = PlanEntry(content: "Write the tests", priority: .high, status: .inProgress)
 
-    #expect(InspectionText.step(entry) == "\(EditorStatus(EditorSymbol.Status.inProgress).label): Write the tests")
+    #expect(
+      InspectionText.step(entry)
+        == "\(EditorStatus(EditorSymbol.Status.inProgress).label), \(TaskListView.priorityLabel(.high)): Write the tests")
   }
 }

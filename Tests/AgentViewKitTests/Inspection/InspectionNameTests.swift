@@ -240,6 +240,78 @@ import Testing
   }
 
 
+  // MARK: - The public name
+
+  /// The public name of a client model and the name of its block.
+  ///
+  /// - Parameter model: The model.
+  /// - Returns: The ``InspectableClientModel/inspectionName`` of the model,
+  ///   then the name that the inspector shows in the name row of its block.
+  private func publicAndBlockNames<Model: InspectableClientModel>(of model: Model) -> [String] {
+    [model.inspectionName, name(of: InspectedClientModel(model), in: Model.inspection)]
+  }
+
+  /// The public name of an entry and the name of its block.
+  ///
+  /// - Parameter entry: The transcript entry.
+  /// - Returns: The two names.
+  private func publicAndBlockNames(of entry: TranscriptEntry) -> [String] {
+    switch entry {
+    case .userMessage(let message): publicAndBlockNames(of: message)
+    case .agentMessage(let message): publicAndBlockNames(of: message)
+    case .thought(let thought): publicAndBlockNames(of: thought)
+    case .toolCall(let call): publicAndBlockNames(of: call)
+    case .terminal(let terminal): publicAndBlockNames(of: terminal)
+    case .plan(let plan): publicAndBlockNames(of: plan)
+    case .unknown(let unknown): publicAndBlockNames(of: unknown)
+    case .error(let error): publicAndBlockNames(of: error)
+    case .compaction(let compaction): publicAndBlockNames(of: compaction)
+    case .sessionMessage(let message): publicAndBlockNames(of: message)
+    }
+  }
+
+  /// A production change that fails this test: the public name of an entry
+  /// is not the name of its block, so a pane header and the name row of the
+  /// block name one entry two ways.
+  @Test func thePublicNameOfEachEntryIsTheNameOfItsBlock() throws {
+    let items = try TranscriptStaticRowTests.itemOfEachKind()
+    let pairs = SessionModel.preview(transcript: items).transcript.map(publicAndBlockNames(of:))
+
+    #expect(pairs.allSatisfy { $0[0] == $0[1] })
+  }
+
+  /// A production change that fails this test: the public name of an entry
+  /// with no name of its own is empty, and not the title of its type.
+  @Test func thePublicNameOfAnErrorWithNoTextIsItsCode() throws {
+    let entry = try #require(PreviewFixtures.entry(.error(code: .internalError, message: " "), as: ErrorEntry.self))
+
+    #expect(publicAndBlockNames(of: entry) == ["-32603", "-32603"])
+  }
+
+  /// A production change that fails this test: the public name of a
+  /// session is not the name of its block.
+  @Test func thePublicNameOfASessionIsTheNameOfItsBlock() {
+    #expect(publicAndBlockNames(of: SessionModel.preview(sessionId: SessionId(rawValue: "sess_1"))) == ["sess_1", "sess_1"])
+  }
+
+  /// A production change that fails this test: the public name of a
+  /// connection is not the name of its block.
+  @Test func thePublicNameOfAConnectionIsTheNameOfItsBlock() {
+    let connections = [ConnectionModel.previewSample, ConnectionModel.preview(state: .connecting)]
+
+    let pairs = connections.map { [$0.inspectionName, name(of: $0, in: ConnectionModel.inspection)] }
+
+    #expect(pairs.allSatisfy { $0[0] == $0[1] })
+  }
+
+  /// A production change that fails this test: the public name of an MCP
+  /// server is not the name of its block.
+  @Test func thePublicNameOfAnMCPServerIsTheNameOfItsBlock() {
+    let servers = PreviewFixtures.mcpSession.mcpServers
+
+    #expect(servers.map(\.inspectionName) == servers.map { name(of: $0, in: MCPServerItem.inspection) })
+  }
+
   // MARK: - An empty name
 
   /// The name of the block of a connection whose agent sends `agentName`.

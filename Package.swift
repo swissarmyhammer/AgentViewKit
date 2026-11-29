@@ -138,7 +138,7 @@ let styleTestSupportProducts: [Target.Dependency] = [
 ]
 
 /// The template engine of the text that the kit builds in loops: the Markdown
-/// export, the copy text and the plan steps of the inspector
+/// export and the copy text
 /// (`Sources/AgentViewKit/Text/TextTemplates.swift`).
 /// Docs/decisions/dependencies.md records the version.
 let templateEngineProducts: [Target.Dependency] = [
