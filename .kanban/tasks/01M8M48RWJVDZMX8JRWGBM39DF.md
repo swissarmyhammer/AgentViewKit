@@ -20,8 +20,15 @@ comments:
     - evidence: `review sha 11c78d21..b717d4cd` — counts findings 0, confirmed 0, refuted 1, attempted 7, failed 0, skipped 0. Five `code-hygiene` tool rules (disallowed-constructs-swift, function-length-swift, idioms-swift, magic-numbers-swift, missing-docs-swift) found no file at Tests/AgentViewKitTests/Thread/BlankAgentMessageMarkTests.swift. The `sah` server reads the main checkout, not the worktree agent-ae0d5097415cb43da. A `repo` and a `cwd` argument did not change this.
     - next: A person merges b717d4cd into the main checkout (or opens a session in the worktree) and runs `/review ^gbm39df 11c78d21..b717d4cd` again. The card stays in review.
   timestamp: 2026-11-29T17:24:59.601635+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8m5sf8p418j3mx10nh1pj7e
+  text: |-
+    ### review — clean
+    - evidence: review sha 11c78d21..b717d4cd from the main checkout (b717d4cd is merged). 3 files reviewed, 0 not reviewed. 7 attempted, 0 failed, 0 skipped. 0 findings, 0 confirmed, 0 refuted. No tool rule declined a file. The Blocker item is ticked.
+    - next: none. The task is in done.
+  timestamp: 2026-11-29T17:31:36.086745+00:00
+position_column: done
+position_ordinal: ffffffffce80
 title: No minimap tick and no copy section for an agent message with no text
 ---
 ## What
@@ -65,4 +72,4 @@ title: No minimap tick and no copy section for an agent message with no text
 
 ### Blocker (2026-11-29 11:22)
 
-- [ ] The review engine did not run from the worktree `.claude/worktrees/agent-ae0d5097415cb43da`. The `sah` MCP server reads files from the main checkout. The commit b717d4cd is not in the main checkout. Thus five `code-hygiene` tool rules did not read `Tests/AgentViewKitTests/Thread/BlankAgentMessageMarkTests.swift`, and the tool rules read the old text of `ThreadExporter.swift` and `ThreadMinimapView.swift`. The review is not complete. A person must decide: merge b717d4cd into the main checkout and run the review again, or run the review from a session that has its root in the worktree.
+- [x] The review engine did not run from the worktree `.claude/worktrees/agent-ae0d5097415cb43da`. The `sah` MCP server reads files from the main checkout. The commit b717d4cd is not in the main checkout. Thus five `code-hygiene` tool rules did not read `Tests/AgentViewKitTests/Thread/BlankAgentMessageMarkTests.swift`, and the tool rules read the old text of `ThreadExporter.swift` and `ThreadMinimapView.swift`. The review is not complete. A person must decide: merge b717d4cd into the main checkout and run the review again, or run the review from a session that has its root in the worktree.
