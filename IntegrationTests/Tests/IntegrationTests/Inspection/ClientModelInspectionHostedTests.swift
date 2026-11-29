@@ -458,14 +458,16 @@ import Testing
     let harness = Self.mount(entry)
     defer { harness.close() }
     let row = Self.row(of: entry, group: "message", field: "text")
-    #expect(harness.rowValue(row) == "Hello")
+    // The text row is a Markdown preview, which loads its rendered text after
+    // the first draw.
+    #expect(await settle(until: { harness.rowValue(row) == "Hello" }))
 
     try await session.sendUpdate(
       WireBlockJSON.makeChunk(
         "agent_message_chunk", messageID: Self.messageID, block: WireBlockJSON.makeText(" there")))
     await harness.renderAfter { InspectionText.text(of: entry.content) == "Hello there" }
 
-    #expect(harness.rowValue(row) == "Hello there")
+    #expect(await settle(until: { harness.rowValue(row) == "Hello there" }))
   }
 
   @Test func theTextRowOfAThoughtFollowsItsChunks() async throws {
@@ -483,7 +485,8 @@ import Testing
         "agent_thought_chunk", messageID: Self.messageID, block: WireBlockJSON.makeText("ing")))
     await harness.renderAfter { InspectionText.text(of: entry.content) == "Thinking" }
 
-    #expect(harness.rowValue(Self.row(of: entry, group: "message", field: "text")) == "Thinking")
+    let row = Self.row(of: entry, group: "message", field: "text")
+    #expect(await settle(until: { harness.rowValue(row) == "Thinking" }))
   }
 
   @Test func theStepsRowOfAPlanFollowsItsSteps() async throws {
@@ -497,9 +500,11 @@ import Testing
     try await session.sendUpdate(Self.planUpdate(status: "completed"))
     await harness.renderAfter { entry.entries.first?.status == .completed }
 
-    #expect(
-      harness.rowValue(Self.row(of: entry, group: "plan", field: "steps"))
-        == "\(EditorStatus(EditorSymbol.Status.completed).label): Read")
+    // The Steps row is a list row: one line for each step, with its status
+    // and its priority.
+    let lines = harness.inspectorDriver.entries(in: Self.row(of: entry, group: "plan", field: "steps"))
+    #expect(lines.compactMap(accessibilityValue(of:)) == InspectionText.steps(of: entry.entries))
+    #expect(InspectionText.steps(of: entry.entries).first?.hasPrefix(EditorStatus(EditorSymbol.Status.completed).label) == true)
   }
 
   @Test func theContextRowOfASessionFollowsItsUsage() async throws {
