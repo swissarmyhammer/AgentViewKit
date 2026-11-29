@@ -4,7 +4,7 @@ import FoundationModelsACPClient
 import SwiftUI
 
 /// The first select config option of one category of a session as an
-/// EditorKit `ChoiceField`, for a control of the composer accessory.
+/// EditorKit `ChoiceField`, for a control of an accessory row.
 ///
 /// ``PermissionModePicker`` shows the `mode` category and
 /// ``ThoughtLevelPicker`` shows the `thought_level` category with this view.
