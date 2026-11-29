@@ -119,12 +119,16 @@ public enum ThreadExporter {
   /// ``messageTexts(in:)`` and ``hasMessageText(in:)`` read each entry
   /// through this one function, so the two always agree.
   ///
+  /// An agent message that draws no row in the thread
+  /// (``TranscriptEntry/drawsNoRow``), such as a message of white space,
+  /// gives no text, so Copy Thread writes no section for it.
+  ///
   /// - Parameter entry: An entry of a session transcript.
   /// - Returns: The sender and the texts of a `UserMessageEntry` or an
   ///   `AgentMessageEntry` with text for the user, or `nil` for another
   ///   entry.
   private static func messageText(of entry: TranscriptEntry) -> MessageText? {
-    guard let message = message(of: entry) else { return nil }
+    guard !entry.drawsNoRow, let message = message(of: entry) else { return nil }
     let shown = texts(of: message.content)
     return shown.isEmpty ? nil : MessageText(role: message.role, texts: shown)
   }
