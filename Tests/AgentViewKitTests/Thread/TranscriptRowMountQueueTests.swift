@@ -424,7 +424,7 @@ import Testing
     let (host, _) = restingRowThatEnteredWhileMoving(search: search)
     let id = try #require(host.entry.wireID, "the entry has no wire id")
 
-    search.show(TranscriptSearchTests.hits([id]), in: host.session)
+    search.show(TranscriptSearchTests.hits([id]), in: host.session.transcript)
     host.layOut()
 
     #expect(host.textViewCount > 0)
