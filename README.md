@@ -462,6 +462,24 @@ outer modifier for the same case.
 | `.unknownItemView { entry in }` | `UnknownEntry` |
 | `.compactionEntryView { entry in }` | `CompactionEntry` |
 
+An item view override ends the default look of the rows. Thus the thread has
+no row height cache and no still pictures of the moving rows. To add a view
+around each row, such as a selection ring, item commands, a context menu or a
+click action, use a decoration and not an override:
+
+```swift
+ACPThread(connection: connection, session: session)
+  .transcriptItemDecoration { entry, itemScope, row in
+    row.overlay { SelectionRing(segment: itemScope) }
+  }
+```
+
+The closure gets the entry, the segment of the item scope of the row
+(`AgentScopeKind`) and the row view. The kit applies it around the row of
+each entry kind, and around the still picture of a moving row. A decoration
+must not change the size of the row: use an overlay, a background, a
+gesture, a command or a context menu, and not a padding or a frame.
+
 The open-ended kinds take a key:
 
 | Modifier | The closure gets |

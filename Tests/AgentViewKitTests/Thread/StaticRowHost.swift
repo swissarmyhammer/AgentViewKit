@@ -65,6 +65,11 @@ import SwiftUI
   /// (card ^y4ym5m4). Set it before ``show(rowsMove:)``.
   var hasCommandScope = false
 
+  /// The decoration of the row, as ``SwiftUI/View/transcriptItemDecoration(_:)``
+  /// gives it, or `nil` for no decoration. Set it before
+  /// ``show(rowsMove:)``.
+  var itemDecoration: TranscriptItemDecoration?
+
   /// The window of the host. It is never ordered in.
   private let window: NSWindow
 
@@ -450,6 +455,7 @@ import SwiftUI
       .environment(\.codeBlockModelCache, cache)
       .environment(\.messageFooter, messageFooter)
       .environment(\.transcriptSearch, search)
+      .environment(\.transcriptItemDecoration, itemDecoration)
       .threadTextSelection()
       .transaction { $0.disablesAnimations = true }
   }

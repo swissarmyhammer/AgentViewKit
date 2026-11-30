@@ -23,6 +23,11 @@ import SwiftUI
 /// A message and a tool call set their scope in their own views; the row
 /// puts each other default view in its scope.
 ///
+/// The row applies the decoration of the environment around itself (see
+/// ``SwiftUI/View/transcriptItemDecoration(_:)``), with the entry and the
+/// segment of the item scope of the entry. The decoration is not an
+/// override: it wraps the override or the default view.
+///
 /// The row is the one place where the time decorator attaches to each row of
 /// a ``ConversationView`` and an ``AgentThreadView``. When
 /// ``SwiftUI/EnvironmentValues/showsTranscriptTiming`` is `true` (see
@@ -127,6 +132,7 @@ public struct ItemRow: View, Equatable {
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(Self.identifier(for: id))
+      .modifier(TranscriptItemDecorationSlot(entry: entry))
   }
 
   /// The view of the entry: the override of its case, or the default view.

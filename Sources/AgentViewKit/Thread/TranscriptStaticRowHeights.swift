@@ -378,6 +378,9 @@ extension EnvironmentValues {
   /// the default views of the rows. A row with another view can have
   /// another height, so a thread whose rows do not have the default look
   /// has no cache (``TranscriptStaticRowHeights``).
+  ///
+  /// A decoration of the rows (``transcriptItemDecoration``) does not end
+  /// the default look: a decoration must not change the size of a row.
   var transcriptRowsHaveDefaultLook: Bool {
     !hasItemViewOverride && contentBlockRegistry.keys.isEmpty && toolCallRegistry.keys.isEmpty
       && !showsTranscriptTiming
