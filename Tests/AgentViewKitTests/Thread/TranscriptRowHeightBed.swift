@@ -129,10 +129,14 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
   ///   - store: The store that tells whether a block is expanded.
   ///   - messageFooter: The footer of a message row, or `nil` (the default)
   ///     for no footer.
+  ///   - toolCallOutputHidden: Whether a tool call row shows its header
+  ///     only (``SwiftUI/View/toolCallOutputHidden(_:)``). The default is
+  ///     `false`.
   /// - Returns: The layout of the row.
   /// - Throws: An issue when the response model of the row has no syntax.
   static func mount(
-    _ entry: TranscriptEntry, width: CGFloat, store: ExpandedBlocksStore, messageFooter: MessageFooter? = nil
+    _ entry: TranscriptEntry, width: CGFloat, store: ExpandedBlocksStore, messageFooter: MessageFooter? = nil,
+    toolCallOutputHidden: Bool = false
   ) async throws -> MountedRow {
     let models = CodeBlockModelCache(limit: CodeBlockModelCache.threadLimit)
     let (hosting, window) = UnorderedWindow.mount(
@@ -140,7 +144,8 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
         .frame(width: width)
         .environment(\.expandedBlocksStore, store)
         .environment(\.codeBlockModelCache, models)
-        .environment(\.messageFooter, messageFooter),
+        .environment(\.messageFooter, messageFooter)
+        .toolCallOutputHidden(toolCallOutputHidden),
       size: CGSize(width: width, height: windowHeight))
     defer { UnorderedWindow.close(window) }
     StyleViewHost.layOut(hosting)
@@ -227,22 +232,27 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
   ///     `width`, as after a resize of the thread, or `nil` for no resize.
   ///   - messageFooter: The footer of a message row, which the mounted row
   ///     shows and the cache knows, or `nil` (the default) for no footer.
+  ///   - toolCallOutputHidden: Whether a tool call row shows its header
+  ///     only, in the mounted row and in the cache. The default is `false`.
   ///   - sourceLocation: The location of the caller.
   static func expectCachedHeightMatchesTheMountedRow(
     _ entry: TranscriptEntry, width: CGFloat, expanded: Bool = false, measure: (any TranscriptTextMeasure)? = nil,
     tolerance: CGFloat = tolerance, widthBefore: CGFloat? = nil, messageFooter: MessageFooter? = nil,
-    sourceLocation: SourceLocation = #_sourceLocation
+    toolCallOutputHidden: Bool = false, sourceLocation: SourceLocation = #_sourceLocation
   ) async throws {
     let store = ExpandedBlocksStore { _ in expanded }
-    let mounted = try await mount(entry, width: width, store: store, messageFooter: messageFooter)
+    let mounted = try await mount(
+      entry, width: width, store: store, messageFooter: messageFooter, toolCallOutputHidden: toolCallOutputHidden)
     let metrics = TranscriptRowMetrics.probe()
-    let content = TranscriptRowContent(entry: entry, isExpanded: expanded, footer: messageFooter?.kind)
+    let content = TranscriptRowContent(
+      entry: entry, isExpanded: expanded, footer: messageFooter?.kind, toolCallOutputHidden: toolCallOutputHidden)
     let parts = parts(of: content, width: width, metrics: metrics)
     try #require(parts.count == mounted.textHeights.count, sourceLocation: sourceLocation)
     let mountedMeasure = MountedTextMeasure(
       heights: Dictionary(zip(parts, mounted.textHeights)) { first, _ in first })
     let heights = TranscriptRowHeights(
-      measure: measure ?? mountedMeasure, metrics: metrics, expandedBlocks: store, messageFooter: messageFooter?.kind)
+      measure: measure ?? mountedMeasure, metrics: metrics, expandedBlocks: store, messageFooter: messageFooter?.kind,
+      toolCallOutputHidden: toolCallOutputHidden)
     if let widthBefore {
       _ = try await cachedHeight(of: entry, in: heights, width: widthBefore, sourceLocation: sourceLocation)
     }

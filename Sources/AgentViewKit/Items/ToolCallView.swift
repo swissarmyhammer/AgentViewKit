@@ -19,6 +19,16 @@ extension EnvironmentValues {
   /// `nil` until a host sets a function with
   /// ``SwiftUI/View/toolCallConnectionState(_:)``.
   @Entry public var toolCallConnectionState: ToolCallConnectionStateProvider? = nil
+
+  /// Whether each ``ToolCallView`` shows its header and its waiting status
+  /// only (card ^sb4pnc7).
+  ///
+  /// When the value is `true`, a tool call shows no expanded body (no raw
+  /// input, no raw output and no content parts) and no control that expands
+  /// it. The height cache of a thread reads the same value, so the heights
+  /// of the static rows stay exact. The value is `false` until a host sets
+  /// it with ``SwiftUI/View/toolCallOutputHidden(_:)``.
+  @Entry public var toolCallOutputHidden = false
 }
 
 extension View {
@@ -34,6 +44,20 @@ extension View {
   /// - Returns: A view that gives `provider` to its subtree.
   public func toolCallConnectionState(_ provider: ToolCallConnectionStateProvider?) -> some View {
     environment(\.toolCallConnectionState, provider)
+  }
+
+  /// Shows each tool call in this view with its header and its status only:
+  /// no expanded body, and no expand control.
+  ///
+  /// The header keeps the symbol of the kind, the title and the status of
+  /// the call. The "Waiting for your answer" status stays below the header.
+  /// A change of the value computes the heights of the rows of a thread
+  /// again.
+  ///
+  /// - Parameter hidden: `true` to hide the output of each tool call.
+  /// - Returns: A view that gives `hidden` to its subtree.
+  public func toolCallOutputHidden(_ hidden: Bool) -> some View {
+    environment(\.toolCallOutputHidden, hidden)
   }
 }
 
@@ -98,6 +122,10 @@ extension View {
 /// effect. While an accepted URL mode elicitation that names the call waits
 /// for the end of the flow in the browser (`awaitingURLCompletions`), the
 /// status is the text "Waiting for <host>", with the same identifier.
+///
+/// Under ``SwiftUI/View/toolCallOutputHidden(_:)``, the view shows the
+/// header and the waiting status only. The header is then not a button, and
+/// it shows no disclosure symbol.
 ///
 /// The user decision is in the ``ExpandedBlocksStore`` of the environment,
 /// keyed by the row key of the entry. An entry with no decision uses the
@@ -171,6 +199,7 @@ public struct ToolCallView: View {
   @Environment(\.expandedBlocksStore) private var environmentStore
   @Environment(\.toolCallRegistry) private var toolCallRegistry
   @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.toolCallOutputHidden) private var outputHidden
 
   /// Makes the tool call view of a tool call entry of a session transcript
   /// (plan.md §3.8).
@@ -360,13 +389,13 @@ public struct ToolCallView: View {
   // MARK: - Body
 
   /// The tile of the call: its header, its waiting status and, while the
-  /// call is expanded, its content.
+  /// call is expanded and its output is not hidden, its content.
   public var body: some View {
     let id = entry.id.rowKey
     let store = environmentStore ?? ownStore
-    let expanded = store.isExpanded(entry: .toolCall(entry))
+    let expanded = !outputHidden && store.isExpanded(entry: .toolCall(entry))
     return ContentTileStack {
-      ToolCallHeader(entry: entry, store: store, expanded: expanded)
+      ToolCallHeader(entry: entry, store: store, expanded: expanded, expandable: !outputHidden)
     } body: {
       ToolCallWaitingStatus(entry: entry)
       if expanded {
@@ -406,7 +435,8 @@ private struct ToolCallLabel: ViewModifier {
 
 /// The row of a ``ToolCallView``: the button that expands the call (an
 /// EditorKit `EditorPlainButton`), and the status of the MCP server the call
-/// waits for.
+/// waits for. A call that cannot expand shows its header with no button
+/// (``ToolCallStillHeader``).
 ///
 /// The row reads the status of the entry. The ``BodyEvaluationCounter`` key of
 /// the row is ``ToolCallView/rowCounterKey(for:)``.
@@ -419,6 +449,9 @@ private struct ToolCallHeader: View {
 
   /// `true` while the call is expanded.
   let expanded: Bool
+
+  /// `true` when the call can expand: its output is not hidden.
+  let expandable: Bool
 
   @Environment(\.toolCallConnectionState) private var connectionState
   @Environment(\.editorStyle) private var editorStyle
@@ -437,14 +470,18 @@ private struct ToolCallHeader: View {
     return HStack(spacing: editorStyle.spacing.s) {
       let header = TranscriptToolCallHeader(
         title: ToolCallView.displayTitle(entry.shownTitle), kind: entry.shownKind, status: status,
-        isExpanded: expanded)
-      ToolCallToggle(header: header, title: title) {
-        store.toggle(entry: .toolCall(entry))
+        isExpanded: expanded, isExpandable: expandable)
+      if expandable {
+        ToolCallToggle(header: header, title: title) {
+          store.toggle(entry: .toolCall(entry))
+        }
+        .accessibilityValue(
+          expanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
+        )
+        .accessibilityIdentifier(ToolCallView.toggleIdentifier(for: id))
+      } else {
+        ToolCallStillHeader(header: header, title: title)
       }
-      .accessibilityValue(
-        expanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
-      )
-      .accessibilityIdentifier(ToolCallView.toggleIdentifier(for: id))
       if let status = connectionState?(entry) {
         StatusCaption(status: EditorStatus(status), identifier: ConnectionRow.statusIdentifier(for: status))
       }
@@ -484,22 +521,65 @@ struct ToolCallToggle: View {
   /// The action of a press: it expands or collapses the call.
   let action: () -> Void
 
+  var body: some View {
+    EditorPlainButton(ToolCallView.accessibilityLabel(title: header.title, status: header.status), action: action) {
+      ToolCallHeaderLabel(header: header, title: title)
+        .contentShape(Rectangle())
+    }
+  }
+}
+
+/// The header of a ``ToolCallView`` whose output is hidden
+/// (``SwiftUI/View/toolCallOutputHidden(_:)``): the label of the header with
+/// no button and no disclosure symbol.
+///
+/// The label has the font and the tint that an EditorKit `EditorPlainButton`
+/// gives its label, so the header has the look and the height of the
+/// header with a button. The chrome rule of the height cache reads that
+/// height (``TranscriptRowChrome/toolCall(_:)``).
+struct ToolCallStillHeader: View {
+  /// The header data: the title, the kind and the status.
+  let header: TranscriptToolCallHeader
+
+  /// The title as the header shows it, such as with the find highlight.
+  let title: Text
+
+  @Environment(\.self) private var environment
+  @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.chromeFont) private var chromeFont
+
+  var body: some View {
+    ToolCallHeaderLabel(header: header, title: title)
+      .foregroundStyle(editorStyle.buttons.tint.style(in: environment))
+      .font(chromeFont(editorStyle.buttons.captionStyle))
+  }
+}
+
+/// The label of the header of a ``ToolCallView``: the symbol of the kind,
+/// the title, the status symbol and, when the call can expand, the
+/// disclosure symbol.
+private struct ToolCallHeaderLabel: View {
+  /// The header data: the title, the kind, the status and the open state.
+  let header: TranscriptToolCallHeader
+
+  /// The title as the label shows it, such as with the find highlight.
+  let title: Text
+
   @Environment(\.editorStyle) private var editorStyle
 
   var body: some View {
-    EditorPlainButton(ToolCallView.accessibilityLabel(title: header.title, status: header.status), action: action) {
-      HStack(spacing: editorStyle.spacing.s) {
-        EditorSymbolImage(.tool(.init(header.kind)))
-          .symbolColumn()
-        title
-          .lineLimit(1)
-          .truncationMode(.middle)
-        Spacer(minLength: editorStyle.spacing.s)
-        statusGlyph
+    HStack(spacing: editorStyle.spacing.s) {
+      EditorSymbolImage(.tool(.init(header.kind)))
+        .symbolColumn()
+      title
+        .lineLimit(1)
+        .truncationMode(.middle)
+      Spacer(minLength: editorStyle.spacing.s)
+      statusGlyph
+      if header.isExpandable {
         EditorSymbolImage(.action(.disclosure))
           .rotationEffect(header.isExpanded ? ReasoningView.expandedChevronAngle : .zero)
       }
-      .contentShape(Rectangle())
     }
   }
 

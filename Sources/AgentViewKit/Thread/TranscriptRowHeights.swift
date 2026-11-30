@@ -145,22 +145,29 @@ import os
   ///     expanded, or `nil` when each block is collapsed.
   ///   - messageFooter: The kind of the footer of the message rows
   ///     (``MessageFooter``), or `nil` (the default) for no footer.
+  ///   - toolCallOutputHidden: Whether the tool call rows show their header
+  ///     and no body (``SwiftUI/View/toolCallOutputHidden(_:)``). The
+  ///     default is `false`.
   ///   - pictureByteLimit: The most bytes of the bitmaps of the pictures
   ///     that the cache publishes, and that its worker keeps.
   public init(
     measure: any TranscriptTextMeasure = EditorLayoutTranscriptTextMeasure(), metrics: TranscriptRowMetrics,
     expandedBlocks: ExpandedBlocksStore? = nil, messageFooter: MessageFooterKind? = nil,
-    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
+    toolCallOutputHidden: Bool = false, pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
   ) {
     worker = TranscriptRowHeightWorker(measure: measure, metrics: metrics, pictureByteLimit: pictureByteLimit)
     pictures = TranscriptPictureCache(byteLimit: pictureByteLimit)
     self.expandedBlocks = expandedBlocks
     self.messageFooter = messageFooter
+    self.toolCallOutputHidden = toolCallOutputHidden
     self.metrics = metrics
   }
 
   /// The kind of the footer of the message rows, or `nil` for no footer.
   @ObservationIgnored private let messageFooter: MessageFooterKind?
+
+  /// Whether the tool call rows show their header and no body.
+  @ObservationIgnored private let toolCallOutputHidden: Bool
 
   /// The theme metrics of the rows.
   @ObservationIgnored private let metrics: TranscriptRowMetrics
@@ -351,11 +358,14 @@ import os
     let key = entry.rowKey
     let store = expandedBlocks
     let footer = messageFooter
+    let outputHidden = toolCallOutputHidden
     #if DEBUG
       BodyEvaluationCounter.note(Self.copyCounterKey(for: key))
     #endif
     let content = withObservationTracking {
-      TranscriptRowContent(entry: entry, isExpanded: store?.isExpanded(entry: entry) ?? false, footer: footer)
+      TranscriptRowContent(
+        entry: entry, isExpanded: store?.isExpanded(entry: entry) ?? false, footer: footer,
+        toolCallOutputHidden: outputHidden)
     } onChange: { [weak self] in
       Task { @MainActor in self?.entryChanged(entry) }
     }

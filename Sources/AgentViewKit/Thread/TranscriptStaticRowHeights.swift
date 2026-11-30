@@ -67,7 +67,7 @@ import SwiftUI
   @ObservationIgnored private var generation = 0
 
   /// The most bytes of the bitmaps of the pictures of each cache that the
-  /// heights make (``makeCache(theme:expandedBlocks:hasDefaultLook:messageFooter:imageFolder:pictureByteLimit:)``).
+  /// heights make (``makeCache(theme:expandedBlocks:hasDefaultLook:messageFooter:imageFolder:toolCallOutputHidden:pictureByteLimit:)``).
   @ObservationIgnored let pictureByteLimit: Int
 
   /// Makes the heights with no cache: each static row takes the height of
@@ -241,24 +241,27 @@ import SwiftUI
   ///     (``MessageFooter``), or `nil` for no footer.
   ///   - imageFolder: The folder that the images of the Markdown of the
   ///     rows load from (``RenderedMarkdownView/imageFolder(of:)``), or `nil`.
+  ///   - toolCallOutputHidden: Whether the tool call rows show their header
+  ///     and no body (``SwiftUI/View/toolCallOutputHidden(_:)``).
   ///   - pictureByteLimit: The most bytes of the bitmaps of the pictures of
   ///     the cache. The default is the default of the cache.
   /// - Returns: The cache, with the EditorKit text measure
   ///   (``EditorLayoutTranscriptTextMeasure``) and the metrics of the theme.
   static func makeCache(
     theme: any Theme, expandedBlocks: ExpandedBlocksStore?, hasDefaultLook: Bool, messageFooter: MessageFooterKind?,
-    imageFolder: URL?, pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
+    imageFolder: URL?, toolCallOutputHidden: Bool,
+    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
   ) -> TranscriptRowHeights? {
     guard let expandedBlocks, hasDefaultLook else { return nil }
     return TranscriptRowHeights(
       measure: EditorLayoutTranscriptTextMeasure(theme: theme, imageFolder: imageFolder),
       metrics: TranscriptRowMetrics.probe(theme: theme), expandedBlocks: expandedBlocks, messageFooter: messageFooter,
-      pictureByteLimit: pictureByteLimit)
+      toolCallOutputHidden: toolCallOutputHidden, pictureByteLimit: pictureByteLimit)
   }
 }
 
 /// The values of the environment of the rows that set the cache of a thread
-/// (``TranscriptStaticRowHeights/makeCache(theme:expandedBlocks:hasDefaultLook:messageFooter:imageFolder:)``).
+/// (``TranscriptStaticRowHeights/makeCache(theme:expandedBlocks:hasDefaultLook:messageFooter:imageFolder:toolCallOutputHidden:pictureByteLimit:)``).
 /// A change of one of them makes a new cache.
 nonisolated struct TranscriptRowCacheSetup: Equatable {
   /// The font faces of the theme: the UI, the display and the code face.
@@ -280,6 +283,9 @@ nonisolated struct TranscriptRowCacheSetup: Equatable {
   /// `nil`.
   let imageFolder: URL?
 
+  /// Whether the tool call rows show their header and no body.
+  let toolCallOutputHidden: Bool
+
   /// Tells if two setups make the same cache: each value of the one setup
   /// is the value of the other setup.
   ///
@@ -287,11 +293,12 @@ nonisolated struct TranscriptRowCacheSetup: Equatable {
   ///   - lhs: A setup.
   ///   - rhs: A setup.
   /// - Returns: `true` when the faces, the store of the expanded blocks, the
-  ///   session, the look, the footer and the image folder are the same.
+  ///   session, the look, the footer, the image folder and the hidden tool
+  ///   call output are the same.
   static func == (lhs: TranscriptRowCacheSetup, rhs: TranscriptRowCacheSetup) -> Bool {
     lhs.faces == rhs.faces && lhs.expandedBlocks == rhs.expandedBlocks && lhs.session == rhs.session
       && lhs.hasDefaultLook == rhs.hasDefaultLook && lhs.messageFooter == rhs.messageFooter
-      && lhs.imageFolder == rhs.imageFolder
+      && lhs.imageFolder == rhs.imageFolder && lhs.toolCallOutputHidden == rhs.toolCallOutputHidden
   }
 }
 
@@ -313,6 +320,7 @@ struct TranscriptRowHeightsFeed: ViewModifier {
   @Environment(\.expandedBlocksStore) private var expandedBlocks
   @Environment(\.transcriptRowsHaveDefaultLook) private var hasDefaultLook
   @Environment(\.messageFooter) private var messageFooter
+  @Environment(\.toolCallOutputHidden) private var toolCallOutputHidden
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.displayScale) private var displayScale
 
@@ -328,7 +336,8 @@ struct TranscriptRowHeightsFeed: ViewModifier {
       .onChange(of: setup, initial: true) {
         let cache = TranscriptStaticRowHeights.makeCache(
           theme: theme, expandedBlocks: expandedBlocks, hasDefaultLook: hasDefaultLook,
-          messageFooter: setup.messageFooter, imageFolder: setup.imageFolder, pictureByteLimit: heights.pictureByteLimit)
+          messageFooter: setup.messageFooter, imageFolder: setup.imageFolder,
+          toolCallOutputHidden: setup.toolCallOutputHidden, pictureByteLimit: heights.pictureByteLimit)
         heights.attach(cache: cache, session: session)
       }
   }
@@ -338,7 +347,7 @@ struct TranscriptRowHeightsFeed: ViewModifier {
     TranscriptRowCacheSetup(
       faces: [theme.uiFace, theme.displayFace, theme.codeFace], expandedBlocks: expandedBlocks.map(ObjectIdentifier.init),
       session: ObjectIdentifier(session), hasDefaultLook: hasDefaultLook, messageFooter: messageFooter?.kind,
-      imageFolder: RenderedMarkdownView.imageFolder(of: session))
+      imageFolder: RenderedMarkdownView.imageFolder(of: session), toolCallOutputHidden: toolCallOutputHidden)
   }
 }
 

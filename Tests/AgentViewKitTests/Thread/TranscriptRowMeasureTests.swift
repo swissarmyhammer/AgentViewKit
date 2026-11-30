@@ -106,7 +106,7 @@ struct TranscriptRowMeasureTests {
     let cache = try #require(
       TranscriptStaticRowHeights.makeCache(
         theme: SystemTheme(), expandedBlocks: ExpandedBlocksStore(), hasDefaultLook: true, messageFooter: nil,
-        imageFolder: RenderedMarkdownView.imageFolder(of: session)))
+        imageFolder: RenderedMarkdownView.imageFolder(of: session), toolCallOutputHidden: false))
     _ = try await TranscriptRowHeightBed.cachedHeight(of: entry, in: cache, width: TranscriptRowHeightBed.regularWidth)
 
     #expect(cache.knowsHeight(of: entry.id))

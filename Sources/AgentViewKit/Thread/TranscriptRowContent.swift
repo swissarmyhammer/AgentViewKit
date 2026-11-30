@@ -138,9 +138,15 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ///   - isExpanded: Whether the blocks of the row are expanded.
   ///   - footer: The kind of the footer of the message rows of the thread
   ///     (``MessageFooter``), or `nil` (the default) for no footer.
-  @MainActor public init(entry: TranscriptEntry, isExpanded: Bool, footer: MessageFooterKind? = nil) {
+  ///   - toolCallOutputHidden: Whether a tool call row shows its header and
+  ///     no body (``SwiftUI/View/toolCallOutputHidden(_:)``). The default is
+  ///     `false`.
+  @MainActor public init(
+    entry: TranscriptEntry, isExpanded: Bool, footer: MessageFooterKind? = nil, toolCallOutputHidden: Bool = false
+  ) {
     rowKey = entry.rowKey
-    kind = Self.kind(of: entry, isExpanded: isExpanded, footer: footer)
+    kind = Self.kind(
+      of: entry, isExpanded: isExpanded, footer: footer, toolCallOutputHidden: toolCallOutputHidden)
   }
 
   /// The data of the row kind of `entry`.
@@ -152,8 +158,11 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ///   - entry: The transcript entry.
   ///   - isExpanded: Whether the blocks of the row are expanded.
   ///   - footer: The kind of the footer of the message rows, or `nil`.
+  ///   - toolCallOutputHidden: Whether a tool call row shows no body.
   /// - Returns: The data.
-  @MainActor private static func kind(of entry: TranscriptEntry, isExpanded: Bool, footer: MessageFooterKind?) -> Kind {
+  @MainActor private static func kind(
+    of entry: TranscriptEntry, isExpanded: Bool, footer: MessageFooterKind?, toolCallOutputHidden: Bool
+  ) -> Kind {
     switch entry {
     case .userMessage(let message):
       messageKind(role: .user, content: message.content, sendState: message.sendState, footer: footer)
@@ -163,7 +172,7 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     case .thought:
       isExpanded ? .uncovered : .collapsedThought(title: ReasoningView.completedTitle(duration: entry.timing.duration))
     case .toolCall(let call):
-      toolCall(call, isExpanded: isExpanded).map(Kind.toolCall) ?? .uncovered
+      toolCall(call, isExpanded: isExpanded, outputHidden: toolCallOutputHidden).map(Kind.toolCall) ?? .uncovered
     case .terminal(let terminal):
       self.terminal(terminal).map(Kind.terminal) ?? .uncovered
     case .plan(let plan):
@@ -234,17 +243,21 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   /// - Parameters:
   ///   - call: The tool call.
   ///   - isExpanded: Whether the card is expanded.
+  ///   - outputHidden: Whether the card hides its output. Such a card shows
+  ///     no body and cannot expand.
   /// - Returns: The data, or `nil` when no rule covers the card.
-  @MainActor private static func toolCall(_ call: ToolCallEntry, isExpanded: Bool) -> ToolCall? {
+  @MainActor private static func toolCall(_ call: ToolCallEntry, isExpanded: Bool, outputHidden: Bool) -> ToolCall? {
     let status = ToolCallBackground.shownStatus(of: call)
     guard call.linkedElicitationIDs.isEmpty, call.childSession == nil,
       !ToolCallBackground.showsBackgroundCaption(call, shownStatus: status)
     else { return nil }
     let kindSymbol = TranscriptRowSymbols.tool(call.shownKind)
     let statusSymbol = TranscriptRowSymbols.status(status)
+    let shownExpanded = isExpanded && !outputHidden
     let header = TranscriptToolCallHeader(
-      title: ToolCallView.displayTitle(call.shownTitle), kind: call.shownKind, status: status, isExpanded: isExpanded)
-    guard isExpanded else {
+      title: ToolCallView.displayTitle(call.shownTitle), kind: call.shownKind, status: status,
+      isExpanded: shownExpanded, isExpandable: !outputHidden)
+    guard shownExpanded else {
       return ToolCall(header: header, kindSymbol: kindSymbol, statusSymbol: statusSymbol, body: nil)
     }
     guard let body = toolCallBody(call) else { return nil }

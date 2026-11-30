@@ -18,34 +18,45 @@ import Testing
   nonisolated static let folder = URL(filePath: "/tmp/project", directoryHint: .isDirectory)
 
   /// A setup with the system faces, the first store, the first session, the
-  /// default look, no footer and no image folder.
+  /// default look, no footer, no image folder and the tool call output
+  /// shown.
   nonisolated static let base = TranscriptRowCacheSetup(
     faces: [.system], expandedBlocks: first, session: first,
-    hasDefaultLook: true, messageFooter: nil, imageFolder: nil)
+    hasDefaultLook: true, messageFooter: nil, imageFolder: nil, toolCallOutputHidden: false)
 
   /// The setups that differ from ``base`` in one value each: the faces, the
-  /// store, the session, the look, the footer of each kind and the image
-  /// folder.
+  /// store, the session, the look, the footer of each kind, the image
+  /// folder and the hidden tool call output (card ^sb4pnc7).
   nonisolated static let changed: [TranscriptRowCacheSetup] = [
     TranscriptRowCacheSetup(
       faces: [.monospaced], expandedBlocks: base.expandedBlocks, session: base.session,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder),
+      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: second, session: base.session,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder),
+      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: second,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder),
+      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session, hasDefaultLook: false,
-      messageFooter: base.messageFooter, imageFolder: base.imageFolder),
+      messageFooter: base.messageFooter, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: .messageActions, imageFolder: base.imageFolder),
+      hasDefaultLook: base.hasDefaultLook, messageFooter: .messageActions, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
     footerSetup(.custom),
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: folder),
+      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: folder,
+      toolCallOutputHidden: base.toolCallOutputHidden),
+    TranscriptRowCacheSetup(
+      faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
+      hasDefaultLook: base.hasDefaultLook, messageFooter: base.messageFooter, imageFolder: base.imageFolder,
+      toolCallOutputHidden: true),
   ]
 
   /// A production change that fails this test: the comparison ignores one
@@ -61,7 +72,8 @@ import Testing
   nonisolated static func footerSetup(_ kind: MessageFooterKind?) -> TranscriptRowCacheSetup {
     TranscriptRowCacheSetup(
       faces: base.faces, expandedBlocks: base.expandedBlocks, session: base.session,
-      hasDefaultLook: base.hasDefaultLook, messageFooter: kind, imageFolder: base.imageFolder)
+      hasDefaultLook: base.hasDefaultLook, messageFooter: kind, imageFolder: base.imageFolder,
+      toolCallOutputHidden: base.toolCallOutputHidden)
   }
 
   /// A production change that fails this test: the comparison maps two
@@ -78,7 +90,7 @@ import Testing
     let copy = TranscriptRowCacheSetup(
       faces: Self.base.faces, expandedBlocks: Self.base.expandedBlocks, session: Self.base.session,
       hasDefaultLook: Self.base.hasDefaultLook, messageFooter: Self.base.messageFooter,
-      imageFolder: Self.base.imageFolder)
+      imageFolder: Self.base.imageFolder, toolCallOutputHidden: Self.base.toolCallOutputHidden)
 
     #expect(copy == Self.base)
   }

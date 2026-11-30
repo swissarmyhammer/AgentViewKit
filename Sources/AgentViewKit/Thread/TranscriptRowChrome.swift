@@ -129,6 +129,18 @@ nonisolated private struct TranscriptRowRule {
   /// - Returns: The chrome view of the height of the tallest view, or `nil`
   ///   when a view has no height.
   func chrome(_ heights: CGFloat?..., line: TranscriptChromeLine?) -> TranscriptRowNode? {
+    chrome(heights, line: line)
+  }
+
+  /// A chrome line of the heights of a list of chrome views
+  /// (``chrome(_:line:)``).
+  ///
+  /// - Parameters:
+  ///   - heights: The heights of the chrome views, or `nil` for a view that
+  ///     the probe did not lay out.
+  ///   - line: The chrome line that the flat form draws, or `nil`.
+  /// - Returns: The line, or `nil` when a height is not known.
+  func chrome(_ heights: [CGFloat?], line: TranscriptChromeLine?) -> TranscriptRowNode? {
     let known = heights.compactMap(\.self)
     guard known.count == heights.count else { return nil }
     return .chrome(height: known.max() ?? .zero, line: line)
@@ -230,14 +242,16 @@ nonisolated private struct TranscriptRowRule {
   }
 
   /// The rule of a tool call card (`ToolCallView`): a tile with the header
-  /// line, and the body parts when the card is expanded.
+  /// line, and the body parts when the card is expanded. The header of a
+  /// card that cannot expand has no disclosure symbol.
   ///
   /// - Parameter call: The data of the card.
   /// - Returns: The card.
   func toolCall(_ call: TranscriptRowContent.ToolCall) -> TranscriptRowNode? {
+    let disclosure = call.header.isExpandable ? [metrics.disclosureSymbol] : []
+    let symbols = [call.kindSymbol, call.statusSymbol] + disclosure
     let header = chrome(
-      metrics.height(.buttonText), metrics.height(.buttonSymbol(call.kindSymbol)),
-      metrics.height(.buttonSymbol(call.statusSymbol)), metrics.height(.buttonSymbol(metrics.disclosureSymbol)),
+      [metrics.height(.buttonText)] + symbols.map { metrics.height(.buttonSymbol($0)) },
       line: .toolCallHeader(call.header))
     guard let body = call.body else { return tile(header) }
     return tile(header, stack(body.map(bodyPart), spacing: metrics.tileGap))

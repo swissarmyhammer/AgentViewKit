@@ -114,4 +114,9 @@ nonisolated struct TranscriptToolCallHeader: Hashable, Sendable {
 
   /// Whether the card is expanded.
   let isExpanded: Bool
+
+  /// Whether the card can expand. A card whose output is hidden
+  /// (``SwiftUI/View/toolCallOutputHidden(_:)``) cannot expand: its header
+  /// is not a button, and it shows no disclosure symbol.
+  let isExpandable: Bool
 }

@@ -478,13 +478,14 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
   @Test func aThreadWithNoStoreOfTheExpandedBlocksHasNoCache() {
     #expect(
       TranscriptStaticRowHeights.makeCache(
-        theme: SystemTheme(), expandedBlocks: nil, hasDefaultLook: true, messageFooter: nil, imageFolder: nil) == nil)
+        theme: SystemTheme(), expandedBlocks: nil, hasDefaultLook: true, messageFooter: nil, imageFolder: nil,
+        toolCallOutputHidden: false) == nil)
   }
 
   @Test func aThreadWhoseRowsDoNotHaveTheDefaultLookHasNoCache() {
     let cache = TranscriptStaticRowHeights.makeCache(
       theme: SystemTheme(), expandedBlocks: ExpandedBlocksStore(), hasDefaultLook: false, messageFooter: nil,
-      imageFolder: nil)
+      imageFolder: nil, toolCallOutputHidden: false)
 
     #expect(cache == nil)
   }
