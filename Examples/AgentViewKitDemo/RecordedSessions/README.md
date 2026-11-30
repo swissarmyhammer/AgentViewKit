@@ -125,11 +125,15 @@ agent keeps the transcripts of a project in the project, at
 the stage copies all the directories into that folder of its working
 directory. In each copied `index.md`, the stage changes the recorded `cwd` to
 its working directory, and the recorded model `Qwen3.8-27B-mxfp4` to
-`Qwen3.8-27B-4bit` with its drafter `Qwen3.8-27B-MTP-4bit`. Then it runs
+`Qwen3.5-9B-4bit` with its drafter `Qwen3.5-9B-MTP-4bit`. Then it runs
 FoundationModelsACPAgent in the process of the app, through the package, so
 that a restore never changes the files in this directory. The tab starts no
 `acp-agent` program. The agent uses its stub model, so no model loads. The
-stage holds a user-layer `config.yaml` that selects the bundled profile
-`small`, whose `standard` model is `Qwen3.8-27B-4bit` with that drafter,
-because the agent restores a session only when the model that it recorded,
+agent has no compiled profile: it reads its default profiles from the
+`profiles` folder of each skills marketplace (FoundationModelsACPAgent D226).
+Thus the stage also holds a local profile marketplace with one file,
+`profiles/small.yaml`, whose `standard` model is `Qwen3.5-9B-4bit` with that
+drafter. The user-layer `config.yaml` of the stage selects the profile `small`
+and names that folder as the only marketplace, so the agent makes no network
+request. The agent restores a session only when the model that it recorded,
 with its drafter, is the resident model of its slot.

@@ -25,9 +25,13 @@ import Foundation
 /// The stage is a copy, so the agent never changes the recordings.
 ///
 /// The stage also gives an empty working directory for the start of the
-/// agent and for `session/list`, and a configuration directory for the user
-/// layer of the agent. The user layer holds one file, ``profileFileName``,
-/// that selects the profile ``DemoAgent/defaultProfileName``. The agent
+/// agent and for `session/list`, a configuration directory for the user
+/// layer of the agent, and a ``DemoProfileMarketplace``. The agent has no
+/// compiled profile: it reads its default profiles from the skills
+/// marketplaces. The user layer holds one file, ``profileFileName``, that
+/// selects the profile ``DemoAgent/defaultProfileName`` and names the
+/// marketplace of the stage as the only marketplace. Thus the agent reads
+/// the profile from the stage and makes no network request. The agent
 /// restores a session only when the model that it recorded is the resident
 /// model of its slot, thus the stage changes ``recordedStandardModel`` to
 /// ``DemoAgent/defaultProfileModelEntry`` in each copied index file.
@@ -58,13 +62,16 @@ public struct RecordedSessionsStage: Equatable, Sendable {
   /// The name of the configuration directory below ``root``.
   static let configurationDirectoryName = "configuration"
 
+  /// The name of the folder of ``profileMarketplace`` below ``root``.
+  static let profileMarketplaceDirectoryName = "profile-marketplace"
+
   /// The key of the environment that gives the agent its configuration
   /// root: the XDG Base Directory variable that FoundationModelsACPAgent
   /// reads its user layer from.
   static let configurationHomeKey = "XDG_CONFIG_HOME"
 
   /// The `standard` model that the recorded sessions of the demo app ran
-  /// with, without a drafter. No bundled profile has this model now, so the
+  /// with, without a drafter. No default profile has this model now, so the
   /// stage changes it to ``DemoAgent/defaultProfileModelEntry`` in each
   /// copied index file: the agent restores a session only when its recorded
   /// model is the resident model of its slot.
@@ -125,7 +132,12 @@ public struct RecordedSessionsStage: Equatable, Sendable {
   /// The user layer of the agent: the dotfolder of the demo below
   /// ``configurationDirectory``.
   public var userLayerDirectory: URL {
-    configurationDirectory.appending(path: DemoAgent.agentDotfolderName, directoryHint: .isDirectory)
+    DemoAgent.userLayerDirectory(below: configurationDirectory)
+  }
+
+  /// The local marketplace that gives the profile of the agent.
+  public var profileMarketplace: DemoProfileMarketplace {
+    DemoProfileMarketplace(folder: directory(named: Self.profileMarketplaceDirectoryName))
   }
 
   /// The configuration file in ``userLayerDirectory``.
@@ -186,15 +198,17 @@ public struct RecordedSessionsStage: Equatable, Sendable {
     return stage
   }
 
-  /// Makes the transcript location, the working directory, and the user
-  /// layer in the configuration directory, and writes ``profileFile``.
+  /// Makes the transcript location, the working directory, and the
+  /// ``profileMarketplace``, and writes ``profileFile`` in the user layer of
+  /// the configuration directory.
   ///
   /// - Throws: The error of the file manager.
   private func makeDirectories() throws {
-    for directory in [transcriptsDirectory, workingDirectory, userLayerDirectory] {
+    for directory in [transcriptsDirectory, workingDirectory] {
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
-    try Data(DemoAgent.defaultProfileText.utf8).write(to: profileFile)
+    try DemoProfileMarketplace.make(at: profileMarketplace.folder)
+      .writeUserLayerConfiguration(below: configurationDirectory, after: DemoAgent.defaultProfileText)
   }
 
   /// Writes the agent definitions of the nested recording in the project

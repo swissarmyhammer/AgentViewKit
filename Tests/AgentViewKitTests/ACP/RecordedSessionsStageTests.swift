@@ -20,6 +20,9 @@ import Testing
   /// The name of the configuration file in the user layer of the agent.
   static let profileFileName = "config.yaml"
 
+  /// The path of the file of the `small` profile in a profile marketplace.
+  static let smallProfilePath = "profiles/small.yaml"
+
   /// The name of the first recording. It sorts before ``secondRecording``.
   static let firstRecording = "alpha-recording"
 
@@ -186,14 +189,14 @@ import Testing
     #expect(try recordings.data(at: "\(Self.firstRecording)/\(historyPath)") == recorded)
   }
 
-  @Test func theStageHoldsOnlyTheWorkingDirectoryAndTheConfigurationDirectory() throws {
+  @Test func theStageHoldsOnlyTheWorkingDirectoryTheConfigurationDirectoryAndTheProfileMarketplace() throws {
     let recordings = try Recordings()
     defer { recordings.directory.remove() }
 
     let stage = try recordings.makeStage()
 
     let names = try FileManager.default.contentsOfDirectory(atPath: stage.root.path(percentEncoded: false))
-    let expected = [stage.workingDirectory, stage.configurationDirectory]
+    let expected = [stage.workingDirectory, stage.configurationDirectory, stage.profileMarketplace.folder]
       .map(\.lastPathComponent)
     #expect(names.sorted() == expected.sorted())
   }
@@ -235,14 +238,29 @@ import Testing
     #expect(names == [Self.profileFileName])
   }
 
-  @Test func theProfileFileSelectsTheSmallProfile() throws {
+  /// The profile file selects the `small` profile, and names the profile
+  /// marketplace of the stage as the only marketplace, so the agent reads
+  /// the profile from the stage and makes no network request.
+  @Test func theProfileFileSelectsTheSmallProfileOfTheMarketplaceOfTheStage() throws {
     let recordings = try Recordings()
     defer { recordings.directory.remove() }
 
     let stage = try recordings.makeStage()
 
     let text = try String(contentsOf: stage.profileFile, encoding: .utf8)
-    #expect(text == "profile: small\n")
+    let marketplacePath = stage.profileMarketplace.folder.path(percentEncoded: false)
+    #expect(text == "profile: small\ntools:\n  skills:\n    marketplaces: [{url: \"file://\(marketplacePath)\"}]\n")
+  }
+
+  @Test func theProfileMarketplaceOfTheStageHoldsTheSmallProfileWithTheModelOfTheDemo() throws {
+    let recordings = try Recordings()
+    defer { recordings.directory.remove() }
+
+    let stage = try recordings.makeStage()
+
+    let file = stage.profileMarketplace.folder.appending(path: Self.smallProfilePath, directoryHint: .notDirectory)
+    let text = try String(contentsOf: file, encoding: .utf8)
+    #expect(text.contains("  - repo: \(DemoAgent.defaultProfileModel)\n    drafter: \(DemoAgent.defaultProfileDrafter)\n"))
   }
 
   @Test func aCopiedIndexFileNamesTheModelOfTheDefaultProfile() throws {

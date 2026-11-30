@@ -31,10 +31,19 @@ import Testing
   /// below its temporary working directory.
   static let configurationDirectoryName = "configuration"
 
+  /// The name of the profile marketplace of the ACP tab agent of a test,
+  /// below its temporary working directory.
+  static let profileMarketplaceDirectoryName = "profile-marketplace"
+
   /// Starts FoundationModelsACPAgent as the ACP tab does, with the stub model
   /// in place of the live model, in a new temporary working directory. The
   /// configuration root of the agent is a directory below the temporary
   /// directory, so the agent writes nothing into the home directory.
+  ///
+  /// The agent reads its default profiles from the skills marketplaces. A
+  /// test makes no network request, so the user layer of the configuration
+  /// root names a ``DemoProfileMarketplace`` below the temporary directory
+  /// as the only marketplace.
   ///
   /// - Returns: The connected agent, and the temporary working directory.
   /// - Throws: The error of the directory or of the start.
@@ -45,6 +54,9 @@ import Testing
     ])
     options.acpAgent = .foundationModels(.stub)
     let configurationRoot = directory.url.appending(path: configurationDirectoryName, directoryHint: .isDirectory)
+    let marketplace = try DemoProfileMarketplace.make(
+      at: directory.url.appending(path: profileMarketplaceDirectoryName, directoryHint: .isDirectory))
+    try marketplace.writeUserLayerConfiguration(below: configurationRoot)
     let environment = [RecordedSessionsStageTests.configurationHomeKey: configurationRoot.path(percentEncoded: false)]
     return (try await DemoAgent.makeInProcess(options: options, environment: environment), directory)
   }
