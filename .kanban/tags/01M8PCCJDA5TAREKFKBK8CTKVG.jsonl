@@ -1,0 +1,1 @@
+{"id":"01M8PCCJDAQ5CWBB4TQQYM6C2J","timestamp":"2026-11-30T14:05:22.218908Z","op":"create","item_id":"01M8PCCJDA5TAREKFKBK8CTKVG","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: bfd4f2\n+tag_name: chat-filters\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: bfd4f2\n-tag_name: chat-filters\n","transaction_id":null}
