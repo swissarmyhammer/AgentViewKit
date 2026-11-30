@@ -66,6 +66,22 @@ import Testing
     #expect(await Self.shows(ToolCallView.bodyIdentifier(for: entry.id.rowKey), in: Self.expandedView(of: entry)))
   }
 
+  /// A production change that fails this test: the disclosure of a call
+  /// with hidden output follows the decision of the store, so the header
+  /// shows an expanded call with no body.
+  @Test func anExpandedCallWithHiddenOutputHasNoDisclosure() {
+    #expect(TranscriptToolCallHeader.Disclosure(isExpanded: true, outputHidden: true) == .hidden)
+  }
+
+  /// A production change that fails this test: the disclosure of a call
+  /// with shown output does not follow the decision of the store.
+  @Test(arguments: [(false, TranscriptToolCallHeader.Disclosure.collapsed), (true, .expanded)])
+  func theDisclosureOfACallWithShownOutputFollowsTheStore(
+    isExpanded: Bool, disclosure: TranscriptToolCallHeader.Disclosure
+  ) {
+    #expect(TranscriptToolCallHeader.Disclosure(isExpanded: isExpanded, outputHidden: false) == disclosure)
+  }
+
   /// A production change that fails this test: the default of the
   /// environment value is `true`.
   @Test func theOutputIsShownByDefault() {
