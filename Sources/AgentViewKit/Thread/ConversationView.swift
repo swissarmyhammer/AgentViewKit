@@ -400,6 +400,14 @@ extension View {
 /// (``CodeBlockModelCache/threadLimit``). A row far from the rows in view
 /// drops its editor (``LiveRowRange``), and its models stay in the cache. A
 /// row that comes back thus does not make new models.
+///
+/// The rows and their height cache read the store of the expanded blocks
+/// of the environment (`\.expandedBlocksStore`). When the host gives no
+/// store, the view gives its rows a store of its own for each session
+/// (``SessionExpandedBlocks``), so the rows still have their cached heights
+/// and show still pictures while they move. An agent command scope of the
+/// same session around the view gets that store too, so Expand All acts on
+/// the rows. A store of the host wins.
 public struct ConversationView<EmptyState: View>: View {
   /// The session model whose transcript the view shows.
   let session: SessionModel
@@ -534,6 +542,18 @@ public struct ConversationView<EmptyState: View>: View {
   /// The cache of the EditorKit models that the host gives, or `nil`.
   @Environment(\.codeBlockModelCache) private var hostModelCache
 
+  /// The store of the expanded blocks of each session that the view makes
+  /// when the host gives no store. Without a store, the rows have no height
+  /// cache (cards ^3gqqhkw, ^tkd007j).
+  @State private var ownExpandedBlocks = SessionExpandedBlocks()
+
+  /// The store of the expanded blocks that the host gives, or `nil`.
+  @Environment(\.expandedBlocksStore) private var hostExpandedBlocks
+
+  /// The row that the list keeps in view after a change of the hidden
+  /// entry kinds (``HiddenEntriesAnchor``).
+  @State private var hiddenAnchor = HiddenEntriesAnchor()
+
   @Environment(\.conversationPageSize) private var pageSize
   @Environment(\.editorStyle) private var editorStyle
 
@@ -611,6 +631,12 @@ public struct ConversationView<EmptyState: View>: View {
     hostAnchors ?? ownAnchors
   }
 
+  /// The store of the expanded blocks that the view gives to its rows: the
+  /// store of the host, or the store of the view for the session.
+  private var expandedBlocks: ExpandedBlocksStore {
+    hostExpandedBlocks ?? ownExpandedBlocks.store(for: session.sessionId)
+  }
+
   /// The entries that the list shows: the transcript with no hidden entry
   /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``).
   private var shownTranscript: [TranscriptEntry] {
@@ -675,6 +701,10 @@ public struct ConversationView<EmptyState: View>: View {
     .environment(\.sessionModel, session)
     .environment(\.liveRowRange, liveRows)
     .environment(\.codeBlockModelCache, hostModelCache ?? ownModelCache)
+    .environment(\.expandedBlocksStore, expandedBlocks)
+    .modifier(
+      ConversationExpandedBlocksHandoff(
+        session: session, ownStore: hostExpandedBlocks == nil ? expandedBlocks : nil))
     // The text areas of the conversation have one selection. In a thread
     // view, the conversation uses the selection of the thread view.
     .threadTextSelection()
@@ -1103,10 +1133,13 @@ public struct ConversationView<EmptyState: View>: View {
   /// then clamps the old offset to the new end, so a move of the offset by
   /// the height of the removed rows does not keep the row. The jump keeps
   /// the anchor of the manager, so the clamp does not pin the list to the
-  /// bottom.
+  /// bottom. With a height cache, the list can report the rows of the
+  /// clamp before this action runs, so the row and the pin state come from
+  /// before that report (``HiddenEntriesAnchor``).
   private func keepShownRowInView() {
-    guard !anchors.isPinnedToBottom else { return }
-    let shown = anchors.visibleIDs.first { shownPosition(ofRowKey: $0) != nil }
+    let shown = hiddenAnchor.takeKeptRow(hidden: hiddenEntries, anchors: anchors) {
+      shownPosition(ofRowKey: $0) != nil
+    }
     guard let shown else { return }
     showItem(shown)
   }
@@ -1208,6 +1241,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///   - isNearBottom: Whether the end of the list is in the tolerance of
   ///     the manager, or `nil` to use the last known value.
   private func noteVisible(ids: [String], isNearBottom: Bool?) {
+    hiddenAnchor.noteReport(hidden: hiddenEntries, anchors: anchors) { shownPosition(ofRowKey: $0) != nil }
     if let isNearBottom {
       self.isNearBottom = isNearBottom
     }

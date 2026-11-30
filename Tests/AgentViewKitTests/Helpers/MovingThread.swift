@@ -44,6 +44,10 @@ import Testing
   /// to change the hidden entries of the list.
   let hiddenEntries: HiddenEntryKinds
 
+  /// The command target of the agent command scope around the list, or
+  /// `nil` before the first layout and for a list with no scope.
+  let commandTargets = CommandTargetRecord()
+
   /// Shows the list of `session` at the bottom.
   ///
   /// - Parameter session: The session of the list.
@@ -54,15 +58,16 @@ import Testing
   /// Shows the list of `session` at the bottom, with the frames that drive
   /// the queue of its rows (``TranscriptRowMountQueue``, card ^7625j1b).
   ///
-  /// With no `expandedBlocks`, the list has no height cache: a static row
-  /// takes the height of the last layout of its real row.
+  /// With no `expandedBlocks`, the list uses the store that it makes
+  /// itself, and has the height cache of that store.
   ///
   /// - Parameters:
   ///   - session: The session of the list.
   ///   - frames: The frames of the queue, such as ``ManualFrames``.
-  ///   - expandedBlocks: The store of the expanded blocks of the rows, or
-  ///     `nil`. With a store, the list has the height cache of an
-  ///     ``AgentThreadView`` (``TranscriptRowHeights``).
+  ///   - expandedBlocks: The store of the expanded blocks of the rows that
+  ///     the host gives, or `nil` (the default) for the store that the list
+  ///     makes itself. With each store, the list has the height cache of
+  ///     an ``AgentThreadView`` (``TranscriptRowHeights``).
   ///   - messageFooter: The footer of each message row, as the
   ///     `messageFooter` slot gives it, or `nil` (the default) for no
   ///     footer.
@@ -81,11 +86,15 @@ import Testing
   ///     the window.
   ///   - hidden: The kinds of the entries that the list hides at its start.
   ///     The default hides no entry.
+  ///   - isInCommandScope: Whether the host puts the agent command scope of
+  ///     the session around the list (``SwiftUI/View/agentCommandScope(session:)``),
+  ///     and records its target in ``commandTargets``. The default is
+  ///     `false`.
   init(
     session: SessionModel, frames: any TranscriptFrameSource, expandedBlocks: ExpandedBlocksStore? = nil,
     messageFooter: MessageFooter? = nil, barHeight: CGFloat = .zero,
     pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, laysOutBeforeWindow: Bool = true,
-    hidden: Set<TranscriptEntryKind> = []
+    hidden: Set<TranscriptEntryKind> = [], isInCommandScope: Bool = false
   ) throws {
     self.session = session
     let heights = TranscriptStaticRowHeights(pictureByteLimit: pictureByteLimit)
@@ -93,7 +102,9 @@ import Testing
     let hiddenEntries = HiddenEntryKinds(hidden)
     self.hiddenEntries = hiddenEntries
     let conversation = ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
-    let list = HiddenEntriesHost(hidden: hiddenEntries, content: conversation)
+    let scoped = CommandScopeHost(
+      session: session, isScoped: isInCommandScope, targets: commandTargets, content: conversation)
+    let list = HiddenEntriesHost(hidden: hiddenEntries, content: scoped)
       .environment(\.expandedBlocksStore, expandedBlocks)
       .environment(\.messageFooter, messageFooter)
       .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
@@ -163,14 +174,20 @@ import Testing
   ///   - hidden: The kinds of the entries that the list hides. The helper
   ///     waits only for the heights of the shown rows. The default hides no
   ///     entry.
+  ///   - expandedBlocks: The store of the expanded blocks that the host
+  ///     gives, or `nil` for the store that the list makes itself. The
+  ///     default is a store from the host, as an ``AgentThreadView`` gives.
+  ///   - isInCommandScope: Whether the host puts the agent command scope of
+  ///     the session around the list. The default is `false`.
   /// - Returns: The list, at rest.
   static func makeCached(
     session: SessionModel, frames: any TranscriptFrameSource, messageFooter: MessageFooter? = nil,
-    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, hidden: Set<TranscriptEntryKind> = []
+    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, hidden: Set<TranscriptEntryKind> = [],
+    expandedBlocks: ExpandedBlocksStore? = ExpandedBlocksStore(), isInCommandScope: Bool = false
   ) async throws -> MovingThread {
     let thread = try MovingThread(
-      session: session, frames: frames, expandedBlocks: ExpandedBlocksStore(), messageFooter: messageFooter,
-      pictureByteLimit: pictureByteLimit, hidden: hidden)
+      session: session, frames: frames, expandedBlocks: expandedBlocks, messageFooter: messageFooter,
+      pictureByteLimit: pictureByteLimit, hidden: hidden, isInCommandScope: isInCommandScope)
     thread.settle()
     let cache = try #require(thread.heights.cache, "the list has no height cache")
     let shown = session.transcript.hiding(hidden)
@@ -391,6 +408,57 @@ private struct HiddenEntriesHost<Content: View>: View {
 
   var body: some View {
     content.hiddenTranscriptEntries(hidden.kinds)
+  }
+}
+
+/// The command target of the agent command scope around the list of a
+/// ``MovingThread``.
+@MainActor final class CommandTargetRecord {
+  /// The target, or `nil` before the first layout of the scope.
+  var target: AgentCommandTarget?
+}
+
+/// A view that puts the agent command scope of its session around its
+/// content, when the host asks for one, and records the target of the
+/// scope.
+private struct CommandScopeHost<Content: View>: View {
+  /// The session of the scope.
+  let session: SessionModel
+
+  /// Whether the view puts the scope around its content.
+  let isScoped: Bool
+
+  /// The record that gets the target of the scope.
+  let targets: CommandTargetRecord
+
+  /// The content.
+  let content: Content
+
+  var body: some View {
+    if isScoped {
+      content
+        .background(CommandTargetProbe(targets: targets))
+        .agentCommandScope(session: session)
+    } else {
+      content
+    }
+  }
+}
+
+/// A view with no content that records the command target of its
+/// environment.
+private struct CommandTargetProbe: View {
+  /// The record that gets the target.
+  let targets: CommandTargetRecord
+
+  /// The command target of the scope around the view.
+  @Environment(\.agentCommandTarget) private var target
+
+  var body: some View {
+    Color.clear
+      .onChange(of: target.map(ObjectIdentifier.init), initial: true) {
+        targets.target = target
+      }
   }
 }
 
