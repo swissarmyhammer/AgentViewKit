@@ -623,17 +623,40 @@ public struct ConversationView<EmptyState: View>: View {
     shownTranscript.last?.rowKey
   }
 
-  /// The transcript list, or the empty state when the list shows no entry,
-  /// with the banner of the agent state in the bottom bar.
+  /// The status lines of the modelChanged notices of the session, at their
+  /// places in the shown entries.
+  private var placements: ModelChangePlacements {
+    ModelChangePlacements(notices: session.notices, transcript: session.transcript, hiding: hiddenEntries)
+  }
+
+  /// The position of the entry with a row key in the shown entries, from
+  /// the row index (``TranscriptRowIndex``).
+  ///
+  /// - Parameter key: The row key of an entry.
+  /// - Returns: The position, or `nil` when the list shows no entry with
+  ///   `key`, such as a hidden entry.
+  private func shownPosition(ofRowKey key: String) -> Int? {
+    rowIndex.position(ofRowKey: key, in: session, hiding: hiddenEntries)
+  }
+
+  /// The transcript list, or the empty state when the transcript has no
+  /// entry, with the banner of the agent state in the bottom bar.
+  ///
+  /// When the filter hides each entry
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``), the list still shows
+  /// the status lines at the start, such as the line of a modelChanged
+  /// notice. With no such line, the empty state shows.
   public var body: some View {
+    let shown = shownTranscript
+    let placements = placements
     // The bar gets the size of the proposal from the layout, and does not
     // measure the list on each frame of a scroll (^7q5zdsj).
     ProposalSizedLayout {
-      if shownTranscript.isEmpty {
+      if shown.isEmpty, session.transcript.isEmpty || placements.lines(at: .start).isEmpty {
         emptyState
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        list
+        list(count: shown.count, placements: placements)
       }
     }
     .safeAreaBar(edge: .bottom) {
@@ -655,7 +678,7 @@ public struct ConversationView<EmptyState: View>: View {
     // The text areas of the conversation have one selection. In a thread
     // view, the conversation uses the selection of the thread view.
     .threadTextSelection()
-    .onChange(of: lastRowKey) {
+    .onChange(of: shown.last?.rowKey) {
       releaseFirstScrollRow()
       noteLastItem()
     }
@@ -672,18 +695,20 @@ public struct ConversationView<EmptyState: View>: View {
 
   // MARK: - List
 
-  /// The scrolled list of the last pages of the rows. The transcript has at
-  /// least one entry.
-  private var list: some View {
+  /// The scrolled list of the last pages of the rows. The list shows at
+  /// least one entry, or a status line at the start.
+  ///
+  /// - Parameters:
+  ///   - count: The number of the shown entries.
+  ///   - placements: The status lines of the modelChanged notices.
+  /// - Returns: The list.
+  private func list(count: Int, placements: ModelChangePlacements) -> some View {
     #if DEBUG
       let _ = BodyEvaluationCounter.note(ConversationLayout.listCounterKey(for: anchors))
     #endif
-    let count = shownTranscript.count
     let shownCount = ConversationLayout.shownCount(
       count: count, pageSize: pageSize, pageCount: pageCount)
     let anchors = anchors
-    let placements = ModelChangePlacements(
-      notices: session.notices, transcript: session.transcript, hiding: hiddenEntries)
     return EditorScrollView {
       VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
         if shownCount < count {
@@ -1007,9 +1032,7 @@ public struct ConversationView<EmptyState: View>: View {
     TranscriptRowStack(
       session: session, shownCount: shownCount, placements: placements, entersWhileMoving: rowsEnterLive,
       rowsMoveLive: rowsMoveLive,
-      itemPosition: scrollSettle.itemID.flatMap {
-        rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries)
-      },
+      itemPosition: scrollSettle.itemID.flatMap(shownPosition(ofRowKey:)),
       keepsBottom: scrollSettle.keepsBottomRows, startsAtBottom: isStarting, anchors: anchors,
       position: scrollPosition,
       scrollOffset: scrollOffset,
@@ -1083,7 +1106,7 @@ public struct ConversationView<EmptyState: View>: View {
   /// bottom.
   private func keepShownRowInView() {
     guard !anchors.isPinnedToBottom else { return }
-    let shown = anchors.visibleIDs.first { rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries) != nil }
+    let shown = anchors.visibleIDs.first { shownPosition(ofRowKey: $0) != nil }
     guard let shown else { return }
     showItem(shown)
   }
@@ -1130,7 +1153,7 @@ public struct ConversationView<EmptyState: View>: View {
       }
     case .item(let id):
       pageCount = ConversationLayout.pageCount(
-        forScrollTo: rowIndex.position(ofRowKey: id, in: session, hiding: hiddenEntries),
+        forScrollTo: shownPosition(ofRowKey: id),
         count: shownTranscript.count,
         pageSize: pageSize, shownPages: pageCount)
       scrollSettle = .item(id)
@@ -1191,9 +1214,7 @@ public struct ConversationView<EmptyState: View>: View {
     noteLastItem()
     // Each id gets its position one time from the index, and the sort
     // compares the stored positions.
-    let positioned = ids.map {
-      (id: $0, position: rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries))
-    }
+    let positioned = ids.map { (id: $0, position: shownPosition(ofRowKey: $0)) }
     let positions = positioned.compactMap(\.position)
     liveRows.noteVisible(positions: positions)
     rowHeights.noteRowsInView(positions: positions)
@@ -1222,7 +1243,7 @@ public struct ConversationView<EmptyState: View>: View {
     // thread removed gives no start: the change is not an append.
     let start: Int?
     if let old {
-      start = rowIndex.position(ofRowKey: old, in: session, hiding: hiddenEntries).map { $0 + 1 }
+      start = shownPosition(ofRowKey: old).map { $0 + 1 }
     } else {
       start = keys.startIndex
     }

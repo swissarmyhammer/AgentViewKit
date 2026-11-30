@@ -90,7 +90,7 @@ import Testing
   ) -> TranscriptSearch {
     let search = TranscriptSearch()
     search.beep = { beeps.count += 1 }
-    search.show(hits, in: session)
+    search.show(hits, in: session.transcript)
     return search
   }
 
@@ -101,7 +101,7 @@ import Testing
   @Test func theLookupFindsTheRowOfEachHitBestFirst() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
 
     #expect(search.hits.map(\.position) == [2, 0])
   }
@@ -113,7 +113,7 @@ import Testing
     let id = try #require(session.transcript.last.flatMap(Self.wireID))
     let search = TranscriptSearch()
 
-    search.show(Self.hits([id]), in: session)
+    search.show(Self.hits([id]), in: session.transcript)
 
     #expect(search.hits.map(\.position) == [1])
   }
@@ -123,7 +123,7 @@ import Testing
   @Test func aWireIDThatTheModelDoesNotHaveIsSkipped() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.missingID, Self.secondID]), in: Self.session())
+    search.show(Self.hits([Self.missingID, Self.secondID]), in: Self.session().transcript)
 
     #expect(search.hits.map(\.rowKey) == [Self.rowKey(Self.secondID)])
   }
@@ -135,7 +135,7 @@ import Testing
   @Test func theRevealGoesToTheFirstHit() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
 
     #expect(search.takeRevealRequest()?.rowKey == Self.rowKey(Self.thirdID))
   }
@@ -145,7 +145,7 @@ import Testing
   @Test func theFirstHitBecomesCurrent() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
 
     #expect(search.currentIndex == 0)
   }
@@ -155,7 +155,7 @@ import Testing
   @Test func theRevealSkipsAWireIDThatTheModelDoesNotHave() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.missingID, Self.secondID]), in: Self.session())
+    search.show(Self.hits([Self.missingID, Self.secondID]), in: Self.session().transcript)
 
     #expect(search.takeRevealRequest()?.rowKey == Self.rowKey(Self.secondID))
   }
@@ -165,7 +165,7 @@ import Testing
   /// user.
   @Test func theRevealGoesOutOneTime() {
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.secondID]), in: Self.session())
+    search.show(Self.hits([Self.secondID]), in: Self.session().transcript)
     _ = search.takeRevealRequest()
 
     #expect(search.takeRevealRequest() == nil)
@@ -176,10 +176,10 @@ import Testing
   @Test func theRevealWaitsForTheEntryOfAHit() {
     let session = SessionModel.preview()
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.thirdID]), in: session)
+    search.show(Self.hits([Self.thirdID]), in: session.transcript)
     Self.updates.forEach(session.apply)
 
-    search.transcriptChanged(in: session)
+    search.transcriptChanged(in: session.transcript)
 
     #expect(search.takeRevealRequest()?.rowKey == Self.rowKey(Self.thirdID))
   }
@@ -189,11 +189,11 @@ import Testing
   @Test func aNewEntryAfterTheRevealDoesNotRevealAgain() {
     let session = Self.session()
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.firstID]), in: session)
+    search.show(Self.hits([Self.firstID]), in: session.transcript)
     _ = search.takeRevealRequest()
     session.apply(.agentMessageChunk(Self.chunk("Another answer.", id: "agent-2")))
 
-    search.transcriptChanged(in: session)
+    search.transcriptChanged(in: session.transcript)
 
     #expect(search.takeRevealRequest() == nil)
   }
@@ -204,7 +204,7 @@ import Testing
   @Test func theRevealOfARowThatIsNotLoadedLoadsItsPage() throws {
     let pageSize = 1
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.firstID]), in: Self.session().transcript)
     let target = try #require(search.takeRevealRequest())
 
     let pages = ConversationLayout.pageCount(
@@ -239,7 +239,7 @@ import Testing
   @Test func theMarkOfTheCurrentHitIsCurrent() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
 
     #expect(
       search.mark(forRowKey: Self.rowKey(Self.thirdID))
@@ -251,7 +251,7 @@ import Testing
   @Test func theMarkOfAnotherHitIsNotCurrent() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
 
     #expect(
       search.mark(forRowKey: Self.rowKey(Self.firstID))
@@ -263,7 +263,7 @@ import Testing
   @Test func aRowWithNoHitHasNoMark() {
     let search = TranscriptSearch()
 
-    search.show(Self.hits([Self.thirdID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID]), in: Self.session().transcript)
 
     #expect(search.mark(forRowKey: Self.rowKey(Self.secondID)) == nil)
   }
@@ -272,9 +272,9 @@ import Testing
   /// host removes them.
   @Test func noHitsRemoveTheMarks() {
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.thirdID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID]), in: Self.session().transcript)
 
-    search.show(nil, in: Self.session())
+    search.show(nil, in: Self.session().transcript)
 
     #expect(search.mark(forRowKey: Self.rowKey(Self.thirdID)) == nil)
   }
@@ -283,7 +283,7 @@ import Testing
   /// reveal, so the next task cannot go to the next hit.
   @Test func aNewCurrentHitIsRevealed() {
     let search = TranscriptSearch()
-    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session())
+    search.show(Self.hits([Self.thirdID, Self.firstID]), in: Self.session().transcript)
     _ = search.takeRevealRequest()
 
     search.makeCurrent(1)
@@ -302,7 +302,7 @@ import Testing
     let entry = try #require(session.transcript.first)
     let search = TranscriptSearch()
     let store = ExpandedBlocksStore()
-    search.show(Self.hits([try #require(Self.wireID(of: entry))]), in: session)
+    search.show(Self.hits([try #require(Self.wireID(of: entry))]), in: session.transcript)
 
     TranscriptSearchDriver.openCurrentHit(of: search, in: session.transcript, store: store)
 
@@ -320,7 +320,7 @@ import Testing
     let answer = try #require(session.transcript.last)
     let search = TranscriptSearch()
     let store = ExpandedBlocksStore()
-    search.show(Self.hits([try #require(Self.wireID(of: answer))]), in: session)
+    search.show(Self.hits([try #require(Self.wireID(of: answer))]), in: session.transcript)
 
     TranscriptSearchDriver.openCurrentHit(of: search, in: session.transcript, store: store)
 

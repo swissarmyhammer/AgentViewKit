@@ -349,7 +349,7 @@ import Testing
     let starts = ReportRecorder<String>()
     let fixture = Self.makeFixture(hitsIn: [0]) { $0.requestStartReport = starts.report }
     fixture.search.hostRemoval = { [weak search = fixture.search, session = fixture.session] in
-      search?.show(nil, in: session)
+      search?.show(nil, in: session.transcript)
     }
     fixture.session.apply(.stateUpdate(.running(RunningStateUpdate())))
     let registry = Self.registry(of: fixture)

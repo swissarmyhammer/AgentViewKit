@@ -172,13 +172,18 @@ import Testing
   /// - Parameters:
   ///   - session: The session model of the thread.
   ///   - pageSize: The number of rows on one page of the conversation.
+  ///   - hidden: The kinds of the entries that the thread hides
+  ///     (``SwiftUI/View/hiddenTranscriptEntries(_:)``). The default hides
+  ///     no entry.
   /// - Returns: The identifiers that start with the row prefix or the status
   ///   line prefix.
   /// - Throws: An error when the window has no content view.
   static func rowIdentifiers(
-    of session: SessionModel, pageSize: Int = ConversationLayout.defaultPageSize
+    of session: SessionModel, pageSize: Int = ConversationLayout.defaultPageSize,
+    hidden: Set<TranscriptEntryKind> = []
   ) async throws -> [String] {
     let thread = AgentThreadView(session: session).conversationPageSize(pageSize).commandSystem(CommandSystem())
+      .hiddenTranscriptEntries(hidden)
     let window = AnswerTextHitTests.mount(thread)
     let hosting = try #require(window.contentView)
     return await withAccessibilityTree {

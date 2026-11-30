@@ -8,10 +8,11 @@ import SwiftUI
 /// a hit (TestudoApp D207 (f)).
 ///
 /// ``AgentThreadView`` keeps one value. It gives each change of the hits of
-/// the host to ``show(_:in:hiding:)``, and each change of the transcript or
-/// of the hidden entry kinds to ``transcriptChanged(in:hiding:)``.
+/// the host to ``show(_:in:)``, and each change of the transcript or of the
+/// hidden entry kinds to ``transcriptChanged(in:)``.
 ///
-/// The lookup reads only the shown entries of the transcript
+/// The lookup reads only the entries that the thread shows: the caller gives
+/// the transcript with no hidden entry
 /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). A hit in a hidden entry
 /// is not a hit of the thread, and the position of each hit is its position
 /// in the shown entries.
@@ -100,34 +101,29 @@ final class TranscriptSearch {
   /// holds becomes current, and the list reveals it.
   ///
   /// When no hit has an entry yet, the value waits, and
-  /// ``transcriptChanged(in:hiding:)`` reveals the first hit when its entry
-  /// comes.
+  /// ``transcriptChanged(in:)`` reveals the first hit when its entry comes.
   ///
   /// - Parameters:
   ///   - newHits: The hits, best first, or `nil` for no hits.
-  ///   - session: The session that the thread shows.
-  ///   - kinds: The kinds of the entries that the thread hides. The default
-  ///     hides no entry.
-  func show(_ newHits: TranscriptSearchHits?, in session: SessionModel, hiding kinds: Set<TranscriptEntryKind> = []) {
+  ///   - shown: The entries that the thread shows, in transcript order.
+  func show(_ newHits: TranscriptSearchHits?, in shown: [TranscriptEntry]) {
     source = newHits
     waitsForReveal = newHits != nil
     currentIndex = nil
     revealRequest = nil
-    resolve(in: session, hiding: kinds)
+    resolve(in: shown)
   }
 
   /// Finds the entries of the hits again after a change of the transcript
   /// or of the hidden entry kinds, and reveals the first hit when the hits
   /// wait for it.
   ///
-  /// - Parameters:
-  ///   - session: The session that the thread shows.
-  ///   - kinds: The kinds of the entries that the thread hides. The default
-  ///     hides no entry.
-  func transcriptChanged(in session: SessionModel, hiding kinds: Set<TranscriptEntryKind> = []) {
+  /// - Parameter shown: The entries that the thread shows, in transcript
+  ///   order.
+  func transcriptChanged(in shown: [TranscriptEntry]) {
     guard source != nil else { return }
     let current = currentHit?.rowKey
-    resolve(in: session, hiding: kinds)
+    resolve(in: shown)
     if let current, !waitsForReveal {
       currentIndex = hits.firstIndex { $0.rowKey == current }
     }
@@ -222,11 +218,10 @@ final class TranscriptSearch {
   /// Finds the shown entry of each hit of the host, and reveals the first
   /// hit when the hits wait for it.
   ///
-  /// - Parameters:
-  ///   - session: The session that the thread shows.
-  ///   - kinds: The kinds of the entries that the thread hides.
-  private func resolve(in session: SessionModel, hiding kinds: Set<TranscriptEntryKind>) {
-    hits = Self.hits(of: source, in: session.transcript.hiding(kinds))
+  /// - Parameter shown: The entries that the thread shows, in transcript
+  ///   order.
+  private func resolve(in shown: [TranscriptEntry]) {
+    hits = Self.hits(of: source, in: shown)
     guard waitsForReveal, !hits.isEmpty else { return }
     waitsForReveal = false
     makeCurrent(0)
@@ -265,9 +260,10 @@ final class TranscriptSearch {
 /// A change of the transcript is a change of the session, of the number of
 /// the shown entries, of the hidden entry kinds
 /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``), or of the row keys of the
-/// hits that the lookup rule of ``TranscriptSearch`` finds. The last one is the link of the echo of a
-/// prompt to its local user message, which adds no entry. A streamed token
-/// changes none of the three.
+/// hits that the lookup rule of ``TranscriptSearch`` finds
+/// (``TranscriptChange``). The last one is the link of the echo of a prompt
+/// to its local user message, which adds no entry. A streamed token changes
+/// none of them.
 ///
 /// The announcement tells the place of the hit and the author of its entry,
 /// such as "Hit 2 of 7, You", through the announcer of the environment.
@@ -299,37 +295,47 @@ struct TranscriptSearchDriver: View {
   /// hit in a hidden entry.
   @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
 
+  /// The parts of the transcript whose change makes the search find the
+  /// entries of its hits again.
+  struct TranscriptChange: Equatable {
+    /// The identity of the session that the thread shows.
+    let session: ObjectIdentifier
+
+    /// The number of the shown entries.
+    let count: Int
+
+    /// The kinds of the hidden entries.
+    let hidden: Set<TranscriptEntryKind>
+
+    /// The row keys of the entries of the hits, by the lookup rule of
+    /// ``TranscriptSearch``.
+    let foundRowKeys: [String]
+  }
+
   var body: some View {
     let hits = hostHits?.wrappedValue
-    // The body reads the transcript only while the host gives hits.
-    let shown = hits.map { _ in session.transcript.hiding(hiddenEntries) }
-    let foundRowKeys = hits.flatMap { hits in
-      shown.map { TranscriptSearch.hits(of: hits, in: $0).map(\.rowKey) }
+    // The body reads the transcript only while the host gives hits. With no
+    // hits, the search shows no hit, so it needs no entry.
+    let shown = hits.map { _ in session.transcript.hiding(hiddenEntries) } ?? []
+    let change = hits.map { hits in
+      TranscriptChange(
+        session: ObjectIdentifier(session), count: shown.count, hidden: hiddenEntries,
+        foundRowKeys: TranscriptSearch.hits(of: hits, in: shown).map(\.rowKey))
     }
     Color.clear
       .accessibilityHidden(true)
       .onChange(of: hits, initial: true) {
         search.hostRemoval = hostHits.map(Self.removal(of:))
-        search.show(hits, in: session, hiding: hiddenEntries)
+        search.show(hits, in: shown)
       }
-      .onChange(of: hits.map { _ in ObjectIdentifier(session) }) {
-        search.transcriptChanged(in: session, hiding: hiddenEntries)
-      }
-      .onChange(of: shown?.count) {
-        search.transcriptChanged(in: session, hiding: hiddenEntries)
-      }
-      .onChange(of: hits.map { _ in hiddenEntries }) {
-        search.transcriptChanged(in: session, hiding: hiddenEntries)
-      }
-      .onChange(of: foundRowKeys) {
-        search.transcriptChanged(in: session, hiding: hiddenEntries)
+      .onChange(of: change) {
+        search.transcriptChanged(in: shown)
       }
       .onChange(of: search.currentHit, initial: true) {
-        Self.openCurrentHit(of: search, in: session.transcript.hiding(hiddenEntries), store: store)
+        Self.openCurrentHit(of: search, in: shown, store: store)
       }
       .onChange(of: search.revealSerial) {
-        Self.announceCurrentHit(
-          of: search, in: session.transcript.hiding(hiddenEntries), titles: titles, to: announcer)
+        Self.announceCurrentHit(of: search, in: shown, titles: titles, to: announcer)
       }
   }
 
@@ -346,7 +352,7 @@ struct TranscriptSearchDriver: View {
   ///
   /// - Parameters:
   ///   - search: The search of the thread.
-  ///   - transcript: The transcript of the session.
+  ///   - transcript: The entries that the thread shows.
   ///   - store: The store of the expanded rows of the thread.
   static func openCurrentHit(
     of search: TranscriptSearch, in transcript: [TranscriptEntry], store: ExpandedBlocksStore
@@ -362,7 +368,7 @@ struct TranscriptSearchDriver: View {
   ///
   /// - Parameters:
   ///   - search: The search of the thread.
-  ///   - transcript: The transcript of the session.
+  ///   - transcript: The entries that the thread shows.
   ///   - titles: The titles of the sessions that the host gives.
   ///   - announcer: The announcer that speaks the text.
   static func announceCurrentHit(

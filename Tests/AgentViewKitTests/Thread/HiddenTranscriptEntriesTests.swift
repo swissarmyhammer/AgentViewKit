@@ -194,6 +194,24 @@ import Testing
     #expect(placements.lines(at: .after(session.transcript[0].id)).map(\.title) == [ModelChangeNoticeTests.title])
   }
 
+  /// A production change that fails this test: a thread whose shown
+  /// entries are empty shows its empty state, so the status line of a
+  /// notice at the start is lost.
+  @Test func aThreadWithEachEntryHiddenStillShowsAStatusLineAtTheStart() async throws {
+    let session = SessionModel.preview(transcript: [
+      .user("u1"), .thought("t1"), ModelChangeNoticeTests.modelChange(after: ModelChangeNoticeTests.secondId),
+      .agent("a1"),
+    ])
+    let everyKind = Set(TranscriptEntryKind.allCases)
+    let placements = ModelChangePlacements(
+      notices: session.notices, transcript: session.transcript, hiding: everyKind)
+    let line = try #require(placements.lines(at: .start).first, "the notice has no place at the start")
+
+    let identifiers = try await ModelChangeNoticeTests.rowIdentifiers(of: session, hidden: everyKind)
+
+    #expect(identifiers == [line.identifier])
+  }
+
   // MARK: - Stack
 
   /// A production change that fails this test: the stack makes an element
