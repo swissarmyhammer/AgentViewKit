@@ -5,8 +5,9 @@ import SwiftUI
 extension EnvironmentValues {
   /// The store of the expanded rows that the item views read.
   ///
-  /// ``AgentThreadView`` sets a store for its rows. A view with no store
-  /// keeps its expanded state itself.
+  /// ``AgentThreadView`` sets a store for its rows. A ``ConversationView``
+  /// with no store from the host sets a store of its own for each session.
+  /// Another view with no store keeps its expanded state itself.
   @Entry public var expandedBlocksStore: ExpandedBlocksStore? = nil
 }
 
