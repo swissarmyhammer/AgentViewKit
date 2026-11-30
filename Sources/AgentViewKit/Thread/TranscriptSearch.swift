@@ -310,6 +310,13 @@ struct TranscriptSearchDriver: View {
     /// The row keys of the entries of the hits, by the lookup rule of
     /// ``TranscriptSearch``.
     let foundRowKeys: [String]
+
+    /// Two changes are equal when all four parts are equal. The comparison
+    /// reads each part, so each part has a use.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+      lhs.session == rhs.session && lhs.count == rhs.count && lhs.hidden == rhs.hidden
+        && lhs.foundRowKeys == rhs.foundRowKeys
+    }
   }
 
   var body: some View {
