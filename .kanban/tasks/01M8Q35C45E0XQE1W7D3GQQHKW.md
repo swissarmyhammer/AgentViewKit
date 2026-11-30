@@ -1,0 +1,44 @@
+---
+assignees:
+- claude-code
+comments:
+- actor: claude-code
+  id: 01m8q4bjpq10pbv2wsn33syjme
+  text: |-
+    ### implement — stuck
+    - What I did: I read session-history.json of the session (read only). The 13 entries are: 1 user message (text), 5 pairs of a thought (many text chunks) and a completed tool call (a tool_call_update only, with name, title, rawInput and one text block, no kind), 1 last thought (Markdown lists), 1 agent answer (Markdown: bold, bullet lists, numbered list; no table, no code fence). The fixture `RecordedSessionTranscript` has the same kinds of blocks.
+    - Uncovered rows: none. Each entry gives a covered `TranscriptRowContent.Kind` (collapsed thoughts, collapsed tool calls, text messages). With a store of the expanded blocks, the cache knows an exact height of each row.
+    - Bench cause found by reading: the bare bench (`ScrollProfileBench`, variant `bare`) shows `ConversationView(session:)` with no `\.expandedBlocksStore`, so `TranscriptStaticRowHeights.makeCache` gives no cache (only measured heights). The spike set `.environment(\.expandedBlocksStore, ExpandedBlocksStore())` (comment in spike-rest ScrollProfileHarness: "Without it, ConversationView makes no height cache"). This is a difference between bare and spike, but it does not explain the mounts: see below.
+    - Rows that mounted live editors in motion (headless): none. Measured with a temporary probe that counts each new EditorKit `LaneHostView` in the window after each step (the class of the bench counter "editorIn"), 4 flicks top to bottom and back, live steps of 80 pt:
+      - bare (no cache), 480x600: 0 mounts; with store (cache): 0 mounts.
+      - bare and store at 1400x800 (the bench window): 0 mounts. The scroll range there is only 228 pt (bare) / 195 pt (cache), so the bench flicks hit the ends of the list again and again (elastic bounce).
+      - steps past the ends (overshoot 120 pt): 0 mounts.
+      - unphased steps (idle phase, free steps with a frame between): 1 mount (the user message row in the first step, which is not a motion yet by design of ^5tkkb4g). Not 151.
+      - At each step only 1 LaneHostView is in the window (the answer); it stays the same view.
+    - Conclusion: the headless model of AVK (MovingThread, ManualFrames, live-scroll notices) does not give the 151 "editorIn" events. The cause must be in a part that the headless tests do not model: real scroll-wheel phases with elastic bounce at the ends of a short range, the display link, the still cursor over the list (hover), the live resumed session model, or EditorKit itself (for example LaneHostView leaving and entering the window inside the editor while the clip view moves). I cannot find it without a windowed run, which this task does not allow.
+    - Commit faa5538e (worktree agent-a1dbbd293b2a2946d): fixture + 2 tests (`noEntryOfTheSessionIsUncovered`, `flicksOfABareThreadMountNoEditor`). Both were green at the first run, so they are not RED tests; they record the finding.
+    - swift test: 2261 tests, 12 issues, all in DemoAgentTests / RecordedSessionsAgentTests / RecordedNestedResumeTests: `profile "small" did not resolve` (no profile of the skills marketplace on this machine). Not related to this change.
+    - next: a person decides. Proposal: run the bare bench one time with a counter of `LaneHostView` In/Out per row (stack of the view) and of the scroll phases, or with the store set as in the spike, to see whether the mounts come from the bounce at the ends, from hover, or from EditorKit.
+  timestamp: 2026-11-30T21:04:15.575168+00:00
+position_column: doing
+position_ordinal: '8180'
+title: Live editors mount again and again while a real transcript scrolls (bare bench)
+---
+## What
+From ^tkd007j (real-host bench, 2026-11-30, variant "bare" = `ConversationView(session:)` alone on the "Monday Stocks" session, 13 entries, 1400x800 window): over 7 flicks an EditorKit editor view appeared 151 times (harness counter `editorIn` 1 → 151), against 5 in the synthetic spike. The profile shows `EditorInputTextView.layout` (NSTextView viewport layout) about 100 ms and layer drawing about 360 ms more than the spike. Rows that move should be still pictures with the height cache (`TranscriptStaticRow*`, `TranscriptRowMotion.swift`), so live editors should not mount while the list moves.
+
+Find why, and remove the cause:
+1. Read the session entries: `/Users/wballard/github/swissarmyhammer/.briefs/scroll-bench/sessions/01M8P5NFGMSC40ZVXSDP5NY2SJ/transcript.jsonl` (read only; Testudo session-log format, the agent messages have Markdown with tables and code). Build the same entries in a headless test (`TranscriptEntry` values with the same content blocks).
+2. Find which rows are not covered by the cache (`TranscriptRowContent.Kind.uncovered`, rules in `Sources/AgentViewKit/Thread/TranscriptRowContent.swift:13`), and which rows mount a live editor while the thread is in motion.
+3. Make those rows covered (a still picture and an exact cached height), or keep the mounted editor alive across the motion so it does not mount again.
+
+## Acceptance Criteria
+- [ ] A headless test with the entries of the session shows which rows are uncovered; after the fix none of the messages of the session is uncovered (or the card says why one must stay so).
+- [ ] A headless test: moving the rows of such a thread through the window mounts no new live editor while the motion lasts.
+
+## Tests
+- [ ] New tests in `Tests/AgentViewKitTests/Thread/` as above; RED first.
+- [ ] `swift test` is green.
+
+## Workflow
+- Use `/tdd` — write failing tests first, then implement to make them pass. #scroll-perf
