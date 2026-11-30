@@ -100,6 +100,23 @@ enum ModelChangePlace: Hashable, Sendable {
   /// After the entry with this identity.
   case after(TranscriptEntry.ID)
 
+  /// The place of the line in the shown entries of a transcript
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``).
+  ///
+  /// A hidden entry has no row, so a line after a hidden entry goes after
+  /// the last shown entry before it, or before the first entry when no
+  /// shown entry comes before it.
+  ///
+  /// - Parameters:
+  ///   - transcript: The entries of the transcript, with the hidden ones.
+  ///   - kinds: The kinds of the hidden entries.
+  /// - Returns: The place among the shown entries.
+  func shown(in transcript: [TranscriptEntry], hiding kinds: Set<TranscriptEntryKind>) -> ModelChangePlace {
+    guard case .after(let id) = self, !kinds.isEmpty, let position = transcript.lastIndex(where: { $0.id == id })
+    else { return self }
+    return transcript[...position].last { !kinds.contains($0.kind) }.map { .after($0.id) } ?? .start
+  }
+
   /// The text form of the place: `start`, or the row key of the entry.
   ///
   /// The row key holds the `afterMessageId` of the notice and the kind of
@@ -150,15 +167,20 @@ struct ModelChangePlacements: Equatable, Sendable {
   /// Places the modelChanged notices of a session in its transcript.
   ///
   /// With no modelChanged notice, the placements read no entry of the
-  /// transcript. Two notices at one place keep their arrival order.
+  /// transcript. Two notices at one place keep their arrival order. A
+  /// notice after a hidden entry goes after the shown entry before it
+  /// (``ModelChangePlace/shown(in:hiding:)``).
   ///
   /// - Parameters:
   ///   - notices: The notices of the session, in arrival order. A notice of
   ///     another kind gets no line.
-  ///   - transcript: The entries of the transcript.
-  init(notices: [SessionNotice], transcript: [TranscriptEntry]) {
+  ///   - transcript: The entries of the transcript, with the hidden ones.
+  ///   - kinds: The kinds of the entries that the thread hides
+  ///     (``SwiftUI/View/hiddenTranscriptEntries(_:)``). The default hides
+  ///     no entry.
+  init(notices: [SessionNotice], transcript: [TranscriptEntry], hiding kinds: Set<TranscriptEntryKind> = []) {
     let placed = ModelChangeNotice.notices(in: notices).map { notice in
-      (place: notice.place(in: transcript), title: notice.title)
+      (place: notice.place(in: transcript).shown(in: transcript, hiding: kinds), title: notice.title)
     }
     linesByPlace = Dictionary(grouping: placed, by: \.place).mapValues { group in
       group.enumerated().map { index, notice in

@@ -59,6 +59,11 @@ import SwiftUI
   /// them.
   @ObservationIgnored private var rowsInView: Range<Int> = .zero ..< .zero
 
+  /// The kinds of the entries that the thread hides. The cache gets only
+  /// the shown entries, so the positions of the rows in view match its
+  /// entries.
+  @ObservationIgnored private var hiddenEntries: Set<TranscriptEntryKind> = []
+
   /// Whether a change of the transcript of the session feeds the cache.
   @ObservationIgnored private var tracksTranscript = false
 
@@ -104,6 +109,17 @@ import SwiftUI
   func noteRowWidth(_ width: CGFloat) {
     guard width != self.width else { return }
     self.width = width
+    feed()
+  }
+
+  /// Records the kinds of the entries that the thread hides
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). A new set feeds the
+  /// cache with the new shown entries.
+  ///
+  /// - Parameter kinds: The kinds of the hidden entries.
+  func noteHiddenEntries(_ kinds: Set<TranscriptEntryKind>) {
+    guard kinds != hiddenEntries else { return }
+    hiddenEntries = kinds
     feed()
   }
 
@@ -195,7 +211,7 @@ import SwiftUI
   /// a cache, a session and a width.
   private func feed() {
     guard let cache, let session, width > .zero else { return }
-    cache.update(entries: transcript(of: session), width: width, rowsInView: rowsInView)
+    cache.update(entries: transcript(of: session).hiding(hiddenEntries), width: width, rowsInView: rowsInView)
   }
 
   /// The transcript of the session. The first read after a change also
@@ -323,9 +339,11 @@ struct TranscriptRowHeightsFeed: ViewModifier {
   @Environment(\.toolCallOutputHidden) private var toolCallOutputHidden
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.displayScale) private var displayScale
+  @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
 
   func body(content: Content) -> some View {
     content
+      .onChange(of: hiddenEntries, initial: true) { heights.noteHiddenEntries(hiddenEntries) }
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
         heights.noteRowWidth(width)
       }

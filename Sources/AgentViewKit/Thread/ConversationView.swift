@@ -556,6 +556,11 @@ public struct ConversationView<EmptyState: View>: View {
   /// search asks for, and marks the rows of the hits (TestudoApp D207 (f)).
   @Environment(\.transcriptSearch) private var search
 
+  /// The kinds of the entries that the list hides
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). The list counts, pages,
+  /// scrolls and reports only the shown entries.
+  @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
+
   /// Makes the list of the transcript of a session model with a custom empty
   /// state.
   ///
@@ -606,18 +611,25 @@ public struct ConversationView<EmptyState: View>: View {
     hostAnchors ?? ownAnchors
   }
 
-  /// The row key of the last entry, or `nil` when the transcript is empty.
-  private var lastRowKey: String? {
-    session.transcript.last?.rowKey
+  /// The entries that the list shows: the transcript with no hidden entry
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``).
+  private var shownTranscript: [TranscriptEntry] {
+    session.transcript.hiding(hiddenEntries)
   }
 
-  /// The transcript list, or the empty state when the transcript has no
-  /// entry, with the banner of the agent state in the bottom bar.
+  /// The row key of the last shown entry, or `nil` when the list shows no
+  /// entry.
+  private var lastRowKey: String? {
+    shownTranscript.last?.rowKey
+  }
+
+  /// The transcript list, or the empty state when the list shows no entry,
+  /// with the banner of the agent state in the bottom bar.
   public var body: some View {
     // The bar gets the size of the proposal from the layout, and does not
     // measure the list on each frame of a scroll (^7q5zdsj).
     ProposalSizedLayout {
-      if session.transcript.isEmpty {
+      if shownTranscript.isEmpty {
         emptyState
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
@@ -650,6 +662,9 @@ public struct ConversationView<EmptyState: View>: View {
     .onChange(of: pageCount) {
       anchors.restoreAnchor()
     }
+    .onChange(of: hiddenEntries) {
+      keepShownRowInView()
+    }
     .onChange(of: search?.revealRequest, initial: true) {
       revealSearchHit()
     }
@@ -663,11 +678,12 @@ public struct ConversationView<EmptyState: View>: View {
     #if DEBUG
       let _ = BodyEvaluationCounter.note(ConversationLayout.listCounterKey(for: anchors))
     #endif
-    let count = session.transcript.count
+    let count = shownTranscript.count
     let shownCount = ConversationLayout.shownCount(
       count: count, pageSize: pageSize, pageCount: pageCount)
     let anchors = anchors
-    let placements = ModelChangePlacements(notices: session.notices, transcript: session.transcript)
+    let placements = ModelChangePlacements(
+      notices: session.notices, transcript: session.transcript, hiding: hiddenEntries)
     return EditorScrollView {
       VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
         if shownCount < count {
@@ -991,7 +1007,9 @@ public struct ConversationView<EmptyState: View>: View {
     TranscriptRowStack(
       session: session, shownCount: shownCount, placements: placements, entersWhileMoving: rowsEnterLive,
       rowsMoveLive: rowsMoveLive,
-      itemPosition: scrollSettle.itemID.flatMap { rowIndex.position(ofRowKey: $0, in: session) },
+      itemPosition: scrollSettle.itemID.flatMap {
+        rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries)
+      },
       keepsBottom: scrollSettle.keepsBottomRows, startsAtBottom: isStarting, anchors: anchors,
       position: scrollPosition,
       scrollOffset: scrollOffset,
@@ -1053,6 +1071,23 @@ public struct ConversationView<EmptyState: View>: View {
     scroll(to: .item(id))
   }
 
+  /// Keeps the scroll anchor after a change of the hidden entry kinds
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``): the list jumps to the
+  /// first row in view that the new set still shows, as it does for a new
+  /// page. A list that follows the bottom stays at the bottom.
+  ///
+  /// The change can remove the rows of most of the content. The scroll view
+  /// then clamps the old offset to the new end, so a move of the offset by
+  /// the height of the removed rows does not keep the row. The jump keeps
+  /// the anchor of the manager, so the clamp does not pin the list to the
+  /// bottom.
+  private func keepShownRowInView() {
+    guard !anchors.isPinnedToBottom else { return }
+    let shown = anchors.visibleIDs.first { rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries) != nil }
+    guard let shown else { return }
+    showItem(shown)
+  }
+
   /// Scrolls the list to the row of the search hit that the search of the
   /// thread asks for, and takes the request, so that a list that mounts
   /// again does not move to the hit again.
@@ -1095,7 +1130,8 @@ public struct ConversationView<EmptyState: View>: View {
       }
     case .item(let id):
       pageCount = ConversationLayout.pageCount(
-        forScrollTo: rowIndex.position(ofRowKey: id, in: session), count: session.transcript.count,
+        forScrollTo: rowIndex.position(ofRowKey: id, in: session, hiding: hiddenEntries),
+        count: shownTranscript.count,
         pageSize: pageSize, shownPages: pageCount)
       scrollSettle = .item(id)
     }
@@ -1155,7 +1191,9 @@ public struct ConversationView<EmptyState: View>: View {
     noteLastItem()
     // Each id gets its position one time from the index, and the sort
     // compares the stored positions.
-    let positioned = ids.map { (id: $0, position: rowIndex.position(ofRowKey: $0, in: session)) }
+    let positioned = ids.map {
+      (id: $0, position: rowIndex.position(ofRowKey: $0, in: session, hiding: hiddenEntries))
+    }
     let positions = positioned.compactMap(\.position)
     liveRows.noteVisible(positions: positions)
     rowHeights.noteRowsInView(positions: positions)
@@ -1179,12 +1217,12 @@ public struct ConversationView<EmptyState: View>: View {
       anchors.noteLastItemChanged(to: nil)
       return
     }
-    let keys = session.transcript.map(\.rowKey)
+    let keys = shownTranscript.map(\.rowKey)
     // With no old last item, each item is new. An old last item that the
     // thread removed gives no start: the change is not an append.
     let start: Int?
     if let old {
-      start = rowIndex.position(ofRowKey: old, in: session).map { $0 + 1 }
+      start = rowIndex.position(ofRowKey: old, in: session, hiding: hiddenEntries).map { $0 + 1 }
     } else {
       start = keys.startIndex
     }

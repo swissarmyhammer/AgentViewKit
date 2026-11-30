@@ -39,6 +39,11 @@ import Testing
   /// The scrolls to the bottom that the manager of the list sent.
   let bottomScrolls = BottomScrollRecord()
 
+  /// The kinds of the entries that the list hides
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). A test changes the set
+  /// to change the hidden entries of the list.
+  let hiddenEntries: HiddenEntryKinds
+
   /// Shows the list of `session` at the bottom.
   ///
   /// - Parameter session: The session of the list.
@@ -74,15 +79,21 @@ import Testing
   ///     a layout before the window, the scroll view keeps its offset at
   ///     zero, and SwiftUI moves it to the bottom when the host goes into
   ///     the window.
+  ///   - hidden: The kinds of the entries that the list hides at its start.
+  ///     The default hides no entry.
   init(
     session: SessionModel, frames: any TranscriptFrameSource, expandedBlocks: ExpandedBlocksStore? = nil,
     messageFooter: MessageFooter? = nil, barHeight: CGFloat = .zero,
-    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, laysOutBeforeWindow: Bool = true
+    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, laysOutBeforeWindow: Bool = true,
+    hidden: Set<TranscriptEntryKind> = []
   ) throws {
     self.session = session
     let heights = TranscriptStaticRowHeights(pictureByteLimit: pictureByteLimit)
     self.heights = heights
-    let list = ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
+    let hiddenEntries = HiddenEntryKinds(hidden)
+    self.hiddenEntries = hiddenEntries
+    let conversation = ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
+    let list = HiddenEntriesHost(hidden: hiddenEntries, content: conversation)
       .environment(\.expandedBlocksStore, expandedBlocks)
       .environment(\.messageFooter, messageFooter)
       .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
@@ -149,19 +160,23 @@ import Testing
   ///     footer.
   ///   - pictureByteLimit: The most bytes of the bitmaps of the pictures of
   ///     the height cache. The default is the default of the cache.
+  ///   - hidden: The kinds of the entries that the list hides. The helper
+  ///     waits only for the heights of the shown rows. The default hides no
+  ///     entry.
   /// - Returns: The list, at rest.
   static func makeCached(
     session: SessionModel, frames: any TranscriptFrameSource, messageFooter: MessageFooter? = nil,
-    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit
+    pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, hidden: Set<TranscriptEntryKind> = []
   ) async throws -> MovingThread {
     let thread = try MovingThread(
       session: session, frames: frames, expandedBlocks: ExpandedBlocksStore(), messageFooter: messageFooter,
-      pictureByteLimit: pictureByteLimit)
+      pictureByteLimit: pictureByteLimit, hidden: hidden)
     thread.settle()
     let cache = try #require(thread.heights.cache, "the list has no height cache")
-    await cache.computeHeights(of: session.transcript.map(\.rowKey))
+    let shown = session.transcript.hiding(hidden)
+    await cache.computeHeights(of: shown.map(\.rowKey))
     thread.settle()
-    try #require(session.transcript.allSatisfy { cache.knowsHeight(of: $0.id) }, "a row has no exact height")
+    try #require(shown.allSatisfy { cache.knowsHeight(of: $0.id) }, "a row has no exact height")
     return thread
   }
 
@@ -346,6 +361,36 @@ import Testing
     hosting.layoutSubtreeIfNeeded()
     PendingRunLoopBlocks.run()
     hosting.layoutSubtreeIfNeeded()
+  }
+}
+
+/// The kinds of the entries that the list of a ``MovingThread`` hides.
+///
+/// The value is observable, so a change of ``kinds`` changes the hidden set
+/// of the list in its next layout.
+@MainActor @Observable final class HiddenEntryKinds {
+  /// The kinds of the hidden entries.
+  var kinds: Set<TranscriptEntryKind>
+
+  /// Makes the value.
+  ///
+  /// - Parameter kinds: The kinds of the hidden entries.
+  init(_ kinds: Set<TranscriptEntryKind>) {
+    self.kinds = kinds
+  }
+}
+
+/// A view that hides the entries of the kinds of a ``HiddenEntryKinds`` in
+/// its content (``SwiftUI/View/hiddenTranscriptEntries(_:)``).
+private struct HiddenEntriesHost<Content: View>: View {
+  /// The kinds of the hidden entries.
+  let hidden: HiddenEntryKinds
+
+  /// The content.
+  let content: Content
+
+  var body: some View {
+    content.hiddenTranscriptEntries(hidden.kinds)
   }
 }
 
