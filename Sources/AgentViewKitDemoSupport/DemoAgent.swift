@@ -49,12 +49,24 @@ public final class DemoAgent {
   /// `acp-agent` program of the user.
   static let agentDotfolderName = "agentviewkit-demo"
 
+  /// The user layer of the agent below a configuration root
+  /// (`XDG_CONFIG_HOME`): the folder ``agentDotfolderName``.
+  ///
+  /// - Parameter configurationRoot: The configuration root of the agent.
+  /// - Returns: The folder of the user layer.
+  static func userLayerDirectory(below configurationRoot: URL) -> URL {
+    configurationRoot.appending(path: agentDotfolderName, directoryHint: .isDirectory)
+  }
+
   /// The profile of the ACP tab and of the recorded sessions: `small`, the
-  /// bundled profile of FoundationModelsACPAgent for a Mac with less memory.
+  /// default profile of FoundationModelsACPAgent for a Mac with less memory.
   /// A profile is a file `profiles/<name>.yaml` of the project layer, of the
-  /// user layer or of the bundled resources of the agent (its
-  /// `ProfileStore`). The defaults layer gives no profile file, thus the
-  /// demo selects a bundled profile and writes no profile file.
+  /// user layer or of a skills marketplace (the `ProfileLayers` of the
+  /// agent). The agent has no compiled profile. The defaults layer gives no
+  /// profile file, thus the ACP tab selects the `small` file of the skills
+  /// marketplace, which the agent clones before its first model choice. A
+  /// stage of recorded sessions gives the file in a local
+  /// ``DemoProfileMarketplace``.
   nonisolated public static let defaultProfileName = "small"
 
   /// The model of the `standard` and the `flash` slot of
