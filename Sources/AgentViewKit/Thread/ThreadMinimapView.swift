@@ -162,6 +162,11 @@ public struct ThreadMinimapView: View {
   let minimumItemCount: Int
 
   @Environment(\.editorTheme) private var editorTheme
+
+  /// The kinds of the entries that the thread hides
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). A hidden entry has no
+  /// tick.
+  @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
   @ThemeFontScale(.display) private var fontScale
 
   /// Makes the rail of the transcript of a session model.
@@ -222,17 +227,24 @@ public struct ThreadMinimapView: View {
   /// transcript order: each entry that draws a row in the thread.
   ///
   /// An entry that draws no row (``TranscriptEntry/drawsNoRow``), such as
-  /// an agent message with no text, has no tick. The rail counts, scrubs and
-  /// adjusts over these entries only, so each tick goes to a row in view.
+  /// an agent message with no text, has no tick. A hidden entry
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``) has no row, so it has
+  /// no tick too. The rail counts, scrubs and adjusts over these entries
+  /// only, so each tick goes to a row in view.
   ///
-  /// - Parameter transcript: The entries of `SessionModel.transcript`.
+  /// - Parameters:
+  ///   - transcript: The entries of `SessionModel.transcript`.
+  ///   - kinds: The kinds of the hidden entries. The default hides no
+  ///     entry.
   /// - Returns: The entries.
-  static func tickEntries(of transcript: [TranscriptEntry]) -> [TranscriptEntry] {
-    transcript.filter { !$0.drawsNoRow }
+  static func tickEntries(
+    of transcript: [TranscriptEntry], hiding kinds: Set<TranscriptEntryKind> = []
+  ) -> [TranscriptEntry] {
+    transcript.hiding(kinds).filter { !$0.drawsNoRow }
   }
 
   public var body: some View {
-    let entries = Self.tickEntries(of: session.transcript)
+    let entries = Self.tickEntries(of: session.transcript, hiding: hiddenEntries)
     if entries.count >= minimumItemCount, !entries.isEmpty {
       rail(entries: entries)
     }

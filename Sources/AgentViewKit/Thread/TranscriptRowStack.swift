@@ -23,6 +23,13 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
   /// (``TranscriptElementHeights/isKnown(_:width:source:)``).
   let isKnown: [Bool]
 
+  /// The kinds of the hidden entries of the geometry
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). The positions of the
+  /// geometry are positions in the transcript with no entry of these kinds,
+  /// so the window shows the rows of the geometry with the same set, and
+  /// the stack can tell a change of the set from a change of the heights.
+  let hidden: Set<TranscriptEntryKind>
+
   /// Makes the geometry of the shown rows.
   ///
   /// - Parameters:
@@ -33,13 +40,19 @@ nonisolated struct TranscriptStackGeometry: Equatable, Sendable {
   ///     layout, in the order of `rows`.
   ///   - isKnown: Whether the height of each shown row was known, in the
   ///     order of `rows`.
-  init(firstPosition: Int, rows: TranscriptRowGeometry, isLaidOut: [Bool], isKnown: [Bool]) {
+  ///   - hidden: The kinds of the hidden entries. The default hides no
+  ///     entry.
+  init(
+    firstPosition: Int, rows: TranscriptRowGeometry, isLaidOut: [Bool], isKnown: [Bool],
+    hidden: Set<TranscriptEntryKind> = []
+  ) {
     precondition(rows.count == isLaidOut.count, "each row has one layout state")
     precondition(rows.count == isKnown.count, "each row has one height state")
     self.firstPosition = firstPosition
     self.rows = rows
     self.isLaidOut = isLaidOut
     self.isKnown = isKnown
+    self.hidden = hidden
   }
 
   /// The row key of the anchor of a height change: the first row in view
@@ -437,6 +450,11 @@ struct TranscriptRowStack: View {
 
   @Environment(\.editorStyle) private var editorStyle
 
+  /// The kinds of the entries that the thread hides
+  /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``). A hidden entry has no
+  /// element and no spacing.
+  @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
+
   /// The heights of the layouts of the elements.
   @State private var elements = TranscriptElementHeights()
 
@@ -451,7 +469,7 @@ struct TranscriptRowStack: View {
   @State private var width: CGFloat = .zero
 
   var body: some View {
-    let transcript = session.transcript
+    let transcript = session.transcript.hiding(hiddenEntries)
     let metrics = metrics
     let target = targetGeometry(of: transcript, metrics: metrics)
     TranscriptRowWindow(
@@ -505,7 +523,8 @@ struct TranscriptRowStack: View {
       rowKeys: positions.map { transcript[$0].rowKey }, heights: heights, spacing: metrics.spacing)
     let isLaidOut = positions.map { elements.isLaidOut(transcript[$0].id, width: width) }
     let isKnown = positions.map { elements.isKnown(transcript[$0].id, width: width, source: rowHeights) }
-    return TranscriptStackGeometry(firstPosition: first, rows: rows, isLaidOut: isLaidOut, isKnown: isKnown)
+    return TranscriptStackGeometry(
+      firstPosition: first, rows: rows, isLaidOut: isLaidOut, isKnown: isKnown, hidden: hiddenEntries)
   }
 
   /// The geometry to lay out: the geometry that the stack laid out last,
@@ -534,11 +553,18 @@ struct TranscriptRowStack: View {
   /// its place, when the stack keeps the rows in view
   /// (``keepsRowsInView``).
   ///
+  /// A change of the hidden entry kinds moves no offset. It can remove the
+  /// rows of most of the content, and the scroll view then clamps the old
+  /// offset to the new end before it applies a new offset. The list keeps
+  /// its scroll anchor for that change itself: it jumps to the first row in
+  /// view that stays (``ConversationView``).
+  ///
   /// - Parameter new: The new geometry.
   private func apply(_ new: TranscriptStackGeometry) {
     let old = applied
     applied = new
-    guard let old, let offset = anchoredOffset(from: old, to: new), keepsRowsInView else { return }
+    guard let old, old.hidden == new.hidden, let offset = anchoredOffset(from: old, to: new), keepsRowsInView
+    else { return }
     scrollOffset.y = offset
     position.value.scrollTo(y: offset)
   }
@@ -684,8 +710,10 @@ struct TranscriptRowWindow: View {
     #endif
     // The body reads the count, so a report that needs a row evaluates it.
     let _ = mountRequests
-    let transcript = session.transcript
     let geometry = geometry
+    // The window shows the entries of the hidden set of its geometry, so
+    // the positions of the geometry and of the slots agree.
+    let transcript = session.transcript.hiding(geometry.hidden)
     let plan = TranscriptMountPlan(
       geometry: geometry, itemPosition: itemPosition, keepsBottom: keepsBottom, leadsMotion: rowsMoveLive,
       startsAtBottom: startsAtBottom)
