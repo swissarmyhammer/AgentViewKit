@@ -550,6 +550,10 @@ public struct ConversationView<EmptyState: View>: View {
   /// The store of the expanded blocks that the host gives, or `nil`.
   @Environment(\.expandedBlocksStore) private var hostExpandedBlocks
 
+  /// The row that the list keeps in view after a change of the hidden
+  /// entry kinds (``HiddenEntriesAnchor``).
+  @State private var hiddenAnchor = HiddenEntriesAnchor()
+
   @Environment(\.conversationPageSize) private var pageSize
   @Environment(\.editorStyle) private var editorStyle
 
@@ -1129,10 +1133,13 @@ public struct ConversationView<EmptyState: View>: View {
   /// then clamps the old offset to the new end, so a move of the offset by
   /// the height of the removed rows does not keep the row. The jump keeps
   /// the anchor of the manager, so the clamp does not pin the list to the
-  /// bottom.
+  /// bottom. With a height cache, the list can report the rows of the
+  /// clamp before this action runs, so the row and the pin state come from
+  /// before that report (``HiddenEntriesAnchor``).
   private func keepShownRowInView() {
-    guard !anchors.isPinnedToBottom else { return }
-    let shown = anchors.visibleIDs.first { shownPosition(ofRowKey: $0) != nil }
+    let shown = hiddenAnchor.takeKeptRow(hidden: hiddenEntries, anchors: anchors) {
+      shownPosition(ofRowKey: $0) != nil
+    }
     guard let shown else { return }
     showItem(shown)
   }
@@ -1234,6 +1241,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///   - isNearBottom: Whether the end of the list is in the tolerance of
   ///     the manager, or `nil` to use the last known value.
   private func noteVisible(ids: [String], isNearBottom: Bool?) {
+    hiddenAnchor.noteReport(hidden: hiddenEntries, anchors: anchors) { shownPosition(ofRowKey: $0) != nil }
     if let isNearBottom {
       self.isNearBottom = isNearBottom
     }

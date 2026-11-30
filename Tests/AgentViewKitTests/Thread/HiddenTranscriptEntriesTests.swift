@@ -243,12 +243,34 @@ import Testing
 
   /// A production change that fails this test: a change of the hidden set
   /// keeps the old offset, so the scroll view clamps it to the new end, and
-  /// the first shown row in view before the change leaves the view.
+  /// the first shown row in view before the change leaves the view. The
+  /// list has the height cache of its own store of the expanded blocks.
   @Test func aChangeOfTheHiddenSetKeepsTheFirstShownRowInView() async throws {
+    try await Self.expectAChangeOfTheHiddenSetKeepsTheFirstShownRowInView(expandedBlocks: nil)
+  }
+
+  /// A production change that fails this test: with the height cache of a
+  /// store from the host, as an ``AgentThreadView`` gives, the list reports
+  /// the rows of the clamp before its change action, and the action no
+  /// longer finds the first shown row that was in view (card ^7zhdtbq).
+  @Test func aChangeOfTheHiddenSetWithAHostStoreKeepsTheFirstShownRowInView() async throws {
+    try await Self.expectAChangeOfTheHiddenSetKeepsTheFirstShownRowInView(expandedBlocks: ExpandedBlocksStore())
+  }
+
+  /// Shows a list of answers and thoughts away from the bottom, hides the
+  /// thoughts, and expects the first answer in view before the change to
+  /// be the first row in view after it.
+  ///
+  /// - Parameter expandedBlocks: The store of the expanded blocks that the
+  ///   host gives, or `nil` for the store of the list.
+  static func expectAChangeOfTheHiddenSetKeepsTheFirstShownRowInView(
+    expandedBlocks: ExpandedBlocksStore?
+  ) async throws {
     let items = (0..<Self.answerCount).flatMap {
       [PreviewTranscriptItem.agent(Self.answer($0)), .thought("Thought \($0).")]
     }
-    let thread = try MovingThread(session: .preview(transcript: items))
+    let thread = try MovingThread(
+      session: .preview(transcript: items), frames: TranscriptDisplayLinkFrames(), expandedBlocks: expandedBlocks)
     thread.settle()
     await thread.jumpAtRest(to: thread.session.transcript[Self.answerCount].rowKey)
     thread.scrollAtRest(to: thread.scrollView.contentView.bounds.origin.y - Self.stepDistance)
