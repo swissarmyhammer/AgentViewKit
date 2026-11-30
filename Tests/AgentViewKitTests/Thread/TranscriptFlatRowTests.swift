@@ -100,8 +100,7 @@ import Testing
   /// new row runs the renderer on the main thread.
   @Test func aFlatRowThatEntersAgainDrawsNoChromePicture() async {
     let header = TranscriptToolCallHeader(
-      title: "Read Sources/FlatRow/Chrome.swift", kind: .read, status: .completed, isExpanded: false,
-      isExpandable: true)
+      title: "Read Sources/FlatRow/Chrome.swift", kind: .read, status: .completed, disclosure: .collapsed)
     let host = await StaticRowHost.makeCached(
       .toolCall(title: header.title, kind: header.kind, status: header.status), width: Self.width)
     let key = TranscriptChromePictures.counterKey(for: .toolCallHeader(header))

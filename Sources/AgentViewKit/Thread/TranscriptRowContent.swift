@@ -253,11 +253,10 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     else { return nil }
     let kindSymbol = TranscriptRowSymbols.tool(call.shownKind)
     let statusSymbol = TranscriptRowSymbols.status(status)
-    let shownExpanded = isExpanded && !outputHidden
     let header = TranscriptToolCallHeader(
       title: ToolCallView.displayTitle(call.shownTitle), kind: call.shownKind, status: status,
-      isExpanded: shownExpanded, isExpandable: !outputHidden)
-    guard shownExpanded else {
+      disclosure: TranscriptToolCallHeader.Disclosure(isExpanded: isExpanded, outputHidden: outputHidden))
+    guard header.disclosure.isExpanded else {
       return ToolCall(header: header, kindSymbol: kindSymbol, statusSymbol: statusSymbol, body: nil)
     }
     guard let body = toolCallBody(call) else { return nil }

@@ -393,12 +393,13 @@ public struct ToolCallView: View {
   public var body: some View {
     let id = entry.id.rowKey
     let store = environmentStore ?? ownStore
-    let expanded = !outputHidden && store.isExpanded(entry: .toolCall(entry))
+    let disclosure = TranscriptToolCallHeader.Disclosure(
+      isExpanded: store.isExpanded(entry: .toolCall(entry)), outputHidden: outputHidden)
     return ContentTileStack {
-      ToolCallHeader(entry: entry, store: store, expanded: expanded, expandable: !outputHidden)
+      ToolCallHeader(entry: entry, store: store, disclosure: disclosure)
     } body: {
       ToolCallWaitingStatus(entry: entry)
-      if expanded {
+      if disclosure.isExpanded {
         ToolCallBody(entry: entry, registration: toolCallRegistry.registration(named: entry.name), editorStyle: editorStyle)
           .equatable()
           .diffPlace(.toolCall)
@@ -436,7 +437,7 @@ private struct ToolCallLabel: ViewModifier {
 /// The row of a ``ToolCallView``: the button that expands the call (an
 /// EditorKit `EditorPlainButton`), and the status of the MCP server the call
 /// waits for. A call that cannot expand shows its header with no button
-/// (``ToolCallStillHeader``).
+/// (``ToolCallHeaderControl``).
 ///
 /// The row reads the status of the entry. The ``BodyEvaluationCounter`` key of
 /// the row is ``ToolCallView/rowCounterKey(for:)``.
@@ -447,11 +448,8 @@ private struct ToolCallHeader: View {
   /// The store of the user decisions.
   let store: ExpandedBlocksStore
 
-  /// `true` while the call is expanded.
-  let expanded: Bool
-
-  /// `true` when the call can expand: its output is not hidden.
-  let expandable: Bool
+  /// The disclosure state of the call.
+  let disclosure: TranscriptToolCallHeader.Disclosure
 
   @Environment(\.toolCallConnectionState) private var connectionState
   @Environment(\.editorStyle) private var editorStyle
@@ -470,17 +468,9 @@ private struct ToolCallHeader: View {
     return HStack(spacing: editorStyle.spacing.s) {
       let header = TranscriptToolCallHeader(
         title: ToolCallView.displayTitle(entry.shownTitle), kind: entry.shownKind, status: status,
-        isExpanded: expanded, isExpandable: expandable)
-      if expandable {
-        ToolCallToggle(header: header, title: title) {
-          store.toggle(entry: .toolCall(entry))
-        }
-        .accessibilityValue(
-          expanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
-        )
-        .accessibilityIdentifier(ToolCallView.toggleIdentifier(for: id))
-      } else {
-        ToolCallStillHeader(header: header, title: title)
+        disclosure: disclosure)
+      ToolCallHeaderControl(header: header, title: title, identifier: ToolCallView.toggleIdentifier(for: id)) {
+        store.toggle(entry: .toolCall(entry))
       }
       if let status = connectionState?(entry) {
         StatusCaption(status: EditorStatus(status), identifier: ConnectionRow.statusIdentifier(for: status))
@@ -503,13 +493,48 @@ private struct ToolCallHeader: View {
   }
 }
 
+/// The header of a ``ToolCallView``: the button that expands the call
+/// (``ToolCallToggle``), or, for a call whose output is hidden, the header
+/// with no button (``ToolCallStillHeader``).
+///
+/// ``ToolCallView`` shows it, and the flat form of a static row draws a
+/// picture of it (``TranscriptChromeLine/toolCallHeader(_:)``). Thus the row
+/// and the picture make the same choice.
+struct ToolCallHeaderControl: View {
+  /// The header data: the title, the kind, the status and the disclosure
+  /// state.
+  let header: TranscriptToolCallHeader
+
+  /// The title as the header shows it, such as with the find highlight.
+  let title: Text
+
+  /// The accessibility identifier of the button, such as
+  /// ``ToolCallView/toggleIdentifier(for:)``.
+  let identifier: String
+
+  /// The action of a press on the button: it expands or collapses the call.
+  let action: () -> Void
+
+  var body: some View {
+    switch header.disclosure {
+    case .hidden:
+      ToolCallStillHeader(header: header, title: title)
+    case .collapsed, .expanded:
+      ToolCallToggle(header: header, title: title, action: action)
+        .accessibilityValue(
+          header.disclosure.isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
+        )
+        .accessibilityIdentifier(identifier)
+    }
+  }
+}
+
 /// The button of the header of a ``ToolCallView``, which expands the call:
 /// an EditorKit `EditorPlainButton` (the theme, and the one focus ring of
 /// EditorKit) around the symbol of the kind, the title, the status symbol
 /// and the disclosure symbol.
 ///
-/// ``ToolCallView`` shows it, and the flat form of a static row draws a
-/// picture of it (``TranscriptChromeLine/toolCallHeader(_:)``, card
+/// ``ToolCallHeaderControl`` shows it for a call that can expand (card
 /// ^9ync5h3).
 struct ToolCallToggle: View {
   /// The header data: the title, the kind, the status and the open state.
@@ -576,9 +601,9 @@ private struct ToolCallHeaderLabel: View {
         .truncationMode(.middle)
       Spacer(minLength: editorStyle.spacing.s)
       statusGlyph
-      if header.isExpandable {
+      if header.disclosure != .hidden {
         EditorSymbolImage(.action(.disclosure))
-          .rotationEffect(header.isExpanded ? ReasoningView.expandedChevronAngle : .zero)
+          .rotationEffect(header.disclosure.isExpanded ? ReasoningView.expandedChevronAngle : .zero)
       }
     }
   }

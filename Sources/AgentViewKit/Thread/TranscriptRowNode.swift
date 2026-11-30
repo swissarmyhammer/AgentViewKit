@@ -112,11 +112,40 @@ nonisolated struct TranscriptToolCallHeader: Hashable, Sendable {
   /// The shown status of the call.
   let status: ToolCallStatus
 
-  /// Whether the card is expanded.
-  let isExpanded: Bool
+  /// The disclosure state of the card.
+  let disclosure: Disclosure
 
-  /// Whether the card can expand. A card whose output is hidden
-  /// (``SwiftUI/View/toolCallOutputHidden(_:)``) cannot expand: its header
-  /// is not a button, and it shows no disclosure symbol.
-  let isExpandable: Bool
+  /// The disclosure state of a tool call card.
+  enum Disclosure: Hashable, Sendable {
+    /// The card hides its output (``SwiftUI/View/toolCallOutputHidden(_:)``)
+    /// and cannot expand: its header is not a button, and it shows no
+    /// disclosure symbol.
+    case hidden
+
+    /// The card can expand, and it is collapsed.
+    case collapsed
+
+    /// The card is expanded.
+    case expanded
+
+    /// The disclosure state of a card. This is the one rule that a card
+    /// with hidden output is never expanded: the row and the height cache
+    /// both read it.
+    ///
+    /// - Parameters:
+    ///   - isExpanded: Whether the store expands the card.
+    ///   - outputHidden: Whether the card hides its output.
+    init(isExpanded: Bool, outputHidden: Bool) {
+      guard !outputHidden else {
+        self = .hidden
+        return
+      }
+      self = isExpanded ? .expanded : .collapsed
+    }
+
+    /// Whether the card is expanded.
+    var isExpanded: Bool {
+      self == .expanded
+    }
+  }
 }

@@ -532,12 +532,7 @@ extension TranscriptChromeLine {
     case .codeBlockHeader(let title): CodeBlockHeader(title: title) {}
     case .thoughtHeader(let title):
       ReasoningHeader(id: "", title: title, isOn: .constant(false), isExpanded: false) {}
-    case .toolCallHeader(let header):
-      if header.isExpandable {
-        ToolCallToggle(header: header, title: Text(header.title)) {}
-      } else {
-        ToolCallStillHeader(header: header, title: Text(header.title))
-      }
+    case .toolCallHeader(let header): ToolCallHeaderControl(header: header, title: Text(header.title), identifier: "") {}
     }
   }
 

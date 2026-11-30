@@ -248,7 +248,7 @@ nonisolated private struct TranscriptRowRule {
   /// - Parameter call: The data of the card.
   /// - Returns: The card.
   func toolCall(_ call: TranscriptRowContent.ToolCall) -> TranscriptRowNode? {
-    let disclosure = call.header.isExpandable ? [metrics.disclosureSymbol] : []
+    let disclosure = call.header.disclosure == .hidden ? [] : [metrics.disclosureSymbol]
     let symbols = [call.kindSymbol, call.statusSymbol] + disclosure
     let header = chrome(
       [metrics.height(.buttonText)] + symbols.map { metrics.height(.buttonSymbol($0)) },
