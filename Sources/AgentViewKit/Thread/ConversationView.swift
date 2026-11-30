@@ -404,7 +404,7 @@ extension View {
 /// The rows and their height cache read the store of the expanded blocks
 /// of the environment (`\.expandedBlocksStore`). When the host gives no
 /// store, the view gives its rows a store of its own for each session
-/// (``SessionExpandedBlocks``), so the rows still have their cached heights
+/// (``PerSessionStore``), so the rows still have their cached heights
 /// and show still pictures while they move. An agent command scope of the
 /// same session around the view gets that store too, so Expand All acts on
 /// the rows. A store of the host wins.
@@ -544,8 +544,11 @@ public struct ConversationView<EmptyState: View>: View {
 
   /// The store of the expanded blocks of each session that the view makes
   /// when the host gives no store. Without a store, the rows have no height
-  /// cache (cards ^3gqqhkw, ^tkd007j).
-  @State private var ownExpandedBlocks = SessionExpandedBlocks()
+  /// cache (cards ^3gqqhkw, ^tkd007j). A store keys its decisions by the
+  /// row key of an entry, so a new session of the view does not read the
+  /// decisions of the session before it, and a return to a session gets
+  /// its decisions again.
+  @State private var ownExpandedBlocks = PerSessionStore { ExpandedBlocksStore() }
 
   /// The store of the expanded blocks that the host gives, or `nil`.
   @Environment(\.expandedBlocksStore) private var hostExpandedBlocks
@@ -634,7 +637,7 @@ public struct ConversationView<EmptyState: View>: View {
   /// The store of the expanded blocks that the view gives to its rows: the
   /// store of the host, or the store of the view for the session.
   private var expandedBlocks: ExpandedBlocksStore {
-    hostExpandedBlocks ?? ownExpandedBlocks.store(for: session.sessionId)
+    hostExpandedBlocks ?? ownExpandedBlocks.value(for: session.sessionId)
   }
 
   /// The entries that the list shows: the transcript with no hidden entry

@@ -136,17 +136,17 @@ import Testing
   /// for each session that it shows, so a new session of the list reads
   /// the expanded state of the session before it.
   @Test func eachSessionHasItsOwnDefaultStore() {
-    let stores = SessionExpandedBlocks()
+    let stores = PerSessionStore { ExpandedBlocksStore() }
 
-    #expect(stores.store(for: SessionId(rawValue: "first")) !== stores.store(for: SessionId(rawValue: "second")))
+    #expect(stores.value(for: SessionId(rawValue: "first")) !== stores.value(for: SessionId(rawValue: "second")))
   }
 
   /// A production change that fails this test: the list makes a new store
   /// on each read, so a return to a session loses its expanded state.
   @Test func aSessionKeepsItsDefaultStore() {
-    let stores = SessionExpandedBlocks()
+    let stores = PerSessionStore { ExpandedBlocksStore() }
     let id = SessionId(rawValue: "kept")
 
-    #expect(stores.store(for: id) === stores.store(for: id))
+    #expect(stores.value(for: id) === stores.value(for: id))
   }
 }

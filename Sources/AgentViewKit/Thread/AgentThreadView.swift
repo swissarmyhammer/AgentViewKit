@@ -204,8 +204,11 @@ public struct AgentThreadView<Composer: View>: View {
   /// keeps ids, and looks them up in the live tree (``SessionFocus``).
   @State private var focus = SessionFocus()
 
-  /// The scroll position of each session that the view showed.
-  @State private var anchorStore = SessionAnchorStore()
+  /// The scroll position of each session that the view showed, so that a
+  /// switch to a child and back keeps the place of each. The unsent draft
+  /// is the draft of the session model, which the model keeps for each
+  /// session.
+  @State private var anchorStore = PerSessionStore { ScrollAnchorManager() }
 
   /// Whether the list of Jump to Session shows.
   @State private var isJumpPresented = false
@@ -361,7 +364,7 @@ public struct AgentThreadView<Composer: View>: View {
 
   /// The manager of the scroll position that the view uses.
   private var anchors: ScrollAnchorManager {
-    hostAnchors ?? anchorStore.anchors(for: session.sessionId)
+    hostAnchors ?? anchorStore.value(for: session.sessionId)
   }
 
   public var body: some View {
@@ -640,26 +643,6 @@ public struct AgentThreadView<Composer: View>: View {
     } catch {
       session.appendError(reporting: error)
     }
-  }
-}
-
-/// The scroll position of each session that a thread view showed, so that a
-/// switch to a child and back keeps the place of each. The unsent draft is
-/// the draft of the session model, which the model keeps for each session.
-@MainActor
-final class SessionAnchorStore {
-  /// The manager of each session id.
-  private var managers: [SessionId: ScrollAnchorManager] = [:]
-
-  /// The manager of a session, made at the first request.
-  ///
-  /// - Parameter id: The id of the session.
-  /// - Returns: The manager.
-  func anchors(for id: SessionId) -> ScrollAnchorManager {
-    if let existing = managers[id] { return existing }
-    let made = ScrollAnchorManager()
-    managers[id] = made
-    return made
   }
 }
 

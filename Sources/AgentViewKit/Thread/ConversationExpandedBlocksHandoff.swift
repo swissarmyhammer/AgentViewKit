@@ -1,38 +1,6 @@
 import EditorCommands
-import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
-
-/// The store of the expanded blocks of each session that a
-/// ``ConversationView`` showed, when the host gives no store.
-///
-/// The height cache of the rows needs a store
-/// (``TranscriptStaticRowHeights/makeCache(theme:expandedBlocks:hasDefaultLook:messageFooter:imageFolder:toolCallOutputHidden:pictureByteLimit:)``),
-/// so a view with no store from the host has no cache. The view thus
-/// makes one store for each session. A store keys its decisions by the row
-/// key of an entry, so a new session of the view does not read the
-/// decisions of the session before it, and a return to a session gets its
-/// decisions again, as ``SessionAnchorStore`` keeps the scroll position of
-/// each session.
-@MainActor
-final class SessionExpandedBlocks {
-  /// The store of each session id.
-  private var stores: [SessionId: ExpandedBlocksStore] = [:]
-
-  /// The store of a session, made at the first request.
-  ///
-  /// The view reads the store in its body. The dictionary is not observed,
-  /// so a new store invalidates no view.
-  ///
-  /// - Parameter id: The id of the session.
-  /// - Returns: The store.
-  func store(for id: SessionId) -> ExpandedBlocksStore {
-    if let existing = stores[id] { return existing }
-    let made = ExpandedBlocksStore()
-    stores[id] = made
-    return made
-  }
-}
 
 /// Gives the store of the expanded blocks of a ``ConversationView`` to the
 /// agent command target of an enclosing agent command scope of the same
@@ -62,9 +30,7 @@ struct ConversationExpandedBlocksHandoff: ViewModifier {
   /// The segment of the enclosing agent command scope, or `nil`.
   @Environment(\.agentCommandScopeSegment) private var enclosingSegment
 
-  // `Self.Content` names the content of the modifier, and not the content
-  // type of FoundationModelsACP.
-  func body(content: Self.Content) -> some View {
+  func body(content: Content) -> some View {
     // The mount is in the background, so a change of the condition does
     // not change the identity of the content.
     content.background {

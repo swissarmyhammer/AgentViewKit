@@ -25,12 +25,18 @@ final class HiddenEntriesAnchor {
   /// first report.
   private var hidden: Set<TranscriptEntryKind>?
 
-  /// The row to keep in view for a new set, or `nil` when the list
-  /// followed the bottom or no row in view stays.
-  private var keptRow: String?
+  /// The report of a new set that came before its change action.
+  private var kept = KeptReport.none
 
-  /// Whether a report of a new set came before its change action.
-  private var hasKeptRow = false
+  /// The state of the first report of a new hidden set.
+  private enum KeptReport {
+    /// No report of a new set came since the last change action.
+    case none
+
+    /// A report of a new set came. The row is the row to keep in view, or
+    /// `nil` when the list followed the bottom or no row in view stays.
+    case reported(row: String?)
+  }
 
   /// Records the state of the manager at the first report of a new hidden
   /// set, before the manager takes the report.
@@ -47,9 +53,8 @@ final class HiddenEntriesAnchor {
       hidden = kinds
       return
     }
-    guard kinds != hidden, !hasKeptRow else { return }
-    hasKeptRow = true
-    keptRow = Self.row(in: anchors, isShown: isShown)
+    guard kinds != hidden, case .none = kept else { return }
+    kept = .reported(row: Self.row(in: anchors, isShown: isShown))
   }
 
   /// The row to keep in view after a change to a new hidden set: the row
@@ -66,10 +71,13 @@ final class HiddenEntriesAnchor {
   func takeKeptRow(
     hidden kinds: Set<TranscriptEntryKind>, anchors: ScrollAnchorManager, isShown: (String) -> Bool
   ) -> String? {
-    let row = hasKeptRow ? keptRow : Self.row(in: anchors, isShown: isShown)
+    let row: String?
+    switch kept {
+    case .none: row = Self.row(in: anchors, isShown: isShown)
+    case .reported(let reportedRow): row = reportedRow
+    }
     hidden = kinds
-    keptRow = nil
-    hasKeptRow = false
+    kept = .none
     return row
   }
 
