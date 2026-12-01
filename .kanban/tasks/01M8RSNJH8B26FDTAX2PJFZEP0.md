@@ -33,8 +33,15 @@ comments:
     - evidence: commit 81ca79a4; 3 files — Tests/AgentViewKitTests/Helpers/CursorOverride.swift (new), Tests/AgentViewKitTests/Helpers/MouseMovesTests.swift (new), Tests/AgentViewKitTests/Helpers/MouseMoves.swift; filter on 4 suites 5/5 passed; full swift test 1 of 2 green (other run: unrelated ^rx6m72d)
     - next: /review
   timestamp: 2026-12-01T13:55:44.271332+00:00
-position_column: doing
-position_ordinal: '8380'
+- actor: claude-code
+  id: 01m8ryd6sg7n9hcyje6tdb1aw0
+  text: |-
+    ### review — clean
+    - evidence: `review sha 81ca79a4~1..81ca79a4`. 3 files reviewed. 0 findings (0 confirmed, 2 refuted). The added lines have no sleep, poll, retry, clock, timeLimit or XCUITest. The added lines show no window, take no focus and read no source text. `Package.swift` did not change, thus there is no new target.
+    - next: The task stays in review. The item "`swift test`: green" stays open until a full run on a quiet Mac. After that run, the orchestrator moves the task to done.
+  timestamp: 2026-12-01T13:58:46.320890+00:00
+position_column: review
+position_ordinal: '80'
 title: The mouse-move hover tests fail in some full runs
 ---
 ## What

@@ -20,6 +20,18 @@ comments:
     - swift test: 2261 tests, 12 issues, all in DemoAgentTests / RecordedSessionsAgentTests / RecordedNestedResumeTests: `profile "small" did not resolve` (no profile of the skills marketplace on this machine). Not related to this change.
     - next: a person decides. Proposal: run the bare bench one time with a counter of `LaneHostView` In/Out per row (stack of the view) and of the scroll phases, or with the store set as in the spike, to see whether the mounts come from the bounce at the ends, from hover, or from EditorKit.
   timestamp: 2026-11-30T21:04:15.575168+00:00
+- actor: claude-code
+  id: 01m8s0a0yncrhmf6n7h1v6b3gw
+  text: |-
+    ### implement — changed (2026-12-01)
+    - The 151 mounts are gone. The harness counter `editorIn` (new EditorKit editor views) over 7 flicks of the bench:
+      - bare, Monday Stocks, AVK 2c2b0942 (2026-11-30 22:22–22:28, 6 rounds): 1 → 2 (one new editor), not 1 → 151.
+      - bare, jensen, same build (6 rounds): 3 → 6.
+      - full, Monday Stocks, AVK 8a0d2739 (2026-12-01 04:25): 13 → 14.
+    - Thus the fault came from a build before the later scroll fixes (the row decoration ^gf3m4df, the flat rows, and the height cache), not from the session entries. The headless model already showed 0 mounts.
+    - The headless tests of commit faa5538e were on a deleted worktree branch only. They are now on main as b755869d (`RecordedSessionFlickTests.noEntryOfTheSessionIsUncovered`, `flicksOfABareThreadMountNoEditor`). They prove both acceptance criteria: no entry of the session is uncovered, and flicks mount no new editor.
+    - next: a full `swift test` after the Testudo END, then review.
+  timestamp: 2026-12-01T14:31:59.189547+00:00
 position_column: doing
 position_ordinal: '8180'
 title: Live editors mount again and again while a real transcript scrolls (bare bench)

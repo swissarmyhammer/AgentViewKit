@@ -1,8 +1,27 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8180'
+comments:
+- actor: claude-code
+  id: 01m8s2cps555m0fy6fcvf06b34
+  text: |-
+    Cause (found 2026-12-01): the new cached height does not come from a layout. The height cache (TranscriptRowHeights) copies each entry in `withObservationTracking`. A write to the store of the expanded blocks (Expand All) fires the change callback in the `willSet` of the value. The old callback started an unstructured main-actor job, `Task { @MainActor in self?.entryChanged(entry) }`. Only that job copied the entry again and started the drain task. The drain task then sent the row to the worker actor and published the height on a further main-actor turn. Thus the new height needed at least 2 main-actor turns after the toggle. A run-loop pass does not run main-actor jobs, so `thread.settle()` did not bring the height (this is why the try with settle failed 3/3). Under the load of a full run, a main-actor turn took up to 18 s, so 2 turns passed the 30 s guard of `ObservationWait.until`.
+
+    Fix (minimal, behavior-neutral product change in Sources/AgentViewKit/Thread/TranscriptRowHeights.swift): the change callback now records the changed entry synchronously (`MainActor.assumeIsolated`, the same pattern as TranscriptRowMountQueue.releaseOnEdit on the same row content) in `changedEntries`, and starts one main-actor job that copies the changed entries (`copyChangedEntries()`). In the app, the copy still occurs in a later main-actor job, as before. `finishPendingHeights()` now first copies the changed entries synchronously, then awaits the drain task. This agrees with its doc ("each row that changed"); only tests call it.
+
+    Test: the wait `ObservationWait.until { height != before }` is replaced by `await cache.finishPendingHeights()` (an await on the worker, with no clock and no time limit, as `MovingThread.makeCached` does with `computeHeights`), then `thread.settle()`, then a synchronous `try #require` that the cached height changed, then the existing `#expect` of no mismatch. The unused `import EditorTestSupport` is removed.
+
+    RED: before the product change, the new test failed at once (cached height 40.0 == before 40.0, 0.34 s), because the copy job had not run.
+  timestamp: 2026-12-01T15:08:24.229667+00:00
+- actor: claude-code
+  id: 01m8s2d4e4bnn8pz52pg2dgr8q
+  text: |-
+    ### implement — changed
+    - evidence: 2 files — Sources/AgentViewKit/Thread/TranscriptRowHeights.swift (changed entries recorded synchronously; finishPendingHeights copies them first), Tests/AgentViewKitTests/Thread/ConversationDefaultExpandedBlocksTests.swift (await cache.finishPendingHeights() in place of the 30 s ObservationWait; require that the cached height changed; unused import removed). RED 1/1 before the product change (height 40.0 == before). `swift test --filter ConversationDefaultExpandedBlocksTests`: 5/5 runs passed (6 tests each), plus 1 run after the import removal. Full `swift test`: 2/2 runs green (2294 tests in 286 suites + 58 tests in 12 suites, exit 0). Not committed.
+    - next: review
+  timestamp: 2026-12-01T15:08:38.212952+00:00
+position_column: doing
+position_ordinal: '8280'
 title: expandAllOfAScopeAroundTheListChangesTheCachedHeightAsTheRowChanges fails in some full runs on a 30-second time limit
 ---
 ## What
@@ -14,10 +33,13 @@ The other full run passed (2286 tests). Another agent ran `swift test` in the ma
 
 The test waits with a time limit. The test rules forbid a clock or a time limit: a test waits only on a certain event.
 
+## Cause
+The height cache (`TranscriptRowHeights`) copied a changed entry only in an unstructured main-actor job that the change callback of its observation started. Then the drain task computed the row on the worker and published the height on a further main-actor turn. Thus the new height needed 2 or more main-actor turns after Expand All. Under the load of a full run, a main-actor turn took up to 18 s, so the 30 s guard of `ObservationWait.until` passed. A run-loop pass (`thread.settle()`) runs no main-actor job, so it cannot bring the height.
+
 ## Acceptance Criteria
-- [ ] The cause of the missed change is found and named on this card.
-- [ ] The test waits only on a certain event, with no time limit.
-- [ ] The test passes in 2 full runs of `swift test`.
+- [x] The cause of the missed change is found and named on this card.
+- [x] The test waits only on a certain event, with no time limit.
+- [x] The test passes in 2 full runs of `swift test`.
 
 ## Tests
-- [ ] `swift test`: green. #bug #test
+- [x] `swift test`: green. #bug #test

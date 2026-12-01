@@ -1,5 +1,4 @@
 import AppKit
-import EditorTestSupport
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
@@ -126,8 +125,10 @@ import Testing
     let before = try #require(cache.height(of: last.rowKey))
 
     try #require(target.perform(.toggleExpandAll), "Expand All is not available")
-    await ObservationWait.until { cache.height(of: last.rowKey) != before }
+    await cache.finishPendingHeights()
     thread.settle()
+
+    try #require(cache.height(of: last.rowKey) != before, "the cached height of the last row did not change")
 
     #expect(try Self.heightMismatches(in: thread).isEmpty)
   }

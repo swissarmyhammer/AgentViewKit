@@ -110,6 +110,11 @@ import os
   /// row key (``TranscriptPictureSignal``).
   @ObservationIgnored private var pictureSignals: [String: TranscriptPictureSignal] = [:]
 
+  /// The entries whose observed values changed, in the order of their
+  /// changes, that the cache did not copy again yet
+  /// (``copyChangedEntries()``).
+  @ObservationIgnored private var changedEntries: [TranscriptEntry] = []
+
   /// The rows that the cache must still compute, in the order of their
   /// computation.
   @ObservationIgnored private var queue = TranscriptRowHeightQueue()
@@ -367,20 +372,43 @@ import os
         entry: entry, isExpanded: store?.isExpanded(entry: entry) ?? false, footer: footer,
         toolCallOutputHidden: outputHidden)
     } onChange: { [weak self] in
-      Task { @MainActor in self?.entryChanged(entry) }
+      MainActor.assumeIsolated { self?.noteChange(of: entry) }
     }
     contents[key] = content
     objects[key] = ObjectIdentifier(entry.object)
     revisions[key, default: .zero] += 1
   }
 
-  /// Copies a changed entry again, and computes its height.
+  /// Records a change of an observed value of an entry, and starts a
+  /// main-actor job that copies the changed entries, when no job waits.
+  ///
+  /// The change callback of the copy runs in the `willSet` of the value,
+  /// before the value changes, so the copy cannot occur in the callback.
+  /// The store of the expanded blocks and the session model are
+  /// `@MainActor`, so the callback runs on the main actor. The record is
+  /// synchronous, so ``finishPendingHeights()`` copies a change that comes
+  /// before it, also when the job did not run yet.
   ///
   /// - Parameter entry: The entry.
-  private func entryChanged(_ entry: TranscriptEntry) {
-    guard objects[entry.rowKey] == ObjectIdentifier(entry.object) else { return }
-    copy(entry)
-    compute([entry.rowKey])
+  private func noteChange(of entry: TranscriptEntry) {
+    let jobWaits = !changedEntries.isEmpty
+    changedEntries.append(entry)
+    guard !jobWaits else { return }
+    Task { @MainActor [weak self] in self?.copyChangedEntries() }
+  }
+
+  /// Copies each changed entry again, and computes its height.
+  ///
+  /// An entry whose row now has a new object is not copied: the cache
+  /// copied the new object when it got it
+  /// (``update(entries:width:rowsInView:)``).
+  private func copyChangedEntries() {
+    let changed = changedEntries.filter { objects[$0.rowKey] == ObjectIdentifier($0.object) }
+    changedEntries = []
+    for entry in changed {
+      copy(entry)
+    }
+    compute(changed.map(\.rowKey))
   }
 
   /// Adds rows to the queue, and starts the drain of the queue when it
@@ -432,8 +460,14 @@ import os
 
   /// Returns when the cache has computed and published each row of its
   /// queue: the rows of the transcript and of its width, and each row that
-  /// changed. The call awaits the drain task of the cache, with no clock.
+  /// changed.
+  ///
+  /// The call first copies the changed entries synchronously
+  /// (``copyChangedEntries()``), so a change that comes before the call is
+  /// in the queue, also when the main-actor job of the change did not run
+  /// yet. Then the call awaits the drain task of the cache, with no clock.
   func finishPendingHeights() async {
+    copyChangedEntries()
     await drain?.value
   }
 
