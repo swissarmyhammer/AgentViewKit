@@ -64,6 +64,37 @@ public enum ConversationLayout {
     BodyEvaluationKey.make(prefix: prefix, object: anchors)
   }
 
+  /// Adds one evaluation to the ``BodyEvaluationCounter`` count of one
+  /// counter of the conversation of a manager.
+  ///
+  /// Each body of the conversation that counts its evaluations, such as the
+  /// list (``listCounterKeyPrefix``) or the pill
+  /// (``ConversationPill/counterKeyPrefix``), calls this function. The
+  /// function makes the key with ``counterKey(prefix:for:)``. It does
+  /// nothing in a release build.
+  ///
+  /// - Parameters:
+  ///   - prefix: The prefix of the counter.
+  ///   - anchors: The manager of the conversation.
+  @MainActor static func noteEvaluation(prefix: String, for anchors: ScrollAnchorManager) {
+    #if DEBUG
+      noteEvaluation(key: counterKey(prefix: prefix, for: anchors))
+    #endif
+  }
+
+  /// Adds one evaluation to the ``BodyEvaluationCounter`` count of a key.
+  ///
+  /// Each counter of the conversation adds its evaluations with this
+  /// function, such as a modifier that holds a key made with
+  /// ``counterKey(prefix:for:)``. It does nothing in a release build.
+  ///
+  /// - Parameter key: The key of the counter.
+  @MainActor static func noteEvaluation(key: String) {
+    #if DEBUG
+      BodyEvaluationCounter.note(key)
+    #endif
+  }
+
   /// The SF Symbol name of the load-earlier row.
   static let loadEarlierSymbolName = AgentSymbol.loadEarlier
 
@@ -725,10 +756,7 @@ public struct ConversationView<EmptyState: View>: View {
   ///   - placements: The status lines of the modelChanged notices.
   /// - Returns: The list.
   private func list(count: Int, placements: ModelChangePlacements) -> some View {
-    #if DEBUG
-      let _ = BodyEvaluationCounter.note(
-        ConversationLayout.counterKey(prefix: ConversationLayout.listCounterKeyPrefix, for: anchors))
-    #endif
+    ConversationLayout.noteEvaluation(prefix: ConversationLayout.listCounterKeyPrefix, for: anchors)
     let shownCount = ConversationLayout.shownCount(
       count: count, pageSize: pageSize, pageCount: pageCount)
     let anchors = anchors
@@ -1441,10 +1469,7 @@ struct ConversationPill: View {
   /// The pill button in its glass container. The pill is hidden while the
   /// manager is pinned to the bottom.
   var body: some View {
-    #if DEBUG
-      BodyEvaluationCounter.note(
-        ConversationLayout.counterKey(prefix: Self.counterKeyPrefix, for: anchors))
-    #endif
+    ConversationLayout.noteEvaluation(prefix: Self.counterKeyPrefix, for: anchors)
     let isHidden = anchors.isPinnedToBottom
     return GlassEffectContainer {
       ConversationPillButton(anchors: anchors)
@@ -1471,10 +1496,7 @@ struct ConversationPillButton: View {
   /// The scroll-to-bottom pill with the number of new items. A click pins
   /// the manager to the bottom.
   var body: some View {
-    #if DEBUG
-      BodyEvaluationCounter.note(
-        ConversationLayout.counterKey(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors))
-    #endif
+    ConversationLayout.noteEvaluation(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors)
     return ScrollToBottomPill(newItemCount: anchors.newItemsSinceUnpinned) {
       anchors.pinToBottom()
     }
@@ -1701,9 +1723,7 @@ private struct ConversationScrollPositionBinding: ViewModifier {
   @State private var scrollViewWrite = ScrollPosition(idType: String.self)
 
   func body(content: Content) -> some View {
-    #if DEBUG
-      let _ = BodyEvaluationCounter.note(counterKey)
-    #endif
+    let _ = ConversationLayout.noteEvaluation(key: counterKey)
     // The body reads the state, so a write of the scroll view evaluates it.
     let _ = scrollViewWrite
     let holdsWrites = holdsWrites
@@ -1746,9 +1766,7 @@ private struct TranscriptScrollOffsetRecord: ViewModifier {
       offset.record(geometry)
       return unphased.record(TranscriptScrollSample(geometry, listWrites: position.writeCount))
     } action: { _, _ in
-      #if DEBUG
-        BodyEvaluationCounter.note(counterKey)
-      #endif
+      ConversationLayout.noteEvaluation(key: counterKey)
       onFreeStep()
     }
   }

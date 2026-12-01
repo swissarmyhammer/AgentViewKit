@@ -198,5 +198,19 @@
       #expect(BodyEvaluationCounter.count(key) == 0)
       BodyEvaluationCounter.reset(key)
     }
+
+    /// A production change that fails this test: the note helper of the
+    /// counters of a conversation, which the pill, the pill button and the
+    /// list call, notes no evaluation, or notes it under a different key.
+    @Test func aNoteOfAPrefixCountsOneEvaluationOfItsKey() {
+      let anchors = ScrollAnchorManager()
+      let key = ConversationLayout.counterKey(prefix: ConversationPill.counterKeyPrefix, for: anchors)
+      BodyEvaluationCounter.reset(key)
+
+      ConversationLayout.noteEvaluation(prefix: ConversationPill.counterKeyPrefix, for: anchors)
+
+      #expect(BodyEvaluationCounter.count(key) == 1)
+      BodyEvaluationCounter.reset(key)
+    }
   }
 #endif
