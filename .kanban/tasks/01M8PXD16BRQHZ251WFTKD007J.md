@@ -32,6 +32,15 @@ comments:
     - Each full run is below the 2000 ms target. First bench: 4064–5741 ms.
     - Traces: scratchpad traces/bench-{ms,jn}-{full,bare}-r1..6.
   timestamp: 2026-12-01T04:35:24.917658+00:00
+- actor: claude-code
+  id: 01m8rn18dwn2knejbj0nn5hdc0
+  text: |-
+    ### Real-app result (Testudo runner, the bench of record) — 2026-12-01
+    - Our harness never had a key window (appIsActive false, windowIsKey false), so it missed the focus costs. Activation from the test helper and through System Events both fail. A harness check "windowKey" now fails such runs. The Testudo real-app runner (realapp-scroll/run_rounds.sh) is the acceptance bench. Use the display-link frame record for the worst frame; the Hitches instrument missed frames of 36–60 ms.
+    - Before ^xvc9wg2: Monday Stocks 2901–3578 ms, jensen 2583–3193 ms, about 30 frames over 33 ms in each run. The EditorKit menu mirror rebuilt at each flick start and end (about 1.2 s), because the jump availability read visibleIDs.
+    - After ^xvc9wg2 (AVK 32d9cf4c, Testudo a650ad6, 6 rounds each): Monday Stocks 1857–2424 ms (mean 2146), 0–1 frames over 33 ms, worst 18–39 ms; jensen 1390–2264 ms (mean 1819), 0 frames over 33 ms, worst 24–27 ms. Menu mirror 0 ms.
+    - Rest: EditorKit tracking areas 240–321 ms (EditorKit fix in review) and SwiftUI hover dispatch 94–245 ms. The hover A/B (no row `.onContinuousHover`) gave no gain, so AVK keeps the handler.
+  timestamp: 2026-12-01T11:14:57.596800+00:00
 position_column: todo
 position_ordinal: '80'
 title: Measure the scroll in the real Testudo chat host, and find the gap to the spike
