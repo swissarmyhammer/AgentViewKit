@@ -21,6 +21,17 @@ comments:
     Costs that the real transcript adds (bare r6 against spike r5): layer drawing (`CA::Layer::display_if_needed` +364, `NSViewBackingLayer display` +218), live text layout (`EditorInputTextView.layout` +100: rows not covered by the cache, for example blocks that are not text), and display-timing queries (`SLSDisplayStatusQuery` 207, `DisplayTimingsControl::power_state` 228) that the spike does not show.
     - next: AVK card for (1); send (2) to testudoapp-4f; look into the bare costs.
   timestamp: 2026-11-30T20:41:43.625469+00:00
+- actor: claude-code
+  id: 01m8qy5nknf9drhawrmds3f9d7
+  text: |-
+    ### measurement — 2026-11-30 22:22
+    - Build: Testudo 9412da0 (moving rows get only the selection ring), AVK 2c2b0942 (^gf3m4df), EditorKit b3f5caa2 (^npegwwg, ^bjdw3wq).
+    - ScrollProfileBench, 6 rounds each, xctrace main thread, ms per flick:
+      - Monday Stocks full 1435–1998 (before 1735–2056); bare 1165–1512. Worst hitch 16.7 ms.
+      - jensen full 1639–1952 (before 1806–2121); bare 1376–1595. Worst hitch 58.3 ms in one round at load 34; else 16.7 ms.
+    - Each full run is below the 2000 ms target. First bench: 4064–5741 ms.
+    - Traces: scratchpad traces/bench-{ms,jn}-{full,bare}-r1..6.
+  timestamp: 2026-12-01T04:35:24.917658+00:00
 position_column: todo
 position_ordinal: '80'
 title: Measure the scroll in the real Testudo chat host, and find the gap to the spike
