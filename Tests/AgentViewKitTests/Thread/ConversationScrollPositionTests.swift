@@ -117,6 +117,11 @@ import Testing
     #expect(position.edge == .bottom)
   }
 
+  @Test func aPositionOfTheUserIsPositionedByTheUser() {
+    let position = ConversationLayout.positionOfUser(Self.positionAtTheItem())
+    #expect(position.isPositionedByUser)
+  }
+
   @Test func aScrollToAnItemHoldsTheRowKeyOfTheItem() {
     var position = ScrollPosition(idType: String.self)
     ConversationLayout.scroll(&position, to: .item(Self.rowKey))

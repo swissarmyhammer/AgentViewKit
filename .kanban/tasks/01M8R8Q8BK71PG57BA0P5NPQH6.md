@@ -48,6 +48,32 @@ comments:
     - evidence: Sources/AgentViewKit/Thread/ConversationView.swift, Tests/AgentViewKitTests/Thread/ConversationPillMountTests.swift; `swift test --filter "ConversationPill|TranscriptFlickWork|ScrollAnchorManager"`: 62 tests in 4 suites passed, no compiler warnings.
     - next: review. The full `swift test` run is still open on the card.
   timestamp: 2026-12-01T12:46:10.279810+00:00
+- actor: claude-code
+  id: 01m8rtpnyr766da07fjxywn9w5
+  text: |-
+    ### review — findings
+    - evidence: review sha HEAD~1..HEAD (2bd6aeb7): 0 findings. review file Sources/AgentViewKit/Thread/ConversationView.swift with code-hygiene: 2 findings — Sources/AgentViewKit/Thread/ConversationView.swift:224, Sources/AgentViewKit/Thread/ConversationView.swift:1139 (reuse/reuse).
+    - next: fix the two items in the 2026-12-01 06:50 section, then do the review again. The acceptance item "review file ... 0 findings" stays open.
+  timestamp: 2026-12-01T12:54:02.456003+00:00
+- actor: claude-code
+  id: 01m8rtq1znmtxf52qe73r2hsz5
+  text: |-
+    ### finish iteration 2 — findings
+    - implement: changed — 2 files
+    - test: green — swift test 2289 + 58 passed
+    - commit: 2bd6aeb7
+    - review: findings — Sources/AgentViewKit/Thread/ConversationView.swift:224, Sources/AgentViewKit/Thread/ConversationView.swift:1139
+  timestamp: 2026-12-01T12:54:14.773131+00:00
+- actor: claude-code
+  id: 01m8rtvz71nv872eb2khhc4jkd
+  text: |-
+    ### implement — changed
+    - evidence: Sources/AgentViewKit/Thread/ConversationView.swift, Sources/AgentViewKit/Thread/TranscriptRowElement.swift, Tests/AgentViewKitTests/Thread/ConversationScrollPositionTests.swift
+    - Finding 1 (06:50, line 224): new shared static `ConversationLayout.positionOfUser(_:)`. `releaseBottomEdge`, `releaseFirstScrollRow` (the same inline flag change, found by grep) and the held write of `ConversationScrollPosition` call it. The private copy is removed; its ^st3t0wb reason moved into the doc of `binding(holdsWrites:noting:)`. New test `aPositionOfTheUserIsPositionedByTheUser` failed first (no member), then passed.
+    - Finding 2 (06:50, line 1139): new `ConversationLayout.tileStack(_:content:)` returns the same `VStack(alignment: .leading, spacing: style.tile.margin)`. The list, `startLines(_:)` and `TranscriptRowElement.body` (the third copy in Thread/) use it. The view tree does not change: the helper returns a plain `VStack`, with no new view layer.
+    - Tests: `swift test --filter "ConversationScrollPositionTests|TranscriptRow|ConversationLayout"`: 150 tests in 17 suites passed. `swift build`: no warnings.
+    - next: review
+  timestamp: 2026-12-01T12:56:55.777632+00:00
 position_column: doing
 position_ordinal: '8280'
 title: 'ConversationView.swift: remove the duplicate counter keys and the copied follow rule'
@@ -87,3 +113,17 @@ A whole-file code-hygiene review of `Sources/AgentViewKit/Thread/ConversationVie
 
 - [x] `Sources/AgentViewKit/Thread/ConversationView.swift:729` `duplication/duplication` — The DEBUG body-counter block in ConversationView.list repeats the same shape as in ConversationPill.body and ConversationPillButton.body. Each one wraps BodyEvaluationCounter.note(ConversationLayout.counterKey(prefix:for:)) in `#if DEBUG`, and only the prefix differs. If the key format or the note call changes, all three copies must change together. Add one helper next to ConversationLayout.counterKey, for example static func noteEvaluation(prefix: String, for anchors: ScrollAnchorManager), that holds the `#if DEBUG` and the BodyEvaluationCounter.note call. Each body then calls it with its prefix. Check that BodyEvaluationCounter.note returns a value that the helper can discard, because list uses let _ = and the pill bodies use a bare statement.
 - [x] `Sources/AgentViewKit/Thread/ConversationView.swift:1445` `duplication/duplication` — ConversationPill.body repeats the DEBUG body-counter block that ConversationView.list also has. Only the prefix value differs. Replace the block with a call to one shared helper that takes the prefix and the anchor manager, so the three counter sites differ only by their prefix argument.
+
+## Review Findings (2026-12-01 06:48)
+
+> Scope: `review sha HEAD~1..HEAD` — reviewed the diffs only — lines this change added or modified. 2 file(s) reviewed, 2 not reviewed.
+
+> 2 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 2 file(s)
+
+## Review Findings (2026-12-01 06:50)
+
+> Scope: `review file Sources/AgentViewKit/Thread/ConversationView.swift` — reviewed the whole of each named file. 1 file(s) reviewed, 0 not reviewed.
+
+- [x] `Sources/AgentViewKit/Thread/ConversationView.swift:224` `reuse/reuse` — `releaseBottomEdge` sets `position.isPositionedByUser = true` inline. The same flag change already exists as the private helper `ConversationScrollPosition.positionOfUser(_:)` (line 1683), which sets the same flag on a copy. The inline copy duplicates that behavior, so a later change to the user-position rule has to be made in two places. Move the flag rule to one shared static (for example `ConversationLayout.positionOfUser(_:) -> ScrollPosition`) and have `releaseBottomEdge` call it, e.g. `position = ConversationLayout.positionOfUser(position)`. Make `ConversationScrollPosition` call the same function instead of its private copy.
+- [x] `Sources/AgentViewKit/Thread/ConversationView.swift:1139` `reuse/reuse` — `startLines(_:)` builds a `VStack(alignment: .leading, spacing: editorStyle.tile.margin)` that repeats the same stack shape used for the list rows at line 764. The same stack with the same spacing source is built twice in this file. Extract one small helper, such as `tileStack { ... }`, that returns this `VStack` with the style spacing, and use it at both sites. Alternatively, leave it as is if the two stacks are expected to diverge.

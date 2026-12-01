@@ -221,7 +221,42 @@ public enum ConversationLayout {
       return
     }
     guard position.edge == .bottom else { return }
-    position.isPositionedByUser = true
+    position = positionOfUser(position)
+  }
+
+  /// The stack of the tiles of the list: the rows, and the status lines of
+  /// the modelChanged notices. The tiles align at their leading edge, with
+  /// the tile margin of the style between two tiles.
+  ///
+  /// The list (``ConversationView``), the status lines before the first
+  /// entry, and the element of each row (`TranscriptRowElement`) use this
+  /// one stack, so their tiles have the same spacing.
+  ///
+  /// - Parameters:
+  ///   - style: The editor style that gives the tile margin.
+  ///   - content: The tiles.
+  /// - Returns: The stack of the tiles.
+  static func tileStack<Content: View>(
+    _ style: EditorStyle, @ViewBuilder content: () -> Content
+  ) -> VStack<Content> {
+    VStack(alignment: .leading, spacing: style.tile.margin, content: content)
+  }
+
+  /// A scroll position as a position of the user.
+  ///
+  /// SwiftUI applies the target of such a position in no later pass, so the
+  /// list stays where it is. The release of the bottom edge
+  /// (``releaseBottomEdge(_:isNearBottom:firstScrollRowKey:)``), the release
+  /// of the row of the first scroll (``releaseFirstScrollRow(_:rowKey:)``) and
+  /// a held write of the scroll view (`ConversationScrollPosition`) use this
+  /// one rule.
+  ///
+  /// - Parameter position: The scroll position.
+  /// - Returns: `position`, set to positioned by the user.
+  static func positionOfUser(_ position: ScrollPosition) -> ScrollPosition {
+    var kept = position
+    kept.isPositionedByUser = true
+    return kept
   }
 
   /// Whether the scroll position keeps the row of a row key as its target.
@@ -310,7 +345,7 @@ public enum ConversationLayout {
   ///   - rowKey: The row key of the row of the first scroll.
   static func releaseFirstScrollRow(_ position: inout ScrollPosition, rowKey: String) {
     guard keepsRow(position, rowKey: rowKey) else { return }
-    position.isPositionedByUser = true
+    position = positionOfUser(position)
   }
 
   /// The accessibility value of the list.
@@ -761,7 +796,7 @@ public struct ConversationView<EmptyState: View>: View {
       count: count, pageSize: pageSize, pageCount: pageCount)
     let anchors = anchors
     return EditorScrollView {
-      VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
+      ConversationLayout.tileStack(editorStyle) {
         if shownCount < count {
           loadEarlierRow
         }
@@ -1136,7 +1171,7 @@ public struct ConversationView<EmptyState: View>: View {
   /// - Returns: A stack of the lines, or no view when `lines` is empty.
   @ViewBuilder private func startLines(_ lines: [ModelChangeLine]) -> some View {
     if !lines.isEmpty {
-      VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
+      ConversationLayout.tileStack(editorStyle) {
         TranscriptStatusLines(lines: lines)
       }
     }
@@ -1632,7 +1667,15 @@ struct ConversationBottomGeometry: Equatable {
   /// reader again. A write through the binding keeps the position, tells
   /// no change, and goes to `note`. While the binding holds the writes, a
   /// write keeps a position of the user and goes to no note
-  /// (``positionOfUser(_:)``).
+  /// (``ConversationLayout/positionOfUser(_:)``).
+  ///
+  /// A held write keeps no row id as a request (card ^st3t0wb). In a flick,
+  /// SwiftUI writes the row at the top edge as a position that the user did
+  /// not set. A held write evaluates no reader, so at the end of the motion
+  /// the reader gives the scroll view a new binding with the held position.
+  /// The scroll view applied a row id in that binding as a scroll to the
+  /// row, and the list jumped in the first frame of rest. A position of the
+  /// user holds no request, so the list stays where the user left it.
   ///
   /// The binding also holds a write while ``rowsMoveLive`` is `true` at the
   /// time of the write (card ^d0c0552). A small wheel step at rest can move
@@ -1658,32 +1701,12 @@ struct ConversationBottomGeometry: Equatable {
       get: { self.stored },
       set: { written in
         guard !holdsWrites, !self.rowsMoveLive else {
-          self.stored = Self.positionOfUser(written)
+          self.stored = ConversationLayout.positionOfUser(written)
           return
         }
         self.stored = written
         note(written)
       })
-  }
-
-  /// The position that the model keeps for a write of the scroll view while
-  /// the user moves the rows: a position of the user, with no row id
-  /// (card ^st3t0wb).
-  ///
-  /// In a flick, SwiftUI writes the row at the top edge as a position that
-  /// the user did not set. A held write evaluates no reader, so at the end
-  /// of the motion the reader gives the scroll view a new binding with the
-  /// held position. The scroll view applied a row id in that binding as a
-  /// scroll to the row, and the list jumped in the first frame of rest. A
-  /// position of the user holds no request, so the list stays where the
-  /// user left it.
-  ///
-  /// - Parameter written: The position that the scroll view wrote.
-  /// - Returns: `written` as a position of the user.
-  private static func positionOfUser(_ written: ScrollPosition) -> ScrollPosition {
-    var kept = written
-    kept.isPositionedByUser = true
-    return kept
   }
 }
 

@@ -183,7 +183,7 @@ struct TranscriptRowElement: View, Equatable {
       knowsHeight: heights?.knowsHeight(of: slot.id) ?? false)
     let isStatic = slotForm != .real
     let formChange = TranscriptRowFormChange(isStatic: isStatic, rowsMove: rowsMove, rowsMoveLive: rowsMoveLive)
-    VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
+    ConversationLayout.tileStack(editorStyle) {
       row
         .equatable()
         .accessibilityReadingGroup(ThreadAccessibility.threadGroupID)
