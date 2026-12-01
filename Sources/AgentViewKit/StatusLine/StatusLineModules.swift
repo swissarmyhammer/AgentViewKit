@@ -546,7 +546,10 @@ nonisolated public struct ContextModule: StatusLineModuleOptions {
   }
 
   public static let id = StatusLineModuleID.context
-  public static let references: Set<String> = ["symbol", "percentage", "used", "size", "bar"]
+  /// The references of the format: `$gauge` is a SwiftUI `Gauge` of the
+  /// used part of the context window. Before the first `usage` update the
+  /// gauge is empty, and the other references have no value.
+  public static let references: Set<String> = ["symbol", "percentage", "used", "size", "bar", "gauge"]
   public static var schema: StatusLineSchema {
     var keys = valueKeys(CodingKeys.self)
     keys[CodingKeys.thresholds.stringValue] = .list(.object(["below": .value, "style": .value]))
