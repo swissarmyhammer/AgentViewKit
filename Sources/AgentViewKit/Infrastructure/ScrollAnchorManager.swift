@@ -61,7 +61,18 @@ public final class ScrollAnchorManager {
   /// keep the rows of these reports. Thus ``saveAnchor()`` and the jump
   /// commands start from the item of the jump, and a wait for the item in
   /// view ends at the jump.
-  public private(set) var visibleIDs: [String] = []
+  public private(set) var visibleIDs: [String] = [] {
+    didSet { untrackedVisibleIDs = visibleIDs }
+  }
+
+  /// The same value as ``visibleIDs``, for a read that Observation does not
+  /// track.
+  ///
+  /// The availability of the jump commands reads it. The menu-bar mirror of
+  /// EditorKit evaluates the availability in its body, so a tracked read
+  /// builds the whole menu bar again at each change of the rows in view, at
+  /// the start and the end of each flick (card ^xvc9wg2).
+  @ObservationIgnored private(set) var untrackedVisibleIDs: [String] = []
 
   /// The number of items appended since the list became unpinned.
   ///

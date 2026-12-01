@@ -1494,6 +1494,26 @@
         }
       }
     },
+    "No prompt is above." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No prompt is above."
+          }
+        }
+      }
+    },
+    "No prompt is below." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No prompt is below."
+          }
+        }
+      }
+    },
     "No request is after the front request." : {
       "localizations" : {
         "en" : {
@@ -3428,16 +3448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The thread has no messages."
-          }
-        }
-      }
-    },
-    "The thread has no prompts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The thread has no prompts."
           }
         }
       }

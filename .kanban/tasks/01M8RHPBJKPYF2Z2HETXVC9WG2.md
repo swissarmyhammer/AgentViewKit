@@ -14,6 +14,19 @@ comments:
     ### review — clean
     - review working: 0 findings.
   timestamp: 2026-12-01T10:22:16.254522+00:00
+- actor: claude-code
+  id: 01m8rpfn84ttfg08x30k885rnp
+  text: |-
+    ### implement — changed (follow-up from Testudo CI run 46629462826)
+    - 32d9cf4c changed the jump availability, and Testudo tests pin the old one (ChatContextMenuHostedTests D108, MenuTests: the context menu showed the jumps with no target).
+    - Fix: the old rule is back (a jump is available only when a prompt is in its direction from the first row in view). `jumpTarget(forward:)` reads `ScrollAnchorManager.untrackedVisibleIDs`, an `@ObservationIgnored` copy of `visibleIDs` that its `didSet` writes. The old reasons and the old `theJumpCommandsGoToTheNextAndThePreviousTurn` are back.
+    - New test `aJumpIsAvailableOnlyWithAPromptInItsDirectionFromTheFirstRowInView` pins the old rule. The observation test still proves no onChange from `noteVisible`.
+    - Known limit: the View menu of the mirror does not update its jump state when only the rows in view change; it updates at its next evaluation for another cause. A key chord and the context menu read the current rows.
+    ### test — green
+    - swift test: 2285 tests in 284 suites and 58 tests in 12 suites passed.
+    ### review — clean
+    - review working: 0 findings.
+  timestamp: 2026-12-01T11:40:18.052448+00:00
 position_column: done
 position_ordinal: ffffffffd980
 title: The availability of Jump to Next/Previous Prompt does not track the visible rows

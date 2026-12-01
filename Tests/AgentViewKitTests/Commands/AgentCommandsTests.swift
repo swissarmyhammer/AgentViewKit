@@ -651,9 +651,7 @@ final class CallCounter {
     let anchors = ScrollAnchorManager { targets.append($0) }
     let fixture = Self.makeFixture(session: session.model) { $0.anchors = anchors }
 
-    // With no row in view, a backward jump has no prompt and does not scroll.
-    _ = fixture.system.perform(AgentCommandVerb.jumpToPrevious.id)
-    #expect(targets.isEmpty)
+    #expect(try !Self.isAvailable(.jumpToPrevious, in: fixture))
     #expect(fixture.system.perform(AgentCommandVerb.jumpToNext.id))
     #expect(targets == [.item(userKeys[0])])
     // The list reports the rows of the jump. Until this report, the manager
@@ -671,9 +669,7 @@ final class CallCounter {
     // manager keeps the jump item as the visible item.
     anchors.noteScrollByUser()
     anchors.noteVisible(ids: [userKeys[2]], distanceFromBottom: 0)
-    let targetsAtTheEnd = targets.count
-    _ = fixture.system.perform(AgentCommandVerb.jumpToNext.id)
-    #expect(targets.count == targetsAtTheEnd)
+    #expect(try !Self.isAvailable(.jumpToNext, in: fixture))
   }
 
   @Test func focusComposerCallsTheFocusOfTheComposer() async throws {

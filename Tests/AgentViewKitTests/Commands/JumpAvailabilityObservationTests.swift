@@ -39,32 +39,37 @@ import Testing
     let userKeys = try await AgentCommandsTests.sendTurns(to: session)
     let keys = session.model.transcript.map(\.rowKey)
     let anchors = ScrollAnchorManager { _ in }
-    anchors.noteVisible(ids: [keys[0], keys[1]], distanceFromBottom: .greatestFiniteMagnitude)
+    // The answer of the second turn: a prompt is above and below it.
+    anchors.noteVisible(ids: [keys[3], userKeys[2]], distanceFromBottom: .greatestFiniteMagnitude)
     let fixture = AgentCommandsTests.makeFixture(session: session.model) { $0.anchors = anchors }
     let changes = CallCounter()
 
     let isAvailable = try Self.observedAvailability(of: verb, in: fixture, changes: changes)
     anchors.noteScrollByUser()
-    anchors.noteVisible(ids: [keys[3], userKeys[2]], distanceFromBottom: .greatestFiniteMagnitude)
+    anchors.noteVisible(ids: [keys[0], keys[1]], distanceFromBottom: .greatestFiniteMagnitude)
 
     #expect(isAvailable)
     #expect(changes.count == 0)
   }
 
-  @Test(arguments: [AgentCommandVerb.jumpToNext, .jumpToPrevious])
-  func aJumpWithNoPromptInItsDirectionDoesNotScroll(verb: AgentCommandVerb) async throws {
+  @Test func aJumpIsAvailableOnlyWithAPromptInItsDirectionFromTheFirstRowInView() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let userKeys = try await AgentCommandsTests.sendTurns(to: session)
-    var targets: [ScrollAnchorTarget] = []
-    let anchors = ScrollAnchorManager { targets.append($0) }
-    let edge = verb == .jumpToNext ? try #require(userKeys.last) : try #require(userKeys.first)
-    anchors.noteVisible(ids: [edge], distanceFromBottom: .greatestFiniteMagnitude)
+    let keys = session.model.transcript.map(\.rowKey)
+    let anchors = ScrollAnchorManager { _ in }
     let fixture = AgentCommandsTests.makeFixture(session: session.model) { $0.anchors = anchors }
 
-    _ = fixture.system.perform(verb.id)
+    // The first prompt is the first row in view: no prompt is above it.
+    anchors.noteVisible(ids: [userKeys[0], keys[1]], distanceFromBottom: .greatestFiniteMagnitude)
+    #expect(try AgentCommandsTests.isAvailable(.jumpToNext, in: fixture))
+    #expect(try !AgentCommandsTests.isAvailable(.jumpToPrevious, in: fixture))
 
-    #expect(targets.isEmpty)
+    // The last prompt is the first row in view: no prompt is below it.
+    anchors.noteScrollByUser()
+    anchors.noteVisible(ids: [try #require(userKeys.last)], distanceFromBottom: 0)
+    #expect(try !AgentCommandsTests.isAvailable(.jumpToNext, in: fixture))
+    #expect(try AgentCommandsTests.isAvailable(.jumpToPrevious, in: fixture))
   }
 
   @Test(arguments: [AgentCommandVerb.jumpToNext, .jumpToPrevious])
