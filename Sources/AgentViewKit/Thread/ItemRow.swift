@@ -132,7 +132,7 @@ public struct ItemRow: View, Equatable {
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(Self.identifier(for: id))
-      .modifier(TranscriptItemDecorationSlot(entry: entry))
+      .modifier(TranscriptItemDecorationSlot(entry: entry, form: .real))
   }
 
   /// The view of the entry: the override of its case, or the default view.

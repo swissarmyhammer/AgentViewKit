@@ -191,7 +191,9 @@ enum TranscriptSlotForm: Equatable {
 /// its static form: the flat form draws none of these. The flat form has
 /// the decoration of the rows (``SwiftUI/View/transcriptItemDecoration(_:)``),
 /// as the item row that it replaces has it, so a selection ring stays on
-/// a moving row. A row that holds the
+/// a moving row. While the rows move, the flat form has the moving
+/// decoration of ``SwiftUI/View/transcriptItemDecoration(_:moving:)``. A
+/// row that holds the
 /// views of its real row already, such as a row that the list made at rest
 /// past the edge of the view, keeps them in its static form too
 /// (``TranscriptRowRealViews``), so a change of form builds no new view.
@@ -248,7 +250,7 @@ struct TranscriptStaticRow: ViewModifier {
     return TranscriptStaticRowFrame(id: id, staticHeight: staticHeight) {
       if let flatPlan, let heights {
         TranscriptFlatRow(rowKey: id.rowKey, plan: flatPlan, chrome: heights.chrome, message: MessageEntry(entry))
-          .modifier(TranscriptItemDecorationSlot(entry: entry))
+          .modifier(TranscriptItemDecorationSlot(entry: entry, form: slotForm))
           .environment(\.transcriptSlotForm, slotForm)
       } else {
         content

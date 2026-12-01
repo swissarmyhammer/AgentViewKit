@@ -70,6 +70,12 @@ import SwiftUI
   /// ``show(rowsMove:)``.
   var itemDecoration: TranscriptItemDecoration?
 
+  /// The modifiers that a host app puts on the row, such as
+  /// ``SwiftUI/View/transcriptItemDecoration(_:moving:)``. They are inside
+  /// the environment values of the host, so ``itemDecoration`` does not
+  /// replace a decoration that they set. Set it before ``show(rowsMove:)``.
+  var hostModifiers: @MainActor (AnyView) -> AnyView = { $0 }
+
   /// The window of the host. It is never ordered in.
   private let window: NSWindow
 
@@ -439,13 +445,15 @@ import SwiftUI
   /// - Parameter rowsMove: Whether the rows of the thread move.
   /// - Returns: The row at ``width``.
   private func row(rowsMove: Bool) -> some View {
-    TranscriptRowElement(
-      slot: TranscriptRowSlot(position: 0, entry: entry), isLast: false, lines: [],
-      entersWhileMoving: rowsMove && movesLive)
-      .id(rowIdentity)
-      .modifier(TranscriptRowsHitTest(rowsMoveLive: rowsMove && movesLive))
-      .frame(width: width)
-      .fixedSize(horizontal: false, vertical: true)
+    hostModifiers(
+      AnyView(
+        TranscriptRowElement(
+          slot: TranscriptRowSlot(position: 0, entry: entry), isLast: false, lines: [],
+          entersWhileMoving: rowsMove && movesLive)
+          .id(rowIdentity)
+          .modifier(TranscriptRowsHitTest(rowsMoveLive: rowsMove && movesLive))
+          .frame(width: width)
+          .fixedSize(horizontal: false, vertical: true)))
       .environment(\.transcriptRowsMove, rowsMove)
       .environment(\.transcriptRowsMoveLive, rowsMove && movesLive)
       .environment(\.staticRowHeights, heights)
