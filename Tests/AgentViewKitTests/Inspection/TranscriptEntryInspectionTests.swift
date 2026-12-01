@@ -11,7 +11,7 @@ import Testing
 
 /// Checks the fields of the inspections of the transcript entries, with no
 /// view: the groups and the fields in their order, the kind of each row, the
-/// rows that show for an entry, and the last row, the ACP ID.
+/// rows that show for an entry, and that no row shows the ACP id.
 @Suite @MainActor struct TranscriptEntryInspectionTests {
   /// The locale of the texts of the tests.
   nonisolated static let locale = Locale(identifier: "en_US")
@@ -140,12 +140,12 @@ import Testing
 
   // MARK: - Tool call
 
-  @Test func aToolCallHasItsFactsThenItsInputThenItsOutputThenItsTimesThenItsID() {
+  @Test func aToolCallHasItsFactsThenItsInputThenItsOutputThenItsTimes() {
     #expect(
       Self.layout(of: ToolCallEntry.inspection) == [
         "tool-call.title", "tool-call.tool", "tool-call.kind", "tool-call.status", "tool-call.background",
         "tool-call.locations", "input.raw-input", "output.changes", "output.content", "output.raw-output",
-        "time.started", "time.ended", "time.duration", "identity.acp-id",
+        "time.started", "time.ended", "time.duration",
       ])
   }
 
@@ -359,75 +359,39 @@ import Testing
 
   // MARK: - The ACP ID
 
-  /// A production change that fails this test: the ACP ID row is a plain
-  /// text row, as a main fact is.
-  @Test func theACPIDRowOfEachInspectionIsAPreview() {
-    let kinds = [
-      Self.kind(of: "identity.acp-id", in: ToolCallEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: UserMessageEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: AgentMessageEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: ThoughtEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: SessionMessageEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: PlanTranscriptEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: TerminalEntry.inspection),
-      Self.kind(of: "identity.acp-id", in: CompactionEntry.inspection),
-    ]
+  /// A production change that fails this test: an inspection of a
+  /// transcript entry shows the ACP id of the entry again. The gallery
+  /// showed that row louder than a main fact, so no inspection shows it.
+  @Test func noInspectionOfATranscriptEntryHasAnACPIDRow() {
+    let layouts =
+      Self.layout(of: ToolCallEntry.inspection) + Self.layout(of: TerminalEntry.inspection)
+      + Self.layout(of: UserMessageEntry.inspection) + Self.layout(of: AgentMessageEntry.inspection)
+      + Self.layout(of: ThoughtEntry.inspection) + Self.layout(of: SessionMessageEntry.inspection)
+      + Self.layout(of: PlanTranscriptEntry.inspection) + Self.layout(of: CompactionEntry.inspection)
+      + Self.layout(of: ErrorEntry.inspection) + Self.layout(of: UnknownEntry.inspection)
 
-    #expect(kinds == Array(repeating: .preview, count: kinds.count))
-  }
-
-  /// A production change that fails this test: the ACP id shows in the
-  /// font of a main fact, and not as monospaced code.
-  @Test func theACPIDIsMonospacedCode() {
-    #expect(InspectionField.identifierPreview(of: Self.toolCallID) == .code(Self.toolCallID, language: nil))
-  }
-
-  @Test func theACPIDIsTheLastFieldOfEachInspection() {
-    let lasts = [
-      Self.layout(of: ToolCallEntry.inspection).last, Self.layout(of: UserMessageEntry.inspection).last,
-      Self.layout(of: AgentMessageEntry.inspection).last, Self.layout(of: ThoughtEntry.inspection).last,
-      Self.layout(of: SessionMessageEntry.inspection).last, Self.layout(of: PlanTranscriptEntry.inspection).last,
-      Self.layout(of: TerminalEntry.inspection).last, Self.layout(of: CompactionEntry.inspection).last,
-    ]
-
-    #expect(lasts == Array(repeating: "identity.acp-id", count: lasts.count))
-  }
-
-  @Test func theACPIDOfAToolCallIsItsToolCallID() throws {
-    let call = try Self.bareCall()
-
-    #expect(call.wireID?.acpID == Self.toolCallID)
-  }
-
-  @Test func theACPIDOfAMessageIsItsMessageID() throws {
-    let message = try Self.agentMessage(usage: nil)
-
-    #expect(message.wireID?.acpID == Self.messageID)
+    #expect(!layouts.contains { $0.hasSuffix(".acp-id") })
   }
 
   // MARK: - Messages
 
-  @Test func anAgentMessageHasItsTextThenItsGenerationThenItsStartAndDurationThenItsID() {
+  @Test func anAgentMessageHasItsTextThenItsGenerationThenItsStartAndDuration() {
     #expect(
       Self.layout(of: AgentMessageEntry.inspection) == [
         "message.text", "generation.model", "generation.slot", "generation.effort", "generation.tokens-in",
         "generation.cached-tokens", "generation.tokens-out", "generation.first-token", "generation.duration",
-        "generation.tokens-s", "time.started", "time.duration", "identity.acp-id",
+        "generation.tokens-s", "time.started", "time.duration",
       ])
   }
 
-  @Test func aThoughtHasItsTextThenItsStartAndDurationThenItsID() {
-    #expect(
-      Self.layout(of: ThoughtEntry.inspection) == [
-        "message.text", "time.started", "time.duration", "identity.acp-id",
-      ])
+  @Test func aThoughtHasItsTextThenItsStartAndDuration() {
+    #expect(Self.layout(of: ThoughtEntry.inspection) == ["message.text", "time.started", "time.duration"])
   }
 
-  @Test func aUserMessageHasItsSourceItsStateItsAttachmentsAndItsTextThenItsSentTimeThenItsID() {
+  @Test func aUserMessageHasItsSourceItsStateItsAttachmentsAndItsTextThenItsSentTime() {
     #expect(
       Self.layout(of: UserMessageEntry.inspection) == [
         "message.from", "message.send-state", "message.attachments", "message.text", "time.sent",
-        "identity.acp-id",
       ])
   }
 
@@ -507,10 +471,10 @@ import Testing
 
   // MARK: - Plan
 
-  @Test func aPlanHasItsProgressThenItsStepsThenItsTimesThenItsID() {
+  @Test func aPlanHasItsProgressThenItsStepsThenItsTimes() {
     #expect(
       Self.layout(of: PlanTranscriptEntry.inspection) == [
-        "plan.progress", "plan.steps", "time.started", "time.ended", "time.duration", "identity.acp-id",
+        "plan.progress", "plan.steps", "time.started", "time.ended", "time.duration",
       ])
   }
 

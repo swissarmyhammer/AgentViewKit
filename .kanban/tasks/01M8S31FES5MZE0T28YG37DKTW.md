@@ -28,6 +28,10 @@ comments:
     - evidence: `review sha d3a95e75~1..d3a95e75`: 0 findings (2 refuted). `swift test` on merged main 6819f275: 2307 + 58 tests pass.
     - next: the gallery item stays open. It waits for a window run (GO from testudoapp-4f). The task stays in review. The string color request goes to editorkit-8f.
   timestamp: 2026-12-01T15:43:29.873372+00:00
+- actor: claude-code
+  id: 01m8s6bverr3ss3pbfft0sn5g9
+  text: 'Gallery follow-up: the ScreenshotTests inspector gallery had no tool call with a raw input or a raw output. The first tool call fixture (call-1, "Read Sources/Parser/Lexer.swift", completed) now has a `rawInput` (path string, limit number, nested range object) and a `rawOutput` (a `code` string with line breaks, numbers, a Boolean and a nested object). The tool-call images now show the Input and Output sections. No new subject; the gallery count is the same. `swift build --build-tests --package-path ScreenshotTests` passes. The gallery did not run (window runs need a GO).'
+  timestamp: 2026-12-01T16:17:50.552878+00:00
 position_column: review
 position_ordinal: '8180'
 title: 'Inspector raw input and output of a tool call: a section title and the code colors of the chat'

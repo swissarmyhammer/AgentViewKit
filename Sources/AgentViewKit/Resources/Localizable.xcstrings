@@ -188,16 +188,6 @@
         }
       }
     },
-    "ACP ID" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ACP ID"
-          }
-        }
-      }
-    },
     "Accept" : {
       "localizations" : {
         "en" : {

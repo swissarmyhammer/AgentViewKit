@@ -33,7 +33,7 @@ struct InspectorGalleryFixtures {
       id: "call-1",
       fields: #"""
         "title": "Read Sources/Parser/Lexer.swift", "kind": "read", "status": "completed",
-        "locations": [{"path": "\#(lexerFile)"}]
+        "locations": [{"path": "\#(lexerFile)"}], "rawInput": \#(readInput), "rawOutput": \#(readOutput)
         """#),
     WireBlockJSON.makeToolCallUpdate(
       id: "call-2",
@@ -64,6 +64,21 @@ struct InspectorGalleryFixtures {
   /// location of the second one, so their inspectors show a Locations paths
   /// row.
   private static let lexerFile = "/Users/preview/Developer/Parser/Sources/Parser/Lexer.swift"
+
+  /// The raw input of the first tool call: a JSON object with a string, a
+  /// number and a nested object, so its inspector shows the Input section
+  /// with each color of the JSON code.
+  private static let readInput = #"""
+    {"path": "\#(lexerFile)", "limit": 120, "range": {"start": 1, "end": 120}}
+    """#
+
+  /// The raw output of the first tool call: a JSON object with a string, a
+  /// number, a Boolean and a nested object, so its inspector shows the
+  /// Output section with its raw JSON row.
+  private static let readOutput = #"""
+    {"code": "struct Lexer {\n  var position = 0\n}", "lines": 120, "truncated": false,
+     "file": {"language": "swift", "bytes": 4096}}
+    """#
 
   /// The file of the second location of the second tool call: the image of
   /// two calls shows a Locations row of another length in each block.

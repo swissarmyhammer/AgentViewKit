@@ -30,6 +30,24 @@ comments:
     - evidence: review sha e0d70ef8~1..e0d70ef8 — 0 findings (7 validator runs, 0 failed). Not reviewed: Localizable.xcstrings (no validator matches). swift test on merged main 6819f275: 2307 + 58 tests pass.
     - next: The gallery item stays open. It waits for a window run (GO from testudoapp-4f). The task stays in review.
   timestamp: 2026-12-01T15:42:10.645891+00:00
+- actor: claude-code
+  id: 01m8s6brw0q5g2482jncn78efm
+  text: |-
+    Item 4 follow-up: the ACP id row is now hidden. The gallery showed that the id as monospaced code was louder than before: it had the normal colour, and in a message inspector it showed alone as a code box with no label. The card permits to hide the row, so no inspection of a transcript entry (tool call, user message, agent message, thought, session message, plan, terminal, compaction) shows it now.
+
+    Removed: `identityGroup`, `InspectionField.identifierPreview`, `InspectionLabel.acpID`, `InspectionLabel.identity`, the `messageID` parameter of `MessageInspection.inspection`, and `SessionEntry.ID.acpID` (only the row used it). Removed the "ACP ID" string from Localizable.xcstrings ("Identity" had no entry). Updated the file header, the doc comments and ARCHITECTURE.md.
+
+    Tests: new `noInspectionOfATranscriptEntryHasAnACPIDRow` (RED before the removal, GREEN after). The layout tests have no `identity.acp-id` now. Deleted the tests that only pinned the id row: preview kind, monospaced code, last field, and the two `wireID?.acpID` tests.
+
+    Also (^g37dktw): the first gallery tool call (call-1, Read Lexer.swift) now has a raw input and a raw output (a string, a number, a Boolean and nested objects), so the gallery shows the Input and Output sections. The gallery count did not change.
+  timestamp: 2026-12-01T16:17:47.904270+00:00
+- actor: claude-code
+  id: 01m8s6c3fgx2ya8k5awje74a5g
+  text: |-
+    ### implement — changed
+    - evidence: 8 files — Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift, InspectionField.swift, InspectionLabel.swift, InspectedClientModel.swift, Resources/Localizable.xcstrings, ARCHITECTURE.md, Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift, ScreenshotTests/Tests/ScreenshotTests/InspectorGalleryFixtures.swift. `swift test`: 2303 tests in 286 suites passed, plus 58 tests in 12 suites passed (was 2307: 5 deleted, 1 added). `swift build --build-tests --package-path ScreenshotTests`: Build complete. Not committed.
+    - next: review; the gallery images still wait for a window run (GO).
+  timestamp: 2026-12-01T16:17:58.768023+00:00
 position_column: review
 position_ordinal: '80'
 title: 'Inspector rows of a tool call and a message: no repeated value, no read-only switch, no empty row, the ACP id at the end'
