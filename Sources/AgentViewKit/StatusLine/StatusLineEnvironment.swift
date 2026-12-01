@@ -31,6 +31,12 @@ extension EnvironmentValues {
   /// The status line definition of the thread views in this view.
   @Entry public var statusLineDefinition: StatusLineDefinition = StatusLines.defaultDefinition
 
+  /// The status bar definition of the composers in this view: the items of
+  /// the accessory row of ``DefaultPromptAccessory`` (Testudo ^1c29x01,
+  /// D228). The default is the default bar preset, so the bar shows with no
+  /// setting of the host.
+  @Entry public var statusBarDefinition: StatusLineDefinition = StatusBars.defaultDefinition
+
   /// The host command of a click on a module of the status line, or `nil`
   /// when a click does nothing.
   @Entry public var statusLineActions: StatusLineActions? = nil
@@ -50,6 +56,19 @@ extension View {
   /// - Returns: A view whose thread views show `definition`.
   public func statusLine(_ definition: StatusLineDefinition) -> some View {
     environment(\.statusLineDefinition, definition)
+  }
+
+  /// Sets the status bar of the composers in this view: the items of the
+  /// accessory row of ``DefaultPromptAccessory`` (Testudo ^1c29x01, D228).
+  /// The status line of the thread views does not change.
+  ///
+  /// A host decodes the `statusbar` setting with
+  /// ``StatusBarSetting/resolve(_:)`` and gives its definition here.
+  ///
+  /// - Parameter definition: The definition.
+  /// - Returns: A view whose composers show `definition`.
+  public func statusBar(_ definition: StatusLineDefinition) -> some View {
+    environment(\.statusBarDefinition, definition)
   }
 
   /// Sets the home folder that the `directory` module of the status line

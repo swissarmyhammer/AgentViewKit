@@ -1,0 +1,64 @@
+@testable import AgentViewKit
+import Testing
+
+/// The items of the status bar of the composer: each module of the rendered
+/// bar is one item, and the bar reads the working folder only when a module
+/// of its format needs it (Testudo ^1c29x01, D228).
+@Suite struct StatusBarItemsTests {
+  /// The size of the context window of the input, in tokens.
+  static let contextSize = 200_000
+
+  /// The tokens of the context window that the input uses: 24 %.
+  static let contextUsed = 48_000
+
+  /// A production change that fails this test: the bar shows the literal
+  /// text of its format as an item, or no item for a module.
+  @Test func eachModuleIsOneItemAndLiteralTextIsNoItem() throws {
+    var definition = StatusBars.defaultDefinition
+    definition.format = "$context | $model"
+    let input = StatusLineInput(modelName: "Opus", contextUsed: Self.contextUsed, contextSize: Self.contextSize)
+
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(definition, input: input))
+
+    #expect(items.map(\.module) == [.context, .model])
+  }
+
+  /// A production change that fails this test: the default bar does not
+  /// show the percentage of the context window.
+  @Test func theDefaultBarShowsThePercentageOfTheContextWindow() {
+    let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
+
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: input))
+
+    #expect(items.map(\.plainText) == ["24%"])
+  }
+
+  /// A production change that fails this test: a bar with no value shows
+  /// an empty item.
+  @Test func aBarWithNoValueHasNoItem() {
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
+
+    #expect(items.isEmpty)
+  }
+
+  /// A production change that fails this test: the default bar reads the
+  /// git state and the files of the folder, which it does not show.
+  @Test func theDefaultBarReadsNoFolder() {
+    #expect(!StatusBars.defaultDefinition.readsFolder)
+  }
+
+  /// A production change that fails this test: a format with a git module
+  /// gets no git state.
+  @Test func aFormatWithAGitModuleReadsTheFolder() {
+    var definition = StatusBars.defaultDefinition
+    definition.format = "$context $git_branch"
+
+    #expect(definition.readsFolder)
+  }
+
+  /// A production change that fails this test: the default status line
+  /// gets no folder data.
+  @Test func theDefaultStatusLineReadsTheFolder() {
+    #expect(StatusLines.defaultDefinition.readsFolder)
+  }
+}

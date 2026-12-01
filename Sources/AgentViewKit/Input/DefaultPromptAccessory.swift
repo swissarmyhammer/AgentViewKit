@@ -8,7 +8,13 @@ import SwiftUI
 ///
 /// The row shows the ``PermissionModePicker`` of the session model of the
 /// environment (``SwiftUI/EnvironmentValues/sessionModel``) when the session
-/// is not read-only, the ``SpeechInputButton``, and the submit button.
+/// is not read-only, the items of the status bar of the composer, the
+/// ``SpeechInputButton``, and the submit button. The status bar is the
+/// ``StatusLineDefinition`` of
+/// ``SwiftUI/EnvironmentValues/statusBarDefinition``
+/// (``SwiftUI/View/statusBar(_:)``): each module of the rendered bar is one
+/// glass item after the mode picker. By default the bar shows the use of the
+/// context window. With no item, the bar shows nothing.
 /// The row shows no reasoning effort control: the value commands of the
 /// thread scope (``ConfigValueCommand``) set the `thought_level` option from
 /// the menus and the context menu, so the row does not take the space
@@ -100,6 +106,11 @@ public struct DefaultPromptAccessory: View {
           PermissionModePicker(session: session)
             .labelsHidden()
             .fixedSize()
+        }
+        if let session {
+          // The status bar of the composer: each module is one glass item
+          // (Testudo ^1c29x01, D228).
+          StatusBarItems(session: session)
         }
         Spacer(minLength: editorStyle.spacing.s)
         SpeechInputButton()

@@ -90,14 +90,7 @@ public struct StatusLineView: View {
     StatusLineContent(
       input: input, definition: definition, path: showsCrumbs ? path : [], rootTitle: sessionTitle, select: select
     )
-    .task(id: StatusLineFollow(folder: Self.folder(of: session), ignoreSubmodules: definition.gitStatus.ignoreSubmodules)) {
-      await model.follow(Self.folder(of: session), ignoreSubmodules: definition.gitStatus.ignoreSubmodules)
-    }
-    .onChange(of: session.isRunning) { _, isRunning in
-      // The end of each turn reads the folder again (D194 (j)).
-      guard !isRunning else { return }
-      Task { await model.refresh() }
-    }
+    .followsStatusLineFolder(of: session, model: model, definition: definition)
   }
 
   /// The data of the line.
@@ -138,12 +131,6 @@ public struct StatusLineView: View {
   }
 }
 
-/// The key of the folder task of a ``StatusLineView``.
-private struct StatusLineFollow: Equatable {
-  let folder: String?
-  let ignoreSubmodules: Bool
-}
-
 /// The rendered line.
 ///
 /// The type has `package` access, so that the test support target measures
@@ -161,14 +148,7 @@ package struct StatusLineContent: View {
   @Environment(\.editorStyle) private var editorStyle
 
   package var body: some View {
-    let usesTime = definition.format.references.contains(StatusLineModuleID.time.rawValue)
-    if usesTime {
-      TimelineView(.everyMinute) { context in
-        line(at: context.date)
-      }
-    } else {
-      line(at: input.date)
-    }
+    StatusLineClock(definition: definition, date: input.date, content: line(at:))
   }
 
   private func line(at date: Date) -> some View {
