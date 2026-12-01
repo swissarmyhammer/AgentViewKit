@@ -20,8 +20,11 @@ import Testing
 /// tests lay out a thread view in an `NSHostingView` with no window, under a
 /// command system of the test, and keep the hosting view while they read
 /// the registry. The draft of the default composer is in
-/// ``PromptDraftStore``, so the tests set it and read it with no window. No
-/// test shows a window or takes the focus.
+/// ``PromptDraftStore``, so the tests set it and read it with no window. A
+/// side card of the thread keeps the command target of the thread scope, so
+/// a send test awaits the end of the submit
+/// (``AgentCommandTarget/finishComposerSubmit()``), with no clock. No test
+/// shows a window or takes the focus.
 @MainActor @Suite struct ThreadComposerCommandTests {
   /// The prompt that the user sends.
   static let prompt = "Run the tests again."
@@ -47,6 +50,10 @@ import Testing
     /// The hosting view, which keeps the thread mounted.
     let hosting: NSView
 
+    /// The parts of the thread that the probe card sees: the command target
+    /// of the thread scope.
+    let seen: ThreadSlotChainTests.SeenScope
+
     /// The path of the thread scope.
     var path: FocusPath {
       FocusPath.root(AgentCommandTarget.segment(for: session))
@@ -67,7 +74,9 @@ import Testing
       let session = ReadOnlyThreadTests.readOnlyModel()
       PromptDraftStore.shared.draft(for: session).text = AttributedString(draft)
       let system = CommandSystem()
+      let seen = ThreadSlotChainTests.SeenScope()
       let thread = AgentThreadView(session: session)
+        .sideCards { ThreadSlotChainTests.ProbeCard(seen: seen) }
       let view: AnyView =
         if let host {
           AnyView(
@@ -83,6 +92,7 @@ import Testing
       self.session = session
       self.system = system
       self.hosting = hosting
+      self.seen = seen
     }
 
     /// Tells if the registry has `verb` at the thread path.
@@ -103,6 +113,17 @@ import Testing
     /// - Returns: `true` when the command ran.
     func performSend() -> Bool {
       system.registry.perform(AgentCommandVerb.send.id, at: path)
+    }
+
+    /// Returns when the submit of the composer that Send started has ended:
+    /// the closure of the host returned, and the composer did what its
+    /// result tells. The call awaits the run of the submit, with no clock.
+    ///
+    /// - Parameter sourceLocation: The location of the caller, for an issue.
+    func finishSend(sourceLocation: SourceLocation = #_sourceLocation) async throws {
+      let target = try #require(
+        seen.target, "the thread scope gave no command target", sourceLocation: sourceLocation)
+      await target.finishComposerSubmit()
     }
   }
 
@@ -293,8 +314,7 @@ import Testing
     let fixture = ThreadFixture(host: host)
     try #require(fixture.performSend())
 
-    // The draft clears after the closure returns, so the submit ended.
-    await ObservationWait.until { fixture.draft.text.characters.isEmpty }
+    try await fixture.finishSend()
 
     #expect(host.texts == [Self.prompt])
   }
@@ -305,10 +325,10 @@ import Testing
     let host = ThreadComposerTests.HostRecord()
     let fixture = ThreadFixture(host: host)
     try #require(fixture.performSend())
-    await ObservationWait.until { host.texts.count == 1 }
 
-    await ObservationWait.until { fixture.draft.text.characters.isEmpty }
+    try await fixture.finishSend()
 
+    try #require(host.texts.count == 1, "the host did not get the prompt")
     #expect(fixture.draft.text.characters.isEmpty)
   }
 

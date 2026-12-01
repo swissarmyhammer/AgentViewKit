@@ -384,7 +384,10 @@ final class CallCounter {
     let submits = CallCounter()
     let fixture = Self.makeFixture(session: session.model) { target in
       target.composer = AgentComposerHook(
-        owner: ObjectIdentifier(target), canSubmit: { true }, submit: { submits.count += 1 },
+        owner: ObjectIdentifier(target), canSubmit: { true }, submit: {
+          submits.count += 1
+          return nil
+        },
         load: { _ in }, focus: { true })
     }
 
@@ -678,7 +681,7 @@ final class CallCounter {
     let focuses = CallCounter()
     let fixture = Self.makeFixture(session: session.model) { target in
       target.composer = AgentComposerHook(
-        owner: ObjectIdentifier(target), canSubmit: { false }, submit: {}, load: { _ in },
+        owner: ObjectIdentifier(target), canSubmit: { false }, submit: { nil }, load: { _ in },
         focus: {
           focuses.count += 1
           return true

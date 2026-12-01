@@ -20,7 +20,7 @@ import Testing
   static func fixture(session: SessionModel, log: ComposerLog) -> AgentCommandsTests.Fixture {
     AgentCommandsTests.makeFixture(session: session) { target in
       target.composer = AgentComposerHook(
-        owner: ObjectIdentifier(target), canSubmit: { false }, submit: {}, load: { _ in },
+        owner: ObjectIdentifier(target), canSubmit: { false }, submit: { nil }, load: { _ in },
         focus: {
           log.focuses += 1
           return true

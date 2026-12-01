@@ -50,7 +50,7 @@ import Testing
   /// - Returns: The hook.
   static func idleComposer(of target: AgentCommandTarget) -> AgentComposerHook {
     AgentComposerHook(
-      owner: ObjectIdentifier(target), canSubmit: { false }, submit: {}, load: { _ in },
+      owner: ObjectIdentifier(target), canSubmit: { false }, submit: { nil }, load: { _ in },
       focus: { false })
   }
 
