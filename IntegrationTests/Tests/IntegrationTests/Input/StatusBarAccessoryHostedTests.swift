@@ -25,8 +25,13 @@
     /// The tokens of the context window that the usage uses: 24 %.
     static let contextUsed = 48_000
 
-    /// The text of the context item of the default bar for the usage.
-    static let contextText = "24%"
+    /// What VoiceOver reads of the gauge of the context item of the default
+    /// bar for the usage.
+    static let contextValue = "24% of context used"
+
+    /// What VoiceOver reads of the empty gauge of the context item of the
+    /// default bar before the first `usage` update.
+    static let emptyContextValue = "0% of context used"
 
     /// The accessibility identifier of the context item of the bar.
     static let contextIdentifier = StatusBarItems.identifier(for: .context)
@@ -59,12 +64,14 @@
     }
 
     /// A production change that fails this test: the accessory row shows no
-    /// status bar when the host sets none, or the item has another text.
-    @Test func theDefaultBarShowsTheContextPercentageAsAnItem() {
+    /// status bar when the host sets none, or the item has no gauge of the
+    /// usage. An item is a container element with no button trait, so
+    /// VoiceOver reads the value of its gauge in the value description.
+    @Test func theDefaultBarShowsTheContextGaugeAsAnItem() {
       let harness = Self.mount(Self.makeSession(hasUsage: true))
       defer { harness.close() }
 
-      #expect(harness.element(identifier: Self.contextIdentifier)?.label == Self.contextText)
+      #expect(harness.element(identifier: Self.contextIdentifier)?.valueDescription == Self.contextValue)
     }
 
     /// A production change that fails this test: the item of the bar is not
@@ -80,13 +87,14 @@
       #expect(picker.maxX <= item.minX && item.maxX <= send.minX)
     }
 
-    /// A production change that fails this test: the bar shows an empty item
-    /// before the agent reports the use of the context window.
-    @Test func aBarWithNoValueShowsNoItem() {
+    /// A production change that fails this test: the bar shows no gauge
+    /// before the agent reports the use of the context window, so the gauge
+    /// is not on by default (the user, 2026-12-01).
+    @Test func aSessionWithNoUsageShowsTheEmptyGauge() {
       let harness = Self.mount(Self.makeSession(hasUsage: false))
       defer { harness.close() }
 
-      #expect(harness.element(identifier: Self.contextIdentifier) == nil)
+      #expect(harness.element(identifier: Self.contextIdentifier)?.valueDescription == Self.emptyContextValue)
     }
 
     /// A production change that fails this test: `.statusBar(_:)` does not

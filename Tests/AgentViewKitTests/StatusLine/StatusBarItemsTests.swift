@@ -24,19 +24,31 @@ import Testing
   }
 
   /// A production change that fails this test: the default bar does not
-  /// show the percentage of the context window.
-  @Test func theDefaultBarShowsThePercentageOfTheContextWindow() {
+  /// show the gauge and the percentage of the context window.
+  @Test func theDefaultBarShowsTheGaugeAndThePercentageOfTheContextWindow() {
     let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
 
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: input))
 
-    #expect(items.map(\.plainText) == ["24%"])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green"), .text(" ", "green"), .text("24", "green"), .text("%", "green")]])
+  }
+
+  /// A production change that fails this test: the default bar shows no
+  /// item before the first `usage` update, and not the empty gauge (the
+  /// user, 2026-12-01: "on by default").
+  @Test func theDefaultBarWithNoUsageShowsTheEmptyGauge() {
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
+
+    #expect(items.map { $0.spans.filter(\.isGauge).map(\.content) } == [[.gauge(fraction: 0)]])
   }
 
   /// A production change that fails this test: a bar with no value shows
   /// an empty item.
   @Test func aBarWithNoValueHasNoItem() {
-    let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
+    var definition = StatusBars.defaultDefinition
+    definition.context.format = "$percentage%"
+
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(definition, input: StatusLineInput()))
 
     #expect(items.isEmpty)
   }

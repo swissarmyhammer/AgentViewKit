@@ -24,8 +24,15 @@ comments:
     - ARCHITECTURE.md (the status line paragraph) needs one sentence about the status bar. This card did not edit it, so that the merge with ^weywm7x stays easy.
     - next: the hosted test run after a GO, then /review.
   timestamp: 2026-12-01T18:44:13.906056+00:00
-position_column: doing
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8sfbcsbf8mgta8ct3k313r4
+  text: |-
+    ### review — findings
+    - evidence: review sha 6079c41a~1..6079c41a; 4 findings (4 confirmed, 8 refuted) — Sources/AgentViewKit/StatusLine/StatusBarItems.swift:73, Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:27, Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:37, Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:79. The full swift test on merged main 50a4a886 is green (2343 + 58). StatusBarAccessoryHostedTests is compiled but not run; the window run needs a GO.
+    - next: implement the 4 open items in "Review Findings (2026-12-01 12:50)", then review again. The card stays in review.
+  timestamp: 2026-12-01T18:54:52.715538+00:00
+position_column: review
+position_ordinal: '8180'
 title: 'A second status line: the status bar of the composer (setting key statusbar, .statusBar(_:), glass items in the accessory row)'
 ---
 ## What
@@ -47,3 +54,12 @@ User order (Testudo card ^1c29x01, D228, adds to D194): "we have room below the 
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #statusbar
+
+## Review Findings (2026-12-01 12:50)
+
+> Scope: `review sha 6079c41a~1..6079c41a` — reviewed the diffs only — lines this change added or modified. 13 file(s) reviewed, 0 not reviewed.
+
+- [ ] `Sources/AgentViewKit/StatusLine/StatusBarItems.swift:73` `duplication/duplication` — The new `render(_:at:)` copies the logic of `StatusLineContent.line(at:)` in StatusLineView.swift. Both copy the input, set `date`, and call `StatusLineRenderer.render(definition, input:)`. A later change to the render step, such as a new input field or a different date rule, must be made in both places, or the status line and the status bar drift apart. Extract one shared function, for example a static `StatusLineRenderer` helper or a `StatusLineView` static func `render(_ definition: StatusLineDefinition, input: StatusLineInput, at date: Date) -> StatusLineRendering`. Call it from `StatusBarItems.render`. Changing `StatusLineContent.line(at:)` to call the same helper is a separate piece of work, because the counterpart is outside this change.
+- [ ] `Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:27` `reuse/reuse` — The new test eachBarPresetUsesOnlyKnownModulesAndCodesWithNoLoss repeats the same check as the status line test of the same shape. The bar and line presets differ only by the presets type, so the check is duplicated instead of shared. Two copies drift apart when the check changes. Make one parameterized test over a preset list that holds both StatusLines.builtin and StatusBars.builtin, or a shared helper that takes the presets type. Remove the bar copy.
+- [ ] `Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:37` `reuse/reuse` — The new test noSettingIsTheDefaultBarPreset repeats the no-setting check of the status line. Only the setting and the default differ. The logic is copied, not shared. Fold this check into the shared parameterized test over the two setting decoders, with the default definition as a parameter. Remove the copy.
+- [ ] `Tests/AgentViewKitTests/StatusLine/StatusBarSettingTests.swift:79` `reuse/reuse` — The new test wrongValueIsAProblemAndKeepsTheBarPresetModule repeats the wrong value check of the status line. The same merge and problem code is tested twice with different data. Use one shared parameterized test for the wrong value case over both decoders. Remove this copy.

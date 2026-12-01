@@ -16,9 +16,21 @@ import Testing
 
   /// A production change that fails this test: the default bar preset
   /// shows a module other than the use of the context window.
-  @Test func defaultBarPresetShowsTheContextPercentage() {
+  @Test func defaultBarPresetShowsOnlyTheContextModule() {
     #expect(StatusBars.defaultDefinition.format.text == "$context")
-    #expect(StatusBars.defaultDefinition.context.format.text == "$percentage%")
+  }
+
+  /// A production change that fails this test: the default bar preset
+  /// shows no context gauge, or no percentage after it.
+  @Test func defaultBarPresetShowsTheContextGaugeAndThePercentage() {
+    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge $percentage%")
+  }
+
+  /// A production change that fails this test: the `minimal` bar preset
+  /// shows more than the context gauge.
+  @Test func minimalBarPresetShowsOnlyTheContextGauge() throws {
+    let preset = try #require(StatusBars.named("minimal"))
+    #expect(preset.context.format.text == "$gauge")
   }
 
   /// A production change that fails this test: a bar preset uses a module
@@ -40,6 +52,13 @@ import Testing
       #expect(resolution.definition == StatusBars.defaultDefinition)
       #expect(resolution.problems.isEmpty)
     }
+  }
+
+  /// A production change that fails this test: with no `statusbar` key,
+  /// the bar shows no context gauge, so the gauge is not on by default.
+  @Test func noSettingShowsTheContextGauge() {
+    let definition = StatusBarSetting.resolve(nil).definition
+    #expect(definition.context.format.references.contains("gauge"))
   }
 
   /// A production change that fails this test: the preset name selects a

@@ -11,8 +11,9 @@ import SwiftUI
 /// session, as the status line does. Each module of the rendered bar is one
 /// item on its own capsule glass, with the text and the span views of the
 /// status line (``StatusLinePieceText``). The literal text of the format
-/// shows no item, and a module with no value shows no item. With no item,
-/// the view shows nothing. An item is not a button and has no help text
+/// shows no item, and a module with no value shows no item. The empty gauge
+/// of the `context` module before the first `usage` update is a value, so
+/// its item shows. With no item, the view shows nothing. An item is not a button and has no help text
 /// (D193 (f)).
 ///
 /// Each item is one accessibility element with the identifier
