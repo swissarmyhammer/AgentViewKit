@@ -348,18 +348,23 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// The prompt blocks follow the prompt capabilities of the connection
   /// model, read at the time of the send. The composer reports the outcome
   /// through ``SwiftUI/EnvironmentValues/promptSubmitReport``.
-  private func submit() {
+  ///
+  /// - Returns: The run of the submit hook, which ends after the composer
+  ///   did what the result of the hook tells, or `nil` when the submit
+  ///   ended before the call returned.
+  @discardableResult
+  private func submit() -> Task<Void, Never>? {
     guard canSubmit, session != nil else {
       reportSubmit?(.notSent)
-      return
+      return nil
     }
     guard let submitHook else {
       send(.send)
-      return
+      return nil
     }
     let submission = ComposerSubmission(text, fileRoot: fileRoot)
     isSubmitting = true
-    Task { @MainActor in
+    return Task { @MainActor in
       let result = await submitHook(submission)
       isSubmitting = false
       send(result)

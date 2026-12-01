@@ -18,8 +18,9 @@ struct AgentComposerHook {
   /// Tells if a submit sends the text now.
   let canSubmit: @MainActor () -> Bool
 
-  /// Submits the text of the composer.
-  let submit: @MainActor () -> Void
+  /// Submits the text of the composer. Returns the run of the submit hook
+  /// of the host, or `nil` when the submit ended before the call returned.
+  let submit: @MainActor () -> Task<Void, Never>?
 
   /// Replaces the text of the composer with the argument.
   let load: @MainActor (String) -> Void
@@ -187,6 +188,10 @@ final class AgentCommandTarget {
   /// takes no second submit, with or without a text payload
   /// (``submitToHost(_:through:)``).
   private var hostSubmission: Task<ComposerSubmitResult, Never>?
+
+  /// The run of the last submit of the composer that Send started, or `nil`
+  /// when that submit ended before Send returned (``AgentComposerHook/submit``).
+  private var composerSubmission: Task<Void, Never>?
 
   /// Gives the first responder of the window of the scope, or `nil`. The
   /// mount of the scope gives it, and a test gives its own. The find verbs
@@ -755,6 +760,13 @@ final class AgentCommandTarget {
     return run
   }
 
+  /// Returns when the last submit of the composer that Send started has
+  /// ended: the submit hook of the host returned, and the composer did what
+  /// its result tells. The call awaits the run of the submit, with no clock.
+  func finishComposerSubmit() async {
+    await composerSubmission?.value
+  }
+
   /// Sends the text of the payload, or submits the composer.
   ///
   /// The session model gets the text as `session/prompt` at once. In a
@@ -766,7 +778,7 @@ final class AgentCommandTarget {
   ///   - session: The session model of the scope.
   private func send(payload: CommandPayload?, to session: SessionModel) {
     guard let text = AgentCommandPayload.string(AgentCommandPayload.textKey, in: payload) else {
-      composer?.submit()
+      composerSubmission = composer?.submit()
       return
     }
     if session.isReadOnly, let hostComposer {

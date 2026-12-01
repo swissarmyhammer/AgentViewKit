@@ -566,8 +566,9 @@ struct ComposerCommandProbe: NSViewRepresentable {
   /// Tells if a submit sends the text now.
   let canSubmit: @MainActor () -> Bool
 
-  /// Submits the text of the composer.
-  let submit: @MainActor () -> Void
+  /// Submits the text of the composer. Returns the run of the submit hook
+  /// of the host, or `nil` when the submit ended before the call returned.
+  let submit: @MainActor () -> Task<Void, Never>?
 
   /// Replaces the text of the composer with the argument.
   let load: @MainActor (String) -> Void

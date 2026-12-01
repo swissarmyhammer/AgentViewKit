@@ -115,7 +115,10 @@ import Testing
   static func makeThreadTarget(log: ActionLog) -> AgentCommandTarget {
     let thread = AgentCommandTarget()
     thread.composer = AgentComposerHook(
-      owner: ObjectIdentifier(thread), canSubmit: { true }, submit: { log.submits += 1 },
+      owner: ObjectIdentifier(thread), canSubmit: { true }, submit: {
+        log.submits += 1
+        return nil
+      },
       load: { _ in },
       focus: {
         log.focuses += 1
