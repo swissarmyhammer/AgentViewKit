@@ -32,11 +32,17 @@ comments:
     - checklist: All items that the evidence supports are checked. The hosted test item stays open. The hosted test compiles, but it did not run (it waits for a window GO from testudoapp-4f).
     - next: The card stays in review. Do a window run of the hosted test, then move the card to done.
   timestamp: 2026-12-01T19:21:14.734770+00:00
+- actor: claude-code
+  id: 01m8ss3ese7t1fhzp3jf6egc2q
+  text: |-
+    ### done on the user's order "do not wait for ci" (2026-12-01)
+    - Unit tests green on main (2350 + 58); the review is clean; the hosted test compiles and runs in the CI Integration job of main 5555cf48. If it fails there, a new card follows.
+  timestamp: 2026-12-01T21:45:18.382172+00:00
 depends_on:
 - 01M8SDEH1WX90TMNKVYTRCBB4X
 - 01M8SDEPXEZXXNWS4YWWEYWM7X
-position_column: review
-position_ordinal: '8180'
+position_column: done
+position_ordinal: ffffffffe780
 title: Status bar presets with the context gauge, on by default
 ---
 ## What

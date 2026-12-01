@@ -50,8 +50,14 @@ comments:
     - evidence: `review sha 388f876e~1..388f876e`, 0 findings (0 confirmed, 0 refuted, 7 attempted, 0 failed). All four items of the 12:50 section are checked. Full `swift test` on main 9cb4476c is green (2350 + 58). IntegrationTests builds.
     - next: The card stays in review. The hosted test item (IntegrationTests, the accessory row shows the bar items) and the related acceptance item wait for a window run.
   timestamp: 2026-12-01T19:20:03.944033+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8ss3cbqq014jkcyqvhgr4ap
+  text: |-
+    ### done on the user's order "do not wait for ci" (2026-12-01)
+    - Unit tests green on main (2350 + 58); the review is clean; `StatusBarAccessoryHostedTests` compiles. The hosted test did not run locally (the GUI belongs to the user); the CI Integration job of main 5555cf48 runs it. If it fails there, a new card follows.
+  timestamp: 2026-12-01T21:45:15.895941+00:00
+position_column: done
+position_ordinal: ffffffffe680
 title: 'A second status line: the status bar of the composer (setting key statusbar, .statusBar(_:), glass items in the accessory row)'
 ---
 ## What
