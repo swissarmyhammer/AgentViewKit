@@ -996,6 +996,19 @@ public struct ConversationView<EmptyState: View>: View {
   /// scroll to the bottom, the manager still sends that scroll, so this
   /// function does nothing.
   ///
+  /// The list also scrolls to the bottom again when its content grows past
+  /// the part in view (card ^92mm5yt). While the content is shorter than the
+  /// part in view, SwiftUI puts it at the bottom with a tall top inset. When
+  /// the content grows past the part in view, SwiftUI makes the top inset
+  /// short again, and AppKit moves the clip view to the top of the content.
+  /// The bottom anchor for size changes usually moves the list to the new
+  /// bottom in the same update, but in the Testudo CI run 46575265729 it did
+  /// not, and the scroll to the bottom of the append had already gone to the
+  /// short content. The chat then showed the top of a long answer. The
+  /// scroll view can report this change at the bottom and move the list to
+  /// the top after the report, so the list asks for the scroll at each such
+  /// change, near the bottom or not.
+  ///
   /// - Parameters:
   ///   - old: The geometry before the change.
   ///   - new: The geometry after the change.
@@ -1005,7 +1018,10 @@ public struct ConversationView<EmptyState: View>: View {
   private func returnToBottom(from old: ConversationBottomGeometry, to new: ConversationBottomGeometry) -> Bool {
     let follows = anchors.isPinnedToBottom && anchors.anchorID == nil
     let insetMovedList = old.bottomInset != new.bottomInset && !new.isNearBottom
-    guard !old.hasPartInView || insetMovedList, didFirstBottomScroll, follows else { return false }
+    let contentGrewPastView = old.contentFitsInView && !new.contentFitsInView
+    guard !old.hasPartInView || insetMovedList || contentGrewPastView, didFirstBottomScroll, follows else {
+      return false
+    }
     anchors.returnToBottom()
     return true
   }
