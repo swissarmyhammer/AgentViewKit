@@ -34,45 +34,34 @@ public enum ConversationLayout {
   static let visibilityThreshold = 0.01
 
   /// The prefix of the ``BodyEvaluationCounter`` key of the list of the
-  /// rows of a ``ConversationView``.
+  /// rows of a ``ConversationView``: one evaluation of the list makes its
+  /// scroll modifiers and the `ForEach` of its rows again.
   static let listCounterKeyPrefix = "conversation-list-"
 
-  /// The ``BodyEvaluationCounter`` key of the list of the rows of the
-  /// conversation of a manager: one evaluation of the list makes its scroll
-  /// modifiers and the `ForEach` of its rows again.
-  ///
-  /// - Parameter anchors: The manager of the conversation.
-  /// - Returns: The key.
-  static func listCounterKey(for anchors: ScrollAnchorManager) -> String {
-    BodyEvaluationKey.make(prefix: listCounterKeyPrefix, object: anchors)
-  }
-
   /// The prefix of the ``BodyEvaluationCounter`` key of the records of the
-  /// scroll offset of the list of a ``ConversationView``.
+  /// scroll offset of the list of a ``ConversationView``: one count for each
+  /// action that SwiftUI runs to give the list a new offset.
   static let offsetCounterKeyPrefix = "conversation-offset-"
 
-  /// The ``BodyEvaluationCounter`` key of the records of the scroll offset
-  /// of the list of the conversation of a manager: one count for each
-  /// action that SwiftUI runs to give the list a new offset.
-  ///
-  /// - Parameter anchors: The manager of the conversation.
-  /// - Returns: The key.
-  static func offsetCounterKey(for anchors: ScrollAnchorManager) -> String {
-    BodyEvaluationKey.make(prefix: offsetCounterKeyPrefix, object: anchors)
-  }
-
   /// The prefix of the ``BodyEvaluationCounter`` key of the binding of the
-  /// scroll position of the list of a ``ConversationView``.
+  /// scroll position of the list of a ``ConversationView``: one count for
+  /// each body of the modifier that binds the position to the scroll view.
   static let positionCounterKeyPrefix = "conversation-position-"
 
-  /// The ``BodyEvaluationCounter`` key of the binding of the scroll
-  /// position of the list of the conversation of a manager: one count for
-  /// each body of the modifier that binds the position to the scroll view.
+  /// The ``BodyEvaluationCounter`` key of one counter of the conversation of
+  /// a manager.
   ///
-  /// - Parameter anchors: The manager of the conversation.
+  /// Each counter of a conversation, such as the counter of the list
+  /// (``listCounterKeyPrefix``) or of the pill
+  /// (``ConversationPill/counterKeyPrefix``), gets its key from this
+  /// function.
+  ///
+  /// - Parameters:
+  ///   - prefix: The prefix of the counter.
+  ///   - anchors: The manager of the conversation.
   /// - Returns: The key.
-  static func positionCounterKey(for anchors: ScrollAnchorManager) -> String {
-    BodyEvaluationKey.make(prefix: positionCounterKeyPrefix, object: anchors)
+  static func counterKey(prefix: String, for anchors: ScrollAnchorManager) -> String {
+    BodyEvaluationKey.make(prefix: prefix, object: anchors)
   }
 
   /// The SF Symbol name of the load-earlier row.
@@ -737,7 +726,8 @@ public struct ConversationView<EmptyState: View>: View {
   /// - Returns: The list.
   private func list(count: Int, placements: ModelChangePlacements) -> some View {
     #if DEBUG
-      let _ = BodyEvaluationCounter.note(ConversationLayout.listCounterKey(for: anchors))
+      let _ = BodyEvaluationCounter.note(
+        ConversationLayout.counterKey(prefix: ConversationLayout.listCounterKeyPrefix, for: anchors))
     #endif
     let shownCount = ConversationLayout.shownCount(
       count: count, pageSize: pageSize, pageCount: pageCount)
@@ -778,7 +768,8 @@ public struct ConversationView<EmptyState: View>: View {
     .modifier(
       ConversationScrollPositionBinding(
         position: scrollPosition, holdsWrites: rowsMoveLive,
-        counterKey: ConversationLayout.positionCounterKey(for: anchors)))
+        counterKey: ConversationLayout.counterKey(
+          prefix: ConversationLayout.positionCounterKeyPrefix, for: anchors)))
     .onScrollTargetVisibilityChange(
       idType: String.self, threshold: ConversationLayout.visibilityThreshold
     ) { ids in
@@ -791,7 +782,9 @@ public struct ConversationView<EmptyState: View>: View {
     .modifier(
       TranscriptScrollOffsetRecord(
         offset: scrollOffset, unphased: unphased, position: scrollPosition,
-        counterKey: ConversationLayout.offsetCounterKey(for: anchors), onFreeStep: noteFreeStep))
+        counterKey: ConversationLayout.counterKey(
+          prefix: ConversationLayout.offsetCounterKeyPrefix, for: anchors),
+        onFreeStep: noteFreeStep))
     .onScrollGeometryChange(for: TranscriptScrollInsets.self) {
       TranscriptScrollInsets(top: $0.contentInsets.top, bottom: $0.contentInsets.bottom)
     } action: { _, insets in
@@ -1032,10 +1025,11 @@ public struct ConversationView<EmptyState: View>: View {
   ///   the geometry action takes no more of `new`, whose offset the scroll
   ///   replaces.
   private func returnToBottom(from old: ConversationBottomGeometry, to new: ConversationBottomGeometry) -> Bool {
-    let follows = anchors.isPinnedToBottom && anchors.anchorID == nil
     let insetMovedList = old.bottomInset != new.bottomInset && !new.isNearBottom
     let contentGrewPastView = old.contentFitsInView && !new.contentFitsInView
-    guard !old.hasPartInView || insetMovedList || contentGrewPastView, didFirstBottomScroll, follows else {
+    guard !old.hasPartInView || insetMovedList || contentGrewPastView, didFirstBottomScroll,
+      anchors.followsBottom
+    else {
       return false
     }
     anchors.returnToBottom()
@@ -1444,28 +1438,12 @@ struct ConversationPill: View {
   /// button of a pill (``ConversationPillButton``).
   static let buttonCounterKeyPrefix = "scroll-pill-button-"
 
-  /// The ``BodyEvaluationCounter`` key of the body of the pill of a manager.
-  ///
-  /// - Parameter anchors: The manager of the conversation.
-  /// - Returns: The key.
-  static func counterKey(for anchors: ScrollAnchorManager) -> String {
-    BodyEvaluationKey.make(prefix: counterKeyPrefix, object: anchors)
-  }
-
-  /// The ``BodyEvaluationCounter`` key of the body of the button of the pill
-  /// of a manager.
-  ///
-  /// - Parameter anchors: The manager of the conversation.
-  /// - Returns: The key.
-  static func buttonCounterKey(for anchors: ScrollAnchorManager) -> String {
-    BodyEvaluationKey.make(prefix: buttonCounterKeyPrefix, object: anchors)
-  }
-
   /// The pill button in its glass container. The pill is hidden while the
   /// manager is pinned to the bottom.
   var body: some View {
     #if DEBUG
-      BodyEvaluationCounter.note(Self.counterKey(for: anchors))
+      BodyEvaluationCounter.note(
+        ConversationLayout.counterKey(prefix: Self.counterKeyPrefix, for: anchors))
     #endif
     let isHidden = anchors.isPinnedToBottom
     return GlassEffectContainer {
@@ -1494,7 +1472,8 @@ struct ConversationPillButton: View {
   /// the manager to the bottom.
   var body: some View {
     #if DEBUG
-      BodyEvaluationCounter.note(ConversationPill.buttonCounterKey(for: anchors))
+      BodyEvaluationCounter.note(
+        ConversationLayout.counterKey(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors))
     #endif
     return ScrollToBottomPill(newItemCount: anchors.newItemsSinceUnpinned) {
       anchors.pinToBottom()
@@ -1511,10 +1490,11 @@ struct ConversationPillButton: View {
 /// height is in the value so that the action also runs for a change of the
 /// height alone: a bottom edge that the scroll position keeps moves the list
 /// in such a pass, and the action then removes the edge
-/// (``ConversationLayout/releaseBottomEdge(_:isNearBottom:)``). A scroll of
-/// the user that keeps the height and the near state does not run the action.
+/// (``ConversationLayout/releaseBottomEdge(_:isNearBottom:firstScrollRowKey:)``).
+/// A scroll of the user that keeps the height and the near state does not
+/// run the action.
 ///
-/// The synthesized equality compares all three properties. Thus a change of
+/// The synthesized equality compares all the properties. Thus a change of
 /// the height alone runs the geometry action, and so does a change of the
 /// part in view that changes the fit state.
 struct ConversationBottomGeometry: Equatable {
@@ -1527,6 +1507,11 @@ struct ConversationBottomGeometry: Equatable {
   let contentFitsInView: Bool
 
   /// The height of the content of the list, in points.
+  ///
+  /// Only the synthesized equality reads this value: a change of the height
+  /// alone runs the geometry action. Do not remove it. Periphery does not
+  /// see the read of the synthesized equality.
+  // periphery:ignore
   let contentHeight: CGFloat
 
   /// Whether the scroll view of the list has a part in view: the height of
@@ -1707,7 +1692,7 @@ private struct ConversationScrollPositionBinding: ViewModifier {
   let holdsWrites: Bool
 
   /// The ``BodyEvaluationCounter`` key of the body of the modifier
-  /// (``ConversationLayout/positionCounterKey(for:)``).
+  /// (``ConversationLayout/positionCounterKeyPrefix``).
   let counterKey: String
 
   /// The position that the scroll view wrote last. A write changes the
@@ -1750,7 +1735,7 @@ private struct TranscriptScrollOffsetRecord: ViewModifier {
   let position: ConversationScrollPosition
 
   /// The ``BodyEvaluationCounter`` key of the actions of the offset
-  /// (``ConversationLayout/offsetCounterKey(for:)``).
+  /// (``ConversationLayout/offsetCounterKeyPrefix``).
   let counterKey: String
 
   /// Runs for each free step of the list.
@@ -1782,13 +1767,13 @@ private struct ConversationFollowAnchor: ViewModifier {
   let anchors: ScrollAnchorManager
 
   /// The content with the bottom anchor for size changes while the list
-  /// follows the bottom, and with no anchor otherwise.
+  /// follows the bottom (``ScrollAnchorManager/followsBottom``), and with no
+  /// anchor otherwise.
   ///
   /// - Parameter content: The list.
   /// - Returns: The list with its size-change anchor.
   func body(content: Content) -> some View {
-    let follows = anchors.isPinnedToBottom && anchors.anchorID == nil
-    content.defaultScrollAnchor(follows ? .bottom : nil, for: .sizeChanges)
+    content.defaultScrollAnchor(anchors.followsBottom ? .bottom : nil, for: .sizeChanges)
   }
 }
 

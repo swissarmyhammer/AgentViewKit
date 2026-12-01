@@ -50,6 +50,18 @@ public final class ScrollAnchorManager {
   /// `nil` when no anchor is kept.
   public private(set) var anchorID: String?
 
+  /// `true` while the list follows the bottom: the manager is pinned to the
+  /// bottom (``isPinnedToBottom``) and keeps no anchor (``anchorID``).
+  ///
+  /// After a jump to a row, the manager keeps that row as its anchor, and
+  /// the list does not move back to the bottom, also while it is pinned.
+  /// ``ConversationView`` reads this value for its bottom anchor for size
+  /// changes, and before it scrolls back to the bottom after a change of
+  /// the bars over the list.
+  var followsBottom: Bool {
+    isPinnedToBottom && anchorID == nil
+  }
+
   /// The identifiers of the items in view, in the order that the list gave.
   ///
   /// After ``noteJump(to:)``, the value is the item of the jump, until the

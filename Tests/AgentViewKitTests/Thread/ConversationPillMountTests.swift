@@ -152,7 +152,7 @@
     @Test func anUnpinDoesNotEvaluateTheButtonOfThePill() throws {
       let anchors = ScrollAnchorManager()
       let hosting = Self.mountPill(anchors)
-      let key = ConversationPill.buttonCounterKey(for: anchors)
+      let key = ConversationLayout.counterKey(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors)
       BodyEvaluationCounter.reset(key)
 
       Self.unpin(anchors, rowKeys: Self.rowKeys)
@@ -169,7 +169,7 @@
     @Test func anUnpinEvaluatesThePillOneTime() throws {
       let anchors = ScrollAnchorManager()
       let hosting = Self.mountPill(anchors)
-      let key = ConversationPill.counterKey(for: anchors)
+      let key = ConversationLayout.counterKey(prefix: ConversationPill.counterKeyPrefix, for: anchors)
       BodyEvaluationCounter.reset(key)
 
       Self.unpin(anchors, rowKeys: Self.rowKeys)

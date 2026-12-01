@@ -440,6 +440,36 @@ import Testing
     #expect(manager.anchorID == nil)
   }
 
+  // MARK: - Follow
+
+  @Test func aPinnedManagerWithNoAnchorFollowsTheBottom() {
+    let manager = ScrollAnchorManager()
+    manager.noteAppended(ids: ["a", "b"])
+    manager.noteVisible(ids: ["a", "b"])
+
+    #expect(manager.followsBottom)
+  }
+
+  @Test func aPinnedManagerWithAJumpAnchorDoesNotFollowTheBottom() throws {
+    let manager = ScrollAnchorManager()
+    manager.noteAppended(ids: ["a", "b"])
+    manager.noteVisible(ids: ["a", "b"])
+
+    manager.noteJump(to: "a")
+
+    try #require(manager.isPinnedToBottom)
+    #expect(!manager.followsBottom)
+  }
+
+  @Test func anUnpinnedManagerDoesNotFollowTheBottom() {
+    let manager = ScrollAnchorManager()
+    manager.noteAppended(ids: ["a", "b", "c"])
+
+    manager.noteVisible(ids: ["a"], distanceFromBottom: Self.distanceOutsideTolerance)
+
+    #expect(!manager.followsBottom)
+  }
+
   // MARK: - Jump report
 
   /// Makes a manager whose list shows the last two of five items, and jumps

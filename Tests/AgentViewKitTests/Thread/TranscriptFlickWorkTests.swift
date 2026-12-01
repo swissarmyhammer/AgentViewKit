@@ -45,7 +45,7 @@ import Testing
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
     let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
     thread.startMoving()
-    let key = ConversationLayout.listCounterKey(for: thread.anchors)
+    let key = ConversationLayout.counterKey(prefix: ConversationLayout.listCounterKeyPrefix, for: thread.anchors)
     BodyEvaluationCounter.reset(key)
 
     for _ in 0..<Self.flickSteps {
@@ -205,10 +205,12 @@ import Testing
     thread.startMoving()
     let mountKeys = [TranscriptRowWindow.counterKey(for: session)]
       + session.transcript.flatMap { Self.makeKeys(of: $0.rowKey) }
-    let workKeys = [
-      TranscriptRowWindow.reportCounterKey(for: session), ConversationLayout.offsetCounterKey(for: thread.anchors),
-      ConversationLayout.positionCounterKey(for: thread.anchors), ConversationLayout.listCounterKey(for: thread.anchors),
-    ]
+    let workKeys =
+      [TranscriptRowWindow.reportCounterKey(for: session)]
+      + [
+        ConversationLayout.offsetCounterKeyPrefix, ConversationLayout.positionCounterKeyPrefix,
+        ConversationLayout.listCounterKeyPrefix,
+      ].map { ConversationLayout.counterKey(prefix: $0, for: thread.anchors) }
     let total = { (keys: [String]) in keys.map(BodyEvaluationCounter.count).reduce(0, +) }
     var idleSteps = 0
     var idleWork = 0

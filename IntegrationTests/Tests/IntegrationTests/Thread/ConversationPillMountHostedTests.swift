@@ -81,8 +81,10 @@
     ///   - anchors: The manager of the scroll position of the thread.
     static func resetCounts(of session: SessionModel, anchors: ScrollAnchorManager) {
       BodyEvaluationCounter.reset(AgentThreadLayout.floatingControlsCounterKey(for: session))
-      BodyEvaluationCounter.reset(ConversationPill.counterKey(for: anchors))
-      BodyEvaluationCounter.reset(ConversationPill.buttonCounterKey(for: anchors))
+      BodyEvaluationCounter.reset(
+        ConversationLayout.counterKey(prefix: ConversationPill.counterKeyPrefix, for: anchors))
+      BodyEvaluationCounter.reset(
+        ConversationLayout.counterKey(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors))
     }
 
     /// The count of `key` after one unpin of a pinned thread.
@@ -125,7 +127,7 @@
     /// pin state in its own body, or a view above it evaluates it again.
     @Test func anUnpinEvaluatesThePillOneTime() async throws {
       let count = try await Self.countInOneUnpin { _, anchors in
-        ConversationPill.counterKey(for: anchors)
+        ConversationLayout.counterKey(prefix: ConversationPill.counterKeyPrefix, for: anchors)
       }
 
       #expect(count == 1)
@@ -135,7 +137,7 @@
     /// on an unpin, or the button reads the pin state.
     @Test func anUnpinDoesNotEvaluateTheButtonOfThePill() async throws {
       let count = try await Self.countInOneUnpin { _, anchors in
-        ConversationPill.buttonCounterKey(for: anchors)
+        ConversationLayout.counterKey(prefix: ConversationPill.buttonCounterKeyPrefix, for: anchors)
       }
 
       #expect(count == 0)
