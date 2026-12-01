@@ -168,6 +168,17 @@
         }
       }
     },
+    "%lld%% of context used" : {
+      "comment" : "The VoiceOver value of the context gauge of the status line: the used percentage of the context window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% of context used"
+          }
+        }
+      }
+    },
     "+%lld" : {
       "localizations" : {
         "en" : {

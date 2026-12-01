@@ -485,10 +485,32 @@ struct StatusLineText: View {
   }
 
   var body: some View {
-    let input = StatusLineTextInput(
-      spans: spans, colors: spans.map { styleColor(of: $0.style) },
-      iconSide: StatusLineIcons.side(forPointSize: Self.pointSize))
-    memo.value(for: input, counterKey: Self.counterKey(for: spans), parse: Self.text(of:))
+    if spans.contains(where: \.isGauge) {
+      gaugeRow
+    } else {
+      let input = StatusLineTextInput(
+        spans: spans, colors: spans.map { styleColor(of: $0.style) },
+        iconSide: StatusLineIcons.side(forPointSize: Self.pointSize))
+      memo.value(for: input, counterKey: Self.counterKey(for: spans), parse: Self.text(of:))
+    }
+  }
+
+  /// The runs of a part with a gauge, side by side: each sequence of the
+  /// other runs is one text, and each gauge is a ``StatusLineGauge``. A
+  /// `Text` holds no SwiftUI `Gauge`.
+  private var gaugeRow: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 0) {
+      ForEach(Array(StatusLineGaugeSegment.segments(of: spans).enumerated()), id: \.offset) { _, segment in
+        switch segment {
+        case .text(let runs):
+          StatusLineText(spans: runs)
+        case .gauge(let fraction, let style):
+          StatusLineGauge(
+            fraction: fraction, tint: styleColor(of: style),
+            accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(fraction: fraction))
+        }
+      }
+    }
   }
 
   /// The text of a set of runs.
@@ -524,6 +546,10 @@ struct StatusLineText: View {
         parts.append(styledImage(Text(Image(systemName: name)), style: span.style, color: color))
       case .icon(let name):
         parts.append(styledImage(iconText(named: name, side: input.iconSide), style: span.style, color: color))
+      case .gauge:
+        // The gauge row draws each gauge (``StatusLineGaugeSegment``), so a
+        // text has no gauge run.
+        break
       }
     }
     return parts.finished()
@@ -624,5 +650,74 @@ struct StatusLineText: View {
     case .brightCyan: .brightCyan
     case .brightWhite: .brightWhite
     }
+  }
+}
+
+extension StatusLineSpan {
+  /// `true` when the run is a gauge.
+  var isGauge: Bool {
+    if case .gauge = content { true } else { false }
+  }
+}
+
+/// One part of a set of runs with a gauge: a sequence of the other runs,
+/// which is one text, or one gauge.
+enum StatusLineGaugeSegment: Equatable {
+  /// A sequence of runs with no gauge.
+  case text([StatusLineSpan])
+  /// A gauge, with its fraction and its style.
+  case gauge(fraction: Double, style: StatusLineStyle)
+
+  /// The parts of a set of runs, in order.
+  ///
+  /// - Parameter spans: The runs.
+  /// - Returns: Each gauge as a part of its own, and each sequence of the
+  ///   other runs between the gauges as one part.
+  static func segments(of spans: [StatusLineSpan]) -> [StatusLineGaugeSegment] {
+    spans.reduce(into: []) { segments, span in
+      if case .gauge(let fraction) = span.content {
+        segments.append(.gauge(fraction: fraction, style: span.style))
+      } else if case .text(let runs) = segments.last {
+        segments[segments.count - 1] = .text(runs + [span])
+      } else {
+        segments.append(.text([span]))
+      }
+    }
+  }
+}
+
+/// The context gauge of the status line: a SwiftUI `Gauge` with the
+/// circular capacity style, at the height of one line of text.
+///
+/// The circular capacity style of macOS has a fixed size
+/// (``styleSide``), and a smaller frame or control size does not make it
+/// smaller. The view scales it down to the side of an icon of the line
+/// (``StatusLineIcons/side(forPointSize:)``).
+struct StatusLineGauge: View {
+  /// The used part of the context window, from 0 to 1.
+  let fraction: Double
+
+  /// The color of the filled part of the ring.
+  let tint: Color
+
+  /// The accessibility value, such as "42% of context used".
+  let accessibilityValue: String
+
+  /// The side of a `Gauge` with the `accessoryCircularCapacity` style on
+  /// macOS, in points.
+  static let styleSide: CGFloat = 58
+
+  var body: some View {
+    let side = StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
+    Gauge(value: fraction) { EmptyView() }
+      .gaugeStyle(.accessoryCircularCapacity)
+      .tint(tint)
+      .scaleEffect(side / Self.styleSide)
+      .frame(width: side, height: side)
+      // The gauge sits on the baseline of the line as a bundled icon does.
+      .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
+      // The gauge gives its use as text, and not its raw fraction.
+      .accessibilityElement(children: .ignore)
+      .accessibilityValue(Text(verbatim: accessibilityValue))
   }
 }
