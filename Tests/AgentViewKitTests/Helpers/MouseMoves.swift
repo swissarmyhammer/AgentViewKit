@@ -13,9 +13,14 @@ import AppKit
 /// it when the mouse leaves. SwiftUI keeps the state of the hover for the
 /// process: a window that the mouse entered and never left, and that a test
 /// then closes, makes SwiftUI drop the moves of the windows of later tests.
+///
+/// SwiftUI also drops the enter and each move while the cursor of the
+/// window server is hidden, as it is while the user types in the front app
+/// (card ^pjfzep0). Thus the events go to the host with a visible cursor
+/// (``CursorOverride``).
 @MainActor enum MouseMoves {
   /// Sends the mouse into `host` at the first point, and then to each other
-  /// point in order.
+  /// point in order, with a visible cursor.
   ///
   /// Two points at the same place are no move of the mouse: SwiftUI tells
   /// a row under a still mouse that the mouse is on it in the same way when
@@ -25,8 +30,24 @@ import AppKit
   ///   - points: The places of the mouse, in the coordinates of the window.
   ///   - host: The host view of the window.
   ///   - window: The window.
-  /// - Throws: ``MouseMovesError/noMouseEvent`` when AppKit gives no event.
+  /// - Throws: ``MouseMovesError/noMouseEvent`` when AppKit gives no event,
+  ///   or ``CursorOverrideError/noHiddenMethod`` when the cursor state
+  ///   cannot be set.
   static func send(_ points: [CGPoint], to host: NSView, in window: NSWindow) throws {
+    try CursorOverride.withCursor(hidden: false) {
+      try sendEvents(points, to: host, in: window)
+    }
+  }
+
+  /// Sends the enter, each move and the exit to `host`
+  /// (``send(_:to:in:)``).
+  ///
+  /// - Parameters:
+  ///   - points: The places of the mouse, in the coordinates of the window.
+  ///   - host: The host view of the window.
+  ///   - window: The window.
+  /// - Throws: ``MouseMovesError/noMouseEvent`` when AppKit gives no event.
+  private static func sendEvents(_ points: [CGPoint], to host: NSView, in window: NSWindow) throws {
     guard let first = points.first else { return }
     host.mouseEntered(with: try event(at: first, number: .zero, in: window))
     for (number, point) in points.enumerated().dropFirst() {
