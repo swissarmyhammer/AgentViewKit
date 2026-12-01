@@ -22,7 +22,9 @@ import FoundationModelsACPClient
 // a message, the input and the output of a tool call show in EditorKit's
 // preview (`PreviewValue`): Markdown, code, text or a diff
 // (``InspectionPreview``). The last row of each inspection is the ACP id of
-// the entry, in a group with no header (``InspectionLabel/acpID``).
+// the entry, in a group with no header (``InspectionLabel/acpID``), as
+// monospaced code, so it does not look like a main fact. No row is a
+// read-only switch.
 //
 // Each row is read-only: the agent owns each entry. Each get block reads the
 // entry when the row draws, so an update of the agent redraws the row. The
@@ -88,8 +90,10 @@ extension ObservableTranscriptEntry where Self: InspectableClientModel {
     .visible { EntryTimingView.shownDuration($0.model.timing.duration) != nil }
   }
 
-  /// The last group of an inspection: the ACP id of the entry, as a text
-  /// that the user can select and copy, with no header. The row shows only
+  /// The last group of an inspection: the ACP id of the entry, with no
+  /// header. The id shows as monospaced code
+  /// (``InspectionField/identifierPreview(of:)``), so it does not look like
+  /// a main fact, and the user can select and copy it. The row shows only
   /// while the entry has an ACP id.
   ///
   /// - Parameter acpID: The ACP id of an entry, such as its `toolCallId`, or
@@ -99,8 +103,7 @@ extension ObservableTranscriptEntry where Self: InspectableClientModel {
     _ acpID: @escaping @MainActor (Self) -> String?
   ) -> FieldGroup<InspectedClientModel<Self>> {
     FieldGroup(InspectionLabel.identity) {
-      InspectionField.present(InspectionLabel.acpID) { acpID($0.model) }
-        .selectable()
+      InspectionField.present(InspectionLabel.acpID) { acpID($0.model).map(InspectionField.identifierPreview) }
     }
     .header(.hidden)
   }
@@ -119,10 +122,18 @@ extension ToolCallEntry: InspectableClientModel {
   /// The first group shows the title, the tool name, the readable name of
   /// the kind (``InspectionText/kind(_:locale:)``), the status,
   /// whether the call is a background run (``ToolCallEntry/backgroundRun``)
-  /// and the locations of the call. The Locations row shows a path chip for
-  /// the file of each location, in the order of the agent, with the line in
-  /// the `name:line` form when the agent gave one, and a dash for a call
-  /// with no location. A press on a chip opens its file.
+  /// and the locations of the call. No row repeats a value and no row is
+  /// empty:
+  ///
+  /// - The Tool row shows only for a call with a tool name that is not its
+  ///   title, so the name shows one time.
+  /// - The Background row is a text, "Yes"
+  ///   (``InspectionText/background(of:locale:)``), and not a read-only
+  ///   switch. It shows only for a background run.
+  /// - The Locations row shows a path chip for the file of each location, in
+  ///   the order of the agent, with the line in the `name:line` form when
+  ///   the agent gave one. It shows only for a call with a location. A press
+  ///   on a chip opens its file.
   ///
   /// The Input group shows the raw input as pretty-printed JSON code. The
   /// Output group shows the changes of the call as a diff, the text of its
@@ -142,13 +153,16 @@ extension ToolCallEntry: InspectableClientModel {
   public static var inspection: Inspection<InspectedClientModel<ToolCallEntry>> {
     .named(inspectionTitle, id: ClientInspectionID.toolCall, name: { $0.model.inspectionName }) {
       Field(InspectionLabel.title) { $0.model.shownTitle }
-      Field(FieldLabel(localized: "Tool", bundle: .module)) { $0.model.name }
+      InspectionField.present(FieldLabel(localized: "Tool", bundle: .module)) { toolName(of: $0.model) }
       Field(FieldLabel(localized: "Kind", bundle: .module)) { InspectionText.kind($0.model.shownKind) }
       Field(InspectionLabel.status) { EditorStatus($0.model.shownStatus) }
-      Field(FieldLabel(localized: "Background", bundle: .module)) { $0.model.backgroundRun != nil }
+      InspectionField.present(FieldLabel(localized: "Background", bundle: .module)) { entry in
+        InspectionText.background(of: entry.model.backgroundRun)
+      }
       Field(FieldLabel(localized: "Locations", bundle: .module)) { entry in
         entry.model.locations.map(InspectionPath.location)
       }
+      .visible { !$0.model.locations.isEmpty }
       .opening { $0.openPath($1) }
     } more: {
       FieldGroup(FieldLabel(localized: "Input", bundle: .module)) {
@@ -166,6 +180,16 @@ extension ToolCallEntry: InspectableClientModel {
       timeGroup
       identityGroup { $0.toolCallId.rawValue }
     }
+  }
+
+  /// The value of the Tool row of a call: its tool name, when the name is
+  /// not the same as the title of the call.
+  ///
+  /// - Parameter call: The tool call.
+  /// - Returns: The tool name, or `nil` when the call has no tool name or
+  ///   its title shows the name, so the Tool row does not show.
+  private static func toolName(of call: ToolCallEntry) -> String? {
+    call.name.flatMap { $0 == call.shownTitle ? nil : $0 }
   }
 
   /// A row of a raw JSON value of the call, as pretty-printed JSON code

@@ -104,4 +104,23 @@ enum InspectionText {
     if let name = sender.title ?? sender.agent ?? sender.sessionId?.rawValue { return name }
     return sender.kind == .user ? String(localized: "User", bundle: .module) : nil
   }
+
+  /// The text of the Background row of a tool call: "Yes" for a background
+  /// run. The row is a text and not a switch, because the inspector shows
+  /// no read-only switch.
+  ///
+  /// - Parameters:
+  ///   - run: The completion token of the background run of the call
+  ///     (`ToolCallEntry.backgroundRun`), or `nil` when the call is not a
+  ///     background run.
+  ///   - locale: The locale of the text.
+  /// - Returns: The text, or `nil` when the call is not a background run, so
+  ///   the row does not show.
+  static func background(of run: String?, locale: Locale = .autoupdatingCurrent) -> String? {
+    run.map { _ in
+      String(
+        localized: "inspection.background-run", defaultValue: "Yes", bundle: .module, locale: locale,
+        comment: "The value of the Background row of a tool call in the inspector, for a background run.")
+    }
+  }
 }

@@ -133,8 +133,10 @@ import Testing
     #expect(Self.kind(of: id, in: ToolCallEntry.inspection) == .preview)
   }
 
-  @Test func theBackgroundRowOfAToolCallIsAToggle() {
-    #expect(Self.kind(of: "tool-call.background", in: ToolCallEntry.inspection) == .toggle)
+  /// A production change that fails this test: the Background row is a
+  /// read-only switch again, and not a text.
+  @Test func theBackgroundRowOfAToolCallIsAText() {
+    #expect(Self.kind(of: "tool-call.background", in: ToolCallEntry.inspection) == .text)
   }
 
   @Test func aCallWithNoInputNoOutputAndNoContentShowsNoInputOrOutputRow() throws {
@@ -211,7 +213,132 @@ import Testing
     #expect(InspectionText.kind(.unknown("x_deploy"), locale: Self.locale) == "x_deploy")
   }
 
+  // MARK: - The fact rows of a tool call
+
+  /// A tool call with the JSON members `members` after its id.
+  ///
+  /// - Parameter members: The JSON text of the members, such as
+  ///   `"title": "Read"`.
+  /// - Returns: The inspected call.
+  private static func call(_ members: String) throws -> InspectedClientModel<ToolCallEntry> {
+    InspectedClientModel(
+      try entry(
+        #"{"sessionUpdate": "tool_call_update", "toolCallId": "\#(toolCallID)", \#(members)}"#,
+        as: ToolCallEntry.self))
+  }
+
+  /// The rows of the first group of a tool call that show for `call`.
+  ///
+  /// - Parameter call: The inspected call.
+  /// - Returns: The ids of the rows, as `tool-call.<field>`.
+  private static func shownFacts(of call: InspectedClientModel<ToolCallEntry>) -> [String] {
+    shown(for: call, in: ToolCallEntry.inspection).filter { $0.hasPrefix("tool-call.") }
+  }
+
+  /// A production change that fails this test: the Tool row shows the
+  /// title a second time.
+  @Test func aCallWhoseTitleIsItsToolNameShowsNoToolRow() throws {
+    let call = try Self.call(#""title": "runCode", "name": "runCode""#)
+
+    #expect(!Self.shownFacts(of: call).contains("tool-call.tool"))
+  }
+
+  /// A production change that fails this test: the Tool row never shows.
+  @Test func aCallWhoseTitleIsNotItsToolNameShowsTheToolRow() throws {
+    let call = try Self.call(#""title": "Edit a.swift", "name": "edit""#)
+
+    #expect(Self.shownFacts(of: call).contains("tool-call.tool"))
+  }
+
+  /// A production change that fails this test: a row of an inspection of a
+  /// transcript entry is a read-only switch.
+  @Test func noInspectionOfATranscriptEntryHasASwitch() {
+    let kinds =
+      Self.kinds(of: ToolCallEntry.inspection) + Self.kinds(of: TerminalEntry.inspection)
+      + Self.kinds(of: UserMessageEntry.inspection) + Self.kinds(of: AgentMessageEntry.inspection)
+      + Self.kinds(of: ThoughtEntry.inspection) + Self.kinds(of: SessionMessageEntry.inspection)
+      + Self.kinds(of: PlanTranscriptEntry.inspection) + Self.kinds(of: CompactionEntry.inspection)
+      + Self.kinds(of: ErrorEntry.inspection) + Self.kinds(of: UnknownEntry.inspection)
+
+    #expect(!kinds.contains(.toggle))
+  }
+
+  /// The kinds of all the fields of `inspection`, in order.
+  ///
+  /// - Parameter inspection: The inspection of a model.
+  /// - Returns: The kinds.
+  private static func kinds<Object>(of inspection: Inspection<Object>) -> [InspectorFieldKind] {
+    inspection.groups.flatMap { group in group.fields.map(\.kind) }
+  }
+
+  /// A production change that fails this test: the Background row shows for
+  /// a call that is not a background run.
+  @Test func aCallThatIsNotABackgroundRunShowsNoBackgroundRow() throws {
+    let call = try Self.call(#""title": "Read""#)
+
+    #expect(!Self.shownFacts(of: call).contains("tool-call.background"))
+  }
+
+  /// A production change that fails this test: the Background row does not
+  /// show for a background run.
+  @Test func aBackgroundRunShowsTheBackgroundRow() throws {
+    let call = try Self.call(#""title": "Deploy", "_meta": {"sah": {"backgroundRun": {"completionToken": "t1"}}}"#)
+
+    #expect(Self.shownFacts(of: call).contains("tool-call.background"))
+  }
+
+  /// A production change that fails this test: the Background row shows a
+  /// text other than "Yes" for a background run.
+  @Test func theBackgroundTextOfABackgroundRunIsYes() {
+    #expect(InspectionText.background(of: "t1", locale: Self.locale) == "Yes")
+  }
+
+  /// A production change that fails this test: a call that is not a
+  /// background run has a Background text.
+  @Test func aCallThatIsNotABackgroundRunHasNoBackgroundText() {
+    #expect(InspectionText.background(of: nil, locale: Self.locale) == nil)
+  }
+
+  /// A production change that fails this test: the Locations row shows a
+  /// dash for a call with no location.
+  @Test func aCallWithNoLocationShowsNoLocationsRow() throws {
+    let call = try Self.call(#""title": "Read""#)
+
+    #expect(!Self.shownFacts(of: call).contains("tool-call.locations"))
+  }
+
+  /// A production change that fails this test: the Locations row does not
+  /// show for a call with a location.
+  @Test func aCallWithALocationShowsTheLocationsRow() throws {
+    let call = try Self.call(#""title": "Read", "locations": [{"path": "/p/a.swift"}]"#)
+
+    #expect(Self.shownFacts(of: call).contains("tool-call.locations"))
+  }
+
   // MARK: - The ACP ID
+
+  /// A production change that fails this test: the ACP ID row is a plain
+  /// text row, as a main fact is.
+  @Test func theACPIDRowOfEachInspectionIsAPreview() {
+    let kinds = [
+      Self.kind(of: "identity.acp-id", in: ToolCallEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: UserMessageEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: AgentMessageEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: ThoughtEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: SessionMessageEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: PlanTranscriptEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: TerminalEntry.inspection),
+      Self.kind(of: "identity.acp-id", in: CompactionEntry.inspection),
+    ]
+
+    #expect(kinds == Array(repeating: .preview, count: kinds.count))
+  }
+
+  /// A production change that fails this test: the ACP id shows in the
+  /// font of a main fact, and not as monospaced code.
+  @Test func theACPIDIsMonospacedCode() {
+    #expect(InspectionField.identifierPreview(of: Self.toolCallID) == .code(Self.toolCallID, language: nil))
+  }
 
   @Test func theACPIDIsTheLastFieldOfEachInspection() {
     let lasts = [

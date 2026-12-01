@@ -80,4 +80,18 @@ enum InspectionField {
     field(label) { value($0) ?? placeholder }
       .visible { value($0) != nil }
   }
+
+  /// The preview of an identifier, such as the ACP id of an entry: its text
+  /// as monospaced code with no grammar.
+  ///
+  /// EditorKit's inspector has no smaller or secondary text style for a
+  /// row. Monospaced code is the EditorKit kind that shows an id as a
+  /// technical detail, and not as a main fact. The read-only editor of the
+  /// preview lets the user select and copy the id.
+  ///
+  /// - Parameter id: The identifier.
+  /// - Returns: The code preview of the identifier.
+  static func identifierPreview(of id: String) -> PreviewValue {
+    .code(id, language: nil)
+  }
 }
