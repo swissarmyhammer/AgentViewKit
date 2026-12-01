@@ -1,7 +1,23 @@
 ---
 assignees:
 - claude-code
-position_column: todo
+comments:
+- actor: claude-code
+  id: 01m8sskfmvzdcwgmcc1xkk15hq
+  text: 'Research: `TranscriptStillInteraction` (Sources/AgentViewKit/Content/StaticEditorSlot.swift) is the only view with both `.onPressWillBegin(perform:)` and `.commandContextMenu(...)` (grep of Sources). `AgentItemScope` and `AgentCodeBlockScope` have a context menu only. The menu site stands only when the environment has a command system (`agentCommandSystem`). EditorKit doc: above every `.commandScope` the `pressWillBegin:` hook still runs with no menu, but AVK makes no menu site when no command system exists, so the press hook must stay as `.onPressWillBegin` in that case. `PressWillBeginSiteView` is internal in EditorKit; the test finds it by its class name. The existing plain-press mount test is hosted (IntegrationTests TranscriptWaitingRowClickPointerHostedTests); the right-click tests are window-less (TranscriptHoverAtRestTests, `openContextMenuAtCenter`).'
+  timestamp: 2026-12-01T21:54:03.547262+00:00
+- actor: claude-code
+  id: 01m8st16ycjxrf8wabmvvn8ztx
+  text: |-
+    ### implement — changed
+    - RED: new test `TranscriptHoverAtRestTests/aFlatRowThatWaitsHasOneSiteView` failed with `pressSiteCount → 2`. GREEN after the change: suite 10/10 pass.
+    - Change: `TranscriptStillInteraction` has one background `interactionSite`. In a command system it is `.commandContextMenu(system, unavailable: .agentItem, willOpen: noteInteraction, pressWillBegin: noteInteraction)`; outside one it is `.onPressWillBegin(perform: noteInteraction)`. No other view in Sources has both modifiers.
+    - Test helper: `StaticRowHost.pressSiteCount` counts `CommandContextMenuSiteView` and the internal EditorKit `PressWillBeginSiteView` (found by its class name).
+    - Evidence: commit 9dcff8dd; `swift test` 2352 tests / 293 suites + 58 tests / 12 suites passed, 0 Swift warnings; `swift build --build-tests --package-path IntegrationTests` complete (EditorKit 8d646e31 there, which is f4df39d8 plus one kanban commit). EditorKit f4df39d8 caused no compile error and no test failure in AVK.
+    - The plain-press mount test is hosted (TranscriptWaitingRowClickPointerHostedTests); it compiles but was not run (no hosted runs in this step).
+    - next: review
+  timestamp: 2026-12-01T22:01:33.388655+00:00
+position_column: doing
 position_ordinal: '80'
 title: One site view for the press hook and the context menu of a still row (EditorKit pressWillBegin:)
 ---
