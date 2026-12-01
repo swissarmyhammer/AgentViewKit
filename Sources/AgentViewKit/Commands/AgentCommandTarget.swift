@@ -468,8 +468,7 @@ final class AgentCommandTarget {
     case .rejectPending: answer(payload: payload, rejects: true) != nil
     case .previousRequest: DeckSource.session(session).layout.previous != nil
     case .nextRequest: DeckSource.session(session).layout.next != nil
-    case .jumpToNext: jumpTarget(forward: true) != nil
-    case .jumpToPrevious: jumpTarget(forward: false) != nil
+    case .jumpToNext, .jumpToPrevious: Self.hasPrompt(in: session.transcript)
     case .copyThread: ThreadExporter.hasMessageText(in: session.transcript)
     case .exportMarkdown: SessionMarkdownExport.hasHistory(session)
     case .forkFromHere: forkRequest(payload: payload, in: session) != nil
@@ -501,8 +500,7 @@ final class AgentCommandTarget {
     case .previousRequest:
       String(localized: "No request is before the front request.", bundle: .module)
     case .nextRequest: String(localized: "No request is after the front request.", bundle: .module)
-    case .jumpToNext: String(localized: "No prompt is below.", bundle: .module)
-    case .jumpToPrevious: String(localized: "No prompt is above.", bundle: .module)
+    case .jumpToNext, .jumpToPrevious: String(localized: "The thread has no prompts.", bundle: .module)
     case .copyThread: String(localized: "The thread has no messages.", bundle: .module)
     case .exportMarkdown: SessionMarkdownExport.noHistoryReason
     case .forkFromHere: String(localized: "No message is selected.", bundle: .module)
@@ -877,6 +875,22 @@ final class AgentCommandTarget {
 
   // MARK: - Jump
 
+  /// Tells whether the transcript has a prompt, which is the availability of
+  /// the two jumps.
+  ///
+  /// The availability does not read the rows in view
+  /// (``ScrollAnchorManager/visibleIDs``). The menu-bar mirror of EditorKit
+  /// evaluates the availability in its body, so a read of the rows in view
+  /// builds the whole menu bar again at each change of these rows, at the
+  /// start and the end of each flick (card ^xvc9wg2). A jump with no prompt
+  /// in its direction does nothing (`jump(forward:)`).
+  ///
+  /// - Parameter transcript: The entries of `SessionModel.transcript`.
+  /// - Returns: `true` when the transcript has a `UserMessageEntry`.
+  private static func hasPrompt(in transcript: [TranscriptEntry]) -> Bool {
+    transcript.contains { if case .userMessage = $0 { true } else { false } }
+  }
+
   /// The row key of the prompt that a jump goes to.
   ///
   /// A prompt is a user message row. The jump starts at the first row in
@@ -908,7 +922,8 @@ final class AgentCommandTarget {
     }
   }
 
-  /// Scrolls the list to the next or the previous prompt.
+  /// Scrolls the list to the next or the previous prompt. With no prompt in
+  /// that direction, it does nothing.
   ///
   /// - Parameter forward: `true` for the next prompt, `false` for the
   ///   previous prompt.
