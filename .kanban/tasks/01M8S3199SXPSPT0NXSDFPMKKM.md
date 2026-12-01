@@ -62,8 +62,15 @@ comments:
     - evidence: review sha 7dbc04c9~1..7dbc04c9: 0 findings (7 attempted, 0 failed). Commit 7dbc04c9 fixes the 10:18 reuse finding (TranscriptEntryInspectionTests.swift); that item is now checked. Item 4 text now says that the ACP id row is hidden.
     - next: the gallery item stays open; it waits for a window run (GO from testudoapp-4f). The card stays in review.
   timestamp: 2026-12-01T16:30:49.939576+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8sc8fm4hjpd9gn713h9dvvp
+  text: |-
+    ### gallery — done (2026-12-01)
+    - Before (2d39203a) and after (main 0f5ea162 + cards), light and dark, the same pins (EditorKit 90d6e463): `/private/tmp/claude-501/-Users-wballard-github-swissarmyhammer-AgentViewKit/cb6ea94a-55e6-4196-a95c-8572bfe4fa85/scratchpad/inspector-d227/before/` and `.../inspector-d227/after/` (126 images each, `inspector-*-{light,dark}.png`).
+    - After: the tool call shows Title, Kind, Status and Locations only (no Tool row with a dash, no Background switch); no inspection shows the ACP id. The gallery item is met; all items are met and the reviews are clean. The task is done.
+  timestamp: 2026-12-01T18:00:51.588424+00:00
+position_column: done
+position_ordinal: ffffffffe180
 title: 'Inspector rows of a tool call and a message: no repeated value, no read-only switch, no empty row, the ACP id at the end'
 ---
 ## What

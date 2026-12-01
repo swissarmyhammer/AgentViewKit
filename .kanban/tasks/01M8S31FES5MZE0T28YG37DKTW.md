@@ -32,8 +32,15 @@ comments:
   id: 01m8s6bverr3ss3pbfft0sn5g9
   text: 'Gallery follow-up: the ScreenshotTests inspector gallery had no tool call with a raw input or a raw output. The first tool call fixture (call-1, "Read Sources/Parser/Lexer.swift", completed) now has a `rawInput` (path string, limit number, nested range object) and a `rawOutput` (a `code` string with line breaks, numbers, a Boolean and a nested object). The tool-call images now show the Input and Output sections. No new subject; the gallery count is the same. `swift build --build-tests --package-path ScreenshotTests` passes. The gallery did not run (window runs need a GO).'
   timestamp: 2026-12-01T16:17:50.552878+00:00
-position_column: review
-position_ordinal: '8180'
+- actor: claude-code
+  id: 01m8sc8mf8agesr8wj5tn30m06
+  text: |-
+    ### gallery — done (2026-12-01)
+    - Before and after, light and dark: `/private/tmp/claude-501/-Users-wballard-github-swissarmyhammer-AgentViewKit/cb6ea94a-55e6-4196-a95c-8572bfe4fa85/scratchpad/inspector-d227/after/inspector-tool-call-*-{light,dark}.png` (before images in `.../before/`; the before gallery had no raw JSON fixture, so the before screen is the Testudo screen named on this card).
+    - After: the sections "Input" and "Output" each have one title and a "JSON" row, with the json grammar of a chat code block. The string color in dark mode is still EditorKit's red; EditorKit card ^eys4947 makes it softer, for the chat and the inspector together. The AVK part is complete and the reviews are clean. The task is done.
+  timestamp: 2026-12-01T18:00:56.552112+00:00
+position_column: done
+position_ordinal: ffffffffe280
 title: 'Inspector raw input and output of a tool call: a section title and the code colors of the chat'
 ---
 ## What
