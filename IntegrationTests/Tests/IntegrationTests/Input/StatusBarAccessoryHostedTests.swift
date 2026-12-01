@@ -65,13 +65,13 @@
 
     /// A production change that fails this test: the accessory row shows no
     /// status bar when the host sets none, or the item has no gauge of the
-    /// usage. An item is a container element with no button trait, so
-    /// VoiceOver reads the value of its gauge in the value description.
+    /// usage. An item is a text element with the value of its gauge, so
+    /// XCUITest and VoiceOver read the value (Testudo UI run, D228).
     @Test func theDefaultBarShowsTheContextGaugeAsAnItem() {
       let harness = Self.mount(Self.makeSession(hasUsage: true))
       defer { harness.close() }
 
-      #expect(harness.element(identifier: Self.contextIdentifier)?.valueDescription == Self.contextValue)
+      #expect(harness.element(identifier: Self.contextIdentifier)?.value == Self.contextValue)
     }
 
     /// A production change that fails this test: the item of the bar is not
@@ -94,7 +94,7 @@
       let harness = Self.mount(Self.makeSession(hasUsage: false))
       defer { harness.close() }
 
-      #expect(harness.element(identifier: Self.contextIdentifier)?.valueDescription == Self.emptyContextValue)
+      #expect(harness.element(identifier: Self.contextIdentifier)?.value == Self.emptyContextValue)
     }
 
     /// A production change that fails this test: `.statusBar(_:)` does not

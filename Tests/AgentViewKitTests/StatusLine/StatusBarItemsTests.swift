@@ -73,4 +73,17 @@ import Testing
   @Test func theDefaultStatusLineReadsTheFolder() {
     #expect(StatusLines.defaultDefinition.readsFolder)
   }
+
+  /// A production change that fails this test: the item of the gauge gives
+  /// no accessibility value, or an item with no gauge and no help gives one.
+  @Test func theAccessibilityValueOfAnItemIsTheUseOfItsGauge() {
+    var definition = StatusBars.defaultDefinition
+    definition.format = "$context | $model"
+    let input = StatusLineInput(modelName: "Opus", contextUsed: Self.contextUsed, contextSize: Self.contextSize)
+
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(definition, input: input))
+
+    #expect(items.map(StatusBarItems.accessibilityValue(of:)) == ["24% of context used", nil])
+  }
 }
+

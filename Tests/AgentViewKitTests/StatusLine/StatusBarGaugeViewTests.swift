@@ -17,18 +17,22 @@ import Testing
   /// The accessibility identifier of the context item of the bar.
   static let contextIdentifier = StatusBarItems.identifier(for: .context)
 
+  /// The selector of the accessibility value of an element. XCUITest reads
+  /// it as `value`.
+  static let valueSelector = "accessibilityValue"
+
   /// A production change that fails this test: the bar shows no context
   /// item for a session with no `usage` update, so the empty gauge does not
   /// show.
   ///
-  /// An item of the bar is a container element with no button trait, so
-  /// SwiftUI puts the value of its gauge in the value description, and
-  /// VoiceOver reads it there.
+  /// An item of the bar is a text element with the value of its gauge, so
+  /// XCUITest and VoiceOver read the value. A group element keeps no value
+  /// of its own on macOS (Testudo UI run, D228).
   @Test func aSessionWithNoUsageShowsTheEmptyGaugeItem() async {
     let bar = StatusBarItems(session: SessionModel.preview())
 
     let value = await ControlProbe.read(Self.contextIdentifier, in: bar) {
-      accessibilityString(StatusLineModuleAccessibilityTests.valueDescriptionSelector, of: $0)
+      accessibilityString(Self.valueSelector, of: $0)
     }
 
     #expect(value == "0% of context used")

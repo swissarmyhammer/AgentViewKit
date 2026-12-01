@@ -52,6 +52,22 @@ struct StatusBarItems: View {
     rendering.pieces.filter { $0.module != nil }
   }
 
+  /// The accessibility value of the item of a part.
+  ///
+  /// The item combines its children, and SwiftUI puts the value of a child
+  /// gauge only in the value description of the item. The item is a text
+  /// element with this value of its own, so XCUITest reads the value of the
+  /// gauge as `value` (Testudo UI run, D228).
+  ///
+  /// - Parameter piece: The part of the module.
+  /// - Returns: The values of the runs of the part, such as "42% of context
+  ///   used", joined with commas. With no value of a run, the help text of
+  ///   the part, or `nil`.
+  static func accessibilityValue(of piece: StatusLinePiece) -> String? {
+    let values = piece.spans.compactMap(\.accessibilityValue)
+    return values.isEmpty ? piece.help : values.joined(separator: ", ")
+  }
+
   var body: some View {
     let input = StatusLineView.input(
       session: session, connection: connection, sessionTitle: nil, model: model, homeFolder: homeFolder)
@@ -81,7 +97,25 @@ struct StatusBarItems: View {
         .padding(.vertical, editorStyle.spacing.xs)
         .capsuleGlass()
         .accessibilityElement(children: .combine)
+        // A group element of macOS puts its value only in the value
+        // description. A text element keeps it as its value.
+        .accessibilityAddTraits(.isStaticText)
+        .statusBarItemValue(Self.accessibilityValue(of: piece))
         .accessibilityIdentifier(Self.identifier(for: module))
+    }
+  }
+}
+
+extension View {
+  /// Sets the accessibility value of an item of the status bar.
+  ///
+  /// - Parameter text: The value, or `nil` to keep the item with no value.
+  /// - Returns: The view with the value.
+  @ViewBuilder fileprivate func statusBarItemValue(_ text: String?) -> some View {
+    if let text {
+      accessibilityValue(Text(verbatim: text))
+    } else {
+      self
     }
   }
 }
