@@ -71,7 +71,7 @@ struct CommandTargetCaptureView: NSViewRepresentable {
     let focusRequests = ReportRecorder<Bool>()
     let reportFocus = focusRequests.report
     try #require(capture.target).composer = AgentComposerHook(
-      owner: ObjectIdentifier(capture), canSubmit: { false }, submit: {}, load: { _ in },
+      owner: ObjectIdentifier(capture), canSubmit: { false }, submit: { nil }, load: { _ in },
       focus: {
         reportFocus(false)
         return false
