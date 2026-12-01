@@ -55,6 +55,13 @@ comments:
     - evidence: review sha 9542cc06~1..9542cc06 — 1 finding (1 confirmed, 0 refuted): Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift:366 reuse/reuse
     - next: implement — put the list of ten entry inspections in one private helper, and use it in noInspectionOfATranscriptEntryHasASwitch and noInspectionOfATranscriptEntryHasAnACPIDRow. Then review again. The gallery items stay open.
   timestamp: 2026-12-01T16:20:18.641154+00:00
+- actor: claude-code
+  id: 01m8s73mjk1b3dzq7fyayb6xf2
+  text: |-
+    ### review — clean
+    - evidence: review sha 7dbc04c9~1..7dbc04c9: 0 findings (7 attempted, 0 failed). Commit 7dbc04c9 fixes the 10:18 reuse finding (TranscriptEntryInspectionTests.swift); that item is now checked. Item 4 text now says that the ACP id row is hidden.
+    - next: the gallery item stays open; it waits for a window run (GO from testudoapp-4f). The card stays in review.
+  timestamp: 2026-12-01T16:30:49.939576+00:00
 position_column: review
 position_ordinal: '80'
 title: 'Inspector rows of a tool call and a message: no repeated value, no read-only switch, no empty row, the ACP id at the end'
@@ -66,7 +73,7 @@ Change `ToolCallEntry.inspection` and the message inspections in `Sources/AgentV
 1. Title and Tool show the same value (for example "runCode" twice). When the title equals the tool name, show one row only (the Title row; hide the Tool row).
 2. The Background row is a read-only switch (`Field(...) { $0.model.backgroundRun != nil }` gives a Bool, which shows as a switch). The user does not want read-only switches in the inspector. Show the row only for a background run, as a text value (for example "Yes"), or as the status token of the run; hide it when the call is not a background run.
 3. An empty Locations row shows "—". Hide the row when the call has no location (`InspectionField.present` pattern, as the other rows).
-4. The raw ACP id of an entry (`identityGroup`, `InspectionLabel.acpID`) shows as a plain row. Keep it the last row, but in a secondary style (for example a smaller monospaced secondary text), or hide it; the row must not look like a main fact. Use only EditorKit inspector kinds (no AgentViewKit view inside an inspector).
+4. The raw ACP id of an entry (`identityGroup`, `InspectionLabel.acpID`) shows as a plain row. Keep it the last row, but in a secondary style (for example a smaller monospaced secondary text), or hide it; the row must not look like a main fact. Use only EditorKit inspector kinds (no AgentViewKit view inside an inspector). Result: the ACP id row is now hidden. The card permitted this choice. The gallery showed the secondary code style louder than a main fact, so no inspection of a transcript entry shows the row.
 
 ## Acceptance Criteria
 - [x] A tool call whose title equals its tool name shows one row for the name.
@@ -102,4 +109,13 @@ review — clean. The engine found 0 findings in commit e0d70ef8. One item stays
 > - `ARCHITECTURE.md` — no validator matches this file
 > - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
 
-- [ ] `Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift:366` `reuse/reuse` — The new test copies the list of ten entry inspections that the existing test noInspectionOfATranscriptEntryHasASwitch already builds. The list is repeated in full, so a new entry type must be added in two places. The existing test also uses a helper, kinds(of:), that was not reused for the layout check. Move the ten-inspection list into one private static helper, for example allInspectionLayouts(), or make the layout check take the list as an input. Use that helper in both noInspectionOfATranscriptEntryHasASwitch and noInspectionOfATranscriptEntryHasAnACPIDRow.
+- [x] `Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift:366` `reuse/reuse` — The new test copies the list of ten entry inspections that the existing test noInspectionOfATranscriptEntryHasASwitch already builds. The list is repeated in full, so a new entry type must be added in two places. The existing test also uses a helper, kinds(of:), that was not reused for the layout check. Move the ten-inspection list into one private static helper, for example allInspectionLayouts(), or make the layout check take the list as an input. Use that helper in both noInspectionOfATranscriptEntryHasASwitch and noInspectionOfATranscriptEntryHasAnACPIDRow.
+
+## Review Findings (2026-12-01 10:28)
+
+> Scope: `review sha 7dbc04c9~1..7dbc04c9` — reviewed the diffs only — lines this change added or modified. 1 file(s) reviewed, 2 not reviewed.
+
+> 2 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 2 file(s)
+
+review — clean. The engine found 0 findings in commit 7dbc04c9. Commit 7dbc04c9 fixes the 10:18 finding: one private list `entryInspectionFields` now serves `noInspectionOfATranscriptEntryHasASwitch` and `noInspectionOfATranscriptEntryHasAnACPIDRow`. One item stays open: the gallery images. That item waits for a window run.
