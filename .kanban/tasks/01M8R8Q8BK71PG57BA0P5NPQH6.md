@@ -103,8 +103,24 @@ comments:
     - evidence: Sources/AgentViewKit/Thread/ConversationView.swift, Tests/AgentViewKitTests/Thread/ConversationScrollPositionTests.swift — one id-scroll helper with an anchor; noteVisible split without a Bool? sentinel
     - next: test, then review
   timestamp: 2026-12-01T13:06:57.566156+00:00
-position_column: doing
-position_ordinal: '8280'
+- actor: claude-code
+  id: 01m8rw3cm3nrw3pbt18n2mag0r
+  text: |-
+    ### review — clean
+    - evidence: `review sha HEAD~1..HEAD` (1e6dc62e): 0 findings. `review file Sources/AgentViewKit/Thread/ConversationView.swift` with validators `code-hygiene`: 0 findings (4 refuted). All prior findings are checked. `swift test` passed 2291 + 58 on 1e6dc62e, with no warnings from our sources.
+    - next: none. The task is in done.
+  timestamp: 2026-12-01T13:18:27.459507+00:00
+- actor: claude-code
+  id: 01m8rw3t76s2qw258vpjtcx1xg
+  text: |-
+    ### finish iteration 4 — clean
+    - implement: changed — 2 files
+    - test: green — swift test 2291 + 58 passed
+    - commit: 1e6dc62e
+    - review: clean — review sha 0 findings; whole-file code-hygiene review of ConversationView.swift 0 findings
+  timestamp: 2026-12-01T13:18:41.382372+00:00
+position_column: done
+position_ordinal: ffffffffda80
 title: 'ConversationView.swift: remove the duplicate counter keys and the copied follow rule'
 ---
 ## What
@@ -116,12 +132,12 @@ A whole-file code-hygiene review of `Sources/AgentViewKit/Thread/ConversationVie
 - [x] `contentHeight` (line 1530) is assigned and never read. Remove it, or use it.
 
 ## Acceptance Criteria
-- [ ] `review file Sources/AgentViewKit/Thread/ConversationView.swift` with the code-hygiene validators gives 0 findings.
-- [ ] The behavior does not change: all existing tests pass.
+- [x] `review file Sources/AgentViewKit/Thread/ConversationView.swift` with the code-hygiene validators gives 0 findings.
+- [x] The behavior does not change: all existing tests pass.
 
 ## Tests
 - [x] A test of `ScrollAnchorManager.followsBottom`: true only while pinned with no anchor id, in `Tests/AgentViewKitTests/`.
-- [ ] `swift test`: green, no warnings.
+- [x] `swift test`: green, no warnings.
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass.
