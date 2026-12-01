@@ -86,6 +86,28 @@ import Testing
     #expect(noted == nil)
   }
 
+  /// A production change that fails this test: the binding decides to hold
+  /// a write of the scroll view only from the value that the last body gave
+  /// it, and not from the motion of the rows at the time of the write
+  /// (card ^d0c0552).
+  ///
+  /// In Testudo, a small wheel step at rest moved the clip view before
+  /// SwiftUI reported a scroll phase. In one later update, the motion of the
+  /// rows became live, and then SwiftUI wrote the row at the top edge
+  /// through the binding of the last body, which did not hold the writes.
+  /// The model kept that row as a request, and the next body gave it to the
+  /// scroll view, which scrolled the clip view back to the row: the step
+  /// moved no row (trace of the debug branch `debug-d0c0552`).
+  @Test func aWriteOfTheScrollViewAfterTheRowsMoveLiveGivesNoRequest() {
+    let model = ConversationScrollPosition()
+    let bindingOfTheLastBody = model.binding(holdsWrites: false) { _ in }
+
+    model.rowsMoveLive = true
+    bindingOfTheLastBody.wrappedValue.scrollTo(id: Self.rowID)
+
+    #expect(model.binding(holdsWrites: true) { _ in }.wrappedValue.viewID(type: String.self) == nil)
+  }
+
   /// A production change that fails this test: a write of the list does not
   /// tell a change, so the scroll view does not get the request.
   @Test func aWriteOfTheListTellsAChange() {
