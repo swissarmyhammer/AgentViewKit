@@ -1,7 +1,27 @@
 ---
 assignees:
 - claude-code
-position_column: todo
+comments:
+- actor: claude-code
+  id: 01m8s3e6r5aprmkbnm79bc6xwv
+  text: |-
+    Research (implement step):
+    - A chat code block (`CodeBlockView`, Sources/AgentViewKit/Code/CodeBlockView.swift) colors JSON with `EditorView.editorSyntax(LanguageID("json"))` (tree-sitter, `CodeBlockView.grammar(of:)`) and the EditorKit theme of the environment. AVK sets no theme.
+    - The inspector preview (`PreviewValue.code(_, language: .json)`) goes to EditorKit `PreviewTextContent.editor(over:)` (EditorKit Sources/EditorSwiftUI/Preview/PreviewField.swift), which also calls `editorSyntax(.json)` with the theme of the environment. TestudoApp sets one theme for the window (WindowTheme.swift), so the chat and the inspector use the same theme.
+    - Result: the JSON grammar and the theme of the preview are already the same as those of a chat JSON code block. A JSON code block in the chat has the same red strings.
+    - The red comes from EditorKit: `SystemTheme.syntax["string"] = SystemColor.red` in EditorKit Sources/EditorTheme/SystemTheme.swift:79 (the theme with no host theme; strings are red as in the Xcode default theme). AVK cannot change it without a theme of its own (AVK sets no theme). A calmer string color in dark mode is an EditorKit change, and it changes the chat code blocks and the inspector together. Request for editorkit-8f: give `SystemTheme` a less loud dark-mode color for the `string` capture (for example a dynamic color with a softer dark variant), measured against the rules of SystemThemeTests (50 ΔE*ab from keyword, WCAG 3.0 on the text background).
+    - Section title: the groups Input and Output are the titles. The raw rows get the label "JSON" (the form of the value), with the identifiers `raw-input` and `raw-output`, so the scheme ids do not change.
+  timestamp: 2026-12-01T15:26:41.925427+00:00
+- actor: claude-code
+  id: 01m8s41ap6wavbvkpge7ae1jmt
+  text: |-
+    ### implement — changed
+    - evidence: commit d3a95e75 on branch worktree-agent-a61cd93d174de047b. Files: Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift (jsonField: label JSON, identifiers raw-input and raw-output), Sources/AgentViewKit/Resources/Localizable.xcstrings (JSON in, Raw Input and Raw Output out), Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift. RED: theRawRowOfAToolCallIsLabelledJSON failed (label was Raw Input / Raw Output). GREEN. The grammar test passed at its first run, because the preview already had the chat JSON grammar. `swift test`: 2296 tests in 286 suites and 58 tests in 12 suites passed, no warnings.
+    - The loud red is EditorKit's SystemTheme string color (EditorKit Sources/EditorTheme/SystemTheme.swift:79). The request for editorkit-8f is in the description.
+    - Not done here: the gallery item (window run needs a GO from testudoapp-4f). No ScreenshotTests run.
+    - next: /review
+  timestamp: 2026-12-01T15:37:08.550060+00:00
+position_column: doing
 position_ordinal: '8180'
 title: 'Inspector raw input and output of a tool call: a section title and the code colors of the chat'
 ---
@@ -12,14 +32,17 @@ The Raw Input and Raw Output rows of `ToolCallEntry.inspection` (`jsonField` in 
 1. Give them a clear section title (the group header "Input" / "Output" with a row label "Raw Input" repeats; one clear title for each section).
 2. The string color in dark mode is a loud red. Use the syntax colors of the code blocks of the chat (find how the chat colors a code block, for example the EditorKit highlight theme that AVK's code block uses, and give the preview the same theme or language). If the color comes from EditorKit and AVK cannot set it, write the exact EditorKit place on this card and send the request to editorkit-8f.
 
+## EditorKit request (for editorkit-8f)
+The preview already has the grammar and the theme of a chat JSON code block (tree-sitter `json`, the EditorKit theme of the environment). The red comes from EditorKit: `SystemTheme.syntax["string"] = SystemColor.red` in EditorKit `Sources/EditorTheme/SystemTheme.swift:79`. AVK sets no theme, so AVK cannot change it. Needed: a less loud dark-mode color for the `string` capture in `SystemTheme` (for example a dynamic color with a softer dark variant) that still obeys the rules of `SystemThemeTests` (50 ΔE*ab from the keyword color, WCAG 3.0 on the text background). The change applies to the chat code blocks and the inspector together.
+
 ## Acceptance Criteria
-- [ ] Each raw JSON section has one clear title, with no repeated label.
-- [ ] The JSON strings use the colors of a chat code block in light and dark.
+- [x] Each raw JSON section has one clear title, with no repeated label.
+- [x] The JSON strings use the colors of a chat code block in light and dark.
 - [ ] Gallery images before and after, light and dark, of the tool call inspector (the ScreenshotTests gallery; window runs need a GO from testudoapp-4f).
 
 ## Tests
-- [ ] A unit test in `Tests/AgentViewKitTests/Inspection/` that reads the preview value of the raw rows (its language or theme), and its row label (no source scan). RED first.
-- [ ] `swift test`: green.
+- [x] A unit test in `Tests/AgentViewKitTests/Inspection/` that reads the preview value of the raw rows (its language or theme), and its row label (no source scan). RED first.
+- [x] `swift test`: green.
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #inspector
