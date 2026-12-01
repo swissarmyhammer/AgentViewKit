@@ -108,6 +108,37 @@ import Testing
     #expect(model.binding(holdsWrites: true) { _ in }.wrappedValue.viewID(type: String.self) == nil)
   }
 
+  /// A production change that fails this test: the binding keeps holding
+  /// the writes of the scroll view after the rows come to rest
+  /// (``ConversationScrollPosition/rowsMoveLive`` returns to `false`), so a
+  /// write at rest goes to no note, and the reader of the binding is not
+  /// evaluated again (card ^d0c0552).
+  @Test func aWriteOfTheScrollViewAfterTheRowsComeToRestGoesToTheNote() {
+    let model = ConversationScrollPosition()
+    var noted: ScrollPosition?
+    let binding = model.binding(holdsWrites: false) { noted = $0 }
+
+    model.rowsMoveLive = true
+    model.rowsMoveLive = false
+    binding.wrappedValue.scrollTo(id: Self.rowID)
+
+    #expect(noted?.viewID(type: String.self) == Self.rowID)
+  }
+
+  /// A production change that fails this test: the model keeps a write of
+  /// the scroll view after the rows come to rest as a position of the user,
+  /// with no row id, so the list reads an old position (card ^d0c0552).
+  @Test func theListReadsTheRowOfAWriteAfterTheRowsComeToRest() {
+    let model = ConversationScrollPosition()
+    let binding = model.binding(holdsWrites: false) { _ in }
+
+    model.rowsMoveLive = true
+    model.rowsMoveLive = false
+    binding.wrappedValue.scrollTo(id: Self.rowID)
+
+    #expect(model.value.viewID(type: String.self) == Self.rowID)
+  }
+
   /// A production change that fails this test: a write of the list does not
   /// tell a change, so the scroll view does not get the request.
   @Test func aWriteOfTheListTellsAChange() {
