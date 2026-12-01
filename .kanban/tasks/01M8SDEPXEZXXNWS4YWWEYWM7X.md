@@ -17,6 +17,24 @@ comments:
     - The macOS `Gauge` with `.accessoryCircularCapacity` has a fixed size of 58 x 58 pt (measured with NSHostingView.fittingSize; `.controlSize(.mini)` and a smaller proposal do not change it). The view must scale it down to the height of one line.
     - The module element of the line is `.accessibilityElement(children: .combine)`; the test reads the value of that element.
   timestamp: 2026-12-01T18:29:05.646038+00:00
+- actor: claude-code
+  id: 01m8ses8q0jkfsnpk4tg3bmvge
+  text: |-
+    ### implementation landed (8a6e856f)
+    - New public API: `StatusLineSpan.Content.gauge(fraction:)`, `StatusLineSpan.gauge(fraction:_:)` (clamps to 0...1; NaN gives 0), `StatusLineSpan.accessibilityValue` ("<n>% of context used" for a gauge, nil for other runs). `ContextModule.references` now has `gauge`. `plainText` of a gauge is the percentage, such as `42%`.
+    - Without usage (or size 0), only `$gauge` has a value: an empty gauge in the style of the first threshold (green). The default format shows nothing, as before. The presets did not change.
+    - View: `StatusLineText` draws a part with a gauge as an HStack of text segments and `StatusLineGauge` views. The macOS `accessoryCircularCapacity` style has a fixed side of 58 pt, so the view scales it to the icon side of the line. A test measures the 58 pt side.
+    - Did not work: `.accessibilityValue` on the Gauge alone. The combined module element then gave the raw value "0.42". `.accessibilityElement(children: .ignore)` on the gauge before the value gives "42% of context used".
+    - New localized key in Localizable.xcstrings: `%lld%% of context used`.
+    - ARCHITECTURE.md was not changed (^trcbb4x can edit the same paragraph). It can get one clause: "a `$gauge` span is a SwiftUI Gauge".
+  timestamp: 2026-12-01T18:44:58.720835+00:00
+- actor: claude-code
+  id: 01m8sesbc0nxd3f8z7c3mp8fsn
+  text: |-
+    ### implement — changed
+    - evidence: commit 8a6e856f; 6 files — Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift, StatusLineModules.swift, StatusLineView.swift, Sources/AgentViewKit/Resources/Localizable.xcstrings, Tests/AgentViewKitTests/StatusLine/StatusLineGaugeTests.swift, StatusLineGaugeViewTests.swift; `swift test`: 2294 tests in 286 suites passed (+58 in 12 suites), 0 failures; new gauge tests 19 (RED first: 17 failed before the code).
+    - next: review
+  timestamp: 2026-12-01T18:45:01.440565+00:00
 position_column: doing
 position_ordinal: '8180'
 title: 'A $gauge reference in the context module: a SwiftUI Gauge of the context used'
@@ -28,17 +46,17 @@ Add `gauge` to `ContextModule.references` (`Sources/AgentViewKit/StatusLine/Stat
 - value = used / size of the `usage` update (`input.contextUsed`, `input.contextSize`), clamped to 0...1;
 - tint = the style of the first `thresholds` entry whose `below` is above the percentage (the same rule as the text style of the module);
 - accessibility value "<n>% of context used" (localized);
-- nothing when the session has no usage (no size, or size 0).
+- nothing when the session has no usage (no size, or size 0). (Changed by the comment of 2026-12-01: with no usage, the gauge is empty (0%), with the value "0% of context used".)
 The plain-text form of the span (for the text rendering and the accessibility label of the line) gives the percentage. The `statusline` presets do not change.
 
 ## Acceptance Criteria
-- [ ] A format with `$gauge` renders a gauge span with the used fraction, and no span without usage.
-- [ ] The gauge tint follows the thresholds.
-- [ ] The view draws a SwiftUI `Gauge` for the span, with the accessibility value.
+- [x] A format with `$gauge` renders a gauge span with the used fraction, and an empty gauge (0%) without usage (the comment of 2026-12-01).
+- [x] The gauge tint follows the thresholds.
+- [x] The view draws a SwiftUI `Gauge` for the span, with the accessibility value.
 
 ## Tests
-- [ ] Unit tests in `Tests/AgentViewKitTests/StatusLine/`: the fraction (with clamping), no span without usage, the tint at each threshold, the accessibility text. RED first.
-- [ ] `swift test`: green.
+- [x] Unit tests in `Tests/AgentViewKitTests/StatusLine/`: the fraction (with clamping), the empty gauge without usage, the tint at each threshold, the accessibility text. RED first.
+- [x] `swift test`: green.
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #statusbar
