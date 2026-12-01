@@ -48,6 +48,13 @@ comments:
     - evidence: 8 files — Sources/AgentViewKit/Inspection/TranscriptEntries+Inspectable.swift, InspectionField.swift, InspectionLabel.swift, InspectedClientModel.swift, Resources/Localizable.xcstrings, ARCHITECTURE.md, Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift, ScreenshotTests/Tests/ScreenshotTests/InspectorGalleryFixtures.swift. `swift test`: 2303 tests in 286 suites passed, plus 58 tests in 12 suites passed (was 2307: 5 deleted, 1 added). `swift build --build-tests --package-path ScreenshotTests`: Build complete. Not committed.
     - next: review; the gallery images still wait for a window run (GO).
   timestamp: 2026-12-01T16:17:58.768023+00:00
+- actor: claude-code
+  id: 01m8s6gc2hk7m037hm70m7a8s9
+  text: |-
+    ### review — findings
+    - evidence: review sha 9542cc06~1..9542cc06 — 1 finding (1 confirmed, 0 refuted): Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift:366 reuse/reuse
+    - next: implement — put the list of ten entry inspections in one private helper, and use it in noInspectionOfATranscriptEntryHasASwitch and noInspectionOfATranscriptEntryHasAnACPIDRow. Then review again. The gallery items stay open.
+  timestamp: 2026-12-01T16:20:18.641154+00:00
 position_column: review
 position_ordinal: '80'
 title: 'Inspector rows of a tool call and a message: no repeated value, no read-only switch, no empty row, the ACP id at the end'
@@ -83,3 +90,16 @@ Change `ToolCallEntry.inspection` and the message inspections in `Sources/AgentV
 > - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
 
 review — clean. The engine found 0 findings in commit e0d70ef8. One item stays open: the gallery images. That item waits for a window run.
+
+## Review Findings (2026-12-01 10:18)
+
+> Scope: `review sha 9542cc06~1..9542cc06` — reviewed the diffs only — lines this change added or modified. 6 file(s) reviewed, 6 not reviewed.
+
+> 4 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 4 file(s)
+
+> 2 file(s) not reviewed — no validator matched:
+> - `ARCHITECTURE.md` — no validator matches this file
+> - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
+
+- [ ] `Tests/AgentViewKitTests/Inspection/TranscriptEntryInspectionTests.swift:366` `reuse/reuse` — The new test copies the list of ten entry inspections that the existing test noInspectionOfATranscriptEntryHasASwitch already builds. The list is repeated in full, so a new entry type must be added in two places. The existing test also uses a helper, kinds(of:), that was not reused for the layout check. Move the ten-inspection list into one private static helper, for example allInspectionLayouts(), or make the layout check take the list as an input. Use that helper in both noInspectionOfATranscriptEntryHasASwitch and noInspectionOfATranscriptEntryHasAnACPIDRow.

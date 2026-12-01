@@ -295,14 +295,34 @@ import Testing
   /// A production change that fails this test: a row of an inspection of a
   /// transcript entry is a read-only switch.
   @Test func noInspectionOfATranscriptEntryHasASwitch() {
-    let kinds =
-      Self.kinds(of: ToolCallEntry.inspection) + Self.kinds(of: TerminalEntry.inspection)
-      + Self.kinds(of: UserMessageEntry.inspection) + Self.kinds(of: AgentMessageEntry.inspection)
-      + Self.kinds(of: ThoughtEntry.inspection) + Self.kinds(of: SessionMessageEntry.inspection)
-      + Self.kinds(of: PlanTranscriptEntry.inspection) + Self.kinds(of: CompactionEntry.inspection)
-      + Self.kinds(of: ErrorEntry.inspection) + Self.kinds(of: UnknownEntry.inspection)
+    let kinds = Self.entryInspectionFields.flatMap(\.kinds)
 
     #expect(!kinds.contains(.toggle))
+  }
+
+  /// The fields of the inspection of each kind of transcript entry: the
+  /// kind and the id of each field, in order.
+  ///
+  /// A new kind of entry goes into this one list, so each test of all the
+  /// inspections reads it.
+  private static var entryInspectionFields: [(kinds: [InspectorFieldKind], ids: [String])] {
+    [
+      fields(of: ToolCallEntry.inspection), fields(of: TerminalEntry.inspection),
+      fields(of: UserMessageEntry.inspection), fields(of: AgentMessageEntry.inspection),
+      fields(of: ThoughtEntry.inspection), fields(of: SessionMessageEntry.inspection),
+      fields(of: PlanTranscriptEntry.inspection), fields(of: CompactionEntry.inspection),
+      fields(of: ErrorEntry.inspection), fields(of: UnknownEntry.inspection),
+    ]
+  }
+
+  /// The kinds and the ids of all the fields of `inspection`, in order.
+  ///
+  /// - Parameter inspection: The inspection of a model.
+  /// - Returns: The kinds (``kinds(of:)``) and the ids (`layout(of:)`).
+  private static func fields<Object>(
+    of inspection: Inspection<Object>
+  ) -> (kinds: [InspectorFieldKind], ids: [String]) {
+    (kinds(of: inspection), layout(of: inspection))
   }
 
   /// The kinds of all the fields of `inspection`, in order.
@@ -363,12 +383,7 @@ import Testing
   /// transcript entry shows the ACP id of the entry again. The gallery
   /// showed that row louder than a main fact, so no inspection shows it.
   @Test func noInspectionOfATranscriptEntryHasAnACPIDRow() {
-    let layouts =
-      Self.layout(of: ToolCallEntry.inspection) + Self.layout(of: TerminalEntry.inspection)
-      + Self.layout(of: UserMessageEntry.inspection) + Self.layout(of: AgentMessageEntry.inspection)
-      + Self.layout(of: ThoughtEntry.inspection) + Self.layout(of: SessionMessageEntry.inspection)
-      + Self.layout(of: PlanTranscriptEntry.inspection) + Self.layout(of: CompactionEntry.inspection)
-      + Self.layout(of: ErrorEntry.inspection) + Self.layout(of: UnknownEntry.inspection)
+    let layouts = Self.entryInspectionFields.flatMap(\.ids)
 
     #expect(!layouts.contains { $0.hasSuffix(".acp-id") })
   }
