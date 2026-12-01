@@ -4205,6 +4205,17 @@
         }
       }
     },
+    "inspection.background-run" : {
+      "comment" : "The value of the Background row of a tool call in the inspector, for a background run.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
     "inspection.first-words" : {
       "comment" : "The name of an object in the inspector: the first words of its text, cut before the next word.",
       "localizations" : {
