@@ -23,7 +23,14 @@ comments:
     - open: the gallery item stays unchecked (window run needs a GO). The gallery must show if the ACP ID as monospaced code looks secondary enough; EditorKit has no smaller or grey row style.
     - next: /review.
   timestamp: 2026-12-01T15:33:44.117023+00:00
-position_column: doing
+- actor: claude-code
+  id: 01m8s4ahpn660gntd8x1cc91p1
+  text: |-
+    ### review — clean
+    - evidence: review sha e0d70ef8~1..e0d70ef8 — 0 findings (7 validator runs, 0 failed). Not reviewed: Localizable.xcstrings (no validator matches). swift test on merged main 6819f275: 2307 + 58 tests pass.
+    - next: The gallery item stays open. It waits for a window run (GO from testudoapp-4f). The task stays in review.
+  timestamp: 2026-12-01T15:42:10.645891+00:00
+position_column: review
 position_ordinal: '80'
 title: 'Inspector rows of a tool call and a message: no repeated value, no read-only switch, no empty row, the ACP id at the end'
 ---
@@ -49,3 +56,12 @@ Change `ToolCallEntry.inspection` and the message inspections in `Sources/AgentV
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #inspector
+
+## Review Findings (2026-12-01 09:40)
+
+> Scope: `review sha e0d70ef8~1..e0d70ef8` — reviewed the diffs only — lines this change added or modified. 4 file(s) reviewed, 1 not reviewed.
+
+> 1 file(s) not reviewed — no validator matched:
+> - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
+
+review — clean. The engine found 0 findings in commit e0d70ef8. One item stays open: the gallery images. That item waits for a window run.
