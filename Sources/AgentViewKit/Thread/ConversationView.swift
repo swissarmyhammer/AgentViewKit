@@ -173,8 +173,23 @@ public enum ConversationLayout {
     case .bottom:
       position.scrollTo(edge: .bottom)
     case .item(let id):
-      position.scrollTo(id: id, anchor: .top)
+      scrollTo(&position, id: id, anchor: .top)
     }
+  }
+
+  /// Scrolls the list to the row with an id, with the given anchor.
+  ///
+  /// A scroll to an item (``scroll(_:to:)``) and the first scroll to the
+  /// last row (``scrollToLastRow(_:rowKey:)``) use this scroll. Only the
+  /// anchor of the two scrolls is different.
+  ///
+  /// - Parameters:
+  ///   - position: The scroll position of the list.
+  ///   - id: The id of the row.
+  ///   - anchor: The point of the row that the scroll aligns with the same
+  ///     point of the part of the list in view.
+  static func scrollTo(_ position: inout ScrollPosition, id: String, anchor: UnitPoint) {
+    position.scrollTo(id: id, anchor: anchor)
   }
 
   /// Removes the bottom edge, or the last row of the first scroll to the
@@ -301,7 +316,7 @@ public enum ConversationLayout {
   ///   - position: The scroll position of the list.
   ///   - rowKey: The row key of the last row.
   static func scrollToLastRow(_ position: inout ScrollPosition, rowKey: String) {
-    position.scrollTo(id: rowKey, anchor: .bottom)
+    scrollTo(&position, id: rowKey, anchor: .bottom)
   }
 
   /// Applies the first scroll to the bottom of the list (task ^pc1w14d).
@@ -837,7 +852,7 @@ public struct ConversationView<EmptyState: View>: View {
       idType: String.self, threshold: ConversationLayout.visibilityThreshold
     ) { ids in
       settleItemScroll(visible: ids)
-      noteVisible(ids: ids, isNearBottom: nil)
+      noteVisible(ids: ids)
     }
     .onScrollPhaseChange { _, phase in
       noteScrollPhase(phase)
@@ -1328,15 +1343,11 @@ public struct ConversationView<EmptyState: View>: View {
   /// below its last item, so the report was not at the bottom, and it
   /// unpinned the manager during a streamed turn (^6y6ydyb).
   ///
-  /// - Parameters:
-  ///   - ids: The identifiers of the rows in view, in any order.
-  ///   - isNearBottom: Whether the end of the list is in the tolerance of
-  ///     the manager, or `nil` to use the last known value.
-  private func noteVisible(ids: [String], isNearBottom: Bool?) {
+  /// The report uses the last known value of ``isNearBottom``.
+  ///
+  /// - Parameter ids: The identifiers of the rows in view, in any order.
+  private func noteVisible(ids: [String]) {
     hiddenAnchor.noteReport(hidden: hiddenEntries, anchors: anchors) { shownPosition(ofRowKey: $0) != nil }
-    if let isNearBottom {
-      self.isNearBottom = isNearBottom
-    }
     noteLastItem()
     // Each id gets its position one time from the index, and the sort
     // compares the stored positions.
@@ -1347,6 +1358,18 @@ public struct ConversationView<EmptyState: View>: View {
     let sorted = positioned.sorted { ($0.position ?? 0) < ($1.position ?? 0) }.map(\.id)
     anchors.noteVisible(
       ids: sorted, distanceFromBottom: self.isNearBottom ? 0 : .greatestFiniteMagnitude)
+  }
+
+  /// Keeps a new value of ``isNearBottom``, and then tells the manager and
+  /// the live rows which rows are in view (``noteVisible(ids:)``).
+  ///
+  /// - Parameters:
+  ///   - ids: The identifiers of the rows in view, in any order.
+  ///   - isNearBottom: Whether the end of the list is in the tolerance of
+  ///     the manager.
+  private func noteVisible(ids: [String], isNearBottom: Bool) {
+    self.isNearBottom = isNearBottom
+    noteVisible(ids: ids)
   }
 
   /// Tells the manager about a change to the last item, when the last item

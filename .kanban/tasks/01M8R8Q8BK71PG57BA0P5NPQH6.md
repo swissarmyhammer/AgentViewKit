@@ -74,6 +74,35 @@ comments:
     - Tests: `swift test --filter "ConversationScrollPositionTests|TranscriptRow|ConversationLayout"`: 150 tests in 17 suites passed. `swift build`: no warnings.
     - next: review
   timestamp: 2026-12-01T12:56:55.777632+00:00
+- actor: claude-code
+  id: 01m8rv9nedzztxg0j1cvf5w7q9
+  text: |-
+    ### review — findings
+    - evidence: `review sha HEAD~1..HEAD` (d2a3f116) gave 0 findings. `review file Sources/AgentViewKit/Thread/ConversationView.swift` with validators code-hygiene gave 2 findings: Sources/AgentViewKit/Thread/ConversationView.swift:304 (reuse/reuse), Sources/AgentViewKit/Thread/ConversationView.swift:1335 (swift/optionals).
+    - next: implement the 2 open items in the 2026-12-01 07:00 section. The acceptance criterion "0 findings" is not met yet. The task stays in review.
+  timestamp: 2026-12-01T13:04:24.525272+00:00
+- actor: claude-code
+  id: 01m8rva2yqzct8yq8thrpbrmg1
+  text: |-
+    ### finish iteration 3 — findings
+    - implement: changed — 3 files
+    - test: green — swift test 2290 + 58 passed
+    - commit: d2a3f116
+    - review: findings — Sources/AgentViewKit/Thread/ConversationView.swift:304, Sources/AgentViewKit/Thread/ConversationView.swift:1335
+  timestamp: 2026-12-01T13:04:38.359249+00:00
+- actor: claude-code
+  id: 01m8rveawyb6xtsatrj23vdfga
+  text: |-
+    Iteration 4: fixed the two findings of the 2026-12-01 07:00 review.
+    - reuse/reuse: added `ConversationLayout.scrollTo(_:id:anchor:)`. `scroll(_:to:)` (`.item`, anchor `.top`) and `scrollToLastRow(_:rowKey:)` (anchor `.bottom`) call it. The doc comments on the bottom anchor of the last row stay. No other id-scroll is in the file.
+    - swift/optionals: split `noteVisible(ids:isNearBottom:)` with `Bool?` into `noteVisible(ids:)` (uses the last known `isNearBottom`) and `noteVisible(ids:isNearBottom:)` with a non-optional `Bool` (keeps the value, then calls `noteVisible(ids:)`). `hiddenAnchor.noteReport` does not read `isNearBottom`, so the new order of the write does not change behavior. The two callers are in the same file only (visibility action and geometry change). No other optional parameter in the file uses `nil` as a mode switch.
+    - New test `aScrollToAnIDHoldsTheID` in `Tests/AgentViewKitTests/Thread/ConversationScrollPositionTests.swift`: RED (no member `scrollTo`), then GREEN.
+    - `swift test --filter "ConversationScrollPositionTests|ConversationBottomBarTests|ConversationStreamedAppendPinTests|ScrollAnchorManagerTests"`: 74 tests in 4 suites passed.
+
+    ### implement — changed
+    - evidence: Sources/AgentViewKit/Thread/ConversationView.swift, Tests/AgentViewKitTests/Thread/ConversationScrollPositionTests.swift — one id-scroll helper with an anchor; noteVisible split without a Bool? sentinel
+    - next: test, then review
+  timestamp: 2026-12-01T13:06:57.566156+00:00
 position_column: doing
 position_ordinal: '8280'
 title: 'ConversationView.swift: remove the duplicate counter keys and the copied follow rule'
@@ -127,3 +156,17 @@ A whole-file code-hygiene review of `Sources/AgentViewKit/Thread/ConversationVie
 
 - [x] `Sources/AgentViewKit/Thread/ConversationView.swift:224` `reuse/reuse` — `releaseBottomEdge` sets `position.isPositionedByUser = true` inline. The same flag change already exists as the private helper `ConversationScrollPosition.positionOfUser(_:)` (line 1683), which sets the same flag on a copy. The inline copy duplicates that behavior, so a later change to the user-position rule has to be made in two places. Move the flag rule to one shared static (for example `ConversationLayout.positionOfUser(_:) -> ScrollPosition`) and have `releaseBottomEdge` call it, e.g. `position = ConversationLayout.positionOfUser(position)`. Make `ConversationScrollPosition` call the same function instead of its private copy.
 - [x] `Sources/AgentViewKit/Thread/ConversationView.swift:1139` `reuse/reuse` — `startLines(_:)` builds a `VStack(alignment: .leading, spacing: editorStyle.tile.margin)` that repeats the same stack shape used for the list rows at line 764. The same stack with the same spacing source is built twice in this file. Extract one small helper, such as `tileStack { ... }`, that returns this `VStack` with the style spacing, and use it at both sites. Alternatively, leave it as is if the two stacks are expected to diverge.
+
+## Review Findings (2026-12-01 06:59)
+
+> Scope: `review sha HEAD~1..HEAD` — reviewed the diffs only — lines this change added or modified. 3 file(s) reviewed, 2 not reviewed.
+
+> 2 file(s) not reviewed — excluded by an ignore rule:
+> - `.kanban/ (from .reviewignore)` — 2 file(s)
+
+## Review Findings (2026-12-01 07:00)
+
+> Scope: `review file Sources/AgentViewKit/Thread/ConversationView.swift` — reviewed the whole of each named file. 1 file(s) reviewed, 0 not reviewed.
+
+- [x] `Sources/AgentViewKit/Thread/ConversationView.swift:304` `reuse/reuse` — Near-match not extended. ConversationLayout.scrollToLastRow(_:rowKey:) repeats the id-scroll of ConversationLayout.scroll(_:to:) (the .item case) and differs only in the anchor (.bottom instead of .top). It should be one parameterized helper, for example a scroll to an id with an anchor, so there is one canonical id-scroll. Add one helper, such as scrollTo(_ position: inout ScrollPosition, id: String, anchor: UnitPoint). Make scroll(_:to:) .item and scrollToLastRow call it with .top and .bottom. Keep the doc comments on why the last row uses the bottom anchor.
+- [x] `Sources/AgentViewKit/Thread/ConversationView.swift:1335` `swift/optionals` — The `isNearBottom: Bool?` parameter uses `nil` as a sentinel that means 'keep the last known value'. `nil` should mean genuine absence, not a mode switch, so readers must learn a special rule to read the call. Split the function. Make one function that takes only `ids`, and one that takes `ids` and a non-optional `isNearBottom: Bool`. Each call site then states its intent.

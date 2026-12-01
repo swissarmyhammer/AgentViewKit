@@ -127,4 +127,10 @@ import Testing
     ConversationLayout.scroll(&position, to: .item(Self.rowKey))
     #expect(position.viewID(type: String.self) == Self.rowKey)
   }
+
+  @Test func aScrollToAnIDHoldsTheID() {
+    var position = Self.positionAtTheBottomEdge()
+    ConversationLayout.scrollTo(&position, id: Self.rowKey, anchor: .bottom)
+    #expect(position.viewID(type: String.self) == Self.rowKey)
+  }
 }
