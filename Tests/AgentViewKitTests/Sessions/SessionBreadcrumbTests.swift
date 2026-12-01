@@ -1,5 +1,6 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommandsUI
 import EditorSwiftUI
 import EditorTestSupport
 import Foundation
@@ -182,6 +183,125 @@ import Testing
     }.first
 
     #expect(entry?.childSession === child)
+  }
+}
+
+/// The "Open session" button of an `agents` tool call in a thread view: the
+/// action of the host (`AgentThreadView.threadOpenSession(_:)`), or the show
+/// of the child in place when the host gave no action.
+///
+/// The thread is in a window of ``HostedViewHarness`` that is never ordered
+/// in: no window shows, and no window takes the focus. The press is the
+/// accessibility press of the button.
+@MainActor @Suite(.serialized) struct ToolCallOpenSessionTests {
+  /// The size of the window.
+  static let windowSize = CGSize(width: 480, height: 480)
+
+  /// The id of the child session.
+  static let child = SessionId(rawValue: "reviewer")
+
+  /// The id of the `agents` tool call that started the child.
+  static let call = ToolCallId(rawValue: "call-1")
+
+  /// The `messageId` of the message of the child.
+  static let childMessageID = "child-message"
+
+  /// The ids that the action of the host got, in order.
+  final class OpenedSessions {
+    /// The ids, in order.
+    var ids: [SessionId] = []
+  }
+
+  /// A root session with an `agents` tool call and the live child of the
+  /// call. The child has one agent message.
+  ///
+  /// - Returns: The scripted session.
+  /// - Throws: An error when the session does not open, or when the child
+  ///   does not show in the model.
+  static func openTree() async throws -> ScriptedSession {
+    let session = try await ScriptedSession.open()
+    try await session.sendAgentToolCall(call, child: child)
+    let made = try await session.announceChild(child, title: "Reviewer", startedBy: call)
+    try await session.sendChildMessage("The review starts.", messageID: childMessageID, child: child)
+    await ObservationWait.until { !made.transcript.isEmpty }
+    return session
+  }
+
+  /// Mounts a thread view with each row expanded.
+  ///
+  /// - Parameter thread: The thread view of the root.
+  /// - Returns: The harness of the view, after its first layout.
+  static func mount(_ thread: AgentThreadView<EmptyView>) -> HostedViewHarness<some View> {
+    let harness = HostedViewHarness(size: windowSize) {
+      thread
+        .environment(\.expandedBlocksStore, ExpandedBlocksStore { _ in true })
+        .commandSystem(CommandSystem())
+        .transaction { $0.disablesAnimations = true }
+    }
+    harness.render()
+    PendingRunLoopBlocks.run()
+    harness.render()
+    return harness
+  }
+
+  /// The accessibility identifier of the "Open session" button of the call.
+  ///
+  /// - Parameter session: The scripted session.
+  /// - Returns: The identifier.
+  /// - Throws: An error when the root has no transcript entry.
+  static func buttonIdentifier(in session: ScriptedSession) throws -> String {
+    ToolCallChildLink.identifier(for: try #require(session.model.transcript.first).rowKey)
+  }
+
+  /// A production change that fails this test: the thread gives its rows
+  /// `show(_:)` and not the action of the host.
+  @Test func thePressRunsTheActionOfTheHostOneTime() async throws {
+    let session = try await Self.openTree()
+    defer { session.close() }
+    let opened = OpenedSessions()
+    let harness = Self.mount(
+      AgentThreadView(session: session.model, connection: session.connection) { EmptyView() }
+        .threadOpenSession { opened.ids.append($0) })
+    defer { harness.close() }
+
+    try harness.press(identifier: try Self.buttonIdentifier(in: session))
+
+    #expect(opened.ids == [Self.child])
+  }
+
+  /// A production change that fails this test: the thread runs `show(_:)`
+  /// as well as the action of the host, so the thread shows the child.
+  @Test func withTheActionOfTheHostThePressKeepsTheRoot() async throws {
+    let session = try await Self.openTree()
+    defer { session.close() }
+    let harness = Self.mount(
+      AgentThreadView(session: session.model, connection: session.connection) { EmptyView() }
+        .threadOpenSession { _ in })
+    defer { harness.close() }
+    let button = try Self.buttonIdentifier(in: session)
+
+    try harness.press(identifier: button)
+    PendingRunLoopBlocks.run()
+    harness.render()
+
+    #expect(harness.element(identifier: button) != nil)
+  }
+
+  /// A production change that fails this test: with no action of the host,
+  /// the press does not show the child in place.
+  @Test func withNoActionOfTheHostThePressShowsTheChildInPlace() async throws {
+    let session = try await Self.openTree()
+    defer { session.close() }
+    let childKey = try #require(session.session(Self.child)?.transcript.first).rowKey
+    let harness = Self.mount(
+      AgentThreadView(session: session.model, connection: session.connection) { EmptyView() })
+    defer { harness.close() }
+
+    try harness.press(identifier: try Self.buttonIdentifier(in: session))
+    PendingRunLoopBlocks.run()
+    harness.render()
+
+    #expect(harness.element(identifier: MessageRole.assistant.messageIdentifier(for: childKey)) != nil)
   }
 }
 
