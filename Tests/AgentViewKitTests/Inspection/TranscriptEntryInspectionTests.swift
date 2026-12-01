@@ -62,7 +62,28 @@ import Testing
   ///   - inspection: The inspection of a model.
   /// - Returns: The kind, or `nil` when the inspection has no such field.
   private static func kind<Object>(of id: String, in inspection: Inspection<Object>) -> InspectorFieldKind? {
-    inspection.groups.lazy.flatMap { group in group.fields.map { ("\(group.key).\($0.key)", $0.kind) } }
+    field(id, in: inspection)?.kind
+  }
+
+  /// The label of the field with the id `id` (`<group>.<field>`).
+  ///
+  /// - Parameters:
+  ///   - id: The scheme id of the field.
+  ///   - inspection: The inspection of a model.
+  /// - Returns: The label in the current language, or `nil` when the
+  ///   inspection has no such field.
+  private static func label<Object>(of id: String, in inspection: Inspection<Object>) -> String? {
+    field(id, in: inspection)?.label
+  }
+
+  /// The field with the id `id` (`<group>.<field>`).
+  ///
+  /// - Parameters:
+  ///   - id: The scheme id of the field.
+  ///   - inspection: The inspection of a model.
+  /// - Returns: The field, or `nil` when the inspection has no such field.
+  private static func field<Object>(_ id: String, in inspection: Inspection<Object>) -> AnyField<Object>? {
+    inspection.groups.lazy.flatMap { group in group.fields.map { ("\(group.key).\($0.key)", $0) } }
       .first { $0.0 == id }?.1
   }
 
@@ -161,6 +182,27 @@ import Testing
 
     #expect(
       InspectionPreview.json(call.rawInput) == .code("{\n  \"path\" : \"/p/a.swift\"\n}", language: .json))
+  }
+
+  /// The group name (Input or Output) is the title of a raw JSON section.
+  /// The row label names the form of the value, so it does not repeat the
+  /// title, as "Raw Input" under "Input" did.
+  @Test(arguments: ["input.raw-input", "output.raw-output"])
+  func theRawRowOfAToolCallIsLabelledJSON(id: String) {
+    #expect(Self.label(of: id, in: ToolCallEntry.inspection) == "JSON")
+  }
+
+  /// The raw JSON of a call has the grammar that a JSON code block of the
+  /// chat has, so the preview and the chat block use the same syntax colors
+  /// of the theme of the environment.
+  @Test func theRawInputHasTheGrammarOfAJSONCodeBlockOfTheChat() throws {
+    let call = try Self.editCall()
+
+    guard case .code(_, let language) = InspectionPreview.json(call.rawInput) else {
+      Issue.record("The raw input is not a code preview.")
+      return
+    }
+    #expect(CodeBlockView.grammar(of: "json") == language.map { .treeSitter($0) })
   }
 
   @Test func theChangesOfACallAreTheDiffOfItsPatch() throws {

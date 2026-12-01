@@ -128,7 +128,9 @@ extension ToolCallEntry: InspectableClientModel {
   /// Output group shows the changes of the call as a diff, the text of its
   /// content as text or Markdown (``InspectionPreview/content(of:)``), and
   /// the raw output as JSON code. Each of these rows shows only while the
-  /// call has its value.
+  /// call has its value. The name of the group is the title of its raw
+  /// JSON, and the label of the raw row is JSON, the form of the value, so
+  /// the label does not repeat the title.
   ///
   /// The status, the kind and the tool name of a call are read-only values
   /// that are not clear without their names, so the inspector shows the
@@ -152,7 +154,7 @@ extension ToolCallEntry: InspectableClientModel {
       .opening { $0.openPath($1) }
     } more: {
       FieldGroup(FieldLabel(localized: "Input", bundle: .module)) {
-        jsonField(FieldLabel(localized: "Raw Input", bundle: .module)) { $0.rawInput }
+        jsonField(id: "raw-input") { $0.rawInput }
       }
       FieldGroup(FieldLabel(localized: "Output", bundle: .module)) {
         InspectionField.present(FieldLabel(localized: "Changes", bundle: .module)) { entry in
@@ -161,7 +163,7 @@ extension ToolCallEntry: InspectableClientModel {
         InspectionField.present(FieldLabel(localized: "Content", bundle: .module)) { entry in
           InspectionPreview.content(of: entry.model)
         }
-        jsonField(FieldLabel(localized: "Raw Output", bundle: .module)) { $0.rawOutput }
+        jsonField(id: "raw-output") { $0.rawOutput }
       }
       timeGroup
       identityGroup { $0.toolCallId.rawValue }
@@ -172,14 +174,23 @@ extension ToolCallEntry: InspectableClientModel {
   /// (``InspectionPreview/json(_:)``), that shows only while the call has
   /// the value.
   ///
+  /// The label of the row is JSON. The name of its group (Input or Output)
+  /// is the title of the value, so the label does not repeat it. Because
+  /// two groups have a JSON row, the row has the identifier `id`, and the
+  /// scheme id of the row does not come from its label.
+  ///
   /// - Parameters:
-  ///   - label: The label of the row, such as Raw Input.
+  ///   - id: The field part of the scheme id of the row, such as
+  ///     `raw-input`. It never follows the locale.
   ///   - json: The JSON value of a call, or `nil` while the agent gave none.
   /// - Returns: The read-only preview field.
   private static func jsonField(
-    _ label: FieldLabel, _ json: @escaping @MainActor (ToolCallEntry) -> JSONValue?
+    id: String, _ json: @escaping @MainActor (ToolCallEntry) -> JSONValue?
   ) -> Field<InspectedClientModel<ToolCallEntry>, PreviewValue> {
-    InspectionField.present(label) { entry in json(entry.model).map(InspectionPreview.json) }
+    InspectionField.present(FieldLabel(localized: "JSON", bundle: .module)) { entry in
+      json(entry.model).map(InspectionPreview.json)
+    }
+    .identifier(id)
   }
 }
 
