@@ -233,6 +233,10 @@ public struct AgentThreadView<Composer: View>: View {
   /// The view in the composer slot, below the conversation.
   let composer: Composer
 
+  /// The action of the host that opens a child session of the tree
+  /// (``threadOpenSession(_:)``), or `nil` to show the child in place.
+  private var hostOpenSession: (@MainActor (SessionId) -> Void)?
+
   /// The store that the view makes when the environment has none.
   @State private var ownExpandedBlocks = ExpandedBlocksStore()
 
@@ -357,6 +361,32 @@ public struct AgentThreadView<Composer: View>: View {
     focus.choose(found)
   }
 
+  /// Gives the "Open session" button of an `agents` tool call an action of
+  /// the host.
+  ///
+  /// The host opens a child session of the tree, for example in its own tab.
+  /// With no action, the thread shows the child in place. With an action,
+  /// the thread runs only the action: it continues to show the session that
+  /// it showed. The button, its identifier, its hint and the "Finished"
+  /// label of a call whose child the client removed do not change.
+  ///
+  /// Apply the modifier on the thread view, before the modifiers of `View`:
+  ///
+  /// ```swift
+  /// AgentThreadView(session: session) { EmptyView() }
+  ///   .threadOpenSession { id in openTab(for: id) }
+  ///   .threadUnavailable(message)
+  /// ```
+  ///
+  /// - Parameter action: The action that opens the child session with an
+  ///   id.
+  /// - Returns: A copy of the thread view whose buttons run `action`.
+  public func threadOpenSession(_ action: @escaping @MainActor (SessionId) -> Void) -> Self {
+    var copy = self
+    copy.hostOpenSession = action
+    return copy
+  }
+
   /// The name of the agent, for the paths of the jump list, or `nil`.
   private var agentName: String? {
     (connection ?? hostConnection)?.agentName
@@ -471,7 +501,7 @@ public struct AgentThreadView<Composer: View>: View {
     // shows through its mark and the jump of the banner.
     .onChange(of: root.replayEndCount) { focus.resumeEnded() }
     .onChange(of: root.sessionId) { focus.resumeEnded() }
-    .environment(\.openSession, OpenSessionAction(run: show))
+    .environment(\.openSession, OpenSessionAction(run: hostOpenSession ?? show))
     .agentCommandScope(
       session: session, anchors: anchors,
       navigation: AgentSessionNavigation(show: show, presentJump: { isJumpPresented = true }),
@@ -646,17 +676,19 @@ public struct AgentThreadView<Composer: View>: View {
   }
 }
 
-/// The action that shows another session of the tree in the nearest
-/// ``AgentThreadView`` (``SwiftUI/EnvironmentValues/openSession``).
+/// The action that opens another session of the tree from the nearest
+/// ``AgentThreadView`` (``SwiftUI/EnvironmentValues/openSession``): the
+/// action of the host (``AgentThreadView/threadOpenSession(_:)``), or the
+/// show of the session in place.
 ///
 /// The function is in a struct, not in the environment value itself: an
 /// environment value that holds a closure can invalidate its dependents on
 /// each update.
 struct OpenSessionAction {
-  /// The function that shows the session with an id.
+  /// The function that opens the session with an id.
   let run: @MainActor (SessionId) -> Void
 
-  /// Shows the session with an id.
+  /// Opens the session with an id.
   ///
   /// - Parameter id: The id of the session.
   func callAsFunction(_ id: SessionId) {
@@ -733,9 +765,11 @@ public enum AgentThreadLayout {
 }
 
 extension EnvironmentValues {
-  /// Shows another session of the tree in the nearest ``AgentThreadView``, or
-  /// `nil` outside a thread view. A tool row of an `agents` call uses it to
-  /// jump to the child session of the call.
+  /// Opens another session of the tree from the nearest ``AgentThreadView``,
+  /// or `nil` outside a thread view. A tool row of an `agents` call uses it
+  /// to open the child session of the call: the action of the host
+  /// (``AgentThreadView/threadOpenSession(_:)``), or the show of the child
+  /// in place.
   @Entry var openSession: OpenSessionAction? = nil
 
   /// The ``ObservationReport`` that gets the close decision of the nearest

@@ -942,10 +942,11 @@ private struct ToolCallWaitingStatus: View {
 /// The link of an `agents` tool call to its child session.
 ///
 /// While the child session exists, the row shows an "Open session" button that
-/// shows the child in the nearest ``AgentThreadView``. After the client
-/// removed the child, the row stays as history and shows no button. The view
-/// shows nothing for a call that has no child, and nothing outside a thread
-/// view.
+/// opens the child from the nearest ``AgentThreadView``: the action of the
+/// host (``AgentThreadView/threadOpenSession(_:)``), or the show of the child
+/// in place. After the client removed the child, the row stays as history
+/// and shows no button. The view shows nothing for a call that has no child,
+/// and nothing outside a thread view.
 struct ToolCallChildLink: View {
   /// The accessibility identifier of the button of a call.
   ///
