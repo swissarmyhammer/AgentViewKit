@@ -11,11 +11,13 @@ import Foundation
 ///
 /// With no `statusbar` key, the `default` preset applies, so the context
 /// gauge shows in the composer of each session. Before the first `usage`
-/// update, the gauge is empty (0%).
+/// update, the gauge is empty (0%) and the item shows no percentage.
 nonisolated public enum StatusBars: StatusLinePresets {
   /// The context format of the default bar: the gauge of the context
-  /// window that the session uses, then its percentage.
-  static let gaugeAndPercentageFormat: StatusLineFormat = "$gauge $percentage%"
+  /// window that the session uses, then its percentage. The percentage and
+  /// its `%` are in a group, so before the first `usage` update the item
+  /// shows the empty gauge alone, with no bare `%` (^2k787hf).
+  static let gaugeAndPercentageFormat: StatusLineFormat = "$gauge( $percentage%)"
 
   /// The context format of the minimal bar: only the gauge of the context
   /// window that the session uses.

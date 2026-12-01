@@ -194,6 +194,19 @@ import Testing
     #expect(Self.text(.context, Self.input { $0.contextSize = 0 }) == nil)
   }
 
+  /// A production change that fails this test: the render at a time keeps
+  /// the time of the input, so the clock of the line and of the bar does
+  /// not move.
+  @Test func renderAtATimeShowsThatTime() {
+    var definition = StatusLines.defaultDefinition
+    definition.format = "$time"
+    definition.time.timeFormat = "HH:mm:ss"
+
+    let rendering = StatusLineRenderer.render(definition, input: Self.input(), at: Date(timeIntervalSince1970: 3_723))
+
+    #expect(rendering.plainText == "01:02:03")
+  }
+
   @Test func timeUsesItsFormat() {
     let input = Self.input { $0.date = Date(timeIntervalSince1970: 3_723) }
     #expect(Self.text(.time, input) { $0.time.timeFormat = "HH:mm:ss" } == "01:02:03")

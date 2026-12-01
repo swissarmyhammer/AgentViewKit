@@ -42,8 +42,21 @@ comments:
     - evidence: review sha 8a6e856f~1..8a6e856f; 1 finding (1 confirmed, 1 refuted) — Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift:82 (completeness/invariant-propagation: the gauge percentage and the text percentage use different rounding; used=29, size=200 gives "15%" in the text and "14%" in the gauge). Localizable.xcstrings: no validator matched. Full swift test on merged main 50a4a886: green, 2343 + 58.
     - next: implement the fix from the checklist item; then review again.
   timestamp: 2026-12-01T18:57:54.130409+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8sgg37ncbyhmwwfjfwgqw47
+  text: |-
+    Review finding of 2026-12-01 12:51 is fixed.
+    - RED: `theGaugeOfAHalfwayUseHasThePercentageOfTheText` (used=29, size=200) failed: the gauge gave "14% of context used".
+    - GREEN: the span content is now `.gauge(fraction:percentage:)`. The renderer makes the gauge with `StatusLineSpan.gauge(used:size:_:)`, which takes its percentage from `StatusLineRenderer.percentage(used:size:)`, the rule of the `$percentage` text. The plain text, the accessibility value and the view (`StatusLineGaugeSegment.gauge(fraction:percentage:style:)`, `gaugeAccessibilityValue(percentage:)`) use that integer. `gauge(fraction:_:)` stays, and computes the percentage of the clamped fraction.
+    - Changed behavior: above the size of the context window, the fraction stays 1 (full gauge), but the percentage is the number of the text (for example 200%). The test `theGaugeOfAContextAboveItsSizeIsFull` now expects `.gauge(fraction: 1, percentage: 200)`.
+    - Also fixed: a warning in `StatusLineGauge` (a main-actor static property in a Sendable closure). `StatusLineText.iconBaselineOffset` is now `nonisolated`.
+
+    ### implement — changed
+    - evidence: Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift, StatusLineView.swift; Tests/AgentViewKitTests/StatusLine/StatusLineGaugeTests.swift, StatusLineGaugeViewTests.swift. `swift test`: 2347 tests in 292 suites passed, and 58 tests in 12 suites passed, 0 warnings. `swift build --build-tests --package-path IntegrationTests`: Build complete.
+    - next: review.
+  timestamp: 2026-12-01T19:14:55.349962+00:00
+position_column: doing
+position_ordinal: '8580'
 title: 'A $gauge reference in the context module: a SwiftUI Gauge of the context used'
 ---
 ## What
@@ -75,4 +88,4 @@ The plain-text form of the span (for the text rendering and the accessibility la
 > 1 file(s) not reviewed — no validator matched:
 > - `Sources/AgentViewKit/Resources/Localizable.xcstrings` — no validator matches this file
 
-- [ ] `Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift:82` `completeness/invariant-propagation` — The gauge percentage is rounded from the fraction, but the text percentage is rounded from the integer counts. The two roundings can differ at a half-way value. For used=29 and size=200, the text percentage is 15 (29*100/200 = 14.5, rounded away from zero), but the gauge fraction 29/200 is stored as about 0.144999999999999990, and times 100 it is about 14.499999999999998, which rounds to 14. The same line then shows "15%" in the text and "14%" in the gauge's accessibility value and plain text. The percentage must come from one rule at every site. Derive the gauge's percentage from `percentage(used:size:)`, or pass the integer percentage to the gauge so that the text, the plain text and the accessibility value all use the same number. Add a test with used=29 and size=200 that asserts the gauge's accessibility value is "15% of context used", the same as the text percentage.
+- [x] `Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift:82` `completeness/invariant-propagation` — The gauge percentage is rounded from the fraction, but the text percentage is rounded from the integer counts. The two roundings can differ at a half-way value. For used=29 and size=200, the text percentage is 15 (29*100/200 = 14.5, rounded away from zero), but the gauge fraction 29/200 is stored as about 0.144999999999999990, and times 100 it is about 14.499999999999998, which rounds to 14. The same line then shows "15%" in the text and "14%" in the gauge's accessibility value and plain text. The percentage must come from one rule at every site. Derive the gauge's percentage from `percentage(used:size:)`, or pass the integer percentage to the gauge so that the text, the plain text and the accessibility value all use the same number. Add a test with used=29 and size=200 that asserts the gauge's accessibility value is "15% of context used", the same as the text percentage.

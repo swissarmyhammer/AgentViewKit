@@ -82,7 +82,7 @@ import Testing
 
     #expect(
       segments == [
-        .text([.text("A", .plain)]), .gauge(fraction: 0.5, style: "green"),
+        .text([.text("A", .plain)]), .gauge(fraction: 0.5, percentage: 50, style: "green"),
         .text([.text(" ", .plain), .text("B", .plain)]),
       ])
   }

@@ -57,24 +57,13 @@ struct StatusBarItems: View {
       session: session, connection: connection, sessionTitle: nil, model: model, homeFolder: homeFolder)
     StatusLineClock(definition: definition, date: input.date) { date in
       HStack(spacing: editorStyle.spacing.s) {
-        ForEach(Array(Self.items(of: render(input, at: date)).enumerated()), id: \.offset) { _, piece in
+        let rendering = StatusLineRenderer.render(definition, input: input, at: date)
+        ForEach(Array(Self.items(of: rendering).enumerated()), id: \.offset) { _, piece in
           item(piece)
         }
       }
     }
     .followsStatusLineFolder(of: session, model: model, definition: definition)
-  }
-
-  /// The bar at a time.
-  ///
-  /// - Parameters:
-  ///   - input: The data of the bar.
-  ///   - date: The time of the `time` module.
-  /// - Returns: The rendered bar.
-  private func render(_ input: StatusLineInput, at date: Date) -> StatusLineRendering {
-    var input = input
-    input.date = date
-    return StatusLineRenderer.render(definition, input: input)
   }
 
   /// One item of the bar: the runs of a module on capsule glass, in the

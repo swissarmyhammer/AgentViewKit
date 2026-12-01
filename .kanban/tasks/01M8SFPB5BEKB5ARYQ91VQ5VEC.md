@@ -1,6 +1,20 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m8sg1emt0s007y5v3z92379d
+  text: 'Research: no test pressed the "Open session" button before. The tests of `ToolCallChildLink` in `Tests/AgentViewKitTests/Sessions/SessionBreadcrumbTests.swift` check only the child of the entry and `isFinishedAgentCall`. No IntegrationTests test uses `tool-call-open-session`. Thus the new tests are unit tests with no window: a new suite `ToolCallOpenSessionTests` in the same file mounts `AgentThreadView` in `HostedViewHarness` (a window that is never ordered in, as in `ConversationShortListTests`), expands each row (`ExpandedBlocksStore { _ in true }`) and does the accessibility press of the button. No hosted test waits for a window run.'
+  timestamp: 2026-12-01T19:06:55.514358+00:00
+- actor: claude-code
+  id: 01m8sgdkzshxjr9bgt67dhmys4
+  text: |-
+    Implementation landed in commit 00df54b5 on branch worktree-agent-a809aecace1721ace. Public API: `AgentThreadView.threadOpenSession(_ action: @escaping @MainActor (SessionId) -> Void) -> Self`. The view keeps the action in a private property and sets `OpenSessionAction(run: hostOpenSession ?? show)`. RED: the build failed with "value of type 'AgentThreadView<EmptyView>' has no member 'threadOpenSession'". A mutation check (fallback set to a no-op in place of `show`) made `withNoActionOfTheHostThePressShowsTheChildInPlace` fail, so the test sees the show in place. No hosted IntegrationTests test was necessary. No test waits for a window run.
+
+    ### implement — changed
+    - evidence: commit 00df54b5; 3 files: Sources/AgentViewKit/Thread/AgentThreadView.swift, Sources/AgentViewKit/Items/ToolCallView.swift (doc comment only), Tests/AgentViewKitTests/Sessions/SessionBreadcrumbTests.swift (new suite ToolCallOpenSessionTests, 3 tests); `swift test`: 2306 tests in 287 suites passed, plus 58 tests in 12 suites passed; 0 failures.
+    - next: /review
+  timestamp: 2026-12-01T19:13:34.201412+00:00
 position_column: doing
 position_ordinal: '8380'
 title: 'A host hook for the Open session button of an agents tool call: .threadOpenSession(_:)'
@@ -21,12 +35,12 @@ public func threadOpenSession(_ action: @escaping @MainActor (SessionId) -> Void
 `AgentThreadView` gives the rows the host action when the host set one, else `show(_:)`. The button, its identifier (`tool-call-open-session-<rowKey>`), its hint and the "Finished" label do not change.
 
 ## Acceptance Criteria
-- [ ] With `.threadOpenSession { opened.append($0) }`, a press on "Open session" of an `agents` call with a live child appends the child id one time, and the thread still shows the root.
-- [ ] With no host action, the press shows the child in place (as today).
+- [x] With `.threadOpenSession { opened.append($0) }`, a press on "Open session" of an `agents` call with a live child appends the child id one time, and the thread still shows the root.
+- [x] With no host action, the press shows the child in place (as today).
 
 ## Tests
-- [ ] The two tests above (the brief has the fixtures: `ScriptedSession.announceChild`, `sendAgentToolCall`). RED first. With no window if the existing test of the button has none; if the existing test is hosted, write the new one beside it and compile it (a window run needs a GO from testudoapp-4f).
-- [ ] `swift test`: green.
+- [x] The two tests above (the brief has the fixtures: `ScriptedSession.announceChild`, `sendAgentToolCall`). RED first. With no window if the existing test of the button has none; if the existing test is hosted, write the new one beside it and compile it (a window run needs a GO from testudoapp-4f).
+- [x] `swift test`: green.
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #thread

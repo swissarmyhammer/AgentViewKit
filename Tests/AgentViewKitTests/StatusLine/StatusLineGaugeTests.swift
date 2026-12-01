@@ -39,7 +39,7 @@ import Testing
   @Test func theGaugeHasTheUsedFractionOfTheContext() throws {
     let spans = try Self.gaugeSpans(used: 50)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 0.25)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0.25, percentage: 25)])
   }
 
   /// A production change that fails this test: the renderer does not clamp
@@ -47,7 +47,7 @@ import Testing
   @Test func theGaugeOfAContextAboveItsSizeIsFull() throws {
     let spans = try Self.gaugeSpans(used: Self.size * 2)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 1)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 1, percentage: 200)])
   }
 
   /// A production change that fails this test: the span factory does not
@@ -55,7 +55,7 @@ import Testing
   @Test func aGaugeBelowZeroIsEmpty() {
     let span = StatusLineSpan.gauge(fraction: -0.5, .plain)
 
-    #expect(span.content == .gauge(fraction: 0))
+    #expect(span.content == .gauge(fraction: 0, percentage: 0))
   }
 
   /// A production change that fails this test: the span factory keeps a
@@ -63,7 +63,7 @@ import Testing
   @Test func aGaugeOfNoNumberIsEmpty() {
     let span = StatusLineSpan.gauge(fraction: .nan, .plain)
 
-    #expect(span.content == .gauge(fraction: 0))
+    #expect(span.content == .gauge(fraction: 0, percentage: 0))
   }
 
   /// A production change that fails this test: the module shows nothing
@@ -72,7 +72,7 @@ import Testing
   @Test func theGaugeWithNoUsageIsEmpty() throws {
     let spans = try Self.gaugeSpans(used: nil, size: nil)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 0)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: 0)])
   }
 
   /// A production change that fails this test: a context of size 0 divides
@@ -80,7 +80,7 @@ import Testing
   @Test func theGaugeOfAContextOfSizeZeroIsEmpty() throws {
     let spans = try Self.gaugeSpans(used: 10, size: 0)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 0)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: 0)])
   }
 
   /// A production change that fails this test: the default format of the
@@ -143,6 +143,15 @@ import Testing
     let span = StatusLineSpan.gauge(fraction: 0.42, .plain)
 
     #expect(span.accessibilityValue == "42% of context used")
+  }
+
+  /// A production change that fails this test: the gauge rounds the
+  /// fraction 29/200, which is a little below 0.145, to 14%, while the text
+  /// rounds the counts to 15%.
+  @Test func theGaugeOfAHalfwayUseHasThePercentageOfTheText() throws {
+    let spans = try Self.gaugeSpans(used: 29)
+
+    #expect(spans?.map(\.accessibilityValue) == ["15% of context used"])
   }
 
   /// A production change that fails this test: the empty gauge of a session

@@ -33,13 +33,13 @@ import Testing
     #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green"), .text(" ", "green"), .text("24", "green"), .text("%", "green")]])
   }
 
-  /// A production change that fails this test: the default bar shows no
-  /// item before the first `usage` update, and not the empty gauge (the
-  /// user, 2026-12-01: "on by default").
-  @Test func theDefaultBarWithNoUsageShowsTheEmptyGauge() {
+  /// A production change that fails this test: before the first `usage`
+  /// update, the default bar shows no item, or it shows a bare `%` after the
+  /// empty gauge (the user, 2026-12-01: "on by default"; ^2k787hf).
+  @Test func theDefaultBarWithNoUsageShowsOnlyTheEmptyGauge() {
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
 
-    #expect(items.map { $0.spans.filter(\.isGauge).map(\.content) } == [[.gauge(fraction: 0)]])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0, "green")]])
   }
 
   /// A production change that fails this test: a bar with no value shows

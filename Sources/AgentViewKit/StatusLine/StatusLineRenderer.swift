@@ -12,11 +12,13 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
     /// A bundled icon, by its name, such as `swift`.
     case icon(String)
     /// The gauge of the `$gauge` reference of the `context` module: the
-    /// used part of the context window, from 0 (empty) to 1 (full). The
-    /// line draws it as a SwiftUI `Gauge` in the color of the style of the
-    /// run. Make it with ``StatusLineSpan/gauge(fraction:_:)``, which clamps
-    /// the fraction.
-    case gauge(fraction: Double)
+    /// used part of the context window, from 0 (empty) to 1 (full), and its
+    /// percentage. The line draws it as a SwiftUI `Gauge` in the color of
+    /// the style of the run. The plain text and the accessibility value of
+    /// the run show the percentage, so that they show the number of the
+    /// `$percentage` text of the module. Make it with
+    /// ``StatusLineSpan/gauge(fraction:_:)``, which clamps the fraction.
+    case gauge(fraction: Double, percentage: Int)
   }
 
   /// What the run shows.
@@ -45,10 +47,36 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   ///   - fraction: The used part of the context window. A value below 0,
   ///     and a value that is not a number, give 0. A value above 1 gives 1.
   ///   - style: The style of the run. Its color is the tint of the gauge.
-  /// - Returns: The run, with the fraction clamped to 0...1.
+  /// - Returns: The run, with the fraction clamped to 0...1, and the
+  ///   rounded percentage of the clamped fraction.
   public static func gauge(fraction: Double, _ style: StatusLineStyle) -> StatusLineSpan {
-    let clamped = fraction.isNaN ? emptyGauge : min(max(fraction, emptyGauge), fullGauge)
-    return StatusLineSpan(.gauge(fraction: clamped), style: style)
+    let used = clamped(fraction)
+    return StatusLineSpan(.gauge(fraction: used, percentage: percentage(of: used)), style: style)
+  }
+
+  /// The run of the gauge of a context window, with the percentage of the
+  /// `$percentage` text of the `context` module
+  /// (``StatusLineRenderer/percentage(used:size:)``). The fraction can round
+  /// to a different percentage at a half-way value, such as 29 of 200.
+  ///
+  /// - Parameters:
+  ///   - used: The tokens in the context window.
+  ///   - size: The size of the context window, more than 0.
+  ///   - style: The style of the run. Its color is the tint of the gauge.
+  /// - Returns: The run, with the fraction clamped to 0...1.
+  static func gauge(used: Int, size: Int, _ style: StatusLineStyle) -> StatusLineSpan {
+    let fraction = clamped(Double(used) / Double(size))
+    return StatusLineSpan(
+      .gauge(fraction: fraction, percentage: StatusLineRenderer.percentage(used: used, size: size)), style: style)
+  }
+
+  /// A gauge fraction in 0...1.
+  ///
+  /// - Parameter fraction: The fraction.
+  /// - Returns: 0 for a value below 0 and for a value that is not a number,
+  ///   1 for a value above 1, and the fraction for other values.
+  private static func clamped(_ fraction: Double) -> Double {
+    fraction.isNaN ? emptyGauge : min(max(fraction, emptyGauge), fullGauge)
   }
 
   /// The fraction of an empty gauge.
@@ -61,17 +89,16 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   /// context window, such as "42% of context used". Another run has no
   /// value of its own.
   public var accessibilityValue: String? {
-    guard case .gauge(let fraction) = content else { return nil }
-    return Self.gaugeAccessibilityValue(fraction: fraction)
+    guard case .gauge(_, let percentage) = content else { return nil }
+    return Self.gaugeAccessibilityValue(percentage: percentage)
   }
 
   /// The accessibility value of a gauge.
   ///
-  /// - Parameter fraction: The used part of the context window, from 0 to 1.
+  /// - Parameter percentage: The used percentage of the context window.
   /// - Returns: The localized text, such as "42% of context used".
-  static func gaugeAccessibilityValue(fraction: Double) -> String {
-    let percentage = percentage(of: fraction)
-    return String(localized: "\(percentage)% of context used", bundle: .module)
+  static func gaugeAccessibilityValue(percentage: Int) -> String {
+    String(localized: "\(percentage)% of context used", bundle: .module)
   }
 
   /// The percentage of a gauge fraction, rounded.
@@ -99,7 +126,7 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
     case .text(let text): text
     case .sfSymbol: ""
     case .icon(let name): name
-    case .gauge(let fraction): "\(Self.percentage(of: fraction))%"
+    case .gauge(_, let percentage): "\(percentage)%"
     }
   }
 }
@@ -258,6 +285,20 @@ nonisolated public enum StatusLineRenderer {
       }
     }
     return StatusLineRendering(pieces: pieces)
+  }
+
+  /// Renders a line at a time: the render of the status line and of the
+  /// status bar at each tick of their clock (``StatusLineClock``).
+  ///
+  /// - Parameters:
+  ///   - definition: The definition.
+  ///   - input: The data. The function replaces its `date`.
+  ///   - date: The time of the `time` module.
+  /// - Returns: The rendered line.
+  static func render(_ definition: StatusLineDefinition, input: StatusLineInput, at date: Date) -> StatusLineRendering {
+    var input = input
+    input.date = date
+    return render(definition, input: input)
   }
 
   /// The forms of the runs of one module, from the widest to the narrowest,
@@ -510,7 +551,7 @@ nonisolated public enum StatusLineRenderer {
         "used": [.text(String(used), style)],
         "size": [.text(String(size), style)],
         "bar": [.text(bar, style)],
-        "gauge": [.gauge(fraction: Double(used) / Double(size), style)],
+        "gauge": [.gauge(used: used, size: size, style)],
       ])
   }
 

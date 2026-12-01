@@ -4,7 +4,9 @@ import Testing
 
 /// The presets and the decode of the `statusbar` setting: the status bar of
 /// the composer (Testudo ^1c29x01, D228). The setting has the model and the
-/// rules of the `statusline` setting, with presets of its own.
+/// rules of the `statusline` setting, with presets of its own. The shared
+/// tests of the two settings (the presets code with no loss, no setting,
+/// a wrong value) are in ``StatusLineSettingTests``.
 @Suite struct StatusBarSettingTests {
   // MARK: - Presets
 
@@ -23,7 +25,7 @@ import Testing
   /// A production change that fails this test: the default bar preset
   /// shows no context gauge, or no percentage after it.
   @Test func defaultBarPresetShowsTheContextGaugeAndThePercentage() {
-    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge $percentage%")
+    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge( $percentage%)")
   }
 
   /// A production change that fails this test: the `minimal` bar preset
@@ -33,26 +35,7 @@ import Testing
     #expect(preset.context.format.text == "$gauge")
   }
 
-  /// A production change that fails this test: a bar preset uses a module
-  /// that the format cannot use, or does not code with no loss.
-  @Test(arguments: StatusBars.builtin.map(\.name))
-  func eachBarPresetUsesOnlyKnownModulesAndCodesWithNoLoss(name: String) throws {
-    let preset = try #require(StatusBars.named(name))
-    try preset.format.validate(references: StatusLineDefinition.references)
-    #expect(try StatusLineTestCoding.roundTrip(preset) == preset)
-  }
-
   // MARK: - Resolve
-
-  /// A production change that fails this test: with no `statusbar` key,
-  /// the bar is the default status line and not the default bar.
-  @Test func noSettingIsTheDefaultBarPreset() {
-    for value in [nil, JSONValue.null] {
-      let resolution = StatusBarSetting.resolve(value)
-      #expect(resolution.definition == StatusBars.defaultDefinition)
-      #expect(resolution.problems.isEmpty)
-    }
-  }
 
   /// A production change that fails this test: with no `statusbar` key,
   /// the bar shows no context gauge, so the gauge is not on by default.
@@ -91,17 +74,6 @@ import Testing
     expected.context.format = "$used of $size"
     #expect(resolution.definition == expected)
     #expect(resolution.problems.isEmpty)
-  }
-
-  /// A production change that fails this test: a wrong value changes the
-  /// module of the preset, or its problem has a key path below `statusline`.
-  @Test func wrongValueIsAProblemAndKeepsTheBarPresetModule() {
-    let value: JSONValue = .object([
-      "context": .object(["style": .string("rainbow"), "bar_width": .number(4)])
-    ])
-    let resolution = StatusBarSetting.resolve(value)
-    #expect(resolution.definition.context == StatusBars.defaultDefinition.context)
-    #expect(resolution.problems.map(\.keyPath) == [["statusbar", "context", "style"]])
   }
 
   /// A production change that fails this test: an unknown key of the bar

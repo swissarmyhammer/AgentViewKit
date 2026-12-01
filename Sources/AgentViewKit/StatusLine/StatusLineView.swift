@@ -152,9 +152,7 @@ package struct StatusLineContent: View {
   }
 
   private func line(at date: Date) -> some View {
-    var input = input
-    input.date = date
-    let rendering = StatusLineRenderer.render(definition, input: input)
+    let rendering = StatusLineRenderer.render(definition, input: input, at: date)
     return HStack(alignment: .firstTextBaseline, spacing: 0) {
       ForEach(Array(rendering.pieces.enumerated()), id: \.offset) { _, piece in
         pieceView(piece)
@@ -504,10 +502,10 @@ struct StatusLineText: View {
         switch segment {
         case .text(let runs):
           StatusLineText(spans: runs)
-        case .gauge(let fraction, let style):
+        case .gauge(let fraction, let percentage, let style):
           StatusLineGauge(
             fraction: fraction, tint: styleColor(of: style),
-            accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(fraction: fraction))
+            accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage))
         }
       }
     }
@@ -612,8 +610,10 @@ struct StatusLineText: View {
   static var pointSize: CGFloat { NSFont.preferredFont(forTextStyle: .callout).pointSize }
 
   /// The move of an icon below the baseline, so that it centers on the
-  /// letters as an SF Symbol does.
-  static let iconBaselineOffset: CGFloat = -2
+  /// letters as an SF Symbol does. The value is `nonisolated`, so that the
+  /// alignment guide of ``StatusLineGauge`` reads it in its `Sendable`
+  /// closure.
+  nonisolated static let iconBaselineOffset: CGFloat = -2
 
   /// The opacity of a dimmed run.
   static let dimmedOpacity = 0.6
@@ -665,8 +665,8 @@ extension StatusLineSpan {
 enum StatusLineGaugeSegment: Equatable {
   /// A sequence of runs with no gauge.
   case text([StatusLineSpan])
-  /// A gauge, with its fraction and its style.
-  case gauge(fraction: Double, style: StatusLineStyle)
+  /// A gauge, with its fraction, its percentage and its style.
+  case gauge(fraction: Double, percentage: Int, style: StatusLineStyle)
 
   /// The parts of a set of runs, in order.
   ///
@@ -675,8 +675,8 @@ enum StatusLineGaugeSegment: Equatable {
   ///   other runs between the gauges as one part.
   static func segments(of spans: [StatusLineSpan]) -> [StatusLineGaugeSegment] {
     spans.reduce(into: []) { segments, span in
-      if case .gauge(let fraction) = span.content {
-        segments.append(.gauge(fraction: fraction, style: span.style))
+      if case .gauge(let fraction, let percentage) = span.content {
+        segments.append(.gauge(fraction: fraction, percentage: percentage, style: span.style))
       } else if case .text(let runs) = segments.last {
         segments[segments.count - 1] = .text(runs + [span])
       } else {

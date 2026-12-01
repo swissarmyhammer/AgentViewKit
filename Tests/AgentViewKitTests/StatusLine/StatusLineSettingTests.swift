@@ -2,8 +2,35 @@
 import FoundationModelsACP
 import Testing
 
+/// A setting with the model of the status line: the `statusline` setting,
+/// or the `statusbar` setting of the status bar of the composer (D228). The
+/// shared tests of ``StatusLineSettingTests`` run on each.
+nonisolated struct StatusLineSettingUnderTest: Sendable, CustomTestStringConvertible {
+  /// The key of the setting, such as `statusline`.
+  let key: String
+  /// The preset that applies with no setting.
+  let defaultDefinition: StatusLineDefinition
+  /// The decode of a value of the setting.
+  let resolve: @Sendable (JSONValue?) -> StatusLineResolution
+
+  var testDescription: String { key }
+
+  /// The `statusline` setting.
+  static let statusLine = StatusLineSettingUnderTest(
+    key: StatusLineSetting.key, defaultDefinition: StatusLines.defaultDefinition, resolve: StatusLineSetting.resolve)
+
+  /// The `statusbar` setting.
+  static let statusBar = StatusLineSettingUnderTest(
+    key: StatusBarSetting.key, defaultDefinition: StatusBars.defaultDefinition, resolve: StatusBarSetting.resolve)
+
+  /// The two settings.
+  static let all = [statusLine, statusBar]
+}
+
 /// The presets and the decode of the `statusline` setting (D194 (b), (c),
-/// (f)).
+/// (f)). The tests with a ``StatusLineSettingUnderTest`` argument run on the
+/// `statusbar` setting too, because the two settings have one model and one
+/// set of rules.
 @Suite struct StatusLineSettingTests {
   // MARK: - Presets
 
@@ -30,9 +57,11 @@ import Testing
     #expect(StatusLines.builtin.allSatisfy { $0.format.references.isDisjoint(with: ["model", "time"]) })
   }
 
-  @Test(arguments: StatusLines.builtin.map(\.name))
-  func eachPresetUsesOnlyKnownModulesAndCodesWithNoLoss(name: String) throws {
-    let preset = try #require(StatusLines.named(name))
+  /// A production change that fails this test: a preset of the status line
+  /// or of the status bar uses a module that the format cannot use, or does
+  /// not code with no loss.
+  @Test(arguments: StatusLines.builtin + StatusBars.builtin)
+  func eachPresetUsesOnlyKnownModulesAndCodesWithNoLoss(preset: StatusLineDefinition) throws {
     try preset.format.validate(references: StatusLineDefinition.references)
     #expect(try StatusLineTestCoding.roundTrip(preset) == preset)
   }
@@ -55,10 +84,14 @@ import Testing
 
   // MARK: - Resolve
 
-  @Test func noSettingIsTheDefaultPreset() {
+  /// A production change that fails this test: with no key, the setting is
+  /// not its own default preset, such as a status bar that is the default
+  /// status line.
+  @Test(arguments: StatusLineSettingUnderTest.all)
+  func noSettingIsTheDefaultPreset(setting: StatusLineSettingUnderTest) {
     for value in [nil, JSONValue.null] {
-      let resolution = StatusLineSetting.resolve(value)
-      #expect(resolution.definition == StatusLines.defaultDefinition)
+      let resolution = setting.resolve(value)
+      #expect(resolution.definition == setting.defaultDefinition)
       #expect(resolution.problems.isEmpty)
     }
   }
@@ -129,15 +162,19 @@ import Testing
     #expect(resolution.definition.directory.truncationLength == 2)
   }
 
-  @Test func wrongValueIsAProblemAndKeepsThePresetModule() {
+  /// A production change that fails this test: a wrong value changes the
+  /// module of the preset, a good key beside it does not apply, or the
+  /// problem has a key path below the key of another setting.
+  @Test(arguments: StatusLineSettingUnderTest.all)
+  func wrongValueIsAProblemAndKeepsThePresetModule(setting: StatusLineSettingUnderTest) {
     let value: JSONValue = .object([
       "git_branch": .object(["style": .string("rainbow"), "truncation_length": .number(4)]),
       "directory": .object(["truncation_length": .number(2)]),
     ])
-    let resolution = StatusLineSetting.resolve(value)
-    #expect(resolution.definition.gitBranch == StatusLines.defaultDefinition.gitBranch)
+    let resolution = setting.resolve(value)
+    #expect(resolution.definition.gitBranch == setting.defaultDefinition.gitBranch)
     #expect(resolution.definition.directory.truncationLength == 2)
-    #expect(resolution.problems.map(\.keyPath) == [["statusline", "git_branch", "style"]])
+    #expect(resolution.problems.map(\.keyPath) == [[setting.key, "git_branch", "style"]])
   }
 
   @Test func wrongTypeIsAProblem() {
