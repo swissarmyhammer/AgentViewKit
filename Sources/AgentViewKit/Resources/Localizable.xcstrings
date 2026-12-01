@@ -1172,6 +1172,16 @@
         }
       }
     },
+    "JSON" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON"
+          }
+        }
+      }
+    },
     "Kind" : {
       "localizations" : {
         "en" : {
@@ -1762,26 +1772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progress"
-          }
-        }
-      }
-    },
-    "Raw Input" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raw Input"
-          }
-        }
-      }
-    },
-    "Raw Output" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raw Output"
           }
         }
       }
