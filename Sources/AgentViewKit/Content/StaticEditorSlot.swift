@@ -191,6 +191,13 @@ final class SlotEditorMount {
 /// views of the real row, and the item menu of the real row shows, such as
 /// Copy Code Block in a code block. The site stands only in a waiting row,
 /// so a moving row makes no site.
+///
+/// The context menu also holds the press hook (its `pressWillBegin` hook),
+/// so one site view behind the still view serves the press and the right
+/// click (card ^f2jt628). A right click or a Control-click runs only the
+/// `willOpen` hook, and a plain press runs only the press hook. Outside a
+/// command system, the still view has no context menu, and its site holds
+/// only the press hook (`onPressWillBegin(perform:)`).
 struct TranscriptStillInteraction: ViewModifier {
   @Environment(\.transcriptSlotForm) private var form
   @Environment(\.transcriptRowMount) private var rowMount
@@ -202,8 +209,7 @@ struct TranscriptStillInteraction: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .background { pressOpening }
-      .background { menuOpening }
+      .background { interactionSite }
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier(StaticSlotAccessibility.identifier)
       .accessibilityAction { noteInteraction() }
@@ -213,21 +219,21 @@ struct TranscriptStillInteraction: ViewModifier {
       }
   }
 
-  /// The site of the press hook behind the still view of a waiting row,
-  /// whose press ends the wait of the row before the window gives the press
-  /// to a view, or no view in each other form (card ^hrpzmvp).
-  @ViewBuilder private var pressOpening: some View {
+  /// The one site behind the still view of a waiting row, or no view in
+  /// each other form (card ^hrpzmvp, card ^f2jt628).
+  ///
+  /// In a command system, the site is the site of the context menu. Its
+  /// opening ends the wait of the row, and its press hook ends the wait
+  /// before the window gives a plain press to a view. Outside a command
+  /// system, the site holds only the press hook.
+  @ViewBuilder private var interactionSite: some View {
     if form == .waiting {
-      Color.clear.onPressWillBegin(perform: noteInteraction)
-    }
-  }
-
-  /// The site of the context menu behind the still view of a waiting row,
-  /// whose opening ends the wait of the row, or no view in each other
-  /// form and outside a command system.
-  @ViewBuilder private var menuOpening: some View {
-    if form == .waiting, let system {
-      Color.clear.commandContextMenu(system, unavailable: .agentItem, willOpen: noteInteraction)
+      if let system {
+        Color.clear.commandContextMenu(
+          system, unavailable: .agentItem, willOpen: noteInteraction, pressWillBegin: noteInteraction)
+      } else {
+        Color.clear.onPressWillBegin(perform: noteInteraction)
+      }
     }
   }
 

@@ -155,6 +155,25 @@ import Testing
     #expect(host.textViewCount > 0)
   }
 
+  /// A production change that fails this test: the press hook and the
+  /// context menu of the still view of a waiting row each put a site view
+  /// behind the still view, so the row has two site views in place of one
+  /// (card ^f2jt628).
+  @Test func aFlatRowThatWaitsHasOneSiteView() async throws {
+    let host = try await waitingFlatRowAtRest(hasCommandScope: true)
+
+    #expect(host.pressSiteCount == 1)
+  }
+
+  /// A production change that fails this test: the still view of a
+  /// waiting row outside a command system has no press hook, so a press on
+  /// it does not make the row real.
+  @Test func aFlatRowThatWaitsOutsideACommandSystemHasOneSiteView() async throws {
+    let host = try await waitingFlatRowAtRest()
+
+    #expect(host.pressSiteCount == 1)
+  }
+
   /// A production change that fails this test: the hover holds a row that
   /// waits in the queue at rest, so a hover mounts the editors of the row.
   @Test func theHoverDoesNotMakeAWaitingRowRealAtOnce() {

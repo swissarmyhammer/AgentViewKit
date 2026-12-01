@@ -322,6 +322,27 @@ import SwiftUI
     views(ofType: NSTextView.self, in: hosting).count
   }
 
+  /// The number of EditorKit press sites in the row: the views that a
+  /// `.commandContextMenu` (`CommandContextMenuSiteView`) and an
+  /// `.onPressWillBegin(perform:)` put behind their content.
+  var pressSiteCount: Int {
+    hosting.descendants.filter(Self.isPressSite).count
+  }
+
+  /// The name of the class of the site view that an
+  /// `.onPressWillBegin(perform:)` puts behind its content. EditorKit keeps
+  /// this class internal, so a test can find the view only by its name.
+  static let pressHookSiteClassName = "PressWillBeginSiteView"
+
+  /// Whether `view` is an EditorKit press site (``pressSiteCount``).
+  ///
+  /// - Parameter view: The view to examine.
+  /// - Returns: `true` for the site view of a context menu or of a press
+  ///   hook.
+  private static func isPressSite(_ view: NSView) -> Bool {
+    view is CommandContextMenuSiteView || String(describing: type(of: view)) == pressHookSiteClassName
+  }
+
   /// The accessibility elements of the row whose identifier is
   /// `identifier`, in tree order.
   ///
