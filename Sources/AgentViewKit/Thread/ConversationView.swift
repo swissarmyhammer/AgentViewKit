@@ -855,8 +855,11 @@ public struct ConversationView<EmptyState: View>: View {
   }
 
   /// Mounts each row that waits in the queue, while a jump session is
-  /// open, so the jump targets are the targets of the real views.
+  /// open, so the jump targets are the targets of the real views. The
+  /// scroll position gets the new live state of the rows
+  /// (``noteRowsMoveLive(isLiveMoving:)``).
   private func noteJump() {
+    noteRowsMoveLive(isLiveMoving: motion.isLiveMoving)
     if isJumping {
       rowMounts.mountAll()
     } else {
@@ -921,7 +924,9 @@ public struct ConversationView<EmptyState: View>: View {
   }
 
   /// Changes the motion of the rows, and writes ``motion`` only when the
-  /// value changes, so a change with no effect evaluates no view.
+  /// value changes, so a change with no effect evaluates no view. The
+  /// scroll position gets the new live state of the rows at once
+  /// (``ConversationScrollPosition/rowsMoveLive``, card ^d0c0552).
   ///
   /// - Parameter change: The change of the motion.
   /// - Returns: The result of `change`.
@@ -930,8 +935,19 @@ public struct ConversationView<EmptyState: View>: View {
     let result = change(&next)
     if next != motion {
       motion = next
+      noteRowsMoveLive(isLiveMoving: next.isLiveMoving)
     }
     return result
+  }
+
+  /// Gives the scroll position whether the rows move in a live motion of
+  /// the user now, so that the binding of the position holds a write of
+  /// the scroll view that comes before the next body
+  /// (``ConversationScrollPosition/rowsMoveLive``, card ^d0c0552).
+  ///
+  /// - Parameter isLiveMoving: Whether the motion of the rows is live.
+  private func noteRowsMoveLive(isLiveMoving: Bool) {
+    scrollPosition.rowsMoveLive = TranscriptRowMotion.rowsMove(isMoving: isLiveMoving, isJumping: isJumping)
   }
 
   /// Records a new scroll geometry of the list.
@@ -1597,6 +1613,13 @@ struct ConversationBottomGeometry: Equatable {
   /// count.
   @ObservationIgnored private(set) var writeCount = 0
 
+  /// Whether the rows move in a live motion of the user now. The list
+  /// writes it at once when the motion changes, before the bodies of that
+  /// update run again. No body reads it: the binding reads it at the time
+  /// of each write of the scroll view (``binding(holdsWrites:noting:)``,
+  /// card ^d0c0552).
+  @ObservationIgnored var rowsMoveLive = false
+
   /// The binding of the position that the scroll view gets. A read of the
   /// binding is a read of ``value``, so a write of the list evaluates the
   /// reader again. A write through the binding keeps the position, tells
@@ -1604,9 +1627,18 @@ struct ConversationBottomGeometry: Equatable {
   /// write keeps a position of the user and goes to no note
   /// (``positionOfUser(_:)``).
   ///
+  /// The binding also holds a write while ``rowsMoveLive`` is `true` at the
+  /// time of the write (card ^d0c0552). A small wheel step at rest can move
+  /// the clip view before SwiftUI reports a scroll phase. In one later
+  /// update, the motion of the rows becomes live, and then SwiftUI writes
+  /// the row at the top edge through the binding of the last body, which
+  /// does not hold the writes. The model kept that row as a request, the
+  /// next body gave it to the scroll view, and the scroll view scrolled the
+  /// clip view back to the row: the step moved no row.
+  ///
   /// - Parameters:
   ///   - holdsWrites: Whether the user moves the rows, so that a write of
-  ///     the scroll view evaluates no reader.
+  ///     the scroll view evaluates no reader, as the last body read it.
   ///   - note: Gets each position that the scroll view writes through the
   ///     binding, after the model keeps it, while the binding does not hold
   ///     the writes.
@@ -1618,7 +1650,7 @@ struct ConversationBottomGeometry: Equatable {
     return Binding(
       get: { self.stored },
       set: { written in
-        guard !holdsWrites else {
+        guard !holdsWrites, !self.rowsMoveLive else {
           self.stored = Self.positionOfUser(written)
           return
         }
@@ -1662,7 +1694,10 @@ struct ConversationBottomGeometry: Equatable {
 /// position of the user, with no row id. When the live motion ends,
 /// ``holdsWrites`` changes, so the modifier evaluates its body in the same
 /// update as the list, and the scroll view gets a binding that holds no
-/// request: the list stays where the user left it (card ^st3t0wb).
+/// request: the list stays where the user left it (card ^st3t0wb). A write
+/// that comes after the motion became live, and before this body runs
+/// again, is also held (``ConversationScrollPosition/rowsMoveLive``, card
+/// ^d0c0552).
 private struct ConversationScrollPositionBinding: ViewModifier {
   /// The scroll position of the list.
   let position: ConversationScrollPosition
