@@ -124,12 +124,8 @@ import Testing
   /// - Returns: The window. Its content view is the host of the view.
   private static func mountInWindow(_ view: some View) -> NSWindow {
     let size = AnswerTextHitTests.size
-    let hosting = NSHostingView(
-      rootView: view.transaction { $0.disablesAnimations = true }.frame(width: size.width, height: size.height))
-    let window = NSWindow(
-      contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
+    let (hosting, window) = UnorderedWindow.mount(
+      view.transaction { $0.disablesAnimations = true }.frame(width: size.width, height: size.height), size: size)
     hosting.layoutSubtreeIfNeeded()
     return window
   }

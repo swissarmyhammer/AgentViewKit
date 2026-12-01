@@ -58,11 +58,7 @@ import Testing
   static func mount(_ session: SessionModel, anchors: ScrollAnchorManager) -> NSWindow {
     let list = ConversationView(session: session, anchors: anchors)
       .transaction { $0.disablesAnimations = true }
-    let hosting = NSHostingView(rootView: list)
-    let window = NSWindow(
-      contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
+    let (hosting, window) = UnorderedWindow.mount(list, size: size)
     hosting.layoutSubtreeIfNeeded()
     return window
   }
