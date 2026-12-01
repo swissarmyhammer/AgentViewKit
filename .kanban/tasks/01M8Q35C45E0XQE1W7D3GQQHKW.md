@@ -32,8 +32,15 @@ comments:
     - The headless tests of commit faa5538e were on a deleted worktree branch only. They are now on main as b755869d (`RecordedSessionFlickTests.noEntryOfTheSessionIsUncovered`, `flicksOfABareThreadMountNoEditor`). They prove both acceptance criteria: no entry of the session is uncovered, and flicks mount no new editor.
     - next: a full `swift test` after the Testudo END, then review.
   timestamp: 2026-12-01T14:31:59.189547+00:00
-position_column: doing
-position_ordinal: '8180'
+- actor: claude-code
+  id: 01m8s2knzg12be7akrh0h8cbgc
+  text: |-
+    ### review — findings
+    - evidence: review sha b755869d~1..b755869d; 2 findings (2 confirmed, 1 refuted) — Tests/AgentViewKitTests/Thread/RecordedSessionTranscript.swift:45 (swift/immutability), Tests/AgentViewKitTests/Thread/RecordedSessionTranscript.swift:63 (reuse/reuse)
+    - next: implement the 2 items in the "Review Findings (2026-12-01 09:09)" section. Remove each cause from the whole file. Then review again. The acceptance and test items stay open until the review is clean.
+  timestamp: 2026-12-01T15:12:12.784286+00:00
+position_column: review
+position_ordinal: '80'
 title: Live editors mount again and again while a real transcript scrolls (bare bench)
 ---
 ## What
@@ -54,3 +61,10 @@ Find why, and remove the cause:
 
 ## Workflow
 - Use `/tdd` — write failing tests first, then implement to make them pass. #scroll-perf
+
+## Review Findings (2026-12-01 09:09)
+
+> Scope: `review sha b755869d~1..b755869d` — reviewed the diffs only — lines this change added or modified. 2 file(s) reviewed, 0 not reviewed.
+
+- [ ] `Tests/AgentViewKitTests/Thread/RecordedSessionTranscript.swift:45` `swift/immutability` — The function `items(in:)` builds the session with a `var` accumulator. The array is mutable for the whole body, and a reader must read the loop at lines 48-51 to learn the final value. The rule asks for `map`, `flatMap` or a similar construction that yields a `let` value. Write `let items: [PreviewTranscriptItem] = [userItem] + (0..<toolTurns).flatMap { turn in thought(turn, in: name) + [toolCall(turn, in: name)] } + thought(toolTurns, in: name) + [answerItem]`, with the user item and the answer item bound to `let` constants first. Keep the returned value the same.
+- [ ] `Tests/AgentViewKitTests/Thread/RecordedSessionTranscript.swift:63` `reuse/reuse` — The new static func chunk(_:id:) rebuilds a ContentChunk with one text block. A helper with the same behavior already exists in the test helpers. It should call that helper, not keep a second copy that can drift. Delete chunk here and call FlickTranscript.chunk (or move the shared helper to one place that every test target can use). Keep one canonical implementation.

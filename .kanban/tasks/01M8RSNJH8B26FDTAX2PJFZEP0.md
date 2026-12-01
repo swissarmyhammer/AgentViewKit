@@ -40,8 +40,15 @@ comments:
     - evidence: `review sha 81ca79a4~1..81ca79a4`. 3 files reviewed. 0 findings (0 confirmed, 2 refuted). The added lines have no sleep, poll, retry, clock, timeLimit or XCUITest. The added lines show no window, take no focus and read no source text. `Package.swift` did not change, thus there is no new target.
     - next: The task stays in review. The item "`swift test`: green" stays open until a full run on a quiet Mac. After that run, the orchestrator moves the task to done.
   timestamp: 2026-12-01T13:58:46.320890+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8s2ea644cbcx4xxz05k03cx
+  text: |-
+    ### test — green
+    - Full `swift test` on main with the fix (81ca79a4) and ^rx6m72d (73f05498): 2 runs green, 2294 + 58 tests. The 5 mouse-move hover tests passed in each full run since the fix (also in the 08:28 run, which failed only on ^rx6m72d).
+    - The last open item "`swift test`: green" is met; the review was clean. The task is done.
+  timestamp: 2026-12-01T15:09:16.868056+00:00
+position_column: done
+position_ordinal: ffffffffdd80
 title: The mouse-move hover tests fail in some full runs
 ---
 ## What

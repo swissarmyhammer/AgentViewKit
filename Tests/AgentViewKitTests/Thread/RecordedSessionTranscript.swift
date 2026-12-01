@@ -42,26 +42,12 @@ enum RecordedSessionTranscript {
   /// - Returns: The user message, the thought and tool call pairs, the last
   ///   thought and the answer.
   static func items(in name: String) -> [PreviewTranscriptItem] {
-    var items: [PreviewTranscriptItem] = [
-      .update(.userMessageChunk(chunk(userText(in: name), id: MessageId(rawValue: "\(name)-user"))))
-    ]
-    for turn in 0..<toolTurns {
-      items += thought(turn, in: name)
-      items.append(toolCall(turn, in: name))
-    }
-    items += thought(toolTurns, in: name)
-    items.append(.update(.agentMessageChunk(chunk(answerText(in: name), id: MessageId(rawValue: "\(name)-answer")))))
-    return items
-  }
-
-  /// A content chunk of one text block.
-  ///
-  /// - Parameters:
-  ///   - text: The text of the block.
-  ///   - id: The message id.
-  /// - Returns: The chunk.
-  static func chunk(_ text: String, id: MessageId) -> ContentChunk {
-    ContentChunk(content: .text(TextContent(text: text)), messageId: id)
+    let user: PreviewTranscriptItem = .update(
+      .userMessageChunk(FlickTranscript.chunk(userText(in: name), id: MessageId(rawValue: "\(name)-user"))))
+    let turns = (0..<toolTurns).flatMap { turn in thought(turn, in: name) + [toolCall(turn, in: name)] }
+    let answer: PreviewTranscriptItem = .update(
+      .agentMessageChunk(FlickTranscript.chunk(answerText(in: name), id: MessageId(rawValue: "\(name)-answer"))))
+    return [user] + turns + thought(toolTurns, in: name) + [answer]
   }
 
   /// The user message.
@@ -85,7 +71,7 @@ enum RecordedSessionTranscript {
         index == thoughtChunks - 1
         ? "\n\n**Futures (\(name)):**\n- S&P 500 futures: 7,334, +0.35%\n- Nasdaq 100 futures: 26,986, +0.82%\n"
         : "The user asks about the market of \(name) today, so I search for tools (part \(index) of \(turn)). "
-      return .update(.agentThoughtChunk(chunk(text, id: id)))
+      return .update(.agentThoughtChunk(FlickTranscript.chunk(text, id: id)))
     }
   }
 

@@ -20,8 +20,15 @@ comments:
     - evidence: 2 files — Sources/AgentViewKit/Thread/TranscriptRowHeights.swift (changed entries recorded synchronously; finishPendingHeights copies them first), Tests/AgentViewKitTests/Thread/ConversationDefaultExpandedBlocksTests.swift (await cache.finishPendingHeights() in place of the 30 s ObservationWait; require that the cached height changed; unused import removed). RED 1/1 before the product change (height 40.0 == before). `swift test --filter ConversationDefaultExpandedBlocksTests`: 5/5 runs passed (6 tests each), plus 1 run after the import removal. Full `swift test`: 2/2 runs green (2294 tests in 286 suites + 58 tests in 12 suites, exit 0). Not committed.
     - next: review
   timestamp: 2026-12-01T15:08:38.212952+00:00
-position_column: doing
-position_ordinal: '8280'
+- actor: claude-code
+  id: 01m8s2gg9ej27vef094hrhv4q8
+  text: |-
+    ### review — clean
+    - evidence: `review sha 73f05498~1..73f05498`: 0 findings (7 attempted, 0 failed). 2 source files reviewed. Project rules checked: the test waits on `finishPendingHeights()` and uses no sleep, poll, retry, clock or time limit. No source-scan test. No new target. No AppKit in product code. Implementer evidence: filter 5/5 green, 2 full `swift test` runs green (2294 + 58).
+    - next: none. The task is done.
+  timestamp: 2026-12-01T15:10:28.654241+00:00
+position_column: done
+position_ordinal: ffffffffde80
 title: expandAllOfAScopeAroundTheListChangesTheCachedHeightAsTheRowChanges fails in some full runs on a 30-second time limit
 ---
 ## What
