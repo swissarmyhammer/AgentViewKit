@@ -309,7 +309,8 @@ import Testing
     let harness = Self.mount(entry, labels: .visible)
     defer { harness.close() }
     let row = Self.row(of: entry, group: "tool-call", field: "locations")
-    #expect(harness.rowValue(row) == EditorInspectorStrings.noValue)
+    // A call with no location shows no Locations row (card ^dfpmkkm).
+    #expect(!harness.showsRow(row))
 
     try await session.sendUpdate(Self.locationsUpdate)
     await harness.renderAfter { entry.locations.count == Self.locationFiles.count }
