@@ -81,11 +81,7 @@ import Testing
       .safeAreaBar(edge: .top) { Color.clear.frame(height: topBarHeight) }
       .safeAreaBar(edge: .bottom) { Color.clear.frame(height: bottomBarHeight) }
       .frame(width: size.width, height: size.height)
-    let hosting = NSHostingView(rootView: list)
-    let window = NSWindow(
-      contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: true)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
+    let (hosting, window) = UnorderedWindow.mount(list, size: size)
     hosting.layoutSubtreeIfNeeded()
     return window
   }
