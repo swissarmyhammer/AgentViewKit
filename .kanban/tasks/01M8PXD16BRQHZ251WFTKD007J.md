@@ -41,8 +41,27 @@ comments:
     - After ^xvc9wg2 (AVK 32d9cf4c, Testudo a650ad6, 6 rounds each): Monday Stocks 1857–2424 ms (mean 2146), 0–1 frames over 33 ms, worst 18–39 ms; jensen 1390–2264 ms (mean 1819), 0 frames over 33 ms, worst 24–27 ms. Menu mirror 0 ms.
     - Rest: EditorKit tracking areas 240–321 ms (EditorKit fix in review) and SwiftUI hover dispatch 94–245 ms. The hover A/B (no row `.onContinuousHover`) gave no gain, so AVK keeps the handler.
   timestamp: 2026-12-01T11:14:57.596800+00:00
-position_column: todo
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8s09xdzm11wzzfem7t1dsv5
+  text: |-
+    ### Real-app result (latest) — 2026-12-01
+    - Build: AVK 8a124461, EditorKit c3bb015c. Testudo real-app runner (realapp-scroll/run_rounds.sh), 6 rounds each.
+    - Monday Stocks: mean 2002 ms per flick (1656–2252). jensen: mean 2036 ms (1680–2453).
+    - 1 frame over 33 ms in 12 runs. Worst frame 18–42 ms. Menu mirror 0 ms.
+    - Costs that are left:
+      - SwiftUI graph update after each scroll step: about 700 ms. Card ^8wzqg95 found no kit body that each step updates.
+      - AppKit tracking-area and cursor-rect walk: about 430 ms (EditorKit owns this).
+      - SwiftUI hover dispatch: about 226 ms.
+  timestamp: 2026-12-01T14:31:55.583127+00:00
+- actor: claude-code
+  id: 01m8s0abyk7rkwfhfv8y8zyjcd
+  text: |-
+    ### review — clean
+    - evidence: task mode, no diff (the card measures only). AC 1: tables and 6-round figures in the comments of 2026-11-30 14:33, 2026-11-30 22:22 and "Real-app result" (full against bare with the same transcript, and the real-app runner). AC 2: costs with ms and frame in the first comment, the real-app comment and the latest result comment. AC 3: AVK cards ^3gqqhkw (doing, stuck: headless model gives 0 mounts), ^gf3m4df (done), ^xvc9wg2 (done), ^8wzqg95 (done, no kit view to fix); EditorKit causes on editorkit-8f (EK b3f5caa2, c3bb015c, 90d6e463); Testudo causes to testudoapp-4f (Testudo 9412da0, a650ad6). Tests: realapp-scroll/run_rounds.sh and scratchpad bench_trace2.sh exist; RED first in ^xvc9wg2 (JumpAvailabilityObservationTests failed before the fix) and ^gf3m4df (compile failure of TranscriptMovingItemDecorationTests before the overload).
+    - next: none. The task is in done.
+  timestamp: 2026-12-01T14:32:10.451781+00:00
+position_column: done
+position_ordinal: ffffffffdc80
 title: Measure the scroll in the real Testudo chat host, and find the gap to the spike
 ---
 ## What
@@ -60,13 +79,13 @@ Steps:
 4. Make one card for each cause that AVK or EditorKit owns, and send the Testudo-owned causes to testudoapp-4f.
 
 ## Acceptance Criteria
-- [ ] A table on this card: per-flick "scroll: N ms" and hitches of the real host and the spike with the same transcript, 6 rounds each, on a quiet machine.
-- [ ] A list on this card of the costs the real host adds, each with its ms and the frame that shows it.
-- [ ] One follow-up card for each AVK/EditorKit cause; Testudo causes sent to testudoapp-4f.
+- [x] A table on this card: per-flick "scroll: N ms" and hitches of the real host and the spike with the same transcript, 6 rounds each, on a quiet machine.
+- [x] A list on this card of the costs the real host adds, each with its ms and the frame that shows it.
+- [x] One follow-up card for each AVK/EditorKit cause; Testudo causes sent to testudoapp-4f.
 
 ## Tests
-- [ ] The benchmark run is automated: one command records the 6 + 6 rounds and prints the summary table (no manual scroll).
-- [ ] Each follow-up fix card has its own failing test first.
+- [x] The benchmark run is automated: one command records the 6 + 6 rounds and prints the summary table (no manual scroll).
+- [x] Each follow-up fix card has its own failing test first.
 
 ## Workflow
 - Use `/tdd` for each follow-up fix. This card measures only and changes no product code. #scroll-perf
