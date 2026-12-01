@@ -113,9 +113,35 @@ nonisolated public struct StatusLineDefinition: Codable, Hashable, Sendable {
   }
 }
 
+/// A set of builtin presets of one setting, such as the presets of the
+/// `statusline` setting (``StatusLines``) and of the `statusbar` setting
+/// (``StatusBars``).
+///
+/// The first preset is the default preset: a setting with no `preset` key
+/// changes it.
+nonisolated public protocol StatusLinePresets {
+  /// The builtin presets. The first preset is the default preset.
+  static var builtin: [StatusLineDefinition] { get }
+}
+
+nonisolated extension StatusLinePresets {
+  /// The default preset: the first builtin preset.
+  public static var defaultDefinition: StatusLineDefinition {
+    builtin[0]
+  }
+
+  /// The builtin preset with a name.
+  ///
+  /// - Parameter name: The name, such as `minimal`.
+  /// - Returns: The preset, or `nil` when no builtin preset has the name.
+  public static func named(_ name: String) -> StatusLineDefinition? {
+    builtin.first { $0.name == name }
+  }
+}
+
 /// The builtin status lines, as the model profiles of Router (D194 (b),
 /// (f)).
-nonisolated public enum StatusLines {
+nonisolated public enum StatusLines: StatusLinePresets {
   /// The name of the preset that a setting with no preset uses.
   public static let defaultName = "default"
 
@@ -134,17 +160,4 @@ nonisolated public enum StatusLines {
       description: "The default line with the use of the context window.",
       format: "$directory $git_branch$git_status$git_state $languages $session $context"),
   ]
-
-  /// The default preset.
-  public static var defaultDefinition: StatusLineDefinition {
-    builtin[0]
-  }
-
-  /// The builtin preset with a name.
-  ///
-  /// - Parameter name: The name, such as `minimal`.
-  /// - Returns: The preset, or `nil` when no builtin preset has the name.
-  public static func named(_ name: String) -> StatusLineDefinition? {
-    builtin.first { $0.name == name }
-  }
 }
