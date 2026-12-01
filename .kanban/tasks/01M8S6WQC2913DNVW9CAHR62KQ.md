@@ -26,8 +26,15 @@ comments:
     - evidence: commit 07ad9df8 on branch worktree-agent-a99966f3a005d4c81. `swift test --filter ThreadComposerCommandTests` 5/5 green (13 tests each). One full `swift test`: 2294 tests in 286 suites passed, plus 58 tests in 12 suites passed. 8 files: Sources/AgentViewKit/Commands/AgentCommandTarget.swift, Sources/AgentViewKit/Commands/AgentCommandScope.swift, Sources/AgentViewKit/Input/PromptInputView.swift, Tests/AgentViewKitTests/Thread/ThreadComposerCommandTests.swift, and the hook closures in AgentCommandsTests, InsertMentionCommandTests, SideCardCommandsTests, UnavailableReasonTests.
     - next: /review
   timestamp: 2026-12-01T16:48:26.329098+00:00
-position_column: doing
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m8s8cv13c4705576fc0x6c21
+  text: |-
+    ### review — clean
+    - evidence: review sha 07ad9df8~1..07ad9df8: 0 findings (8 files, 14 validator passes, 0 failed, 0 skipped). ThreadComposerCommandTests 5/5. Full swift test on merged main 0f5ea162 is green: 2303 + 58.
+    - next: The task moves to done.
+  timestamp: 2026-12-01T16:53:20.035662+00:00
+position_column: done
+position_ordinal: ffffffffe080
 title: sendMessageGivesTheDraftToTheHostOneTime passes its 30-second wait under load
 ---
 ## What
