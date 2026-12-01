@@ -55,8 +55,15 @@ comments:
     - evidence: Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift, StatusLineView.swift; Tests/AgentViewKitTests/StatusLine/StatusLineGaugeTests.swift, StatusLineGaugeViewTests.swift. `swift test`: 2347 tests in 292 suites passed, and 58 tests in 12 suites passed, 0 warnings. `swift build --build-tests --package-path IntegrationTests`: Build complete.
     - next: review.
   timestamp: 2026-12-01T19:14:55.349962+00:00
-position_column: doing
-position_ordinal: '8580'
+- actor: claude-code
+  id: 01m8sgsjk1rg84d2sxpp1qfvwx
+  text: |-
+    ### review — clean
+    - evidence: `review sha 388f876e~1..388f876e`, 0 findings (0 confirmed, 0 refuted, 7 attempted, 0 failed). The item of the 12:51 section is checked: the gauge uses the integer percentage of the text. Full `swift test` on main 9cb4476c is green (2350 + 58).
+    - next: Move to done.
+  timestamp: 2026-12-01T19:20:05.985513+00:00
+position_column: done
+position_ordinal: ffffffffe380
 title: 'A $gauge reference in the context module: a SwiftUI Gauge of the context used'
 ---
 ## What

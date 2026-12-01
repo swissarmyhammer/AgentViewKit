@@ -24,11 +24,19 @@ comments:
     - notes: (1) The bar already draws the gauge through `StatusLinePieceText` -> `StatusLineText.gaugeRow`, so no drawing code changed. (2) A bar item is a container element with no button trait, so SwiftUI puts the gauge value ("0% of context used") in `accessibilityValueDescription`, not in `accessibilityValue`. The tests read that field. (3) The hosted target did not compile on main: `AgentCommandDeclinedKeyHostedTests` gave `submit: {}` after commit 07ad9df8 made the hook return `Task<Void, Never>?`. I changed it to `submit: { nil }`, as the unit tests do. IntegrationTests/Package.resolved (git-ignored) now has the root pins. (4) Follow-up ^2k787hf: with no usage, the default item shows a bare "%" after the empty gauge.
     - next: the hosted test item stays open until a window run gets a GO; then /review.
   timestamp: 2026-12-01T19:01:35.286337+00:00
+- actor: claude-code
+  id: 01m8sgvnqe0gw7rcs8xg77d9j2
+  text: |-
+    ### review — clean
+    - evidence: review sha 2dc6fc9d~1..2dc6fc9d. 7 files reviewed. 0 findings, 0 confirmed, 0 refuted. The `.kanban/` files are ignored. No validator matches `ARCHITECTURE.md`. Full `swift test` on main 9cb4476c is green (2350 + 58).
+    - checklist: All items that the evidence supports are checked. The hosted test item stays open. The hosted test compiles, but it did not run (it waits for a window GO from testudoapp-4f).
+    - next: The card stays in review. Do a window run of the hosted test, then move the card to done.
+  timestamp: 2026-12-01T19:21:14.734770+00:00
 depends_on:
 - 01M8SDEH1WX90TMNKVYTRCBB4X
 - 01M8SDEPXEZXXNWS4YWWEYWM7X
-position_column: doing
-position_ordinal: '8280'
+position_column: review
+position_ordinal: '8180'
 title: Status bar presets with the context gauge, on by default
 ---
 ## What

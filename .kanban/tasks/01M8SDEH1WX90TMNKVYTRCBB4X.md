@@ -43,8 +43,15 @@ comments:
     - evidence: Sources/AgentViewKit/StatusLine/StatusLineRenderer.swift, StatusBarItems.swift, StatusLineView.swift; Tests/AgentViewKitTests/StatusLine/StatusLineRendererTests.swift, StatusLineSettingTests.swift, StatusBarSettingTests.swift. `swift test`: 2347 tests in 292 suites passed, and 58 tests in 12 suites passed, 0 warnings. `swift build --build-tests --package-path IntegrationTests`: Build complete. No hosted test was run.
     - next: review. The hosted test of the accessory row and its criterion stay open (a window run needs a GO).
   timestamp: 2026-12-01T19:14:49.508223+00:00
-position_column: doing
-position_ordinal: '8680'
+- actor: claude-code
+  id: 01m8sgsgk84kfcg0rvdavw1fsn
+  text: |-
+    ### review — clean
+    - evidence: `review sha 388f876e~1..388f876e`, 0 findings (0 confirmed, 0 refuted, 7 attempted, 0 failed). All four items of the 12:50 section are checked. Full `swift test` on main 9cb4476c is green (2350 + 58). IntegrationTests builds.
+    - next: The card stays in review. The hosted test item (IntegrationTests, the accessory row shows the bar items) and the related acceptance item wait for a window run.
+  timestamp: 2026-12-01T19:20:03.944033+00:00
+position_column: review
+position_ordinal: '80'
 title: 'A second status line: the status bar of the composer (setting key statusbar, .statusBar(_:), glass items in the accessory row)'
 ---
 ## What

@@ -15,8 +15,15 @@ comments:
     - evidence: commit 00df54b5; 3 files: Sources/AgentViewKit/Thread/AgentThreadView.swift, Sources/AgentViewKit/Items/ToolCallView.swift (doc comment only), Tests/AgentViewKitTests/Sessions/SessionBreadcrumbTests.swift (new suite ToolCallOpenSessionTests, 3 tests); `swift test`: 2306 tests in 287 suites passed, plus 58 tests in 12 suites passed; 0 failures.
     - next: /review
   timestamp: 2026-12-01T19:13:34.201412+00:00
-position_column: doing
-position_ordinal: '8380'
+- actor: claude-code
+  id: 01m8sgy9g8wc12sdy7rg2y00c0
+  text: |-
+    ### review — clean
+    - evidence: review sha 00df54b5~1..00df54b5. 3 files reviewed. 0 findings (0 confirmed, 1 refuted, 7 attempted, 0 failed). The task has no prior Review Findings sections. All acceptance criteria and test items are checked. Full swift test on main 9cb4476c is green: 2350 + 58.
+    - next: The task moves to done.
+  timestamp: 2026-12-01T19:22:40.520285+00:00
+position_column: done
+position_ordinal: ffffffffe580
 title: 'A host hook for the Open session button of an agents tool call: .threadOpenSession(_:)'
 ---
 ## What
