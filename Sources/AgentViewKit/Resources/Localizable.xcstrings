@@ -43,6 +43,17 @@
         }
       }
     },
+    "%@ tokens used" : {
+      "comment" : "The title of the context use of a session before the agent reports the size of the context window: the used tokens.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tokens used"
+          }
+        }
+      }
+    },
     "%@ was withdrawn." : {
       "localizations" : {
         "en" : {
@@ -2916,17 +2927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The agent reported an unknown state"
-          }
-        }
-      }
-    },
-    "The agent reported no context use yet." : {
-      "comment" : "The reason when Show Context Use cannot run: the session has no usage update.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent reported no context use yet."
           }
         }
       }

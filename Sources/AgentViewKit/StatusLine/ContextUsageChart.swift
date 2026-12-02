@@ -45,6 +45,10 @@ struct ContextUsageChart: Hashable, Sendable {
   /// The name of the sector of the used tokens of a use with no breakdown.
   static let usedName = "used"
 
+  /// The tokens of the free sector of a chart with no window size: any
+  /// value more than 0 fills the whole donut.
+  static let wholeTrack = 1
+
   /// The name of the sector of the free space of the window.
   static let freeName = "free"
 
@@ -59,11 +63,13 @@ struct ContextUsageChart: Hashable, Sendable {
 
   /// Makes the chart of a `usage` update.
   ///
-  /// - Parameter usage: The update.
-  init(usage: UsageUpdate) {
-    used = usage.used
-    size = usage.size
-    breakdown = ContextBreakdown(usage: usage)
+  /// - Parameter usage: The update, or `nil` before the first update of the
+  ///   session. With no update, the chart shows that no tokens are used,
+  ///   with the whole donut free.
+  init(usage: UsageUpdate?) {
+    used = usage?.used ?? 0
+    size = usage?.size ?? 0
+    breakdown = usage.flatMap(ContextBreakdown.init(usage:))
   }
 
   /// The title of the popover, such as "90,000 of 200,000 tokens (45%)".
@@ -71,6 +77,10 @@ struct ContextUsageChart: Hashable, Sendable {
   /// - Parameter locale: The locale of the number format.
   /// - Returns: The localized title.
   func title(locale: Locale = .current) -> String {
+    guard size > 0 else {
+      let usedText = used.formatted(.number.locale(locale))
+      return String(localized: "\(usedText) tokens used", bundle: .module, locale: locale)
+    }
     let percentage = size > 0 ? StatusLineRenderer.percentage(used: used, size: size) : 0
     let usedText = used.formatted(.number.locale(locale))
     let sizeText = size.formatted(.number.locale(locale))
@@ -81,6 +91,9 @@ struct ContextUsageChart: Hashable, Sendable {
   /// first, or the used tokens when the update has no breakdown, and then
   /// the free space of the window when it is more than 0.
   var sectors: [Sector] {
+    // Before the first update, or for a window of size 0, the whole donut
+    // is the free track.
+    guard size > 0 else { return [Sector(name: Self.freeName, tokens: Self.wholeTrack, fill: .free)] }
     let filled = filledSectors
     let free = size - used
     return free > 0 ? filled + [Sector(name: Self.freeName, tokens: free, fill: .free)] : filled

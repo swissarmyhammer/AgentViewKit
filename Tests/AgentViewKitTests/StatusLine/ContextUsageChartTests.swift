@@ -80,4 +80,16 @@ import Testing
         .step(index: 3, count: 4), nil,
       ])
   }
+
+  /// A production change that fails this test: before the first `usage`
+  /// update the chart has no title, or no donut: it must show that no tokens
+  /// are used, with the whole donut free.
+  @Test func aChartWithNoUsageShowsNoTokensUsedAndAFreeDonut() {
+    let chart = ContextUsageChart(usage: nil)
+
+    #expect(chart.title(locale: Self.locale) == "0 tokens used")
+    #expect(chart.sectors.map(\.fill) == [.free])
+    #expect(chart.legend(locale: Self.locale).isEmpty)
+  }
 }
+

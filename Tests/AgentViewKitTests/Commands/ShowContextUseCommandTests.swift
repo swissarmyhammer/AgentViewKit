@@ -62,12 +62,16 @@ import Testing
     #expect(UnavailableReasonTests.reason(of: Self.verb, in: fixture) == "The context gauge is not shown.")
   }
 
-  /// A production change that fails this test: the verb is available before
-  /// the first `usage` update, so the popover has no use to show.
-  @Test func theVerbWithNoUsageIsNotAvailable() {
+  /// A production change that fails this test: the verb is not available
+  /// before the first `usage` update. The gauge is on by default, so its
+  /// popover opens also then, and shows that no tokens are used (Testudo,
+  /// 2026-12-02).
+  @Test func theVerbWithNoUsageOpensThePopover() {
     let fixture = Self.makeFixture(session: .preview())
 
-    #expect(UnavailableReasonTests.reason(of: Self.verb, in: fixture) == "The agent reported no context use yet.")
+    #expect(fixture.system.perform(Self.verb.id))
+
+    #expect(fixture.target.contextUse.isPresented)
   }
 
   /// A production change that fails this test: a run of the verb does not

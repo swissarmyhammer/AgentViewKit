@@ -500,7 +500,9 @@ final class AgentCommandTarget {
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
       canNavigate(verb, payload: payload, in: session)
     case .findNextHit, .findPreviousHit, .clearSearchHits: hasSearchHits
-    case .showContextUse: session.usage != nil
+    // The gauge is on by default, so its popover opens also before the
+    // first `usage` update, and shows that no tokens are used.
+    case .showContextUse: true
     }
   }
 
@@ -539,7 +541,7 @@ final class AgentCommandTarget {
     case .jumpToSession: String(localized: "No other session is in the tree.", bundle: .module)
     case .findNextHit, .findPreviousHit, .clearSearchHits:
       String(localized: "The thread has no search hits.", bundle: .module)
-    case .showContextUse: String(localized: "The agent reported no context use yet.", bundle: .module)
+    case .showContextUse: Self.gaugeNotShownReason
     }
   }
 

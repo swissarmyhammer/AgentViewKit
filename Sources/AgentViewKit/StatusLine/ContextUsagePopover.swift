@@ -51,8 +51,8 @@ struct ContextUsagePopover: View {
   /// The opacity of the secondary color in the track of the free space.
   static let trackOpacity = 0.2
 
-  /// The `usage` update to show.
-  let usage: UsageUpdate
+  /// The `usage` update to show, or `nil` before the first update.
+  let usage: UsageUpdate?
 
   @Environment(\.locale) private var locale
   @Environment(\.colorScheme) private var colorScheme

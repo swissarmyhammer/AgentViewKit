@@ -199,10 +199,8 @@ private struct ContextUseAnchor: ViewModifier {
   }
 
   /// The content of the popover, with the margin of the popover.
-  @ViewBuilder private var popoverContent: some View {
-    if let usage = session.usage {
-      ContextUsagePopover(usage: usage).padding(editorStyle.spacing.l)
-    }
+  private var popoverContent: some View {
+    ContextUsagePopover(usage: session.usage).padding(editorStyle.spacing.l)
   }
 
   /// Runs ``AgentCommandVerb/showContextUse`` in the thread scope.
