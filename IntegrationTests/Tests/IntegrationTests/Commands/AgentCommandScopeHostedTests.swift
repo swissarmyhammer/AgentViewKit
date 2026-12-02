@@ -77,6 +77,8 @@ import Testing
   ///     card of the deck, or `nil`.
   ///   - isFocusEffectEnabled: `false` to apply `.focusEffectDisabled()`
   ///     above the views, as a host does to turn off each focus ring.
+  ///   - expandedBlocks: The store of the expanded rows of the thread, or
+  ///     `nil` for the store of the thread itself.
   /// - Returns: The harness.
   static func mount(
     session: ScriptedSession, system: CommandSystem, outerScope: Bool,
@@ -84,7 +86,7 @@ import Testing
     requestStartReport: ObservationReport<String>? = nil,
     submitReport: ObservationReport<PromptSubmitOutcome>? = nil,
     answerReport: ObservationReport<PermissionAnswer>? = nil,
-    isFocusEffectEnabled: Bool = true
+    isFocusEffectEnabled: Bool = true, expandedBlocks: ExpandedBlocksStore? = nil
   ) -> HostedViewHarness<some View> {
     HostedViewHarness(size: windowSize) {
       scoped(
@@ -105,6 +107,7 @@ import Testing
       .environment(\.requestStartReport, requestStartReport)
       .environment(\.promptSubmitReport, submitReport)
       .environment(\.permissionAnswerReport, answerReport)
+      .transformEnvironment(\.expandedBlocksStore) { if let expandedBlocks { $0 = expandedBlocks } }
       .commandSystem(system)
       .transaction { $0.disablesAnimations = true }
     }

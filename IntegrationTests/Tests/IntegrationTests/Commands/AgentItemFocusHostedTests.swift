@@ -3,6 +3,7 @@ import AgentViewKitTestSupport
 import AppKit
 import EditorCommands
 import EditorTestSupport
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 import Testing
@@ -21,6 +22,9 @@ import Testing
     case message
     /// A tool call card.
     case toolCall
+    /// An open tool call card that shows its raw input in a JSON code block,
+    /// an editor that can take the focus.
+    case openToolCallWithInput
     /// A permission request card of the deck.
     case request
   }
@@ -88,7 +92,8 @@ import Testing
     defer { session.close() }
     let system = CommandSystem()
     let harness = AgentCommandScopeHostedTests.mount(
-      session: session, system: system, outerScope: true, isFocusEffectEnabled: isFocusEffectEnabled)
+      session: session, system: system, outerScope: true, isFocusEffectEnabled: isFocusEffectEnabled,
+      expandedBlocks: kind == .openToolCallWithInput ? ExpandedBlocksStore { _ in true } : nil)
     defer { harness.close() }
     let thread = AgentCommandScopeHostedTests.path(of: session.model)
     let item = thread.appending(try await sendItem(kind, to: session, rendering: harness))
@@ -118,9 +123,39 @@ import Testing
     case .toolCall:
       let toolCall = try await AgentScopeSubjectHostedTests.sendScopeToolCall(to: session, rendering: mount)
       return AgentScopeKind.toolCall(toolCall.toolCallId.rawValue)
+    case .openToolCallWithInput:
+      let toolCall = try await sendToolCallWithInput(to: session, rendering: mount)
+      return AgentScopeKind.toolCall(toolCall.toolCallId.rawValue)
     case .request:
       return AgentScopeKind.request(try await session.sendPermissionRequest(id: requestID, rendering: mount))
     }
+  }
+
+  /// The raw input of the open tool call card.
+  static let toolCallInput: JSONValue = .object(["path": .string("README.md")])
+
+  /// Sends one tool call with a raw input from the agent, and renders
+  /// `mount` after the session model holds its input.
+  ///
+  /// - Parameters:
+  ///   - session: The scripted session.
+  ///   - mount: The mount that renders the view.
+  /// - Returns: The entry of the tool call.
+  /// - Throws: The error of the transport.
+  static func sendToolCallWithInput(
+    to session: ScriptedSession, rendering mount: some RenderedMount
+  ) async throws -> ToolCallEntry {
+    let title = AgentScopeSubjectHostedTests.toolCallTitle
+    try await session.send(
+      update: .toolCallUpdate(
+        ToolCallUpdate(
+          toolCallId: ToolCallId(rawValue: title), rawInput: .value(toolCallInput), status: .value(.inProgress),
+          title: .value(title))))
+    let model = session.model
+    await mount.renderAfter {
+      BackgroundRunsHostedTests.toolCall(id: title, in: model)?.rawInput != nil
+    }
+    return try #require(BackgroundRunsHostedTests.toolCall(id: title, in: model))
   }
 
   /// Lands the focus on `item` by `landing`.
@@ -152,7 +187,12 @@ import Testing
 
   /// The beacon of a message or a tool call holds the focus: neither has a
   /// focusable view of its own.
-  @Test(arguments: [ItemKind.message, .toolCall], FocusLanding.allCases)
+  ///
+  /// A production change that fails this test for an open tool call card:
+  /// the JSON code block of the raw input has no nested code block scope,
+  /// so its editor takes the focus of a landing on the card, and not the
+  /// beacon (Testudo UI run).
+  @Test(arguments: [ItemKind.message, .toolCall, .openToolCallWithInput], FocusLanding.allCases)
   func theBeaconOfAnItemWithNoFocusableViewHoldsTheFocus(kind: ItemKind, landing: FocusLanding) async throws {
     try await Self.inspectFocusedItem(kind, landedBy: landing) { focused in
       #expect(focused.responder is GeometryProbeView)

@@ -162,8 +162,8 @@ nonisolated extension AgentScopeKind {
     FocusSegment(kind: sideCard, id: id.rawValue)
   }
 
-  /// The kind of the scope of a ``CodeBlockView`` of an answer
-  /// (``AgentCodeBlockScope``).
+  /// The kind of the scope of a ``CodeBlockView`` of an answer or of a tool
+  /// call card (``AgentCodeBlockScope``).
   static let codeBlock = "agentCodeBlock"
 
   /// The segment of the scope of a ``CodeBlockView`` of an answer.
@@ -175,7 +175,18 @@ nonisolated extension AgentScopeKind {
   ///     response (``MarkdownCodeFences``).
   /// - Returns: The segment `agentCodeBlock:<responseID>/<index>`.
   static func codeBlock(responseID: String, index: Int) -> FocusSegment {
-    FocusSegment(kind: codeBlock, id: "\(responseID)/\(index)")
+    codeBlock(identifier: "\(responseID)/\(index)")
+  }
+
+  /// The segment of the scope of a ``CodeBlockView``, by the id of the
+  /// block.
+  ///
+  /// - Parameter identifier: The id of the block, unique in the thread, such
+  ///   as the accessibility identifier of the raw input block of a tool call
+  ///   card (``ToolCallView/inputIdentifier(for:)``).
+  /// - Returns: The segment `agentCodeBlock:<identifier>`.
+  static func codeBlock(identifier: String) -> FocusSegment {
+    FocusSegment(kind: codeBlock, id: identifier)
   }
 
   /// The segment of the scope of a control in a bar of a thread.

@@ -727,7 +727,9 @@ struct ToolCallBody: View, Equatable {
           .contentContainer(identifier: ToolCallView.locationsIdentifier(for: id))
       }
       if let rawInput = entry.rawInput {
-        jsonBlock(rawInput, title: String(localized: "Input", bundle: .module))
+        jsonBlock(
+          rawInput, title: String(localized: "Input", bundle: .module),
+          identifier: ToolCallView.inputIdentifier(for: id))
           .contentContainer(identifier: ToolCallView.inputIdentifier(for: id))
       }
       ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
@@ -735,7 +737,9 @@ struct ToolCallBody: View, Equatable {
           .contentContainer(identifier: ToolCallView.contentIdentifier(for: id, index: index))
       }
       if let rawOutput = entry.rawOutput {
-        jsonBlock(rawOutput, title: String(localized: "Output", bundle: .module))
+        jsonBlock(
+          rawOutput, title: String(localized: "Output", bundle: .module),
+          identifier: ToolCallView.outputIdentifier(for: id))
           .contentContainer(identifier: ToolCallView.outputIdentifier(for: id))
       }
     }
@@ -771,14 +775,24 @@ struct ToolCallBody: View, Equatable {
       }
   }
 
-  /// A JSON value as a code block. The header shows the title.
+  /// A JSON value as a code block in a nested code block scope. The header
+  /// shows the title.
+  ///
+  /// The editor of the block can take the focus. The nested scope keeps it
+  /// out of the landing of the card scope, so a `nav.*` move or a jump on
+  /// the card gives the focus to the beacon of the card, as on an answer
+  /// with code blocks (``AgentItemScope``). The scope also gives Copy Code
+  /// Block the JSON text.
   ///
   /// - Parameters:
   ///   - value: The value to show.
   ///   - title: The text in the header of the block.
+  ///   - identifier: The id of the block, unique in the thread.
   /// - Returns: The code block.
-  private func jsonBlock(_ value: FoundationModelsACP.JSONValue, title: String) -> some View {
-    CodeBlockView(code: value.prettyPrinted, language: ToolCallView.jsonLanguage, filename: title)
+  private func jsonBlock(_ value: FoundationModelsACP.JSONValue, title: String, identifier: String) -> some View {
+    let code = value.prettyPrinted
+    return CodeBlockView(code: code, language: ToolCallView.jsonLanguage, filename: title)
+      .agentCodeBlockScope(AgentScopeKind.codeBlock(identifier: identifier), code: code)
   }
 
   /// The view of one part of the content.
