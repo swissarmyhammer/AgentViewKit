@@ -1,3 +1,5 @@
+import Foundation
+import FoundationModelsACP
 @testable import AgentViewKit
 import Testing
 
@@ -34,12 +36,14 @@ import Testing
   }
 
   /// A production change that fails this test: before the first `usage`
-  /// update, the default bar shows no item, or it shows a bare `%` after the
-  /// empty gauge (the user, 2026-12-01: "on by default"; ^2k787hf).
-  @Test func theDefaultBarWithNoUsageShowsOnlyTheEmptyGauge() {
+  /// update, the default bar shows no item, or it shows the empty gauge
+  /// with no percentage, so the item reads as an empty switch and not as a
+  /// meter (the user, 2026-12-02).
+  @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeAndZeroPercent() {
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
 
-    #expect(items.map(\.spans) == [[.gauge(fraction: 0, "green")]])
+    #expect(
+      items.map(\.spans) == [[.gauge(fraction: 0, "green"), .text(" ", "green"), .text("0", "green"), .text("%", "green")]])
   }
 
   /// A production change that fails this test: a bar with no value shows
@@ -84,6 +88,18 @@ import Testing
     let items = StatusBarItems.items(of: StatusLineRenderer.render(definition, input: input))
 
     #expect(items.map(StatusBarItems.accessibilityValue(of:)) == ["24% of context used", nil])
+  }
+
+  /// A production change that fails this test: the context item has no
+  /// hover text with the use of the window, or another item has one.
+  @Test func theContextItemHasTheUseOfTheWindowAsItsHelpText() {
+    let usage = UsageUpdate(size: 200_000, used: 90_000)
+    let locale = Locale(identifier: "en_US")
+
+    #expect(
+      StatusBarItems.helpText(for: .context, usage: usage, locale: locale) == "90,000 of 200,000 tokens (45%)")
+    #expect(StatusBarItems.helpText(for: .context, usage: nil, locale: locale) == nil)
+    #expect(StatusBarItems.helpText(for: .model, usage: usage, locale: locale) == nil)
   }
 }
 

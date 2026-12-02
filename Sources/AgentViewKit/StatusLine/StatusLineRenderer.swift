@@ -528,15 +528,21 @@ nonisolated public enum StatusLineRenderer {
   }
 
   /// The runs of the `context` module. Before the first `usage` update, and
-  /// for a context window of size 0, only `$gauge` has a value: an empty
-  /// gauge, so that the gauge always shows (the user, 2026-12-01: "on by
-  /// default"). A format with no `$gauge` then shows nothing.
+  /// for a context window of size 0, only `$gauge` and `$percentage` have a
+  /// value: an empty gauge at 0%, so that the gauge always shows (the user,
+  /// 2026-12-01: "on by default") and reads as a meter, not as an empty
+  /// switch (the user, 2026-12-02). A format with no `$gauge` then shows
+  /// nothing.
   private static func context(_ module: ContextModule, used: Int?, size: Int?) -> [StatusLineSpan]? {
     guard !module.disabled else { return nil }
     guard let used, let size, size > 0 else {
+      guard module.format.references.contains("gauge") else { return nil }
       let style = contextStyle(module, percentage: 0)
       return render(
-        module.format, style: style, references: ["gauge": [.gauge(fraction: StatusLineSpan.emptyGauge, style)]])
+        module.format, style: style,
+        references: [
+          "gauge": [.gauge(fraction: StatusLineSpan.emptyGauge, style)], "percentage": [.text("0", style)],
+        ])
     }
     let percentage = percentage(used: used, size: size)
     let style = contextStyle(module, percentage: percentage)

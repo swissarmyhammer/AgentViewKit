@@ -32,6 +32,17 @@
         }
       }
     },
+    "%@ of %@ tokens (%lld%%)" : {
+      "comment" : "The title of the context use of a session: the used tokens, the size of the context window, and the used percentage.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ tokens (%lld%%)"
+          }
+        }
+      }
+    },
     "%@ was withdrawn." : {
       "localizations" : {
         "en" : {
@@ -265,6 +276,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent Message"
+          }
+        }
+      }
+    },
+    "Agent and Skill Instructions" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent and Skill Instructions"
           }
         }
       }
@@ -942,6 +964,17 @@
         }
       }
     },
+    "Files and Attachments" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files and Attachments"
+          }
+        }
+      }
+    },
     "Find Next Hit" : {
       "localizations" : {
         "en" : {
@@ -1330,6 +1363,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Message the agent"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
           }
         }
       }
@@ -2613,6 +2657,17 @@
         }
       }
     },
+    "System Prompt" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Prompt"
+          }
+        }
+      }
+    },
     "Tell the agent what to do instead" : {
       "localizations" : {
         "en" : {
@@ -3780,6 +3835,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tool Call"
+          }
+        }
+      }
+    },
+    "Tool Calls" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool Calls"
+          }
+        }
+      }
+    },
+    "Tool Definitions" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool Definitions"
+          }
+        }
+      }
+    },
+    "Tool Output" : {
+      "comment" : "The label of a part of the context window in the context use breakdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool Output"
           }
         }
       }

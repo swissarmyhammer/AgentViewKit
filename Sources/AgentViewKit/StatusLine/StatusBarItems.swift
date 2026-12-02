@@ -1,5 +1,6 @@
 import EditorStyle
 import EditorTheme
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 
@@ -13,8 +14,9 @@ import SwiftUI
 /// status line (``StatusLinePieceText``). The literal text of the format
 /// shows no item, and a module with no value shows no item. The empty gauge
 /// of the `context` module before the first `usage` update is a value, so
-/// its item shows. With no item, the view shows nothing. An item is not a button and has no help text
-/// (D193 (f)).
+/// its item shows. With no item, the view shows nothing. An item is not a
+/// button (D193 (f)). After the first `usage` update, the item of the
+/// `context` module has the hover text of ``helpText(for:usage:locale:)``.
 ///
 /// Each item is one accessibility element with the identifier
 /// ``identifier(for:)``.
@@ -50,6 +52,20 @@ struct StatusBarItems: View {
   ///   no item.
   static func items(of rendering: StatusLineRendering) -> [StatusLinePiece] {
     rendering.pieces.filter { $0.module != nil }
+  }
+
+  /// The hover text of the item of a module.
+  ///
+  /// - Parameters:
+  ///   - module: The module of the item.
+  ///   - usage: The last `usage` update of the session, or `nil`.
+  ///   - locale: The locale of the number format.
+  /// - Returns: For the `context` module with a `usage` update, the title of
+  ///   ``ContextUsageChart``, such as "90,000 of 200,000 tokens (45%)".
+  ///   Otherwise `nil`.
+  static func helpText(for module: StatusLineModuleID, usage: UsageUpdate?, locale: Locale = .current) -> String? {
+    guard module == .context, let usage else { return nil }
+    return ContextUsageChart(usage: usage).title(locale: locale)
   }
 
   /// The accessibility value of the item of a part.
@@ -101,6 +117,7 @@ struct StatusBarItems: View {
         // description. A text element keeps it as its value.
         .accessibilityAddTraits(.isStaticText)
         .statusBarItemValue(Self.accessibilityValue(of: piece))
+        .statusBarItemHelp(Self.helpText(for: module, usage: session.usage))
         .accessibilityIdentifier(Self.identifier(for: module))
     }
   }
@@ -114,6 +131,20 @@ extension View {
   @ViewBuilder fileprivate func statusBarItemValue(_ text: String?) -> some View {
     if let text {
       accessibilityValue(Text(verbatim: text))
+    } else {
+      self
+    }
+  }
+}
+
+extension View {
+  /// Sets the hover text of an item of the status bar.
+  ///
+  /// - Parameter text: The text, or `nil` for no hover text.
+  /// - Returns: The view with the text.
+  @ViewBuilder fileprivate func statusBarItemHelp(_ text: String?) -> some View {
+    if let text {
+      help(Text(verbatim: text))
     } else {
       self
     }
