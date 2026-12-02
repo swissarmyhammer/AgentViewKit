@@ -1,4 +1,5 @@
 #if DEBUG
+  import AgentViewKitTestSupport
   import AppKit
   import EditorTestSupport
   import FoundationModelsACPClient

@@ -27,7 +27,7 @@
   /// the work of one harness can make a layout pass in the window of the
   /// other. That pass shows the rows, and the test then passes without the
   /// fix.
-  @MainActor @Suite(.serialized) struct ConversationFirstLayoutTests {
+  @MainActor @Suite(.serialized) struct ConversationFirstLayoutHostedTests {
     /// The size of the list: the size of the detail column of the Gallery
     /// window in the failed CI run.
     static let size = CGSize(width: 1475, height: 587)

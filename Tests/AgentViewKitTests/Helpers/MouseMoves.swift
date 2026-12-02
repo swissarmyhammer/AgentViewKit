@@ -1,3 +1,4 @@
+import AgentViewKitTestSupport
 import AppKit
 
 /// The mouse moves that a test sends to the host of a window that is never

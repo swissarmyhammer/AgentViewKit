@@ -19,10 +19,10 @@ import Foundation
 /// job, because a run loop that runs inside a job of the main queue does
 /// not run the main queue. Thus no job of another test runs before the
 /// blocks.
-@MainActor enum PendingRunLoopBlocks {
+@MainActor public enum PendingRunLoopBlocks {
   /// Runs each block that the main run loop holds for its default mode,
   /// and each source that is ready. The pass does not wait.
-  static func run() {
+  public static func run() {
     RunLoop.main.run(mode: .default, before: .distantPast)
   }
 }

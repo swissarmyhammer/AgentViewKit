@@ -19,7 +19,7 @@
   ///
   /// The thread is in a window of ``HostedViewHarness`` that is never
   /// ordered in: no window shows, and no window takes the focus.
-  @MainActor @Suite(.serialized) struct ConversationShortListTests {
+  @MainActor @Suite(.serialized) struct ConversationShortListHostedTests {
     /// The size of the window.
     static let windowSize = CGSize(width: 480, height: 480)
 

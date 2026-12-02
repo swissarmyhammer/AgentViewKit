@@ -14,7 +14,7 @@ import Testing
 /// The path, the dropdowns, the marks, the fallback and the jump of the
 /// breadcrumb, over the scripted session with children. The chain of three
 /// sessions is only a test size: no check here knows a number of levels.
-@Suite @MainActor struct SessionBreadcrumbTests {
+@Suite @MainActor struct SessionBreadcrumbHostedTests {
   /// The locale of the labels of the tests, whose list format puts a comma
   /// between two parts.
   static let locale = Locale(identifier: "en_US")
@@ -193,7 +193,7 @@ import Testing
 /// The thread is in a window of ``HostedViewHarness`` that is never ordered
 /// in: no window shows, and no window takes the focus. The press is the
 /// accessibility press of the button.
-@MainActor @Suite(.serialized) struct ToolCallOpenSessionTests {
+@MainActor @Suite(.serialized) struct ToolCallOpenSessionHostedTests {
   /// The size of the window.
   static let windowSize = CGSize(width: 480, height: 480)
 
@@ -306,7 +306,7 @@ import Testing
 }
 
 /// The status texts, the controls and the menus of the tree.
-@Suite @MainActor struct SessionStatusTests {
+@Suite @MainActor struct SessionStatusHostedTests {
   @Test func aRootSessionIsNeverUnconfirmed() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -385,8 +385,8 @@ import Testing
       Text(verbatim: "Choices")
         .accessibilityIdentifier(choicesIdentifier)
         .contextMenu {
-          SessionBreadcrumb.choice(shown.pathEntry, isCurrent: true, locale: SessionBreadcrumbTests.locale) { _ in }
-          SessionBreadcrumb.choice(other.pathEntry, isCurrent: false, locale: SessionBreadcrumbTests.locale) { _ in }
+          SessionBreadcrumb.choice(shown.pathEntry, isCurrent: true, locale: SessionBreadcrumbHostedTests.locale) { _ in }
+          SessionBreadcrumb.choice(other.pathEntry, isCurrent: false, locale: SessionBreadcrumbHostedTests.locale) { _ in }
         }
     }
     return try #require(try harness.contextMenu(identifier: choicesIdentifier))
