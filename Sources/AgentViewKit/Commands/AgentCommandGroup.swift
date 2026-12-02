@@ -18,6 +18,7 @@ import SwiftUI
 /// | ``export`` | Export as Markdown… |
 /// | ``fork`` | Fork from Here |
 /// | ``find`` | Find Next Hit, Find Previous Hit, Clear Search Hits |
+/// | ``statusBar`` | Show Context Use |
 /// | ``attachment`` | Open, Reveal in Finder, Share, Save, Inspect (``AgentAttachmentVerb``) |
 /// | ``sideCard`` | Send to Chat, Open, Close (``SideCardVerb``) |
 /// | ``config`` | One command for each value of each select config option (``ConfigValueCommand``) |
@@ -62,6 +63,10 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   /// them (TestudoApp D207 (f)). With the group off, Esc does not remove the
   /// hits.
   case find
+
+  /// The verbs of the status bar of the composer, such as the popover of
+  /// its context gauge (Testudo D228). These verbs only read the session.
+  case statusBar
 
   /// The verbs that act on an attached file (AVK-11). The scope of each
   /// attachment registers them, and not the scope of the thread.
@@ -118,7 +123,7 @@ public nonisolated enum AgentCommandGroup: String, CaseIterable, Sendable {
   public var changesSession: Bool {
     switch self {
     case .compose, .control, .fork, .config: true
-    case .navigate, .clipboard, .export, .find, .attachment, .sideCard: false
+    case .navigate, .clipboard, .export, .find, .statusBar, .attachment, .sideCard: false
     }
   }
 }
@@ -146,7 +151,7 @@ nonisolated extension AgentCommandVerb {
       true
     case .send, .focusComposer, .insertMention, .cancel, .approvePending, .rejectPending,
       .nextRequest, .previousRequest, .goToParent, .openChild, .nextSibling, .previousSibling,
-      .jumpToSession, .forkFromHere:
+      .jumpToSession, .forkFromHere, .showContextUse:
       false
     }
   }
@@ -163,6 +168,7 @@ nonisolated extension AgentCommandVerb {
     case .exportMarkdown: .export
     case .forkFromHere: .fork
     case .findNextHit, .findPreviousHit, .clearSearchHits: .find
+    case .showContextUse: .statusBar
     }
   }
 }

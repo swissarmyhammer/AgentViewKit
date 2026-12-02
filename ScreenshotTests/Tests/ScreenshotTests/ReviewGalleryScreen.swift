@@ -12,7 +12,8 @@
   /// The key screens of the review gallery (^8q34yt8): the whole thread
   /// view, the request deck in the bar, the banners, the sign-in prompt, the
   /// list scrolled under both bars, the attachment inspector, the gallery
-  /// columns of the demo app and the context gauge of the status bar.
+  /// columns of the demo app, the context gauge of the status bar and the
+  /// content of its popover.
   ///
   /// Each screen is an EditorKit `ReviewScreen`: the real kit view with fixed
   /// preview data, which EditorKit's `ReviewGallery.record` mounts in a real
@@ -56,6 +57,12 @@
     /// 85%, beside the same gauge in a status line (Testudo D228).
     case statusBarContext = "status-bar-context"
 
+    /// The content of the popover of the context gauge at 45%, with a
+    /// breakdown of the parts: the title, the donut and the legend (Testudo
+    /// D228). A popover is its own window, so the screen shows the content
+    /// view and not a live popover.
+    case statusBarContextPopover = "status-bar-context-popover"
+
     /// The title of the row of the screen on the page.
     var title: String {
       switch self {
@@ -67,6 +74,7 @@
       case .inspector: "Attachment inspector"
       case .gallery: "Gallery columns"
       case .statusBarContext: "Status Bar – Context"
+      case .statusBarContextPopover: "Status Bar – Context Popover"
       }
     }
 
@@ -76,6 +84,7 @@
       case .thread, .requestDeck, .banners, .signIn, .scrolled: ReviewGalleryFixtures.threadSize
       case .inspector, .gallery: ReviewGalleryFixtures.windowSize
       case .statusBarContext: StatusBarContextGalleryFixtures.size
+      case .statusBarContextPopover: StatusBarContextPopoverGalleryFixtures.size
       }
     }
 
@@ -121,6 +130,8 @@
       case .inspector: try await ReviewGalleryFixtures.withInspectorScreen(body)
       case .gallery: try await ReviewGalleryFixtures.withGalleryScreen(body)
       case .statusBarContext: try await body(reviewScreen { _ in StatusBarContextGalleryFixtures.gallery })
+      case .statusBarContextPopover:
+        try await body(reviewScreen { _ in StatusBarContextPopoverGalleryFixtures.gallery })
       }
     }
 

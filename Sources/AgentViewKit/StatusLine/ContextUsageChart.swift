@@ -1,4 +1,3 @@
-import EditorTheme
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -10,16 +9,27 @@ import FoundationModelsACPClient
 /// ``ContextBreakdown``, the donut has one sector for each part with more
 /// than 0 tokens, largest first, and then a sector for the free space of
 /// the window. With no breakdown, the donut has a sector for the used
-/// tokens and a sector for the free space. Each part has a fixed entry of
-/// the terminal palette of the theme, so a part has the same color in each
-/// chart.
+/// tokens and a sector for the free space. The part sectors take the steps
+/// of one monochromatic ramp of the theme accent (``ContextUsageRamp``), in
+/// their order: the darkest step for the largest part. The free space is a
+/// neutral track, out of the ramp.
 struct ContextUsageChart: Hashable, Sendable {
   /// The fill of a sector.
   enum Fill: Hashable, Sendable {
-    /// An entry of the terminal palette of the theme.
-    case palette(TerminalPalette.Entry)
-    /// The neutral fill of the free space of the window.
+    /// A step of the ramp of the theme accent: step `index` of a ramp of
+    /// `count` steps, 0 the darkest.
+    case step(index: Int, count: Int)
+    /// The neutral track of the free space of the window.
     case free
+  }
+
+  /// One line of the legend.
+  struct LegendRow: Hashable, Sendable {
+    /// The text of the line, "<label>  <tokens>".
+    let text: String
+    /// The fill of the sector of the part, or `nil` for a part with 0 or
+    /// fewer tokens, which has no sector.
+    let fill: Fill?
   }
 
   /// One sector of the donut.
@@ -37,12 +47,6 @@ struct ContextUsageChart: Hashable, Sendable {
 
   /// The name of the sector of the free space of the window.
   static let freeName = "free"
-
-  /// The fill of the used sector of a use with no breakdown.
-  static let usedFill = Fill.palette(.blue)
-
-  /// The fill of each part with a name that is not known.
-  static let unknownPartFill = Fill.palette(.brightMagenta)
 
   /// The tokens in the context window.
   let used: Int
@@ -77,14 +81,7 @@ struct ContextUsageChart: Hashable, Sendable {
   /// first, or the used tokens when the update has no breakdown, and then
   /// the free space of the window when it is more than 0.
   var sectors: [Sector] {
-    let filled: [Sector]
-    if let breakdown {
-      filled = Self.largestFirst(breakdown.parts).filter { $0.tokens > 0 }.map {
-        Sector(name: $0.name, tokens: $0.tokens, fill: Self.fill(forPart: $0.name))
-      }
-    } else {
-      filled = used > 0 ? [Sector(name: Self.usedName, tokens: used, fill: Self.usedFill)] : []
-    }
+    let filled = filledSectors
     let free = size - used
     return free > 0 ? filled + [Sector(name: Self.freeName, tokens: free, fill: .free)] : filled
   }
@@ -95,26 +92,37 @@ struct ContextUsageChart: Hashable, Sendable {
   /// - Parameter locale: The locale of the number format.
   /// - Returns: The lines.
   func legend(locale: Locale = .current) -> [String] {
-    Self.largestFirst(breakdown?.parts ?? []).map {
-      "\($0.label)  \($0.tokens.formatted(.number.locale(locale)))"
+    legendRows(locale: locale).map(\.text)
+  }
+
+  /// The rows of the legend: the lines of ``legend(locale:)``, each with the
+  /// fill of the sector of its part, so the chip of a row matches its
+  /// sector.
+  ///
+  /// The parts with more than 0 tokens come first in the largest-first
+  /// order, so the row at an index has the step of the sector at the same
+  /// index.
+  ///
+  /// - Parameter locale: The locale of the number format.
+  /// - Returns: The rows, largest first.
+  func legendRows(locale: Locale = .current) -> [LegendRow] {
+    let fills = filledSectors.map(\.fill)
+    return Self.largestFirst(breakdown?.parts ?? []).enumerated().map { index, part in
+      LegendRow(
+        text: "\(part.label)  \(part.tokens.formatted(.number.locale(locale)))",
+        fill: fills.indices.contains(index) ? fills[index] : nil)
     }
   }
 
-  /// The fixed fill of a part.
-  ///
-  /// - Parameter name: The raw name of the part.
-  /// - Returns: The palette entry of a known part, or ``unknownPartFill``.
-  static func fill(forPart name: String) -> Fill {
-    switch name {
-    case "systemPrompt": .palette(.blue)
-    case "toolDefinitions": .palette(.magenta)
-    case "agentInstructions": .palette(.cyan)
-    case "messages": .palette(.green)
-    case "toolCalls": .palette(.yellow)
-    case "toolOutput": .palette(.red)
-    case "attachments": .palette(.brightBlue)
-    case ContextBreakdown.otherPartName: .palette(.brightBlack)
-    default: unknownPartFill
+  /// The sectors of the parts with more than 0 tokens, largest first, or
+  /// of the used tokens of a use with no breakdown. Each sector has the
+  /// step of its place in the ramp.
+  private var filledSectors: [Sector] {
+    let parts: [(name: String, tokens: Int)] =
+      breakdown.map { Self.largestFirst($0.parts).filter { $0.tokens > 0 }.map { ($0.name, $0.tokens) } }
+      ?? (used > 0 ? [(Self.usedName, used)] : [])
+    return parts.enumerated().map { index, part in
+      Sector(name: part.name, tokens: part.tokens, fill: .step(index: index, count: parts.count))
     }
   }
 

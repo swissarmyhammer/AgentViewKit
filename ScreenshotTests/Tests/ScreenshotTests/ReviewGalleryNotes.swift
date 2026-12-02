@@ -35,7 +35,7 @@
     ///   came after it.
     static func date(of screen: ReviewGalleryScreen) -> String {
       switch screen {
-      case .statusBarContext: "2026-12-02"
+      case .statusBarContext, .statusBarContextPopover: "2026-12-02"
       default: firstReviewDate
       }
     }
@@ -54,6 +54,7 @@
       case .inspector: inspector
       case .gallery: gallery
       case .statusBarContext: statusBarContext
+      case .statusBarContextPopover: statusBarContextPopover
       }
     }
 
@@ -66,6 +67,18 @@
       with the marker at the start of the arc, so it reads as a meter and not as a switch. Beside each bar \
       item, a status line shows the same use with the small gauge and its percentage. The user asked for this \
       look on 2026-12-02 (CircularGaugeStyle is not on macOS). The images are not judged yet.
+      """
+
+    /// The text of the note of ``ReviewGalleryScreen/statusBarContextPopover``.
+    static let statusBarContextPopover = """
+      The content of the popover of the context gauge (Show Context Use) for a use of 45% of the window, \
+      with a breakdown of eight parts. The title is "90,000 of 200,000 tokens (45%)". The donut is a Swift \
+      Charts SectorMark chart with an inner radius: one sector for each part with tokens, in a ramp of the \
+      theme accent from the darkest step for the largest part to the lightest step for the smallest part, \
+      and the free space as a neutral track. The legend lists each part, largest first, with a chip in the \
+      step of its sector; the Other part has fewer than 0 tokens, so it has no sector and no chip. A popover \
+      is its own window, so the image shows the content view with the margin of the popover. The images are \
+      not judged yet.
       """
 
     /// The text of the note of ``ReviewGalleryScreen/thread``.

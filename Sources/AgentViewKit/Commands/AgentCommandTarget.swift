@@ -119,6 +119,10 @@ final class AgentSessionNavigation {
 ///   are not available, with the reason "The session is not available.":
 ///   Copy Message, Copy Thread, Copy Code Block, Export as Markdown…, Find
 ///   Next Hit, Find Previous Hit and Clear Search Hits.
+/// - Show Context Use toggles ``contextUse``, and the context item of the
+///   status bar shows the popover (Testudo D228). It needs a gauge item
+///   that shows (``ContextUsePresenter/hasAnchor``) and a `usage` update of
+///   the session.
 @MainActor
 final class AgentCommandTarget {
   /// The kind of the focus segment of an agent command scope.
@@ -139,6 +143,10 @@ final class AgentCommandTarget {
   /// The export of ``AgentCommandVerb/exportMarkdown`` that waits for the
   /// save panel of the scope.
   let markdownExports = MarkdownExportPresenter()
+
+  /// The popover of the context gauge of the status bar, which
+  /// ``AgentCommandVerb/showContextUse`` opens and closes.
+  let contextUse = ContextUsePresenter()
 
   /// The report that gets the method of the request that
   /// ``AgentCommandVerb/cancel``, a ``AgentCommandVerb/send`` with a text
@@ -402,6 +410,7 @@ final class AgentCommandTarget {
       navigation == nil ? Self.noNavigationReason : nil
     case .findNextHit, .findPreviousHit, .clearSearchHits:
       transcriptSearch == nil ? Self.listNotShownReason : nil
+    case .showContextUse: contextUse.hasAnchor ? nil : Self.gaugeNotShownReason
     case .cancel, .approvePending, .rejectPending, .previousRequest, .nextRequest, .copyThread,
       .exportMarkdown, .forkFromHere, .copyMessage, .copyCodeBlock:
       nil
@@ -437,6 +446,11 @@ final class AgentCommandTarget {
   /// The reason when the thread list is not in the scope.
   private static var listNotShownReason: String {
     String(localized: "The thread list is not shown.", bundle: .module)
+  }
+
+  /// The reason when no context gauge item of the status bar shows.
+  private static var gaugeNotShownReason: String {
+    String(localized: "The context gauge is not shown.", bundle: .module)
   }
 
   /// The reason when the composer is not in the scope.
@@ -486,6 +500,7 @@ final class AgentCommandTarget {
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
       canNavigate(verb, payload: payload, in: session)
     case .findNextHit, .findPreviousHit, .clearSearchHits: hasSearchHits
+    case .showContextUse: session.usage != nil
     }
   }
 
@@ -524,6 +539,7 @@ final class AgentCommandTarget {
     case .jumpToSession: String(localized: "No other session is in the tree.", bundle: .module)
     case .findNextHit, .findPreviousHit, .clearSearchHits:
       String(localized: "The thread has no search hits.", bundle: .module)
+    case .showContextUse: String(localized: "The agent reported no context use yet.", bundle: .module)
     }
   }
 
@@ -628,6 +644,7 @@ final class AgentCommandTarget {
     case .findNextHit: transcriptSearch?.step(forward: true)
     case .findPreviousHit: transcriptSearch?.step(forward: false)
     case .clearSearchHits: transcriptSearch?.removeHits()
+    case .showContextUse: contextUse.toggle()
     }
     return true
   }

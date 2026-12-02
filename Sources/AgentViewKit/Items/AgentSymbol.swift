@@ -225,6 +225,10 @@ nonisolated enum AgentSymbol {
   /// The symbol of the button that scrolls to the bottom of the thread.
   static let scrollToBottom = "arrow.down"
 
+  /// The symbol of Show Context Use: a donut chart of the use of the
+  /// context window.
+  static let contextUse = "chart.pie"
+
   /// The symbol of the menu of the session options.
   static let options = "slider.horizontal.3"
 

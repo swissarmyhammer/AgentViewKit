@@ -237,7 +237,7 @@ nonisolated extension AgentCommandVerb {
   /// | Menu | Verbs |
   /// | --- | --- |
   /// | ``EditorCommands/MenuPath/session`` | Send Message, Stop, Focus Composer, Mention…, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
-  /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session |
+  /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
   /// | Edit | Copy Message, Copy Code Block, Find Next Hit, Find Previous Hit, Clear Search Hits |
   ///
   /// EditorKit puts the rows of the Edit path right after the Cut, Copy and
@@ -275,6 +275,7 @@ nonisolated extension AgentCommandVerb {
     case .findNextHit: MenuPlacement(path: .edit, group: "agentFind", order: Slot.first)
     case .findPreviousHit: MenuPlacement(path: .edit, group: "agentFind", order: Slot.second)
     case .clearSearchHits: MenuPlacement(path: .edit, group: "agentFind", order: Slot.third)
+    case .showContextUse: MenuPlacement(path: .view, group: "agentStatusBar", order: Slot.first)
     }
   }
 
@@ -325,6 +326,7 @@ nonisolated extension AgentCommandVerb {
     case .findNextHit: AgentSymbol.nextHit
     case .findPreviousHit: AgentSymbol.previousHit
     case .clearSearchHits: AgentSymbol.clearHits
+    case .showContextUse: AgentSymbol.contextUse
     }
   }
 
