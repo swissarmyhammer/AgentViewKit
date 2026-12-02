@@ -14,8 +14,14 @@ comments:
   id: 01m8vfk3zjc2k3vweqvtgvvm4w
   text: 'EditorKit took the report on its card ^bd2eq15 (same cause: status glyphs, alert icons and spinner with low contrast). An EditorKit agent works on it. editorkit-a0 sends the sha when it is on main with green CI. Then: update the AVK pin, regenerate the gallery in a GO slot, check banners-dark, and close this card.'
   timestamp: 2026-12-02T13:37:34.706864+00:00
-position_column: todo
-position_ordinal: '8380'
+- actor: claude-code
+  id: 01m8vrh19ga0veaf9nrwk2dr1z
+  text: |-
+    ### review — clean
+    - evidence: AVK on EditorKit 569ca6b8 (with ^bd2eq15 d32815a6). Gallery page regenerated in the GO slot on 2026-12-02; screens/banners-dark.png shows the info disc in full blue, the warning triangle in full orange and the error discs in full red, each with a white glyph, readable on the dark bar fill. No AVK code change was needed.
+  timestamp: 2026-12-02T16:13:43.600714+00:00
+position_column: done
+position_ordinal: ffffffffef80
 title: StatusBar severity icon has low contrast in dark mode
 ---
 ## What

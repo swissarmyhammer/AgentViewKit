@@ -9,8 +9,14 @@ comments:
     - evidence: moved 4 files (6 suites) to IntegrationTests and renamed them *HostedTests: Thread/ConversationBottomBarHostedTests, ConversationFirstLayoutHostedTests, ConversationShortListHostedTests; Sessions/SessionBreadcrumbHostedTests (SessionBreadcrumb, ToolCallOpenSession, SessionStatus). The shared helper PendingRunLoopBlocks moved to Sources/AgentViewKitTestSupport (public). No file under Tests/ uses HostedViewHarness or makeHostedWindow; the 3 other NSWindows in Tests are never ordered in. Root swift test with no skip: 2360 passed. IntegrationTests builds.
     - next: commit and push; run the moved suites in IntegrationTests after the GO at 10:00, then close the card.
   timestamp: 2026-12-02T15:03:58.429943+00:00
-position_column: todo
-position_ordinal: '8480'
+- actor: claude-code
+  id: 01m8vrh457sa7bs2vqxm7t8mmj
+  text: |-
+    ### test — green
+    - evidence: in the GO slot on 2026-12-02, IntegrationTests `swift test --filter` for the six moved suites: 30 tests in 6 suites passed. Root swift test (no skip): 2360 passed and opens no hosted window.
+  timestamp: 2026-12-02T16:13:46.535123+00:00
+position_column: done
+position_ordinal: fffffffff080
 title: Move the unit test suites that open a window into IntegrationTests
 ---
 ## What
