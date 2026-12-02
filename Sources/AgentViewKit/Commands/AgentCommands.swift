@@ -134,6 +134,15 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// goes on to Stop and then to `nav.drillOut` of the window.
   case clearSearchHits
 
+  /// Opens the popover of the context gauge of the status bar of the
+  /// composer, or closes it when it is open (Testudo D228). The popover
+  /// shows the use of the context window as a donut chart with a legend
+  /// (``ContextUsagePopover``). A click on the gauge item runs the verb. It
+  /// is not available while no gauge item shows, or before the first
+  /// `usage` update of the session. It has no default key; the user can
+  /// bind one.
+  case showContextUse
+
   /// The start of the id of each verb.
   public static let idPrefix = "agent."
 
@@ -170,6 +179,7 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .findNextHit: String(localized: "Find Next Hit", bundle: .module)
     case .findPreviousHit: String(localized: "Find Previous Hit", bundle: .module)
     case .clearSearchHits: String(localized: "Clear Search Hits", bundle: .module)
+    case .showContextUse: String(localized: "Show Context Use", bundle: .module)
     }
   }
 

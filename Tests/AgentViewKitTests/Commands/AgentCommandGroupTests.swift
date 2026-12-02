@@ -25,6 +25,7 @@ import Testing
     .export: [.exportMarkdown],
     .fork: [.forkFromHere],
     .find: [.findNextHit, .findPreviousHit, .clearSearchHits],
+    .statusBar: [.showContextUse],
     // The attachment verbs are of their own type; see
     // AgentAttachmentCommandsTests.
     .attachment: [],
@@ -87,7 +88,7 @@ import Testing
     #expect(
       AgentCommandGroup.allCases.map(\.id) == [
         "agent.compose", "agent.control", "agent.navigate", "agent.clipboard", "agent.export",
-        "agent.fork", "agent.find", "agent.attachment", "agent.sideCard", "agent.config",
+        "agent.fork", "agent.find", "agent.statusBar", "agent.attachment", "agent.sideCard", "agent.config",
       ])
   }
 

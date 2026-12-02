@@ -23,10 +23,25 @@ comments:
     - A SwiftUI static text gives its text as its accessibility VALUE, not its label. The popover tests read values.
     - `swift test` in the root: 2385 tests in 298 suites passed, and 58 tests in 12 suites passed. No new warning. A warning that was on main before this work stays: StatusLineView.swift, "immutable value 'style' was never used" (not in this diff).
   timestamp: 2026-12-02T13:56:31.701617+00:00
+- actor: claude-code
+  id: 01m8vgx24qyx0mshv6mykwwxt2
+  text: |-
+    ### implement — changed
+    - evidence: commit 05018553 on branch worktree-agent-abe334bbc5df330b9 (22 files). New: ContextUsagePopover.swift, ContextUsageRamp.swift, ContextUsePresenter.swift, ShowContextUseCommandTests, ContextUsagePopoverTests, ContextUsageRampTests, StatusBarContextPopoverGalleryFixtures. `swift test`: 2385 tests in 298 suites passed, plus 58 tests in 12 suites. `cd ScreenshotTests && swift build --build-tests`: Build complete (not run).
+    - next: review. The click on the gauge item and the live popover window are not tested (a test must not show a window); the anchor registration is tested.
+  timestamp: 2026-12-02T14:00:29.079160+00:00
+- actor: claude-code
+  id: 01m8vh8h7saxk4wfhp0k4wst1c
+  text: |-
+    ### review — clean
+    - evidence: merged branch worktree-agent-abe334bbc5df330b9 (05018553) into main. One conflict in StatusBarItems.swift: kept the ContextUseAnchor structure of the branch, and put the row-height shape of 1a842c85 into `itemContent`. swift test after the merge: 2389 tests passed. ScreenshotTests and IntegrationTests build. Read ContextUsagePopover.swift and ContextUsePresenter.swift: no finding.
+    - note: the description says "terminal palette colors"; the user replaced that with the theme accent ramp (see the earlier comment). The donut uses the ramp.
+    - next: push; the popover gallery screen needs a GO slot.
+  timestamp: 2026-12-02T14:06:44.985894+00:00
 depends_on:
 - 01M8VDTXHBESG7BMESJC08ZSC3
-position_column: doing
-position_ordinal: '80'
+position_column: done
+position_ordinal: ffffffffed80
 title: Show Context Use command and the gauge popover with the donut chart
 ---
 ## What

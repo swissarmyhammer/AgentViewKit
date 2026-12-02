@@ -644,6 +644,17 @@
         }
       }
     },
+    "Context Use by Part" : {
+      "comment" : "The VoiceOver label of the donut chart of the context use.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context Use by Part"
+          }
+        }
+      }
+    },
     "Context Used" : {
       "localizations" : {
         "en" : {
@@ -2315,6 +2326,17 @@
         }
       }
     },
+    "Show Context Use" : {
+      "comment" : "The title of the command that opens the popover of the context gauge of the status bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Context Use"
+          }
+        }
+      }
+    },
     "Show Error" : {
       "localizations" : {
         "en" : {
@@ -2898,6 +2920,17 @@
         }
       }
     },
+    "The agent reported no context use yet." : {
+      "comment" : "The reason when Show Context Use cannot run: the session has no usage update.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent reported no context use yet."
+          }
+        }
+      }
+    },
     "The agent reported this failure: %@" : {
       "localizations" : {
         "en" : {
@@ -3054,6 +3087,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The connection to the agent failed"
+          }
+        }
+      }
+    },
+    "The context gauge is not shown." : {
+      "comment" : "The reason when Show Context Use cannot run: no context gauge of the status bar shows.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The context gauge is not shown."
           }
         }
       }
@@ -3774,6 +3818,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To Session"
+          }
+        }
+      }
+    },
+    "Tokens" : {
+      "comment" : "The value label of the sectors of the donut chart of the context use.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens"
           }
         }
       }

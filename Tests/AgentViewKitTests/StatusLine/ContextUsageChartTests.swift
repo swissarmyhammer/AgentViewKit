@@ -1,4 +1,3 @@
-import EditorTheme
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -32,16 +31,22 @@ import Testing
   }
 
   /// A production change that fails this test: the sectors are not the
-  /// parts with tokens, largest first, then the free space, or a part has
-  /// no fixed color of its own.
+  /// parts with tokens, largest first, then the free space.
   @Test func theSectorsAreThePartsLargestFirstThenTheFreeSpace() {
     let sectors = Self.chart.sectors
 
     #expect(sectors.map(\.name) == ["messages", "toolOutput", "systemPrompt", "cacheHints", ContextUsageChart.freeName])
     #expect(sectors.map(\.tokens) == [50_000, 30_000, 10_000, 500, 110_000])
+  }
+
+  /// A production change that fails this test: the part sectors do not
+  /// take the steps of one ramp in their order, darkest first, or the free
+  /// space is a step of the ramp.
+  @Test func thePartSectorsTakeTheStepsOfOneRampAndTheFreeSpaceIsTheTrack() {
     #expect(
-      sectors.map(\.fill) == [
-        .palette(.green), .palette(.red), .palette(.blue), ContextUsageChart.unknownPartFill, .free,
+      Self.chart.sectors.map(\.fill) == [
+        .step(index: 0, count: 4), .step(index: 1, count: 4), .step(index: 2, count: 4),
+        .step(index: 3, count: 4), .free,
       ])
   }
 
@@ -52,6 +57,7 @@ import Testing
 
     #expect(chart.sectors.map(\.name) == [ContextUsageChart.usedName, ContextUsageChart.freeName])
     #expect(chart.sectors.map(\.tokens) == [90_000, 110_000])
+    #expect(chart.sectors.map(\.fill) == [.step(index: 0, count: 1), .free])
     #expect(chart.legend(locale: Self.locale).isEmpty)
   }
 
@@ -64,11 +70,14 @@ import Testing
       ])
   }
 
-  /// A production change that fails this test: each known part does not
-  /// have a color of its own.
-  @Test func eachKnownPartHasAColorOfItsOwn() {
-    let fills = ContextBreakdown.knownPartNames.map(ContextUsageChart.fill(forPart:))
-
-    #expect(Set(fills).count == fills.count)
+  /// A production change that fails this test: a legend row does not have
+  /// the fill of the sector of its part, or a part with no sector has a
+  /// fill.
+  @Test func eachLegendRowHasTheFillOfTheSectorOfItsPart() {
+    #expect(
+      Self.chart.legendRows(locale: Self.locale).map(\.fill) == [
+        .step(index: 0, count: 4), .step(index: 1, count: 4), .step(index: 2, count: 4),
+        .step(index: 3, count: 4), nil,
+      ])
   }
 }

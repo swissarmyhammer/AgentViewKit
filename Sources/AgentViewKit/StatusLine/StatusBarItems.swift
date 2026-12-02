@@ -18,6 +18,14 @@ import SwiftUI
 /// button (D193 (f)). After the first `usage` update, the item of the
 /// `context` module has the hover text of ``helpText(for:usage:locale:)``.
 ///
+/// In a thread scope (``SwiftUI/EnvironmentValues/agentCommandTarget``), the
+/// item of the `context` module is the anchor of the context use popover
+/// (``ContextUsagePopover``, Testudo D228): a click on it, or its
+/// accessibility press action, runs ``AgentCommandVerb/showContextUse``, and
+/// the popover shows below the item while the presenter of the scope
+/// (``AgentCommandTarget/contextUse``) tells so. Esc or a click outside the
+/// popover closes it. Outside a thread scope, the item has no action.
+///
 /// Each item is one accessibility element with the identifier
 /// ``identifier(for:)``.
 struct StatusBarItems: View {
@@ -32,6 +40,7 @@ struct StatusBarItems: View {
   @Environment(\.statusLineHomeFolder) private var homeFolder
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.agentCommandTarget) private var commandTarget
 
   /// The folder data of the bar. The bar reads the folder only when its
   /// format shows a module that needs it.
@@ -115,19 +124,90 @@ struct StatusBarItems: View {
   @ViewBuilder
   private func item(_ piece: StatusLinePiece) -> some View {
     if let module = piece.module {
-      StatusLinePieceText(piece: piece)
-        .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
-        .lineLimit(1)
-        .statusBarItemShape(isGauge: Self.isGaugeOnly(piece), padding: editorStyle.spacing.m)
-        .capsuleGlass()
-        .accessibilityElement(children: .combine)
-        // A group element of macOS puts its value only in the value
-        // description. A text element keeps it as its value.
-        .accessibilityAddTraits(.isStaticText)
-        .statusBarItemValue(Self.accessibilityValue(of: piece))
-        .statusBarItemHelp(Self.helpText(for: module, usage: session.usage))
-        .accessibilityIdentifier(Self.identifier(for: module))
+      if module == .context, let commandTarget {
+        itemContent(piece, module: module)
+          .modifier(ContextUseAnchor(session: session, target: commandTarget))
+      } else {
+        itemContent(piece, module: module)
+      }
     }
+  }
+
+  /// The look and the accessibility of one item.
+  ///
+  /// - Parameters:
+  ///   - piece: The part of the module.
+  ///   - module: The module of the part.
+  /// - Returns: The item.
+  private func itemContent(_ piece: StatusLinePiece, module: StatusLineModuleID) -> some View {
+    StatusLinePieceText(piece: piece)
+      .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
+      .lineLimit(1)
+      .statusBarItemShape(isGauge: Self.isGaugeOnly(piece), padding: editorStyle.spacing.m)
+      .capsuleGlass()
+      .accessibilityElement(children: .combine)
+      // A group element of macOS puts its value only in the value
+      // description. A text element keeps it as its value.
+      .accessibilityAddTraits(.isStaticText)
+      .statusBarItemValue(Self.accessibilityValue(of: piece))
+      .statusBarItemHelp(Self.helpText(for: module, usage: session.usage))
+      .accessibilityIdentifier(Self.identifier(for: module))
+  }
+}
+
+/// The context item of the status bar as the anchor of the context use
+/// popover (Testudo D228).
+///
+/// The item adds its anchor to the presenter of the thread scope while it
+/// shows, runs ``AgentCommandVerb/showContextUse`` on a click and on its
+/// accessibility press action, and shows ``ContextUsagePopover`` while the
+/// presenter shows the popover at its anchor. The popover sets the
+/// presenter back when Esc or a click outside closes it.
+private struct ContextUseAnchor: ViewModifier {
+  /// The session of the status bar.
+  let session: SessionModel
+
+  /// The target of the thread scope.
+  let target: AgentCommandTarget
+
+  /// The anchor of this item.
+  @State private var anchor = ContextGaugeAnchor()
+
+  @Environment(\.editorStyle) private var editorStyle
+
+  // `Self.Content` names the content of the modifier: this file imports
+  // FoundationModelsACP, whose `Content` type hides the associated type.
+  func body(content: Self.Content) -> some View {
+    content
+      .contentShape(.capsule)
+      .onTapGesture(perform: showContextUse)
+      .accessibilityAction(.default, showContextUse)
+      .popover(isPresented: popoverBinding, arrowEdge: .top) {
+        popoverContent
+      }
+      .onAppear { target.contextUse.addAnchor(anchor) }
+      .onDisappear { target.contextUse.removeAnchor(anchor) }
+  }
+
+  /// Whether the popover shows at this item. The body reads the state
+  /// itself, so a change evaluates the body again; a read in a binding
+  /// closure is not tracked.
+  private var popoverBinding: Binding<Bool> {
+    let presenter = target.contextUse
+    let isShown = presenter.isPresented(at: anchor)
+    return Binding(get: { isShown }, set: { presenter.popoverDidChange($0) })
+  }
+
+  /// The content of the popover, with the margin of the popover.
+  @ViewBuilder private var popoverContent: some View {
+    if let usage = session.usage {
+      ContextUsagePopover(usage: usage).padding(editorStyle.spacing.l)
+    }
+  }
+
+  /// Runs ``AgentCommandVerb/showContextUse`` in the thread scope.
+  private func showContextUse() {
+    target.perform(.showContextUse)
   }
 }
 
