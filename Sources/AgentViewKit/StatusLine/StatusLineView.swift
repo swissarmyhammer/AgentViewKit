@@ -723,8 +723,16 @@ struct StatusLineGauge: View {
   /// points.
   static let styleSide: CGFloat = 58
 
-  /// The side of the gauge in the status bar, in points.
-  static let valueSide: CGFloat = 30
+  /// The side of the gauge in the status bar, in points: the height of the
+  /// accessory row of the composer.
+  static let valueSide: CGFloat = DefaultPromptAccessory.rowItemHeight
+
+  /// The point size of the center text, as a part of the side.
+  static let centerFontScale: CGFloat = 0.32
+
+  /// The space between the center text and each side of the arc, as a part
+  /// of the side.
+  static let centerInset: CGFloat = 0.16
 
   /// The smallest scale of the center text, so that "100%" fits in the
   /// arc.
@@ -751,24 +759,28 @@ struct StatusLineGauge: View {
 
   var body: some View {
     let side = showsValue ? Self.valueSide : StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
-    Gauge(value: fraction) {
-      EmptyView()
-    } currentValueLabel: {
-      if showsValue {
-        Text(verbatim: Self.centerText(percentage: percentage))
-          .lineLimit(1)
-          .minimumScaleFactor(Self.centerMinimumScale)
+    Gauge(value: fraction) { EmptyView() }
+      .gaugeStyle(.accessoryCircular)
+      .tint(arc)
+      .scaleEffect(side / Self.styleSide)
+      .frame(width: side, height: side)
+      .overlay {
+        if showsValue {
+          // The style scales its own value label with the arc, so the view
+          // draws the percentage at a size that is legible at the side of
+          // the row.
+          Text(verbatim: Self.centerText(percentage: percentage))
+            .font(.system(size: side * Self.centerFontScale, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(Self.centerMinimumScale)
+            .padding(.horizontal, side * Self.centerInset)
+        }
       }
-    }
-    .gaugeStyle(.accessoryCircular)
-    .tint(arc)
-    .scaleEffect(side / Self.styleSide)
-    .frame(width: side, height: side)
-    // The gauge sits on the baseline of the line as a bundled icon does.
-    .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
-    // The gauge gives its use as text, and not its raw fraction.
-    .accessibilityElement(children: .ignore)
-    .accessibilityValue(Text(verbatim: accessibilityValue))
+      // The gauge sits on the baseline of the line as a bundled icon does.
+      .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
+      // The gauge gives its use as text, and not its raw fraction.
+      .accessibilityElement(children: .ignore)
+      .accessibilityValue(Text(verbatim: accessibilityValue))
   }
 
   /// The gradient of the arc, in the terminal palette of the theme.

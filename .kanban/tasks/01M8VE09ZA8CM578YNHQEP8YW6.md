@@ -11,6 +11,18 @@ comments:
     - `StatusBarItems` reads `\.agentCommandTarget`. The context item registers as an anchor, runs the verb on a click (and on the accessibility press action), and shows `.popover` with `ContextUsagePopover`.
     - Design change from the coordinator: the donut uses a monochromatic ramp of `\.themeAccent` (darkest step for the largest part), not the terminal palette. `ContextUsageChart.Fill` becomes `.step(index, count)` / `.free`; `fill(forPart:)`, `unknownPartFill` and `usedFill` go. New pure `ContextUsageRamp` with WCAG contrast bounds per color scheme.
   timestamp: 2026-12-02T13:36:03.379878+00:00
+- actor: claude-code
+  id: 01m8vfw89qkz6ygg8xqz3jhmfm
+  text: 'Implementation written (first build runs now). RED was a compile failure of the new tests (new types and cases missing). Added: `ContextUsageRamp` (pure ramp, bisection on a black/white mix in sRGB, so the HSB hue stays), `ContextUsePresenter` + `ContextGaugeAnchor`, `ContextUsagePopover` (Swift Charts donut), verb `showContextUse` in the new group `statusBar`, View menu place, symbol `chart.pie`, 5 catalog strings. Merged local main (8a756975, key screen `statusBarContext`) and added key screen `statusBarContextPopover` with its note. Decision: a legend row of a part with 0 or fewer tokens has a clear space in place of a chip, so its text stays in line.'
+  timestamp: 2026-12-02T13:42:34.039494+00:00
+- actor: claude-code
+  id: 01m8vgntanhwye5ybh3s79m3y3
+  text: |-
+    Build and tests.
+    - Compile trap: in StatusBarItems.swift a private `ViewModifier` with `func body(content: Content)` does not compile, because the file imports FoundationModelsACP and its `Content` type hides the associated type. The modifier uses `Self.Content`.
+    - A SwiftUI static text gives its text as its accessibility VALUE, not its label. The popover tests read values.
+    - `swift test` in the root: 2385 tests in 298 suites passed, and 58 tests in 12 suites passed. No new warning. A warning that was on main before this work stays: StatusLineView.swift, "immutable value 'style' was never used" (not in this diff).
+  timestamp: 2026-12-02T13:56:31.701617+00:00
 depends_on:
 - 01M8VDTXHBESG7BMESJC08ZSC3
 position_column: doing

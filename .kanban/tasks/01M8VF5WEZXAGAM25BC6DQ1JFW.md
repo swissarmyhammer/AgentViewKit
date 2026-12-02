@@ -1,6 +1,19 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m8vfjq7q309py19wqqmpev2p
+  text: |-
+    ### implement — stuck
+    - evidence: the cause is in EditorKit `Sources/EditorSwiftUI/EditorSymbolImage.swift`: `.symbolRenderingMode(.hierarchical)` with the tone color. On a filled severity symbol the shape is the low-opacity secondary layer, so it is dark on a dark fill. AVK `StatusBar` only passes the tone. AVK banners-dark shows the same fault.
+    - blocker: AVK must not push to EditorKit. Report sent to editorkit-a0 on 2026-12-02 with a fix proposal.
+    - next: when EditorKit is on main, update the AVK pin, run the gallery in a GO slot, check the dark banners, and close this card.
+  timestamp: 2026-12-02T13:37:21.655487+00:00
+- actor: claude-code
+  id: 01m8vfk3zjc2k3vweqvtgvvm4w
+  text: 'EditorKit took the report on its card ^bd2eq15 (same cause: status glyphs, alert icons and spinner with low contrast). An EditorKit agent works on it. editorkit-a0 sends the sha when it is on main with green CI. Then: update the AVK pin, regenerate the gallery in a GO slot, check banners-dark, and close this card.'
+  timestamp: 2026-12-02T13:37:34.706864+00:00
 position_column: todo
 position_ordinal: '8380'
 title: StatusBar severity icon has low contrast in dark mode
@@ -21,4 +34,4 @@ Find the icon color of `StatusBar` in `Sources/AgentViewKitStyle/` and use a sev
 - [ ] `swift test` is green, and the gallery banners look correct in dark mode (window slot from testudoapp-4f).
 
 ## Workflow
-- Use `/tdd` — write failing tests first, then implement to make them pass. #bug #a11y #cross-repo
+- Use `/tdd` — write failing tests first, then implement to make them pass. #bug #a11y #cross-repo #blocked-upstream

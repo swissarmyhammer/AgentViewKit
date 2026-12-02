@@ -6,12 +6,13 @@ import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 
-/// The fixtures of the "Status Bar – Context" image: the context gauge of
-/// the status bar of the composer at 0%, 45% and 85%, the three colors of
-/// the scale of its arc, and the same gauge in a status line (Testudo D228).
+/// The fixtures of the "Status Bar – Context" image: the accessory row of
+/// the composer with its context gauge at 0%, 45% and 85%, the three colors
+/// of the scale of its arc, beside the mic and the Send button, and under it
+/// the same gauge in a status line (Testudo D228).
 enum StatusBarContextGalleryFixtures {
   /// The size of the image.
-  static let size = CGSize(width: 520, height: 420)
+  static let size = CGSize(width: 520, height: 520)
 
   /// The size of the context window of each session, in tokens.
   static let windowSize = 200_000
@@ -47,8 +48,13 @@ private struct StatusBarContextGallery: View {
       ForEach(fixtures.percentages, id: \.self) { percentage in
         let session = fixtures.session(percentage: percentage)
         section(percentage == 0 ? "No usage update yet (0%)" : "\(percentage)% of the context window") {
-          HStack(spacing: editorStyle.spacing.l) {
-            StatusBarItems(session: session)
+          VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
+            // The real accessory row of the composer: the mode picker, the
+            // gauge, the mic and the Send button, so the heights compare.
+            DefaultPromptAccessory()
+              .environment(\.sessionModel, session)
+              .environment(\.promptText, .constant(AttributedString()))
+              .environment(\.promptSubmitAction, PromptSubmitAction(isEnabled: true) {})
             StatusLineGalleryFixtures.header(
               StatusLineView(session: session, sessionTitle: "Status line", model: StatusLineModel())
                 .statusLine(contextLine))

@@ -54,6 +54,14 @@ struct StatusBarItems: View {
     rendering.pieces.filter { $0.module != nil }
   }
 
+  /// Tells if a part shows only a gauge, so that its item is a circle.
+  ///
+  /// - Parameter piece: The part of the module.
+  /// - Returns: `true` when each run of the part is a gauge.
+  static func isGaugeOnly(_ piece: StatusLinePiece) -> Bool {
+    !piece.spans.isEmpty && piece.spans.allSatisfy(\.isGauge)
+  }
+
   /// The hover text of the item of a module.
   ///
   /// - Parameters:
@@ -110,8 +118,7 @@ struct StatusBarItems: View {
       StatusLinePieceText(piece: piece)
         .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
         .lineLimit(1)
-        .padding(.horizontal, editorStyle.spacing.m)
-        .padding(.vertical, editorStyle.spacing.xs)
+        .statusBarItemShape(isGauge: Self.isGaugeOnly(piece), padding: editorStyle.spacing.m)
         .capsuleGlass()
         .accessibilityElement(children: .combine)
         // A group element of macOS puts its value only in the value
@@ -148,6 +155,24 @@ extension View {
       help(Text(verbatim: text))
     } else {
       self
+    }
+  }
+}
+
+extension View {
+  /// Gives an item of the status bar the height of the accessory row
+  /// (``SwiftUI/View/composerRowItem()``): a circle of that side for a
+  /// gauge, or that height with horizontal padding for text.
+  ///
+  /// - Parameters:
+  ///   - isGauge: `true` for a part that shows only a gauge.
+  ///   - padding: The horizontal padding of a text item.
+  /// - Returns: The view in the shape of its item.
+  @ViewBuilder fileprivate func statusBarItemShape(isGauge: Bool, padding inset: CGFloat) -> some View {
+    if isGauge {
+      frame(width: DefaultPromptAccessory.rowItemHeight).composerRowItem()
+    } else {
+      padding(.horizontal, inset).composerRowItem()
     }
   }
 }

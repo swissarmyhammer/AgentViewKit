@@ -65,7 +65,10 @@
       red at 80%, from the terminal palette of the theme. Before the first usage update the gauge shows 0% \
       with the marker at the start of the arc, so it reads as a meter and not as a switch. Beside each bar \
       item, a status line shows the same use with the small gauge and its percentage. The user asked for this \
-      look on 2026-12-02 (CircularGaugeStyle is not on macOS). The images are not judged yet.
+      look on 2026-12-02 (CircularGaugeStyle is not on macOS). Each row is the real accessory row of the \
+      composer: since the same day every item of the row, the mode picker, the gauge, the mic and the Send \
+      button, has the height of a circle action button (22 points), and the gauge is a glass circle of that \
+      side (ComposerRowHeightTests checks the heights). The images are not judged yet.
       """
 
     /// The text of the note of ``ReviewGalleryScreen/thread``.

@@ -59,6 +59,13 @@ public struct DefaultPromptAccessory: View {
   /// of the submit button while the submit hook of the host runs.
   public static let submitProgressIdentifier = "prompt-submit-progress"
 
+  /// The height of each item of the row: the height of a circle action
+  /// button (``SwiftUI/View/circleAction(identifier:)``). The mode picker,
+  /// each item of the status bar and the send progress take it with
+  /// ``SwiftUI/View/composerRowItem()``, so the row is one even line (the
+  /// user, 2026-12-02).
+  static let rowItemHeight: CGFloat = 22
+
   @Environment(\.sessionModel) private var session
   @Environment(\.promptSubmitAction) private var submit
   @Environment(\.promptSubmitInProgress) private var isSubmitting
@@ -107,6 +114,7 @@ public struct DefaultPromptAccessory: View {
           PermissionModePicker(session: session)
             .labelsHidden()
             .fixedSize()
+            .composerRowItem()
         }
         if let session {
           // The status bar of the composer: each module is one glass item
@@ -123,6 +131,7 @@ public struct DefaultPromptAccessory: View {
           // is in progress.
           EditorProgressView(label: String(localized: "Sending", bundle: .module))
             .controlSize(.small)
+            .composerRowItem()
             .accessibilityIdentifier(Self.submitProgressIdentifier)
         } else {
           submitButton
@@ -169,6 +178,16 @@ public struct DefaultPromptAccessory: View {
   ) -> some View {
     EditorButton(title, systemImage: symbol, look: .action, action: action)
       .circleAction(identifier: identifier)
+  }
+}
+
+extension View {
+  /// Gives this item of the accessory row of the composer the height of
+  /// the row (``DefaultPromptAccessory/rowItemHeight``).
+  ///
+  /// - Returns: The view with the height of the row.
+  func composerRowItem() -> some View {
+    frame(height: DefaultPromptAccessory.rowItemHeight)
   }
 }
 
