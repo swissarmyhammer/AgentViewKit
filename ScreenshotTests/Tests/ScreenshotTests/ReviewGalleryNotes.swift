@@ -25,7 +25,19 @@
     /// - Throws: EditorKit `ReviewGalleryError.invalidNoteDate` when the date
     ///   of the note is not a calendar date.
     static func note(of screen: ReviewGalleryScreen) throws -> ReviewNote {
-      try ReviewNote(date: firstReviewDate, note: text(of: screen))
+      try ReviewNote(date: date(of: screen), note: text(of: screen))
+    }
+
+    /// The day of the first review of `screen`, written `yyyy-MM-dd`.
+    ///
+    /// - Parameter screen: The key screen.
+    /// - Returns: ``firstReviewDate``, or the later day of a screen that
+    ///   came after it.
+    static func date(of screen: ReviewGalleryScreen) -> String {
+      switch screen {
+      case .statusBarContext: "2026-12-02"
+      default: firstReviewDate
+      }
     }
 
     /// The text of the note of `screen`, with no date.
@@ -41,8 +53,20 @@
       case .scrolled: scrolled
       case .inspector: inspector
       case .gallery: gallery
+      case .statusBarContext: statusBarContext
       }
     }
+
+    /// The text of the note of ``ReviewGalleryScreen/statusBarContext``.
+    static let statusBarContext = """
+      The context gauge of the status bar is a SwiftUI Gauge with the accessoryCircular style: an open arc \
+      with a marker at the value and the percentage, with its percent sign, in its center (0%, 45%, 85%). \
+      The arc has the green, yellow and red scale of the default thresholds, with the yellow at 50% and the \
+      red at 80%, from the terminal palette of the theme. Before the first usage update the gauge shows 0% \
+      with the marker at the start of the arc, so it reads as a meter and not as a switch. Beside each bar \
+      item, a status line shows the same use with the small gauge and its percentage. The user asked for this \
+      look on 2026-12-02 (CircularGaugeStyle is not on macOS). The images are not judged yet.
+      """
 
     /// The text of the note of ``ReviewGalleryScreen/thread``.
     static let thread = """

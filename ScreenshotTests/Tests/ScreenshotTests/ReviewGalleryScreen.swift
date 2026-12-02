@@ -11,8 +11,8 @@
 
   /// The key screens of the review gallery (^8q34yt8): the whole thread
   /// view, the request deck in the bar, the banners, the sign-in prompt, the
-  /// list scrolled under both bars, the attachment inspector and the gallery
-  /// columns of the demo app.
+  /// list scrolled under both bars, the attachment inspector, the gallery
+  /// columns of the demo app and the context gauge of the status bar.
   ///
   /// Each screen is an EditorKit `ReviewScreen`: the real kit view with fixed
   /// preview data, which EditorKit's `ReviewGallery.record` mounts in a real
@@ -52,6 +52,10 @@
     /// and a thread in the detail.
     case gallery
 
+    /// The context gauge of the status bar of the composer at 0%, 45% and
+    /// 85%, beside the same gauge in a status line (Testudo D228).
+    case statusBarContext = "status-bar-context"
+
     /// The title of the row of the screen on the page.
     var title: String {
       switch self {
@@ -62,6 +66,7 @@
       case .scrolled: "List under both bars"
       case .inspector: "Attachment inspector"
       case .gallery: "Gallery columns"
+      case .statusBarContext: "Status Bar – Context"
       }
     }
 
@@ -70,6 +75,7 @@
       switch self {
       case .thread, .requestDeck, .banners, .signIn, .scrolled: ReviewGalleryFixtures.threadSize
       case .inspector, .gallery: ReviewGalleryFixtures.windowSize
+      case .statusBarContext: StatusBarContextGalleryFixtures.size
       }
     }
 
@@ -114,6 +120,7 @@
       case .scrolled: try await body(ReviewGalleryFixtures.scrolledScreen())
       case .inspector: try await ReviewGalleryFixtures.withInspectorScreen(body)
       case .gallery: try await ReviewGalleryFixtures.withGalleryScreen(body)
+      case .statusBarContext: try await body(reviewScreen { _ in StatusBarContextGalleryFixtures.gallery })
       }
     }
 
