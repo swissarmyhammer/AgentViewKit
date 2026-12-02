@@ -118,7 +118,8 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   ///   with no theme.
   /// - Returns: The metrics.
   @MainActor public static func probe(theme: (any Theme)? = nil) -> TranscriptRowMetrics {
-    let probe = TranscriptRowProbe(theme: theme)
+    let probe = TranscriptRowProbe(theme: theme, window: TranscriptRowProbeWindow())
+    defer { probe.window.close() }
     let style = probe.environment.editorStyle
     return TranscriptRowMetrics(
       spacingXS: style.spacing.xs, spacingS: style.spacing.s, spacingM: style.spacing.m,
@@ -201,6 +202,48 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   }
 }
 
+/// The window that holds each chrome view of the probe while the probe reads
+/// its size: a borderless window that is never ordered in, so it shows
+/// nothing and takes no focus.
+///
+/// A view in a window lays out at the backing scale of the screen of the
+/// window, as the mounted rows do. A view in no window lays out at the scale
+/// 1, and since EditorKit 8368c8aa an `EditorToolbarButton` there is 1 point
+/// lower than in a window of the scale 2 (26 and 27 points, measured on
+/// macOS 27). So a probe with no window gave each row with a toolbar button
+/// a cached height 1 to 3 points less than its mounted height.
+@MainActor final class TranscriptRowProbeWindow {
+  /// The size of the window, in points. A view reads its fitting size, so
+  /// the size of the window does not limit it.
+  private static let size = CGSize(width: 1000, height: 1000)
+
+  /// The window.
+  private let window: NSWindow
+
+  /// Makes the window. It is not ordered in.
+  init() {
+    window = NSWindow(
+      contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless], backing: .buffered, defer: true)
+    window.isReleasedWhenClosed = false
+  }
+
+  /// The fitting size of a view in the window.
+  ///
+  /// - Parameter view: The view. The window holds it only for the read.
+  /// - Returns: The fitting size.
+  func size(of view: NSView) -> CGSize {
+    window.contentView = view
+    defer { window.contentView = nil }
+    return view.fittingSize
+  }
+
+  /// Closes the window.
+  func close() {
+    window.contentView = nil
+    window.close()
+  }
+}
+
 /// Lays out the chrome views of the rows in the environment of a theme.
 @MainActor private struct TranscriptRowProbe {
   /// A text of one line.
@@ -220,6 +263,9 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   /// The theme, or `nil` for the environment with no theme.
   let theme: (any Theme)?
 
+  /// The window that holds each view while the probe reads its size.
+  let window: TranscriptRowProbeWindow
+
   /// The environment of the probe.
   var environment: EnvironmentValues {
     var values = EnvironmentValues()
@@ -234,7 +280,7 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   /// - Parameter view: The view.
   /// - Returns: The size.
   func size(of view: some View) -> CGSize {
-    NSHostingView(rootView: themed(view)).fittingSize
+    window.size(of: NSHostingView(rootView: themed(view)))
   }
 
   /// The view in the environment of the theme.
