@@ -26,24 +26,24 @@ import Testing
   }
 
   /// A production change that fails this test: the default bar does not
-  /// show the gauge and the percentage of the context window.
+  /// show the gauge of the context window. The gauge of the bar shows the
+  /// percentage in its center.
   @Test func theDefaultBarShowsTheGaugeAndThePercentageOfTheContextWindow() {
     let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
 
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: input))
 
-    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green"), .text(" ", "green"), .text("24", "green"), .text("%", "green")]])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green")]])
   }
 
   /// A production change that fails this test: before the first `usage`
-  /// update, the default bar shows no item, or it shows the empty gauge
-  /// with no percentage, so the item reads as an empty switch and not as a
-  /// meter (the user, 2026-12-02).
+  /// update, the default bar shows no item, or no empty gauge. The gauge
+  /// shows 0 in its center, so it reads as a meter and not as an empty
+  /// switch (the user, 2026-12-02).
   @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeAndZeroPercent() {
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
 
-    #expect(
-      items.map(\.spans) == [[.gauge(fraction: 0, "green"), .text(" ", "green"), .text("0", "green"), .text("%", "green")]])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0, "green")]])
   }
 
   /// A production change that fails this test: a bar with no value shows

@@ -504,7 +504,7 @@ struct StatusLineText: View {
           StatusLineText(spans: runs)
         case .gauge(let fraction, let percentage, let style):
           StatusLineGauge(
-            fraction: fraction, tint: styleColor(of: style),
+            fraction: fraction, percentage: percentage,
             accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage))
         }
       }
@@ -686,38 +686,93 @@ enum StatusLineGaugeSegment: Equatable {
   }
 }
 
-/// The context gauge of the status line: a SwiftUI `Gauge` with the
-/// circular capacity style, at the height of one line of text.
+/// The context gauge of the status line and of the status bar: a SwiftUI
+/// `Gauge` with the circular style, an open arc with a marker at the value
+/// (the user, 2026-12-02).
 ///
-/// The circular capacity style of macOS has a fixed size
-/// (``styleSide``), and a smaller frame or control size does not make it
-/// smaller. The view scales it down to the side of an icon of the line
-/// (``StatusLineIcons/side(forPointSize:)``).
+/// The arc has the green, yellow and red scale of the default thresholds of
+/// the `context` module (``arcStops``), in the terminal palette of the
+/// theme, so the marker shows where the use sits on that scale.
+///
+/// The circular style of macOS has a fixed size (``styleSide``), and a
+/// smaller frame or control size does not make it smaller. The view scales
+/// it down. In the status line it has the side of an icon of the line
+/// (``StatusLineIcons/side(forPointSize:)``) and no text. In the status bar
+/// (``SwiftUI/EnvironmentValues/statusLineGaugeShowsValue``) it has the
+/// larger ``valueSide`` and shows the percentage with its percent sign in
+/// its center (``centerText(percentage:locale:)``).
 struct StatusLineGauge: View {
+  /// One color stop of the arc.
+  struct ArcStop: Hashable {
+    /// The terminal palette entry of the color.
+    let entry: TerminalPalette.Entry
+    /// The location of the stop on the arc, from 0 to 1.
+    let location: Double
+  }
+
   /// The used part of the context window, from 0 to 1.
   let fraction: Double
 
-  /// The color of the filled part of the ring.
-  let tint: Color
+  /// The used percentage of the context window, from 0 to 100.
+  let percentage: Int
 
   /// The accessibility value, such as "42% of context used".
   let accessibilityValue: String
 
-  /// The side of a `Gauge` with the `accessoryCircularCapacity` style on
-  /// macOS, in points.
+  /// The side of a `Gauge` with the `accessoryCircular` style on macOS, in
+  /// points.
   static let styleSide: CGFloat = 58
 
+  /// The side of the gauge in the status bar, in points.
+  static let valueSide: CGFloat = 30
+
+  /// The smallest scale of the center text, so that "100%" fits in the
+  /// arc.
+  static let centerMinimumScale: CGFloat = 0.5
+
+  /// The text in the center of the gauge of the status bar.
+  ///
+  /// - Parameters:
+  ///   - percentage: The used percentage of the context window.
+  ///   - locale: The locale of the percent format.
+  /// - Returns: The percentage with its percent sign, such as "45%".
+  static func centerText(percentage: Int, locale: Locale = .current) -> String {
+    (Double(percentage) / 100).formatted(.percent.locale(locale))
+  }
+
+  /// The color stops of the arc: the colors of the default thresholds of
+  /// the `context` module, each at the limit of the threshold before it.
+  static let arcStops = [
+    ArcStop(entry: .green, location: 0), ArcStop(entry: .yellow, location: 0.5), ArcStop(entry: .red, location: 0.8),
+  ]
+
+  @Environment(\.editorTheme) private var editorTheme
+  @Environment(\.statusLineGaugeShowsValue) private var showsValue
+
   var body: some View {
-    let side = StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
-    Gauge(value: fraction) { EmptyView() }
-      .gaugeStyle(.accessoryCircularCapacity)
-      .tint(tint)
-      .scaleEffect(side / Self.styleSide)
-      .frame(width: side, height: side)
-      // The gauge sits on the baseline of the line as a bundled icon does.
-      .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
-      // The gauge gives its use as text, and not its raw fraction.
-      .accessibilityElement(children: .ignore)
-      .accessibilityValue(Text(verbatim: accessibilityValue))
+    let side = showsValue ? Self.valueSide : StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
+    Gauge(value: fraction) {
+      EmptyView()
+    } currentValueLabel: {
+      if showsValue {
+        Text(verbatim: Self.centerText(percentage: percentage))
+          .lineLimit(1)
+          .minimumScaleFactor(Self.centerMinimumScale)
+      }
+    }
+    .gaugeStyle(.accessoryCircular)
+    .tint(arc)
+    .scaleEffect(side / Self.styleSide)
+    .frame(width: side, height: side)
+    // The gauge sits on the baseline of the line as a bundled icon does.
+    .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
+    // The gauge gives its use as text, and not its raw fraction.
+    .accessibilityElement(children: .ignore)
+    .accessibilityValue(Text(verbatim: accessibilityValue))
+  }
+
+  /// The gradient of the arc, in the terminal palette of the theme.
+  private var arc: Gradient {
+    Gradient(stops: Self.arcStops.map { .init(color: editorTheme.terminalPalette[$0.entry], location: $0.location) })
   }
 }

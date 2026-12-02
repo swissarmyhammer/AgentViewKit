@@ -96,6 +96,7 @@ struct StatusBarItems: View {
       }
     }
     .followsStatusLineFolder(of: session, model: model, definition: definition)
+    .environment(\.statusLineGaugeShowsValue, true)
   }
 
   /// One item of the bar: the runs of a module on capsule glass, in the

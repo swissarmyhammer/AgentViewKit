@@ -11,16 +11,12 @@ import Foundation
 ///
 /// With no `statusbar` key, the `default` preset applies, so the context
 /// gauge shows in the composer of each session. Before the first `usage`
-/// update, the gauge is empty (0%) and the item shows no percentage.
+/// update, the gauge is empty and shows 0 in its center.
 nonisolated public enum StatusBars: StatusLinePresets {
-  /// The context format of the default bar: the gauge of the context
-  /// window that the session uses, then its percentage. The percentage and
-  /// its `%` are in a group, so before the first `usage` update the item
-  /// shows the empty gauge alone, with no bare `%` (^2k787hf).
-  static let gaugeAndPercentageFormat: StatusLineFormat = "$gauge( $percentage%)"
-
-  /// The context format of the minimal bar: only the gauge of the context
-  /// window that the session uses.
+  /// The context format of both bars: the gauge of the context window that
+  /// the session uses. The gauge of a bar shows the percentage in its
+  /// center (``SwiftUI/EnvironmentValues/statusLineGaugeShowsValue``), so
+  /// the format has no `$percentage` (the user, 2026-12-02).
   static let gaugeFormat: StatusLineFormat = "$gauge"
 
   /// The builtin presets: `default` and `minimal`.
@@ -28,8 +24,8 @@ nonisolated public enum StatusBars: StatusLinePresets {
     contextBar(
       name: StatusLines.defaultName,
       description:
-        "The gauge and the percentage of the context window that the session uses, in the color of its threshold.",
-      format: gaugeAndPercentageFormat,
+        "The gauge and the percentage of the context window that the session uses, with the color of its threshold.",
+      format: gaugeFormat,
       thresholds: ContextModule().thresholds),
     contextBar(
       name: "minimal",

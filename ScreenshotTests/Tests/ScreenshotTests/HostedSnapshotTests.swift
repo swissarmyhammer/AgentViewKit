@@ -221,6 +221,15 @@ import Testing
       size: StatusLineGalleryFixtures.size)
   }
 
+  /// The context gauge of the status bar of the composer at 0%, 45% and
+  /// 85%, beside the same gauge in a status line ("Status Bar – Context",
+  /// Testudo D228; ``StatusBarContextGalleryFixtures``).
+  @Test func theContextGaugeOfTheStatusBar() async throws {
+    try await Self.generate(
+      StatusBarContextGalleryFixtures.gallery, named: "status-bar-context",
+      size: StatusBarContextGalleryFixtures.size)
+  }
+
   /// Each view of the kit that shows a status, in each status, drawn with
   /// EditorKit's status token (``StatusGalleryFixtures``).
   @Test func theStatusOfEachKind() async throws {

@@ -23,9 +23,10 @@ import Testing
   }
 
   /// A production change that fails this test: the default bar preset
-  /// shows no context gauge, or no percentage after it.
-  @Test func defaultBarPresetShowsTheContextGaugeAndThePercentage() {
-    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge( $percentage%)")
+  /// shows no context gauge, or it shows the percentage beside the gauge
+  /// that shows it in its center (the user, 2026-12-02).
+  @Test func defaultBarPresetShowsTheContextGauge() {
+    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge")
   }
 
   /// A production change that fails this test: the `minimal` bar preset

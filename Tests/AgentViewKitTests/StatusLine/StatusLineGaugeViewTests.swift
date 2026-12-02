@@ -60,14 +60,30 @@ import Testing
   }
 
   /// A production change that fails this test: the size of the circular
-  /// capacity style of macOS changes, so the gauge does not scale to the
-  /// height of one line.
-  @Test func theCircularCapacityStyleHasTheSideThatTheGaugeScales() {
-    let gauge = Gauge(value: StatusLineSpan.fullGauge) { EmptyView() }.gaugeStyle(.accessoryCircularCapacity)
+  /// style of macOS changes, so the gauge does not scale to its side.
+  @Test func theCircularStyleHasTheSideThatTheGaugeScales() {
+    let gauge = Gauge(value: StatusLineSpan.fullGauge) { EmptyView() }.gaugeStyle(.accessoryCircular)
 
     let size = NSHostingView(rootView: gauge).fittingSize
 
     #expect(size == CGSize(width: StatusLineGauge.styleSide, height: StatusLineGauge.styleSide))
+  }
+
+  /// A production change that fails this test: the center of the gauge of
+  /// the status bar shows the percentage with no percent sign (the user,
+  /// 2026-12-02).
+  @Test func theCenterTextHasThePercentSign() {
+    let locale = Locale(identifier: "en_US")
+
+    #expect([0, 45, 100].map { StatusLineGauge.centerText(percentage: $0, locale: locale) } == ["0%", "45%", "100%"])
+  }
+
+  /// A production change that fails this test: the arc of the gauge is
+  /// not the green, yellow and red scale of the default thresholds, with
+  /// the yellow at 50% and the red at 80% (the user, 2026-12-02).
+  @Test func theArcIsTheScaleOfTheDefaultThresholds() {
+    #expect(StatusLineGauge.arcStops.map(\.entry) == [.green, .yellow, .red])
+    #expect(StatusLineGauge.arcStops.map(\.location) == [0, 0.5, 0.8])
   }
 
   /// A production change that fails this test: the gauge row puts the text
