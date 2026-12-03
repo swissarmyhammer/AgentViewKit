@@ -112,6 +112,14 @@ nonisolated struct TranscriptElementMetrics: Equatable, Sendable {
   /// The last layout of each element, by the id of its entry.
   @ObservationIgnored private var records: [TranscriptEntry.ID: Record] = [:]
 
+  /// The row keys of the changed records (``TranscriptStackRowMemo``).
+  @ObservationIgnored private(set) var changes = TranscriptChangeJournal()
+
+  /// The row keys of the elements with a record.
+  var recordedRowKeys: [String] {
+    records.keys.map(\.rowKey)
+  }
+
   /// Makes an empty record.
   init() {}
 
@@ -134,6 +142,7 @@ nonisolated struct TranscriptElementMetrics: Equatable, Sendable {
   ) {
     let old = self.height(of: shape, width: width, source: source, metrics: metrics)
     records[shape.id] = Record(width: width, height: height - metrics.padding(below: shape), isLive: true)
+    changes.note(shape.id.rowKey)
     guard self.height(of: shape, width: width, source: source, metrics: metrics) != old else { return }
     revision += 1
   }
@@ -143,7 +152,9 @@ nonisolated struct TranscriptElementMetrics: Equatable, Sendable {
   ///
   /// - Parameter id: The id of the entry of the element.
   func noteGone(_ id: TranscriptEntry.ID) {
+    guard records[id] != nil else { return }
     records[id]?.isLive = false
+    changes.note(id.rowKey)
   }
 
   /// The height of an element in the stack.

@@ -46,6 +46,14 @@ import SwiftUI
   /// The last size of the real row of each entry.
   private var sizes: [TranscriptEntry.ID: CGSize] = [:]
 
+  /// The row keys of the recorded sizes (``TranscriptStackRowMemo``).
+  private(set) var changes = TranscriptChangeJournal()
+
+  /// The row keys of the rows with a recorded size.
+  var rowKeys: [String] {
+    sizes.keys.map(\.rowKey)
+  }
+
   /// Makes an empty record.
   init() {}
 
@@ -56,6 +64,7 @@ import SwiftUI
   ///   - id: The id of the entry of the row.
   func record(_ size: CGSize, for id: TranscriptEntry.ID) {
     sizes[id] = size
+    changes.note(id.rowKey)
   }
 
   func knowsHeight(of id: TranscriptEntry.ID) -> Bool {

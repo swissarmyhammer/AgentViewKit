@@ -49,6 +49,11 @@ import Testing
   /// `nil` before the first layout and for a list with no scope.
   let commandTargets = CommandTargetRecord()
 
+  /// The width of the list. A change of it lays the list out at the new
+  /// width in the next layout of the host, as one step of a width
+  /// animation does.
+  let width = ThreadWidth(AnswerTextHitTests.size.width)
+
   /// Shows the list of `session` at the bottom.
   ///
   /// - Parameter session: The session of the list.
@@ -105,11 +110,12 @@ import Testing
     let conversation = ConversationView(session: session, anchors: anchors, frames: frames, heights: heights)
     let scoped = CommandScopeHost(
       session: session, isScoped: isInCommandScope, targets: commandTargets, content: conversation)
-    let list = HiddenEntriesHost(hidden: hiddenEntries, content: scoped)
+    let bars = HiddenEntriesHost(hidden: hiddenEntries, content: scoped)
       .environment(\.expandedBlocksStore, expandedBlocks)
       .environment(\.messageFooter, messageFooter)
       .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
       .safeAreaBar(edge: .bottom) { Self.bar(height: barHeight) }
+    let list = ThreadWidthHost(width: width, content: bars)
     window = laysOutBeforeWindow ? AnswerTextHitTests.mount(list) : Self.mountInWindow(list)
     hosting = try #require(window.contentView)
     scrollView = try #require(
@@ -526,5 +532,34 @@ enum PendingLayerDraws {
       pending.append(contentsOf: layer.sublayers ?? [])
     }
     return layers
+  }
+}
+
+/// The width of the list of a ``MovingThread``.
+///
+/// The value is observable, so a change of ``value`` changes the width of
+/// the list in its next layout.
+@MainActor @Observable final class ThreadWidth {
+  /// The width, in points.
+  var value: CGFloat
+
+  /// Makes the value.
+  ///
+  /// - Parameter value: The width, in points.
+  init(_ value: CGFloat) {
+    self.value = value
+  }
+}
+
+/// A view that gives its content the width of a ``ThreadWidth``.
+private struct ThreadWidthHost<Content: View>: View {
+  /// The width of the content.
+  let width: ThreadWidth
+
+  /// The content.
+  let content: Content
+
+  var body: some View {
+    content.frame(width: width.value)
   }
 }

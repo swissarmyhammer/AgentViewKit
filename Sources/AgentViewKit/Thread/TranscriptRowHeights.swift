@@ -76,7 +76,13 @@ import os
 
   /// The count of width changes. A result for an older width is not
   /// published.
-  @ObservationIgnored private var generation = 0
+  @ObservationIgnored private(set) var generation = 0
+
+  /// The row keys of the published heights, so the stack of the thread
+  /// reads again only the rows with a new height
+  /// (``TranscriptStackRowMemo``). It is observable: a reader evaluates
+  /// again when the cache publishes a height.
+  private(set) var changes = TranscriptChangeJournal()
 
   /// The appearance of the pictures, or `nil` before the first
   /// ``noteAppearance(_:)``. With no appearance, the worker draws no
@@ -557,6 +563,7 @@ import os
     for result in results where revisions[result.rowKey] == result.revision {
       heights[result.rowKey] = result.height
       exactHeights[result.rowKey] = result.isExact ? result.height : nil
+      changes.note(result.rowKey)
       if picturesAreCurrent {
         publishPictures(result.pictures, of: result.rowKey)
       }

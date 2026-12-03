@@ -468,6 +468,10 @@ struct TranscriptRowStack: View {
   /// The width of the stack, or zero before its first layout.
   @State private var width: CGFloat = .zero
 
+  /// The heights of the rows of the last geometry, so a change reads again
+  /// only the rows whose height can change (card 01M8YQETVV54385M9RPD8P88RT).
+  @State private var rowMemo = TranscriptStackRowMemo()
+
   var body: some View {
     let transcript = session.transcript.hiding(hiddenEntries)
     let metrics = metrics
@@ -492,7 +496,10 @@ struct TranscriptRowStack: View {
   /// The geometry of the shown rows from the heights that are known now.
   ///
   /// The body reads the count of the records of the elements and the
-  /// heights of the cache of the rows, so a new height evaluates it again.
+  /// journal of the cache of the rows, so a new height evaluates it again.
+  /// It reads again only the rows whose height can change
+  /// (``TranscriptStackRowMemo``): a width step does not read the height of
+  /// each row (card 01M8YQETVV54385M9RPD8P88RT).
   ///
   /// The stack shows at most each entry of the transcript. The stack reads
   /// the transcript itself, and ``shownCount`` comes from the list, so a
@@ -508,23 +515,26 @@ struct TranscriptRowStack: View {
   ) -> TranscriptStackGeometry {
     _ = elements.revision
     let first = transcript.count - min(shownCount, transcript.count)
-    let positions = first..<transcript.count
-    let heights = positions.map { position in
+    let rowKeys = transcript[first...].map(\.rowKey)
+    let shape = TranscriptStackRowMemo.Shape(
+      rowKeys: rowKeys, placements: placements, metrics: metrics, cache: rowHeights.cache.map(ObjectIdentifier.init))
+    let width = width
+    let read = rowMemo.rows(shape: shape, width: width, elements: elements, source: rowHeights) { index in
       #if DEBUG
         BodyEvaluationCounter.note(Self.heightReadCounterKey(for: session))
       #endif
-      let entry = transcript[position]
+      let position = first + index
+      let id = transcript[position].id
       let shape = TranscriptElementShape(
-        id: entry.id, lineCount: placements.lines(at: .after(entry.id)).count,
-        isLast: position == transcript.count - 1)
-      return elements.height(of: shape, width: width, source: rowHeights, metrics: metrics)
+        id: id, lineCount: placements.lines(at: .after(id)).count, isLast: position == transcript.count - 1)
+      return TranscriptStackRowMemo.Row(
+        height: elements.height(of: shape, width: width, source: rowHeights, metrics: metrics),
+        isLaidOut: elements.isLaidOut(id, width: width),
+        isKnown: elements.isKnown(id, width: width, source: rowHeights))
     }
-    let rows = TranscriptRowGeometry(
-      rowKeys: positions.map { transcript[$0].rowKey }, heights: heights, spacing: metrics.spacing)
-    let isLaidOut = positions.map { elements.isLaidOut(transcript[$0].id, width: width) }
-    let isKnown = positions.map { elements.isKnown(transcript[$0].id, width: width, source: rowHeights) }
+    let rows = TranscriptRowGeometry(rowKeys: rowKeys, heights: read.heights, spacing: metrics.spacing)
     return TranscriptStackGeometry(
-      firstPosition: first, rows: rows, isLaidOut: isLaidOut, isKnown: isKnown, hidden: hiddenEntries)
+      firstPosition: first, rows: rows, isLaidOut: read.isLaidOut, isKnown: read.isKnown, hidden: hiddenEntries)
   }
 
   /// The geometry to lay out: the geometry that the stack laid out last,
