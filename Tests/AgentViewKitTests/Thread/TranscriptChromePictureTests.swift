@@ -7,9 +7,10 @@ import Testing
 @testable import AgentViewKit
 
 /// No picture of a chrome line of a flat row shows the placeholder of
-/// `ImageRenderer` (card ^8xzttA): a yellow box with a red prohibited sign,
-/// which the renderer draws in place of a platform view that it cannot
-/// draw. The user saw the placeholder on transcript rows while scrolling.
+/// `ImageRenderer` (card 01M8XZTTA1WY6XZ6EZXY2VFABQ): a yellow box with a
+/// red prohibited sign, which the renderer draws in place of a platform
+/// view that it cannot draw. The user saw the placeholder on transcript
+/// rows while scrolling.
 ///
 /// The tests draw each chrome line through
 /// ``TranscriptChromePictures/image(of:size:environment:)``, the path of the

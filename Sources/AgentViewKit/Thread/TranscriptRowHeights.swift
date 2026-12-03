@@ -119,6 +119,11 @@ import os
   /// computation.
   @ObservationIgnored private var queue = TranscriptRowHeightQueue()
 
+  /// The rows of the transcript far from the view that wait for the
+  /// computation at a new width: the drain queues them when it has done the
+  /// rows of the queue at that width (card 01M8YAFW1WHWYHTSZPMFBH0BA6).
+  @ObservationIgnored private var deferredRows: Set<String> = []
+
   /// The task that sends the rows of the queue to the worker, batch by
   /// batch, or `nil` when no row waits.
   @ObservationIgnored private var drain: Task<Void, Never>?
@@ -209,8 +214,15 @@ import os
   /// Gives the rows and their width.
   ///
   /// The cache copies each entry that it does not know yet, and computes its
-  /// height. When the width changes, it computes each row again. The rows
-  /// in view come first, then the rows out from them.
+  /// height. The rows in view come first, then the rows out from them.
+  ///
+  /// When the width changes, such as in each step of the animation of the
+  /// chat when an inspector opens, the cache queues the rows in view, the
+  /// ``widthStepReach`` rows on each side of them and the changed rows. The
+  /// other rows wait (``deferredRows``): the drain queues them when it has
+  /// done these rows and the width did not change again. Thus one step of
+  /// a width animation does not compute each row of a long transcript
+  /// (the user: "the inspector opening is incredibly slow").
   ///
   /// - Parameters:
   ///   - entries: The transcript entries, in the order of the rows.
@@ -223,7 +235,25 @@ import os
     let keys = entries.map(\.rowKey)
     queue.setRows(keys)
     queue.noteRowsInView(rowsInView)
-    compute(widthChanged ? keys : changed)
+    guard widthChanged else {
+      compute(changed)
+      return
+    }
+    let near = Array(queue.rowKeys(near: Self.widthStepReach))
+    queue.removeAll()
+    deferredRows = Set(keys).subtracting(near).subtracting(changed)
+    compute(near + changed)
+  }
+
+  /// The number of rows above and below the rows in view that a width
+  /// change computes at once. The other rows wait until these rows are done
+  /// at that width.
+  static let widthStepReach = 8
+
+  /// The number of rows that wait in the queue for the worker. The rows
+  /// that wait for a width to settle (``deferredRows``) are not in it.
+  var queuedRowCount: Int {
+    queue.count
   }
 
   /// Gives the cache the rows in view. The next batch of the computation
@@ -233,7 +263,19 @@ import os
   ///   range when no row in view is known.
   public func noteRowsInView(_ rowsInView: Range<Int>) {
     queue.noteRowsInView(rowsInView)
+    queueDeferredRowsNearView()
     drawPicturesNearView()
+  }
+
+  /// Queues the rows near the new rows in view that wait for a width to
+  /// settle (``deferredRows``), so a row that a scroll reaches gets its
+  /// height at the new width.
+  private func queueDeferredRowsNearView() {
+    guard !deferredRows.isEmpty else { return }
+    let near = queue.rowKeys(near: Self.widthStepReach).filter { deferredRows.contains($0) }
+    guard !near.isEmpty else { return }
+    deferredRows.subtract(near)
+    compute(near)
   }
 
   /// The number of rows above and below the rows in view whose pictures
@@ -257,7 +299,10 @@ import os
   /// Records the rows and their width, and starts no computation.
   ///
   /// The cache copies each entry that it does not know yet. A new width
-  /// starts a new width generation, and removes each published height.
+  /// starts a new width generation, and removes each exact height and each
+  /// picture. The published heights stay as the estimates of the rows
+  /// until the cache computes them at the new width, so a width step does
+  /// not make each row of the stack lay out again.
   /// ``update(entries:width:rowsInView:)`` then computes the rows, and
   /// ``computeHeights(of:)`` computes the rows that its caller names.
   ///
@@ -269,7 +314,6 @@ import os
     if width != self.width {
       self.width = width
       generation += 1
-      heights = [:]
       exactHeights = [:]
       pictures.removeAll()
     }
@@ -417,7 +461,7 @@ import os
   /// - Parameter keys: The row keys.
   private func compute(_ keys: [String]) {
     queue.add(keys)
-    guard drain == nil, !queue.isEmpty else { return }
+    guard drain == nil, !queue.isEmpty || !deferredRows.isEmpty else { return }
     drain = Task { [weak self] in
       while let batch = self?.nextBatch(), !Task.isCancelled {
         guard let worker = self?.worker else { return }
@@ -445,10 +489,16 @@ import os
     let pass: TranscriptRowHeightWorker.Pass
   }
 
-  /// Takes the next batch out of the queue.
+  /// Takes the next batch out of the queue. When the queue is empty, the
+  /// rows that wait for the width to settle (``deferredRows``) go into it
+  /// first: the rows near the view of the current width are done.
   ///
   /// - Returns: The batch, or `nil` when no row waits.
   private func nextBatch() -> Batch? {
+    if queue.isEmpty, !deferredRows.isEmpty {
+      queue.add(deferredRows)
+      deferredRows.removeAll()
+    }
     let jobs = queue.next(limit: Self.batchSize).compactMap { pick in
       contents[pick.rowKey].map {
         TranscriptRowHeightWorker.Job(

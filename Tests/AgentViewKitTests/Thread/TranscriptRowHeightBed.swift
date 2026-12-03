@@ -313,8 +313,10 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
     return hosting.frame.height
   }
 
-  /// Gives a cache one entry, and waits until the cache publishes its
-  /// height.
+  /// Gives a cache one entry, and waits until the cache has computed and
+  /// published its height at `width`. A cache keeps the height of the width
+  /// before as an estimate, so the wait is on the computation, and not on a
+  /// published height.
   ///
   /// - Parameters:
   ///   - entry: The entry of the row.
@@ -327,7 +329,7 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
     sourceLocation: SourceLocation = #_sourceLocation
   ) async throws -> CGFloat {
     heights.update(entries: [entry], width: width, rowsInView: 0..<1)
-    await ObservationWait.until(sourceLocation: sourceLocation) { heights.height(of: entry.rowKey) != nil }
+    await heights.finishPendingHeights()
     return try #require(heights.height(of: entry.rowKey), sourceLocation: sourceLocation)
   }
 }

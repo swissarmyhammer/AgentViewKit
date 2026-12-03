@@ -51,6 +51,17 @@ nonisolated struct TranscriptRowHeightQueue {
     pending.isEmpty
   }
 
+  /// The number of rows that wait for their computation.
+  var count: Int {
+    pending.count
+  }
+
+  /// Removes each row that waits, such as the rows of an old width.
+  mutating func removeAll() {
+    pending.removeAll()
+    order = nil
+  }
+
   /// Gives the queue the rows of the transcript.
   ///
   /// - Parameter keys: The row keys, in the order of the rows.
