@@ -390,6 +390,11 @@ struct TranscriptMessageActionsLine: View {
 /// row. The picture is larger than the place by ``TranscriptChromePictures/bleed``
 /// on each edge, so a part of the line that the real view draws past its
 /// frame, such as the separator of a block header, is in the picture too.
+///
+/// When the renderer cannot draw the line, such as a line that holds a
+/// platform view, the view shows the real view of the line with no hit
+/// test in place of a picture, so the row never shows the placeholder of
+/// the renderer.
 struct TranscriptChromeLineView: View {
   /// The chrome line.
   let line: TranscriptChromeLine
@@ -410,6 +415,11 @@ struct TranscriptChromeLineView: View {
         if let image {
           Image(image, scale: environment.displayScale, label: Text(verbatim: line.spokenText))
             .offset(x: -TranscriptChromePictures.bleed, y: -TranscriptChromePictures.bleed)
+        } else {
+          line.view
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
       }
   }
@@ -460,6 +470,10 @@ struct TranscriptChromeLineView: View {
   private var pictures = TranscriptPictureCache<Key, CGImage>(
     byteLimit: defaultMebibytes * TranscriptRowHeightWorker.bytesPerMebibyte)
 
+  /// The keys of the lines that the renderer cannot draw, so the renderer
+  /// does not try them again.
+  private var undrawable: Set<Key> = []
+
   /// Makes the pictures with no picture.
   init() {}
 
@@ -479,16 +493,20 @@ struct TranscriptChromeLineView: View {
   ///   - line: The line.
   ///   - size: The size of the place of the line.
   ///   - environment: The environment of the row.
-  /// - Returns: The picture, or `nil` when the renderer draws nothing.
+  /// - Returns: The picture, or `nil` when the renderer cannot draw the
+  ///   line.
   func image(of line: TranscriptChromeLine, size: CGSize, environment: EnvironmentValues) -> CGImage? {
     let appearance = TranscriptTextAppearance(colorScheme: environment.colorScheme, scale: environment.displayScale)
     let key = Key(line: line, width: size.width, height: size.height, appearance: appearance)
     if let kept = pictures[key] {
       return kept
     }
+    if undrawable.contains(key) {
+      return nil
+    }
     guard let image = render(line, size: size, environment: environment) else {
-      assertionFailure("the renderer drew no picture of \(line)")
-      Self.logger.error("the renderer drew no picture of a chrome line; the line stays clear")
+      Self.logger.error("the renderer cannot draw a chrome line; the row shows its real view")
+      undrawable.insert(key)
       return nil
     }
     pictures.insert(image, forKey: key)
@@ -498,6 +516,7 @@ struct TranscriptChromeLineView: View {
   /// Drops each picture, such as for a new theme.
   func removeAll() {
     pictures.removeAll()
+    undrawable.removeAll()
   }
 
   /// Draws the real view of a line at a size, with the bleed on each edge.
@@ -506,18 +525,36 @@ struct TranscriptChromeLineView: View {
   ///   - line: The line.
   ///   - size: The size of the place of the line.
   ///   - environment: The environment of the row.
-  /// - Returns: The picture, or `nil` when the renderer draws nothing.
+  /// - Returns: The picture, or `nil` when the renderer cannot draw the
+  ///   line.
   private func render(_ line: TranscriptChromeLine, size: CGSize, environment: EnvironmentValues) -> CGImage? {
     #if DEBUG
       BodyEvaluationCounter.note(Self.counterKey(for: line))
     #endif
+    return Self.picture(of: line.view, size: size, environment: environment)
+  }
+
+  /// Draws a view at a size, with the bleed on each edge.
+  ///
+  /// `ImageRenderer` cannot draw a platform view, such as an AppKit
+  /// control: in its place, it draws a yellow box with a red prohibited
+  /// sign. A picture with that placeholder is not a picture of the view.
+  ///
+  /// - Parameters:
+  ///   - content: The view.
+  ///   - size: The size of the place of the view.
+  ///   - environment: The environment of the row.
+  /// - Returns: The picture, or `nil` when the renderer draws nothing or
+  ///   draws the placeholder.
+  static func picture(of content: some View, size: CGSize, environment: EnvironmentValues) -> CGImage? {
     let renderer = ImageRenderer(
-      content: line.view
+      content: content
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .padding(Self.bleed)
+        .padding(bleed)
         .environment(\.self, environment))
     renderer.scale = environment.displayScale
-    return renderer.cgImage
+    guard let image = renderer.cgImage, !RendererPlaceholder.isIn(image) else { return nil }
+    return image
   }
 }
 
@@ -552,6 +589,48 @@ extension TranscriptChromeLine {
     case .messageActions: ""
     case .codeBlockHeader(let title), .thoughtHeader(let title): title
     case .toolCallHeader(let header): ToolCallView.accessibilityLabel(title: header.title, status: header.status)
+    }
+  }
+}
+
+/// The placeholder that `ImageRenderer` draws in place of a platform view: a
+/// yellow box with a red prohibited sign.
+enum RendererPlaceholder {
+  /// The least red and green of a pixel of the yellow box, of 255.
+  static let leastRedAndGreen: UInt8 = 160
+
+  /// The most blue of a pixel of the yellow box, of 255.
+  static let mostBlue: UInt8 = 80
+
+  /// The least alpha of a pixel of the yellow box, of 255.
+  static let leastAlpha: UInt8 = 200
+
+  /// Tells if a picture has a pixel of the yellow box.
+  ///
+  /// No chrome line draws an opaque pure yellow, so one such pixel is the
+  /// placeholder.
+  ///
+  /// - Parameter image: The picture.
+  /// - Returns: `true` when an opaque pixel has a high red, a high green and
+  ///   a low blue, or when the picture cannot be read.
+  static func isIn(_ image: CGImage) -> Bool {
+    let width = image.width
+    let height = image.height
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+      guard
+        let space = CGColorSpace(name: CGColorSpace.sRGB),
+        let context = CGContext(
+          data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return false }
+      context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+      return true
+    }
+    guard drawn else { return true }
+    return stride(from: 0, to: bytes.count, by: 4).contains { index in
+      bytes[index + 3] >= leastAlpha && bytes[index] >= leastRedAndGreen && bytes[index + 1] >= leastRedAndGreen
+        && bytes[index + 2] <= mostBlue
     }
   }
 }
