@@ -37,13 +37,13 @@ import Testing
   }
 
   /// A production change that fails this test: before the first `usage`
-  /// update, the default bar shows no item, or no empty gauge. The gauge
-  /// shows 0 in its center, so it reads as a meter and not as an empty
-  /// switch (the user, 2026-12-02).
-  @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeAndZeroPercent() {
+  /// update, the default bar shows no item, or no empty gauge, or the
+  /// gauge shows a percentage such as "0%" (the user, 2026-12-03: "clearly
+  /// wrong" on a forked session whose real use is 8%).
+  @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeWithNoPercentage() {
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
 
-    #expect(items.map(\.spans) == [[.gauge(fraction: 0, "green")]])
+    #expect(items.map(\.spans) == [[StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: "green")]])
   }
 
   /// A production change that fails this test: a bar with no value shows

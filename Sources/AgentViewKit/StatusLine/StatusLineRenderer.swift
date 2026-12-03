@@ -13,12 +13,13 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
     case icon(String)
     /// The gauge of the `$gauge` reference of the `context` module: the
     /// used part of the context window, from 0 (empty) to 1 (full), and its
-    /// percentage. The line draws it as a SwiftUI `Gauge` in the color of
-    /// the style of the run. The plain text and the accessibility value of
-    /// the run show the percentage, so that they show the number of the
-    /// `$percentage` text of the module. Make it with
-    /// ``StatusLineSpan/gauge(fraction:_:)``, which clamps the fraction.
-    case gauge(fraction: Double, percentage: Int)
+    /// percentage, or `nil` before the first `usage` update. The line draws
+    /// it as a SwiftUI `Gauge` in the color of the style of the run. The
+    /// plain text and the accessibility value of the run show the
+    /// percentage, so that they show the number of the `$percentage` text
+    /// of the module. Make it with ``StatusLineSpan/gauge(fraction:_:)``,
+    /// which clamps the fraction.
+    case gauge(fraction: Double, percentage: Int?)
   }
 
   /// What the run shows.
@@ -95,10 +96,24 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
 
   /// The accessibility value of a gauge.
   ///
-  /// - Parameter percentage: The used percentage of the context window.
-  /// - Returns: The localized text, such as "42% of context used".
-  static func gaugeAccessibilityValue(percentage: Int) -> String {
-    String(localized: "\(percentage)% of context used", bundle: .module)
+  /// - Parameter percentage: The used percentage of the context window, or
+  ///   `nil` before the first `usage` update.
+  /// - Returns: The localized text, such as "42% of context used", or "No
+  ///   context use yet" for `nil`.
+  static func gaugeAccessibilityValue(percentage: Int?) -> String {
+    guard let percentage else { return String(localized: "No context use yet", bundle: .module) }
+    return String(localized: "\(percentage)% of context used", bundle: .module)
+  }
+
+  /// The run of the empty gauge of a context with no known use: before the
+  /// first `usage` update, or for a context window of size 0. It has no
+  /// percentage, so it shows no number (the user, 2026-12-03: "0%" on a
+  /// forked session whose real use is 8% is "clearly wrong").
+  ///
+  /// - Parameter style: The style of the run.
+  /// - Returns: The run.
+  static func unknownUseGauge(_ style: StatusLineStyle) -> StatusLineSpan {
+    StatusLineSpan(.gauge(fraction: emptyGauge, percentage: nil), style: style)
   }
 
   /// The percentage of a gauge fraction, rounded.
@@ -120,13 +135,13 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
 
   /// The text of the run for VoiceOver and for a plain copy: the text, the
   /// name of an icon, nothing for an SF Symbol, and the percentage of a
-  /// gauge, such as `42%`.
+  /// gauge, such as `42%`, or nothing for a gauge with no percentage.
   public var plainText: String {
     switch content {
     case .text(let text): text
     case .sfSymbol: ""
     case .icon(let name): name
-    case .gauge(_, let percentage): "\(percentage)%"
+    case .gauge(_, let percentage): percentage.map { "\($0)%" } ?? ""
     }
   }
 }
@@ -528,11 +543,10 @@ nonisolated public enum StatusLineRenderer {
   }
 
   /// The runs of the `context` module. Before the first `usage` update, and
-  /// for a context window of size 0, only `$gauge` and `$percentage` have a
-  /// value: an empty gauge at 0%, so that the gauge always shows (the user,
-  /// 2026-12-01: "on by default") and reads as a meter, not as an empty
-  /// switch (the user, 2026-12-02). A format with no `$gauge` then shows
-  /// nothing.
+  /// for a context window of size 0, only `$gauge` has a value: an empty
+  /// gauge with no percentage, so that the gauge always shows (the user,
+  /// 2026-12-01: "on by default") and shows no number that is not known
+  /// (the user, 2026-12-03). A format with no `$gauge` then shows nothing.
   private static func context(_ module: ContextModule, used: Int?, size: Int?) -> [StatusLineSpan]? {
     guard !module.disabled else { return nil }
     guard let used, let size, size > 0 else {
@@ -541,7 +555,7 @@ nonisolated public enum StatusLineRenderer {
       return render(
         module.format, style: style,
         references: [
-          "gauge": [.gauge(fraction: StatusLineSpan.emptyGauge, style)], "percentage": [.text("0", style)],
+          "gauge": [.unknownUseGauge(style)], "percentage": [],
         ])
     }
     let percentage = percentage(used: used, size: size)

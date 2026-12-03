@@ -50,13 +50,14 @@ import Testing
   }
 
   /// A production change that fails this test: the line draws nothing for
-  /// a session with no `usage` update, and not an empty gauge.
-  @Test func theEmptyGaugeGivesZeroAsTheValueOfTheModule() async throws {
+  /// a session with no `usage` update, and not an empty gauge, or the
+  /// empty gauge gives a use of 0%.
+  @Test func theEmptyGaugeGivesNoUseYetAsTheValueOfTheModule() async throws {
     let line = try Self.gaugeLine(used: nil, size: nil)
 
     let value = await ControlProbe.read(Self.contextIdentifier, in: line, accessibilityValue(of:))
 
-    #expect(value == "0% of context used")
+    #expect(value == "No context use yet")
   }
 
   /// A production change that fails this test: the size of the circular
@@ -76,6 +77,13 @@ import Testing
     let locale = Locale(identifier: "en_US")
 
     #expect([0, 45, 100].map { StatusLineGauge.centerText(percentage: $0, locale: locale) } == ["0%", "45%", "100%"])
+  }
+
+  /// A production change that fails this test: the center of the gauge
+  /// shows "0%" before the first `usage` update (the user, 2026-12-03:
+  /// "clearly wrong" on a forked session whose real use is 8%).
+  @Test func theCenterOfAGaugeWithNoUsageHasNoText() {
+    #expect(StatusLineGauge.centerText(percentage: nil, locale: Locale(identifier: "en_US")) == nil)
   }
 
   /// A production change that fails this test: the arc of the gauge is

@@ -1551,6 +1551,17 @@
         }
       }
     },
+    "No context use yet" : {
+      "comment" : "The VoiceOver value of the context gauge of the status line before the first usage update of the session.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No context use yet"
+          }
+        }
+      }
+    },
     "No inspector shows the file here." : {
       "localizations" : {
         "en" : {

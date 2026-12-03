@@ -666,7 +666,7 @@ enum StatusLineGaugeSegment: Equatable {
   /// A sequence of runs with no gauge.
   case text([StatusLineSpan])
   /// A gauge, with its fraction, its percentage and its style.
-  case gauge(fraction: Double, percentage: Int, style: StatusLineStyle)
+  case gauge(fraction: Double, percentage: Int?, style: StatusLineStyle)
 
   /// The parts of a set of runs, in order.
   ///
@@ -713,8 +713,9 @@ struct StatusLineGauge: View {
   /// The used part of the context window, from 0 to 1.
   let fraction: Double
 
-  /// The used percentage of the context window, from 0 to 100.
-  let percentage: Int
+  /// The used percentage of the context window, from 0 to 100, or `nil`
+  /// before the first `usage` update.
+  let percentage: Int?
 
   /// The accessibility value, such as "42% of context used".
   let accessibilityValue: String
@@ -741,11 +742,13 @@ struct StatusLineGauge: View {
   /// The text in the center of the gauge of the status bar.
   ///
   /// - Parameters:
-  ///   - percentage: The used percentage of the context window.
+  ///   - percentage: The used percentage of the context window, or `nil`
+  ///     before the first `usage` update.
   ///   - locale: The locale of the percent format.
-  /// - Returns: The percentage with its percent sign, such as "45%".
-  static func centerText(percentage: Int, locale: Locale = .current) -> String {
-    (Double(percentage) / 100).formatted(.percent.locale(locale))
+  /// - Returns: The percentage with its percent sign, such as "45%", or
+  ///   `nil` for no percentage: the gauge then shows no text.
+  static func centerText(percentage: Int?, locale: Locale = .current) -> String? {
+    percentage.map { (Double($0) / 100).formatted(.percent.locale(locale)) }
   }
 
   /// The color stops of the arc: the colors of the default thresholds of
@@ -765,11 +768,11 @@ struct StatusLineGauge: View {
       .scaleEffect(side / Self.styleSide)
       .frame(width: side, height: side)
       .overlay {
-        if showsValue {
+        if showsValue, let center = Self.centerText(percentage: percentage) {
           // The style scales its own value label with the arc, so the view
           // draws the percentage at a size that is legible at the side of
           // the row.
-          Text(verbatim: Self.centerText(percentage: percentage))
+          Text(verbatim: center)
             .font(.system(size: side * Self.centerFontScale, weight: .semibold).monospacedDigit())
             .lineLimit(1)
             .minimumScaleFactor(Self.centerMinimumScale)

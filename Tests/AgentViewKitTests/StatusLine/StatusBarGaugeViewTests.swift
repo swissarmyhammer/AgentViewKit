@@ -23,7 +23,8 @@ import Testing
 
   /// A production change that fails this test: the bar shows no context
   /// item for a session with no `usage` update, so the empty gauge does not
-  /// show.
+  /// show, or the item tells a use of 0% that is not known (the user,
+  /// 2026-12-03).
   ///
   /// An item of the bar is a text element with the value of its gauge, so
   /// XCUITest and VoiceOver read the value. A group element keeps no value
@@ -35,6 +36,6 @@ import Testing
       accessibilityString(Self.valueSelector, of: $0)
     }
 
-    #expect(value == "0% of context used")
+    #expect(value == "No context use yet")
   }
 }

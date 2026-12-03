@@ -68,19 +68,42 @@ import Testing
 
   /// A production change that fails this test: the module shows nothing
   /// before the first `usage` update, and not an empty gauge (the user,
-  /// 2026-12-01: "on by default").
-  @Test func theGaugeWithNoUsageIsEmpty() throws {
+  /// 2026-12-01: "on by default"), or the empty gauge has a percentage,
+  /// such as "0%" on a forked session whose real use is 8% (the user,
+  /// 2026-12-03: "clearly wrong").
+  @Test func theGaugeWithNoUsageIsEmptyAndHasNoPercentage() throws {
     let spans = try Self.gaugeSpans(used: nil, size: nil)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: 0)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: nil)])
   }
 
   /// A production change that fails this test: a context of size 0 divides
-  /// by 0, or shows nothing.
-  @Test func theGaugeOfAContextOfSizeZeroIsEmpty() throws {
+  /// by 0, shows nothing, or shows a percentage.
+  @Test func theGaugeOfAContextOfSizeZeroIsEmptyAndHasNoPercentage() throws {
     let spans = try Self.gaugeSpans(used: 10, size: 0)
 
-    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: 0)])
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: nil)])
+  }
+
+  /// A production change that fails this test: the `$percentage` text of
+  /// the module shows "0" before the first `usage` update.
+  @Test func thePercentageTextWithNoUsageIsEmpty() throws {
+    var definition = StatusLines.defaultDefinition
+    definition.context.format = try StatusLineFormat(parsing: "$gauge$percentage")
+
+    let spans = StatusLineRenderer.moduleSpans(.context, definition: definition, input: StatusLineInput())
+
+    #expect(spans?.map(\.content) == [.gauge(fraction: 0, percentage: nil)])
+  }
+
+  /// A production change that fails this test: VoiceOver reads a use of
+  /// "0%" for a gauge with no `usage` update, and not that the use is not
+  /// known yet.
+  @Test func theGaugeWithNoUsageGivesNoPercentageToVoiceOver() {
+    let span = StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: .plain)
+
+    #expect(span.accessibilityValue == "No context use yet")
+    #expect(span.plainText == "")
   }
 
   /// A production change that fails this test: the default format of the
@@ -155,11 +178,12 @@ import Testing
   }
 
   /// A production change that fails this test: the empty gauge of a session
-  /// with no usage has no accessibility value.
-  @Test func theAccessibilityValueOfAnEmptyGaugeTellsZero() throws {
+  /// with no usage has no accessibility value, or tells a use of 0% that is
+  /// not known (the user, 2026-12-03).
+  @Test func theAccessibilityValueOfAnEmptyGaugeTellsNoUseYet() throws {
     let spans = try Self.gaugeSpans(used: nil, size: nil)
 
-    #expect(spans?.map(\.accessibilityValue) == ["0% of context used"])
+    #expect(spans?.map(\.accessibilityValue) == ["No context use yet"])
   }
 
   /// A production change that fails this test: a text run gives an
