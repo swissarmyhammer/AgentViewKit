@@ -505,7 +505,9 @@ struct TranscriptChromeLineView: View {
       return nil
     }
     guard let image = render(line, size: size, environment: environment) else {
-      Self.logger.error("the renderer cannot draw a chrome line; the row shows its real view")
+      Self.logger.error(
+        "the renderer cannot draw the chrome line \(String(describing: line), privacy: .public); the row shows its real view"
+      )
       undrawable.insert(key)
       return nil
     }
