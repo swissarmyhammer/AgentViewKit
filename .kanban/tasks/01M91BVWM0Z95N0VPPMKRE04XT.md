@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: 8b80
+position_column: done
+position_ordinal: fffffffffc80
 title: An empty file shows the icon of its type, not a blank Quick Look page
 ---
 Request of testudoapp-d2 (2026-12-04). For a file of size 0, Quick Look gives a blank white page as its thumbnail. So `FileIcon` shows a blank page for an empty `Package.swift` or `README.md`, in the file pill (`AttachmentChip`) and in the Files rows of Testudo. Testudo has a local workaround (`Sources/TestudoKit/Windows/FileItemIcon.swift`, f079141) and removes it when this fix is on main.
