@@ -172,6 +172,7 @@ public struct EditorKitPromptEditor: View {
     .background(PromptCaretProbe(locator: session.caretLocator))
     // The editor is in the field glass of the composer. So the composer
     // shows the menu on its own glass above the field (D110 (c)).
+    .preference(key: PromptEditorMenuShownKey.self, value: Self.showsMenu(completion, commands: kitCommands))
     .anchorPreference(key: PromptEditorMenuKey.self, value: .bounds) { anchor in
       menu(completion, model: model).map { content in
         PromptEditorMenu(
@@ -267,11 +268,31 @@ public struct EditorKitPromptEditor: View {
   ///   - model: The model of the editor.
   /// - Returns: The menu, or `nil` when the editor shows no menu.
   private func menu(_ completion: CompletionSessionState, model: EditorModel) -> AnyView? {
-    if completion.isOpen, !completion.listedItems.isEmpty {
+    if Self.showsCompletionList(completion) {
       return AnyView(completionList(completion, model: model))
     }
     guard Self.showsNoCommandsNote(completion, commands: kitCommands) else { return nil }
     return AnyView(noCommandsNote)
+  }
+
+  /// Whether the editor shows the completion list: the session is open and
+  /// lists an item.
+  ///
+  /// - Parameter completion: The completion session of the editor.
+  /// - Returns: `true` when the list shows.
+  static func showsCompletionList(_ completion: CompletionSessionState) -> Bool {
+    completion.isOpen && !completion.listedItems.isEmpty
+  }
+
+  /// Whether the editor shows a menu above the field: the completion list,
+  /// or the note of no commands (card 01M90K55D5D8H81WG286H8TXF4).
+  ///
+  /// - Parameters:
+  ///   - completion: The completion session of the editor.
+  ///   - commands: The kit commands of the session.
+  /// - Returns: `true` when a menu shows.
+  static func showsMenu(_ completion: CompletionSessionState, commands: [AvailableCommand]?) -> Bool {
+    showsCompletionList(completion) || showsNoCommandsNote(completion, commands: commands)
   }
 
   /// The list of the open completion session.

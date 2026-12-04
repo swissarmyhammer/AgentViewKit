@@ -181,9 +181,12 @@ enum SnapshotFixtures {
 
   /// A session whose agent reports two slash commands: one that takes text,
   /// whose row shows the hint of its input as the detail, and one that takes
-  /// no input, whose row shows no detail.
+  /// no input, whose row shows no detail. The agent is idle with no stop
+  /// reason, so the state banner shows "The agent is ready".
   static var commandsSession: SessionModel {
-    SessionModel.preview(availableCommands: [
+    SessionModel.preview(
+      transcript: [.update(.stateUpdate(.idle(IdleStateUpdate())))],
+      availableCommands: [
       .command(
         Command(
           description: "Compact the thread", name: "compact",

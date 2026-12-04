@@ -24,14 +24,20 @@ final class CompletionListComposer {
   private var editorSession = PromptEditorSession()
 
   /// A new composer over a new session and a new editor session, on the
-  /// glass of the composer slot of a thread, over text.
+  /// glass of the composer slot of a thread, under the state banner as in
+  /// the bottom bar of a thread, over text. The banner hides while the menu
+  /// shows, and the menu is opaque (card 01M90K55D5D8H81WG286H8TXF4).
   ///
   /// - Returns: The view to mount.
   func makeComposer() -> some View {
     session = SnapshotFixtures.commandsSession
     editorSession = PromptEditorSession()
     let composer = FloatingGlassContainer(spacing: GlassSnapshotTests.spacing) {
-      DefaultThreadComposer(editorSession: editorSession).environment(\.sessionModel, session)
+      VStack(spacing: GlassSnapshotTests.spacing) {
+        StateBanner(session: session).modifier(PromptEditorMenuCoveredBar())
+        DefaultThreadComposer(editorSession: editorSession).environment(\.sessionModel, session)
+      }
+      .modifier(PromptEditorMenuTracking())
     }
     return GlassSnapshotTests.overText(composer)
   }

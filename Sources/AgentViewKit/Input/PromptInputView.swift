@@ -602,7 +602,7 @@ struct PromptEditorMenuKey: PreferenceKey {
 /// moves back so that its trailing edge is the trailing edge of the field. The
 /// bottom edge of the menu is the control spacing of EditorKit
 /// (`EditorStyle.controlSpacing`) above the top edge of the field. The menu
-/// adds no fill of its own: its one surface is the floating glass.
+/// is opaque (``PromptEditorMenuSurface``).
 struct PromptEditorMenuLayer: View {
   /// The menu to show.
   let menu: PromptEditorMenu
@@ -623,7 +623,7 @@ struct PromptEditorMenuLayer: View {
   var body: some View {
     GeometryReader { proxy in
       menu.content
-        .floatingGlass(id: FloatingGlassID.editorMenu)
+        .modifier(PromptEditorMenuSurface())
         .padding(
           .leading,
           Self.leading(
@@ -636,6 +636,36 @@ struct PromptEditorMenuLayer: View {
         // bottom, so the menu goes up from the top of the field.
         .frame(width: proxy.size.width, height: 0, alignment: .bottomLeading)
     }
+  }
+}
+
+/// The surface of a ``PromptEditorMenu``: the theme background in the shape
+/// of the floating glass, on the floating glass of the kit with the id
+/// ``FloatingGlassID/editorMenu`` (card 01M90K55D5D8H81WG286H8TXF4).
+///
+/// The surface is opaque. In the glass container of the bottom bar, the
+/// glass of each control draws under the content of all controls, so a menu
+/// on glass alone showed the state banner and the transcript through its
+/// rows (the user: "allowing the status message to bleed through is odd").
+/// The menu draws after the banner, so its fill covers the banner, and
+/// nothing shows between the menu and the field.
+struct PromptEditorMenuSurface: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .modifier(PromptEditorMenuFill())
+      .floatingGlass(id: FloatingGlassID.editorMenu)
+  }
+}
+
+/// The opaque fill of a ``PromptEditorMenuSurface``: the theme background
+/// in the shape of the floating glass.
+struct PromptEditorMenuFill: ViewModifier {
+  @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.themeBackground) private var themeBackground
+
+  func body(content: Content) -> some View {
+    content
+      .background(themeBackground, in: EditorSurface.windowShape(radius: editorStyle.radii.l))
   }
 }
 

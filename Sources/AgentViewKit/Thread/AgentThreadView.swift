@@ -606,7 +606,10 @@ public struct AgentThreadView<Composer: View>: View {
             AgentLoginPrompt(session: session, connection: connection)
           }
         }
-        .statusBarPlacement(.floating)
+        // The banner and the prompt are on the floating glass. The open menu
+        // of the composer sits right above the field, so they hide while it
+        // shows (card 01M90K55D5D8H81WG286H8TXF4).
+        .modifier(PromptEditorMenuCoveredBar())
         if AgentThreadLayout.showsComposer(for: session, hasHostComposer: hostComposer != nil) {
           composer
             .disabled(!session.canPrompt)
@@ -619,16 +622,21 @@ public struct AgentThreadView<Composer: View>: View {
       // space in their layout, so their show and their hide keep the bottom
       // inset of the list and the scroll position.
       .overlay(alignment: .top) {
-        VStack(spacing: spacing) {
-          if AgentThreadLayout.showsPill(unavailableMessage: unavailableMessage) {
-            ConversationPill(anchors: anchors)
+        // The pill and the side cards take no place in the layout, so they
+        // go away while the menu of the composer shows.
+        PromptEditorMenuCovered.Removed {
+          VStack(spacing: spacing) {
+            if AgentThreadLayout.showsPill(unavailableMessage: unavailableMessage) {
+              ConversationPill(anchors: anchors)
+            }
+            if let sideCards {
+              SideCardStack(cards: sideCards)
+            }
           }
-          if let sideCards {
-            SideCardStack(cards: sideCards)
-          }
+          .alignmentGuide(.top) { $0[.bottom] + spacing }
         }
-        .alignmentGuide(.top) { $0[.bottom] + spacing }
       }
+      .modifier(PromptEditorMenuTracking())
     }
     .padding(barInsets)
     .accessibilityElement(children: .contain)
