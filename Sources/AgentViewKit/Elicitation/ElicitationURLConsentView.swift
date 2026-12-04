@@ -103,7 +103,7 @@ public struct ElicitationURLConsentView: View {
 
   /// The text that the waiting state shows when the browser did not open.
   public static var browserFailureMessage: String {
-    String(localized: "The browser did not open. Press Retry to open it again.", bundle: .module)
+    String(localized: "The browser did not open.", bundle: .module)
   }
 
   /// The log of the card.

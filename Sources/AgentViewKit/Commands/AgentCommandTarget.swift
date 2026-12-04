@@ -461,8 +461,7 @@ final class AgentCommandTarget {
   /// The reason when Send has a text payload in a read-only session with no
   /// composer of the host: the session cannot get a prompt.
   static var readOnlySendReason: String {
-    String(
-      localized: "This session is read-only. Type the message in the composer.", bundle: .module)
+    String(localized: "This session is read-only.", bundle: .module)
   }
 
   /// The reason when the thread view gave no navigation to the scope.
@@ -516,7 +515,7 @@ final class AgentCommandTarget {
   /// - Returns: The reason.
   static func reason(for verb: AgentCommandVerb) -> String {
     switch verb {
-    case .send: String(localized: "Type a message first.", bundle: .module)
+    case .send: String(localized: "The message is empty.", bundle: .module)
     case .cancel: String(localized: "The agent has no work to stop.", bundle: .module)
     case .approvePending, .rejectPending:
       String(localized: "No request waits for an answer.", bundle: .module)

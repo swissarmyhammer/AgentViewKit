@@ -19,51 +19,37 @@ extension StateBanner {
   public static let extensionStopReasonMessages: [String: StatusBar.Message] = [
     "_truncated": StatusBar.Message(
       title: String(localized: "The response was cut off", bundle: .module),
-      explanation: String(
-        localized: "The output stopped at the token limit. Ask the model to continue.",
-        bundle: .module),
+      explanation: String(localized: "The output stopped at the token limit.", bundle: .module),
       symbolName: AgentSymbol.truncated,
       identifier: "state-banner-stop-reason-truncated"),
     "_ended_in_reasoning": StatusBar.Message(
       title: String(localized: "The model stopped during its reasoning", bundle: .module),
-      explanation: String(
-        localized: "The model did not write an answer after its reasoning. Send the request again.",
-        bundle: .module),
+      explanation: String(localized: "The model did not write an answer after its reasoning.", bundle: .module),
       symbolName: EditorSymbol.tool(.think).systemImage,
       identifier: "state-banner-stop-reason-ended-in-reasoning"),
     "_repeated": StatusBar.Message(
       title: String(localized: "The model repeated itself", bundle: .module),
-      explanation: String(
-        localized: "The model wrote the same text again and again. Change the request.",
-        bundle: .module),
+      explanation: "",
       symbolName: AgentSymbol.repeated,
       identifier: "state-banner-stop-reason-repeated"),
     "_reasoning_limit": StatusBar.Message(
       title: String(localized: "The reasoning was too long", bundle: .module),
-      explanation: String(
-        localized: "The model used all of its reasoning tokens. Send a smaller request.",
-        bundle: .module),
+      explanation: String(localized: "The model used all of its reasoning tokens.", bundle: .module),
       symbolName: AgentSymbol.reasoningLimit,
       identifier: "state-banner-stop-reason-reasoning-limit"),
     "_error": StatusBar.Message(
       title: String(localized: "The agent had an error", bundle: .module),
-      explanation: String(
-        localized: "The response stopped because of an error in the agent. Send the request again.",
-        bundle: .module),
+      explanation: "",
       symbolName: EditorSymbol.severity(.error).systemImage,
       identifier: "state-banner-stop-reason-error", severity: .failure),
     "_no_output": StatusBar.Message(
       title: String(localized: "The model gave no answer", bundle: .module),
-      explanation: String(
-        localized: "The response ended, but the model wrote no text. Send the request again.",
-        bundle: .module),
+      explanation: "",
       symbolName: AgentSymbol.noOutput,
       identifier: "state-banner-stop-reason-no-output"),
     "_stalled": StatusBar.Message(
       title: String(localized: "The response stopped", bundle: .module),
-      explanation: String(
-        localized: "The model did not write text for too long. Send the request again.",
-        bundle: .module),
+      explanation: String(localized: "The model did not write text for too long.", bundle: .module),
       symbolName: AgentSymbol.stalled,
       identifier: "state-banner-stop-reason-stalled"),
   ]

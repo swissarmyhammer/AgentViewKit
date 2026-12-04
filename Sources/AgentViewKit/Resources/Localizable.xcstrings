@@ -312,16 +312,6 @@
         }
       }
     },
-    "Answer the request to let the agent continue." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answer the request to let the agent continue."
-          }
-        }
-      }
-    },
     "Answered" : {
       "comment" : "The mark of a field tab with a valid answer.",
       "localizations" : {
@@ -481,16 +471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cannot read the patch at line %lld"
-          }
-        }
-      }
-    },
-    "Change the request and send it again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change the request and send it again."
           }
         }
       }
@@ -1632,6 +1612,16 @@
         }
       }
     },
+    "No row is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No row is selected."
+          }
+        }
+      }
+    },
     "No status" : {
       "localizations" : {
         "en" : {
@@ -2163,16 +2153,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select %lld or more items."
-          }
-        }
-      }
-    },
-    "Select a row first." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select a row first."
           }
         }
       }
@@ -2822,16 +2802,6 @@
         }
       }
     },
-    "The agent finished the response. Send a message to continue." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent finished the response. Send a message to continue."
-          }
-        }
-      }
-    },
     "The agent had an error" : {
       "localizations" : {
         "en" : {
@@ -2992,16 +2962,6 @@
         }
       }
     },
-    "The agent stopped the work because of the cancel request." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent stopped the work because of the cancel request."
-          }
-        }
-      }
-    },
     "The attachment is not a local file." : {
       "localizations" : {
         "en" : {
@@ -3032,12 +2992,12 @@
         }
       }
     },
-    "The browser did not open. Press Retry to open it again." : {
+    "The browser did not open." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The browser did not open. Press Retry to open it again."
+            "value" : "The browser did not open."
           }
         }
       }
@@ -3153,22 +3113,32 @@
         }
       }
     },
-    "The model did not write an answer after its reasoning. Send the request again." : {
+    "The message is empty." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model did not write an answer after its reasoning. Send the request again."
+            "value" : "The message is empty."
           }
         }
       }
     },
-    "The model did not write text for too long. Send the request again." : {
+    "The model did not write an answer after its reasoning." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model did not write text for too long. Send the request again."
+            "value" : "The model did not write an answer after its reasoning."
+          }
+        }
+      }
+    },
+    "The model did not write text for too long." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model did not write text for too long."
           }
         }
       }
@@ -3213,42 +3183,32 @@
         }
       }
     },
-    "The model used all of its reasoning tokens. Send a smaller request." : {
+    "The model used all of its reasoning tokens." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model used all of its reasoning tokens. Send a smaller request."
+            "value" : "The model used all of its reasoning tokens."
           }
         }
       }
     },
-    "The model used its maximum number of output tokens. Ask it to continue." : {
+    "The model used its maximum number of output tokens." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model used its maximum number of output tokens. Ask it to continue."
+            "value" : "The model used its maximum number of output tokens."
           }
         }
       }
     },
-    "The model wrote the same text again and again. Change the request." : {
+    "The output stopped at the token limit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model wrote the same text again and again. Change the request."
-          }
-        }
-      }
-    },
-    "The output stopped at the token limit. Ask the model to continue." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The output stopped at the token limit. Ask the model to continue."
+            "value" : "The output stopped at the token limit."
           }
         }
       }
@@ -3279,16 +3239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The request was withdrawn"
-          }
-        }
-      }
-    },
-    "The response ended, but the model wrote no text. Send the request again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The response ended, but the model wrote no text. Send the request again."
           }
         }
       }
@@ -3343,42 +3293,12 @@
         }
       }
     },
-    "The response stopped because of a failure in the agent. Send the request again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The response stopped because of a failure in the agent. Send the request again."
-          }
-        }
-      }
-    },
-    "The response stopped because of an error in the agent. Send the request again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The response stopped because of an error in the agent. Send the request again."
-          }
-        }
-      }
-    },
     "The response stopped for an unknown reason" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The response stopped for an unknown reason"
-          }
-        }
-      }
-    },
-    "The response used its maximum number of model requests. Send a message to continue." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The response used its maximum number of model requests. Send a message to continue."
           }
         }
       }
@@ -3463,12 +3383,12 @@
         }
       }
     },
-    "The side question needs input. Open it to answer." : {
+    "The side question needs input." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The side question needs input. Open it to answer."
+            "value" : "The side question needs input."
           }
         }
       }
@@ -3713,12 +3633,12 @@
         }
       }
     },
-    "This session is read-only. Type the message in the composer." : {
+    "This session is read-only." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This session is read-only. Type the message in the composer."
+            "value" : "This session is read-only."
           }
         }
       }
@@ -3978,16 +3898,6 @@
         }
       }
     },
-    "Type a message first." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type a message first."
-          }
-        }
-      }
-    },
     "Unknown" : {
       "localizations" : {
         "en" : {
@@ -4094,16 +4004,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version %@"
-          }
-        }
-      }
-    },
-    "Wait for the result, or stop the work." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait for the result, or stop the work."
           }
         }
       }

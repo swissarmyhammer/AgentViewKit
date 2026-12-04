@@ -190,7 +190,7 @@ extension StateBanner {
   /// for example for background work or a compaction.
   private static let runningMessage = StatusBar.Message(
     title: String(localized: "The agent is working", bundle: .module),
-    explanation: String(localized: "Wait for the result, or stop the work.", bundle: .module),
+    explanation: "",
     symbolName: ItemStatus.inProgress.systemImage,
     identifier: "state-banner-running", isOngoing: true)
 
@@ -205,16 +205,14 @@ extension StateBanner {
   /// The text for an idle state with the stop reason `end_turn`.
   private static let turnCompleteMessage = StatusBar.Message(
     title: String(localized: "The response is complete", bundle: .module),
-    explanation: String(
-      localized: "The agent finished the response. Send a message to continue.", bundle: .module),
+    explanation: "",
     symbolName: ItemStatus.completed.systemImage,
     identifier: "state-banner-end-turn")
 
   /// The text for an idle state with the stop reason `cancelled`.
   private static let cancelledMessage = StatusBar.Message(
     title: String(localized: "The response was cancelled", bundle: .module),
-    explanation: String(
-      localized: "The agent stopped the work because of the cancel request.", bundle: .module),
+    explanation: "",
     symbolName: ItemStatus.cancelled.systemImage,
     identifier: "state-banner-cancelled")
 
@@ -223,33 +221,28 @@ extension StateBanner {
   /// answer of the user.
   private static let requiresActionMessage = StatusBar.Message(
     title: String(localized: "The agent needs your input", bundle: .module),
-    explanation: String(
-      localized: "Answer the request to let the agent continue.", bundle: .module),
+    explanation: "",
     symbolName: AgentSymbol.userAction,
     identifier: "state-banner-requires-action")
 
   /// The text for an idle state with the stop reason `max_tokens`.
   private static let maxTokensMessage = StatusBar.Message(
     title: String(localized: "The response is incomplete", bundle: .module),
-    explanation: String(
-      localized: "The model used its maximum number of output tokens. Ask it to continue.",
-      bundle: .module),
+    explanation: String(localized: "The model used its maximum number of output tokens.", bundle: .module),
     symbolName: AgentSymbol.maxTokens,
     identifier: "state-banner-max-tokens")
 
   /// The text for an idle state with the stop reason `max_turn_requests`.
   private static let maxTurnRequestsMessage = StatusBar.Message(
     title: String(localized: "The response reached its request limit", bundle: .module),
-    explanation: String(
-      localized: "The response used its maximum number of model requests. Send a message to continue.",
-      bundle: .module),
+    explanation: "",
     symbolName: AgentSymbol.maxTurnRequests,
     identifier: "state-banner-max-turn-requests")
 
   /// The text for an idle state with the stop reason `refusal`.
   private static let refusalMessage = StatusBar.Message(
     title: String(localized: "The model refused to continue", bundle: .module),
-    explanation: String(localized: "Change the request and send it again.", bundle: .module),
+    explanation: "",
     symbolName: AgentSymbol.refusal,
     identifier: "state-banner-refusal")
 
@@ -270,9 +263,7 @@ extension StateBanner {
       explanation: error.map {
         String(localized: "The agent reported this failure: \($0.message)", bundle: .module)
       }
-        ?? String(
-          localized: "The response stopped because of a failure in the agent. Send the request again.",
-          bundle: .module),
+        ?? "",
       symbolName: EditorSymbol.severity(.error).systemImage,
       identifier: failedTurnIdentifier, severity: .failure)
   }

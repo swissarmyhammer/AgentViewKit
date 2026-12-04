@@ -261,8 +261,7 @@ nonisolated extension Availability {
   /// The availability of Send to Chat while the fork needs input.
   static var sideCardNeedsInput: Availability {
     .unavailable(
-      reason: String(
-        localized: "The side question needs input. Open it to answer.", bundle: .module))
+      reason: String(localized: "The side question needs input.", bundle: .module))
   }
 
   /// The availability of Send to Chat before the fork answers.

@@ -126,7 +126,7 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
   func availability(in context: CommandContext) -> Availability {
     MainActor.assumeIsolated {
       guard target?.canOpen(at: context.path) == true else {
-        return .unavailable(reason: String(localized: "Select a row first.", bundle: .module))
+        return .unavailable(reason: String(localized: "No row is selected.", bundle: .module))
       }
       return .available
     }

@@ -293,7 +293,7 @@ import Testing
     #expect(
       try CommandTestSupport.availability(
         of: SideCardVerb.sendSideCardToChat.id, at: fixture.path, in: fixture.registry)
-        == .unavailable(reason: "The side question needs input. Open it to answer."))
+        == .unavailable(reason: "The side question needs input."))
   }
 
   /// The user can always dismiss a side question, also while its fork waits

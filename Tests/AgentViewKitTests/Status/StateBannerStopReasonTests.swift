@@ -62,7 +62,7 @@ import Testing
 
     #expect(message.title == Self.failedTurnTitle)
     #expect(message.identifier == StateBanner.failedTurnIdentifier)
-    #expect(!message.explanation.isEmpty)
+    #expect(message.explanation.isEmpty)
   }
 
   @Test func theErrorReasonShowsTheMessageOfTheIdleErrorObject() throws {
