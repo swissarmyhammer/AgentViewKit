@@ -112,9 +112,10 @@
       #expect(identifiers.contains(AgentAuthView.identifier))
     }
 
-    /// VoiceOver reads the floating controls in order: the banner, the login
-    /// prompt, and then the composer.
-    @Test func theFloatingControlsReadTheBannerThenThePromptThenTheComposer() async throws {
+    /// VoiceOver reads the floating controls in order: the login prompt, and
+    /// then the composer, whose accessory row reads the state line before the
+    /// send button (the user, 2026-12-04: the state is one line in the row).
+    @Test func theFloatingControlsReadThePromptThenTheComposerWithItsStateLine() async throws {
       let session = try await ConnectionModelViewsHostedTests.openSession()
       defer { session.close() }
       let model = session.model
@@ -128,8 +129,8 @@
       let prompt = try Self.floatingPosition(of: AgentAuthView.identifier, in: harness)
       let composer = try Self.floatingPosition(
         of: DefaultPromptAccessory.submitIdentifier, in: harness)
-      #expect(banner < prompt)
-      #expect(prompt < composer)
+      #expect(prompt < banner)
+      #expect(banner < composer)
     }
 
     /// The thread is mounted as a host mounts it, with the bar inset of the
@@ -145,22 +146,37 @@
     }
 
     /// The conversation is mounted as a host mounts it, with the bar inset of
-    /// the style (`.barInsets()`, ^e0wdpmg).
-    @Test func theListOfAConversationAloneReachesTheBottomEdgeUnderTheBanner() throws {
+    /// the style (`.barInsets()`, ^e0wdpmg). The conversation alone shows no
+    /// state bar: the accessory row of a composer shows the state.
+    @Test func theListOfAConversationAloneReachesTheBottomEdgeAndShowsNoStateBar() throws {
       let harness = HostedViewHarness(size: ThreadFloatingControlsHostedTests.windowSize) {
         ConversationView(session: Self.runningSession()).barInsets()
       }
       defer { harness.close() }
       harness.render()
 
-      try Self.expectListUnderTheBanner(in: harness)
+      let host = harness.screenFrame(of: harness.hostingView)
+      let list = try Self.listFrame(in: harness)
+      #expect(abs(list.minY - host.minY) <= Self.edgeTolerance, "list \(list), host \(host)")
+      #expect(harness.element(identifier: StateBanner.bannerIdentifier) == nil)
+    }
+
+    /// A thread with no default accessory row (a composer slot of the host)
+    /// keeps the state bar above the composer, so the state still shows.
+    @Test func aThreadWithNoAccessoryRowShowsTheStateBar() {
+      let harness = HostedViewHarness(size: ThreadFloatingControlsHostedTests.windowSize) {
+        AgentThreadView(session: Self.runningSession()) { EmptyView() }
+      }
+      defer { harness.close() }
+      harness.render()
+
+      #expect(harness.element(identifier: StateBanner.bannerIdentifier) != nil)
+      #expect(harness.element(identifier: DefaultPromptAccessory.submitIdentifier) == nil)
     }
 
     /// The reaction of the thread to a press on the Show Error button of its
     /// banner: the list scrolls to the error entry, and the manager keeps the
-    /// error entry as its anchor. See
-    /// ``ConversationViewHostedTests/theShowErrorButtonMovesToTheErrorEntry()``
-    /// for the conversation alone.
+    /// error entry as its anchor.
     @Test func theShowErrorButtonOfTheThreadMovesToTheErrorEntry() async throws {
       let (session, errorKey) = try await ConversationViewHostedTests.openSessionWithErrorAtTop()
       defer { session.close() }

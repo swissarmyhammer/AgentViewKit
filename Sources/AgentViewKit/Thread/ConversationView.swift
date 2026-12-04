@@ -390,12 +390,6 @@ extension EnvironmentValues {
   /// its floating controls, in one glass container with the composer.
   @Entry var conversationShowsPill = true
 
-  /// Whether a ``ConversationView`` shows its ``StateBanner`` in its own
-  /// bottom bar.
-  ///
-  /// An ``AgentThreadView`` sets the value to `false`, and shows the banner
-  /// in its floating controls, in the bottom bar with the composer.
-  @Entry var conversationShowsStateBanner = true
 }
 
 extension View {
@@ -447,10 +441,10 @@ extension View {
 /// bars. With no `.barInsets()`, the rows touch the leading and the trailing
 /// edges of the view (^0er2xf6).
 ///
-/// In the bottom bar of the view (`.safeAreaBar(edge: .bottom)`),
-/// ``StateBanner/init(session:onShowError:)`` shows the `agentState` of the
-/// model. The list scrolls under the bar (EditorKit `style.md`,
-/// "Scroll under the bars"). The list asks for the soft scroll edge effect at
+/// The view shows no state of the agent. The accessory row of the composer
+/// shows it as one line (``DefaultPromptAccessory``), and a host with no
+/// composer puts a ``StateBanner`` where it wants it. The list scrolls under
+/// the bars of the host (EditorKit `style.md`, "Scroll under the bars"). The list asks for the soft scroll edge effect at
 /// its top and bottom edges, so no window gives the opaque hard band. AppKit
 /// makes the effect of an edge as tall as the whole inset of that edge. At
 /// the top, the inset holds the toolbar and every bar above the list, so the
@@ -640,10 +634,6 @@ public struct ConversationView<EmptyState: View>: View {
   /// (``SwiftUI/EnvironmentValues/conversationShowsPill``).
   @Environment(\.conversationShowsPill) private var showsPill
 
-  /// Whether the view shows its own state banner
-  /// (``SwiftUI/EnvironmentValues/conversationShowsStateBanner``).
-  @Environment(\.conversationShowsStateBanner) private var showsStateBanner
-
   /// The search hits of the thread around the view, or `nil` outside an
   /// ``AgentThreadView``. The view reveals the row of each hit that the
   /// search asks for, and marks the rows of the hits (TestudoApp D207 (f)).
@@ -739,7 +729,7 @@ public struct ConversationView<EmptyState: View>: View {
   }
 
   /// The transcript list, or the empty state when the transcript has no
-  /// entry, with the banner of the agent state in the bottom bar.
+  /// entry.
   ///
   /// When the filter hides each entry
   /// (``SwiftUI/View/hiddenTranscriptEntries(_:)``), the list still shows
@@ -756,19 +746,6 @@ public struct ConversationView<EmptyState: View>: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         list(count: shown.count, placements: placements)
-      }
-    }
-    .safeAreaBar(edge: .bottom) {
-      // The banner reads `agentState` in its own body, so a change of the
-      // state evaluates only the banner and not the list. The banner floats
-      // over the list, so it is on the floating glass of the kit, in a glass
-      // container of its own (TestudoApp D213).
-      if showsStateBanner {
-        FloatingGlassContainer(spacing: editorStyle.spacing.s) {
-          StateBanner(session: session) { showItem($0.rowKey) }
-            .statusBarPlacement(.floating)
-        }
-        .padding(barInsets)
       }
     }
     .environment(\.sessionModel, session)

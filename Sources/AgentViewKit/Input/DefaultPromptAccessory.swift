@@ -38,6 +38,14 @@ import SwiftUI
 /// list is empty, the mode picker when the session reports no such option, and the mic when
 /// ``SwiftUI/EnvironmentValues/speechTranscriber`` is `nil`.
 ///
+/// Between the status bar items and the buttons at the end of the row, the
+/// row shows the state of the agent as one line (``StateBanner/Form/line``):
+/// the line takes the free width of the row, and a long title truncates at
+/// its end, so the buttons keep their place (the user, 2026-12-04). The row
+/// reports with ``ComposerStateLineShownKey`` that it shows the state, so a
+/// thread shows no state bar above the composer. The Show Error button of the
+/// line runs ``SwiftUI/EnvironmentValues/composerShowsTranscriptItem``.
+///
 /// The row reads the session model from
 /// ``SwiftUI/EnvironmentValues/sessionModel`` and the submit action from
 /// ``SwiftUI/EnvironmentValues/promptSubmitAction``. The submit button keeps
@@ -71,6 +79,7 @@ public struct DefaultPromptAccessory: View {
   @Environment(\.promptSubmitInProgress) private var isSubmitting
   @Environment(\.promptSuggestions) private var suggestions
   @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.composerShowsTranscriptItem) private var showItem
 
   /// The report that gets the method of the cancel that the Stop button
   /// starts, or `nil`.
@@ -121,7 +130,16 @@ public struct DefaultPromptAccessory: View {
           // (Testudo ^1c29x01, D228).
           StatusBarItems(session: session)
         }
-        Spacer(minLength: editorStyle.spacing.s)
+        // The free width of the row. The state line of the agent stands on
+        // it, so a long title truncates and does not move the buttons.
+        Color.clear
+          .frame(minWidth: editorStyle.spacing.s, maxWidth: .infinity)
+          .composerRowItem()
+          .overlay(alignment: .leading) {
+            if let session {
+              StateBanner(session: session, form: .line, onShowError: showItem)
+            }
+          }
         SpeechInputButton()
         if canCancel {
           stopButton
@@ -141,6 +159,7 @@ public struct DefaultPromptAccessory: View {
       // the floating controls, not a button on another glass, so it keeps
       // the glass style.
       .editorButtonSurface(.content)
+      .preference(key: ComposerStateLineShownKey.self, value: session != nil)
     }
   }
 
@@ -179,6 +198,25 @@ public struct DefaultPromptAccessory: View {
     EditorButton(title, systemImage: symbol, look: .action, action: action)
       .circleAction(identifier: identifier)
   }
+}
+
+/// Tells the views around a composer that its accessory row shows the state
+/// line of the agent (``DefaultPromptAccessory``), so a thread shows no state
+/// bar above the composer. The value is `true` when a row shows the line.
+struct ComposerStateLineShownKey: PreferenceKey {
+  static let defaultValue = false
+
+  static func reduce(value: inout Bool, nextValue: () -> Bool) {
+    value = value || nextValue()
+  }
+}
+
+extension EnvironmentValues {
+  /// The action of the Show Error button of the state line of the accessory
+  /// row of the composer: it shows a transcript entry, or `nil` for no
+  /// button. An ``AgentThreadView`` gives its composer the action that moves
+  /// its list to the entry.
+  @Entry var composerShowsTranscriptItem: ((TranscriptEntry.ID) -> Void)? = nil
 }
 
 extension View {

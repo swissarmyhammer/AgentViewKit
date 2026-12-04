@@ -159,9 +159,22 @@ enum SnapshotFixtures {
     ])
   }
 
-  /// A session with no transcript, whose agent does not run.
+  /// A session whose agent ended its turn: the accessory row of its
+  /// composer shows the state line of the end of the turn.
   static var idleSession: SessionModel {
-    SessionModel.preview()
+    SessionModel.preview(transcript: [.update(.stateUpdate(.idle(IdleStateUpdate(stopReason: .endTurn))))])
+  }
+
+  /// A session whose model refused to continue, with an error entry: the
+  /// accessory row of its composer shows the failure line and the round Show
+  /// Error button.
+  static var failedSession: SessionModel {
+    let session = SessionModel.preview(transcript: [
+      .update(.usageUpdate(UsageUpdate(size: 200_000, used: 150_000))),
+      .update(.stateUpdate(.idle(IdleStateUpdate(stopReason: .refusal)))),
+    ])
+    session.appendError(code: .internalError, message: "The model refused to continue.", data: nil)
+    return session
   }
 
   /// A session whose agent runs.

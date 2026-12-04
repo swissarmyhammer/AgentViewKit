@@ -142,6 +142,15 @@ import Testing
       size: SnapshotFixtures.composerSize)
   }
 
+  /// The composer of a failed turn: the state line of the accessory row in
+  /// the failure tone, with the round Show Error button, between the
+  /// context gauge and the send button (the user, 2026-12-04).
+  @Test func theComposerOfAFailedTurn() async throws {
+    try await Self.generate(
+      Self.composer(for: SnapshotFixtures.failedSession).environment(\.composerShowsTranscriptItem) { _ in },
+      named: "composer-field-failed", size: SnapshotFixtures.composerSize)
+  }
+
   /// The composer while dictation records (^dj4hchg): the listening symbol
   /// of the dictation button filled to the live input level of
   /// ``RecordingComposer/level``, through EditorKit's variable value.

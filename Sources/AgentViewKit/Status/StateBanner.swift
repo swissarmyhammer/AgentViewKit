@@ -40,7 +40,29 @@ import SwiftUI
 /// `ErrorEntry` in `SessionModel.transcript`; the kit keeps no error list.
 /// The host uses the closure to move the conversation to the `ErrorView` of
 /// that error.
+///
+/// The bar has two forms (``Form``). The ``Form/bar`` form is the full bar:
+/// the title and the explanation. The ``Form/line`` form is one line of the
+/// height of the accessory row of the composer: a capsule item on the
+/// capsule glass of the status bar items with the symbol and the title,
+/// truncated at its end, and the Show Error button as a round button. The explanation is the help tag of the line. The default
+/// accessory row of the composer (``DefaultPromptAccessory``) shows the line
+/// between the status bar items and the buttons at the end of the row (the
+/// user, 2026-12-04).
 public struct StateBanner: View {
+  /// The form of a bar.
+  public enum Form: Equatable, Sendable {
+    /// The full bar: the title, the explanation below it, and the Show Error
+    /// button with its text.
+    case bar
+
+    /// One line of the height of the accessory row of the composer: a capsule
+    /// item on the capsule glass of the status bar items with the symbol and
+    /// the title, truncated at its end, and the Show Error button as a round
+    /// button. The explanation is the help tag of the line.
+    case line
+  }
+
   /// The accessibility identifier of the bar.
   public static let bannerIdentifier = "state-banner"
 
@@ -56,15 +78,20 @@ public struct StateBanner: View {
   /// The host closure that shows an error entry of the transcript, or `nil`.
   let onShowError: ((TranscriptEntry.ID) -> Void)?
 
+  /// The form of the bar.
+  let form: Form
+
   /// Makes the bar of the agent state of a session model.
   ///
   /// - Parameters:
   ///   - session: The session model whose `agentState` the bar shows.
+  ///   - form: The form of the bar. The default is ``Form/bar``.
   ///   - onShowError: The host closure that shows an error entry, or `nil`
   ///     for no Show Error button. It gets the identity of the last
   ///     `ErrorEntry` of the transcript.
-  public init(session: SessionModel, onShowError: ((TranscriptEntry.ID) -> Void)? = nil) {
+  public init(session: SessionModel, form: Form = .bar, onShowError: ((TranscriptEntry.ID) -> Void)? = nil) {
     self.session = session
+    self.form = form
     self.onShowError = onShowError
   }
 
@@ -137,9 +164,15 @@ public struct StateBanner: View {
 
   public var body: some View {
     if let state = session.agentState {
-      bar(
-        Self.message(for: state, hasPendingRequests: AgentCommandTarget.hasPendingRequests(session)),
-        showError: Self.makeShowErrorAction(in: session, onShowError))
+      let message = Self.message(for: state, hasPendingRequests: AgentCommandTarget.hasPendingRequests(session))
+      let showError = Self.makeShowErrorAction(in: session, onShowError)
+      switch form {
+      case .bar:
+        bar(message, showError: showError)
+      case .line:
+        StateLine(message: message, showError: showError)
+          .accessibilityIdentifier(Self.bannerIdentifier)
+      }
     }
   }
 
@@ -266,6 +299,64 @@ extension StateBanner {
         ?? "",
       symbolName: EditorSymbol.severity(.error).systemImage,
       identifier: failedTurnIdentifier, severity: .failure)
+  }
+}
+
+/// The ``StateBanner/Form/line`` form of a state bar: one line of the height
+/// of the accessory row of the composer.
+///
+/// The line shows one capsule item of the row, on the capsule glass of the
+/// status bar items: the symbol of the message in the tone of its severity
+/// (with the live effect while the work goes on) and the title on one line,
+/// truncated at its end. The round Show Error button follows it. The line
+/// stands in the free width of the row, and the capsule hugs the title. The explanation is the help tag of the
+/// line. The line is one accessibility container with the label of the
+/// title; its text has the identifier of the message, and it reads the
+/// title and the explanation.
+private struct StateLine: View {
+  /// The message of the line.
+  let message: StatusBar.Message
+
+  /// The closure of the Show Error button, or `nil` for no button.
+  let showError: (() -> Void)?
+
+  @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.editorTheme) private var editorTheme
+
+  var body: some View {
+    HStack(spacing: editorStyle.spacing.s) {
+      // The symbol and the title are one item of the row: a capsule of the
+      // capsule glass of the status bar items, at the row height, that hugs
+      // the title. A title longer than the free width truncates at its end.
+      // The glass keeps the text readable over the list that scrolls under
+      // the composer, as the glass of the gauge does.
+      HStack(spacing: editorStyle.spacing.s) {
+        EditorSymbolImage(systemName: message.symbolName, tone: message.severity.tone, isLive: message.isOngoing)
+          .help(message.symbolHelp ?? "")
+        Text(message.title)
+          .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
+          .lineLimit(1)
+          .truncationMode(.tail)
+      }
+      .padding(.horizontal, editorStyle.spacing.m)
+      .composerRowItem()
+      .capsuleGlass()
+      .help(StatusTitleText.label(title: message.title, explanation: message.explanation))
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(StatusTitleText.label(title: message.title, explanation: message.explanation))
+      .accessibilityIdentifier(message.identifier)
+      if let showError {
+        EditorButton(
+          String(localized: "Show Error", bundle: .module), systemImage: StateBanner.showErrorSymbol, look: .action,
+          action: showError
+        )
+        .circleAction(identifier: StateBanner.showErrorIdentifier)
+      }
+    }
+    .onChrome()
+    .composerRowItem()
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(message.title)
   }
 }
 

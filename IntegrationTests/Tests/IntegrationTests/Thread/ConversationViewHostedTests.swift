@@ -643,32 +643,23 @@
       harness.hostingView.layoutSubtreeIfNeeded()
     }
 
-    /// The reaction of the view to a press on the Show Error button: the list
-    /// scrolls to the error entry, and the manager keeps the error entry as
-    /// its anchor.
-    ///
-    /// After the model has the new state, one layout pass shows the button.
-    /// After the press, one layout pass moves the list, and the test reads
-    /// the frame of the error row. The press sets the anchor; no report that
-    /// the test gives sets it. The test gives no report after the press, and
-    /// it does not check the rows in view that the manager keeps.
-    ///
-    /// Gap: the mount gives the report of the rows at the bottom to the
-    /// manager itself (``reportRows(at:of:to:)``).
-    /// ``aScrollUpMakesTheListReportItsRowsAndShowThePill()`` checks that the
-    /// list sends the reports.
-    @Test func theShowErrorButtonMovesToTheErrorEntry() async throws {
-      let (session, errorKey) = try await Self.openSessionWithErrorAtTop()
+    /// The conversation alone shows no state bar, also with a state update:
+    /// the accessory row of a composer shows the state (the user,
+    /// 2026-12-04). ``ThreadBottomBarHostedTests`` tests the Show Error button
+    /// of a thread.
+    @Test func aConversationAloneShowsNoStateBar() async throws {
+      let (session, _) = try await Self.openSessionWithErrorAtTop()
       defer { session.close() }
-      let (anchors, harness) = Self.mountConversation(of: session)
+      let (_, harness) = Self.mountConversation(of: session)
       defer { harness.close() }
-      #expect(!Self.showsRow(errorKey, in: harness))
 
-      try await Self.pressShowError(of: session, in: harness)
+      try await session.sendUpdate(
+        SessionStateBannersHostedTests.stateUpdate(#""state": "idle", "stopReason": "refusal""#))
+      await ObservationWait.until(within: BoundedWait.defaultBound) { session.model.agentState != nil }
+      harness.hostingView.layoutSubtreeIfNeeded()
 
-      #expect(Self.showsRow(errorKey, in: harness))
-      #expect(harness.element(identifier: ItemRow.identifier(for: errorKey)) != nil)
-      #expect(anchors.anchorID == errorKey)
+      #expect(harness.element(identifier: StateBanner.bannerIdentifier) == nil)
+      #expect(harness.element(identifier: StateBanner.showErrorIdentifier) == nil)
     }
 
     @Test func aSessionWithNoStateUpdateShowsNoBanner() async throws {

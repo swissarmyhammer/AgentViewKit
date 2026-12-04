@@ -213,6 +213,11 @@ public struct AgentThreadView<Composer: View>: View {
   /// Whether the list of Jump to Session shows.
   @State private var isJumpPresented = false
 
+  /// Whether the accessory row of the composer shows the state line of the
+  /// agent (``ComposerStateLineShownKey``). While it does, the floating
+  /// controls show no state bar above the composer.
+  @State private var composerShowsState = false
+
   /// The connection model that closes the session when the view goes away,
   /// and that the Reload button of the missed-updates banner resumes the
   /// session on, or `nil`.
@@ -466,7 +471,6 @@ public struct AgentThreadView<Composer: View>: View {
             // The state banner and the pill are in the floating controls, in
             // the bottom bar with the composer.
             .environment(\.conversationShowsPill, false)
-            .environment(\.conversationShowsStateBanner, false)
         }
       }
     }
@@ -600,8 +604,11 @@ public struct AgentThreadView<Composer: View>: View {
       VStack(spacing: spacing) {
         Group {
           // The banner reads `agentState` in its own body, so a change of the
-          // state evaluates only the banner.
-          StateBanner(session: session) { showItem($0.rowKey) }
+          // state evaluates only the banner. While the accessory row of the
+          // composer shows the state as one line, no bar shows here.
+          if !composerShowsState {
+            StateBanner(session: session) { showItem($0.rowKey) }
+          }
           if let connection {
             AgentLoginPrompt(session: session, connection: connection)
           }
@@ -616,6 +623,7 @@ public struct AgentThreadView<Composer: View>: View {
             .modifier(ThreadComposerRouting(route: session.isReadOnly ? hostComposer : nil))
             .environment(\.sessionModel, session)
             .environment(\.connectionModel, connection ?? hostConnection)
+            .environment(\.composerShowsTranscriptItem) { showItem($0.rowKey) }
         }
       }
       // The pill and the side cards float above the controls and take no
@@ -637,6 +645,9 @@ public struct AgentThreadView<Composer: View>: View {
         }
       }
       .modifier(PromptEditorMenuTracking())
+      // The stack reads the report of the composer, so the report goes away
+      // with the composer, and the bar shows again.
+      .onPreferenceChange(ComposerStateLineShownKey.self) { composerShowsState = $0 }
     }
     .padding(barInsets)
     .accessibilityElement(children: .contain)
