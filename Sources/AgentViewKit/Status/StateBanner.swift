@@ -194,10 +194,11 @@ extension StateBanner {
     symbolName: ItemStatus.inProgress.systemImage,
     identifier: "state-banner-running", isOngoing: true)
 
-  /// The text for an idle agent that gave no stop reason.
+  /// The text for an idle agent that gave no stop reason: the title only,
+  /// with no help text (Testudo, 2026-12-04).
   private static let readyMessage = StatusBar.Message(
     title: String(localized: "The agent is ready", bundle: .module),
-    explanation: String(localized: "Send a message to the agent.", bundle: .module),
+    explanation: "",
     symbolName: ItemStatus.completed.systemImage,
     identifier: "state-banner-ready")
 

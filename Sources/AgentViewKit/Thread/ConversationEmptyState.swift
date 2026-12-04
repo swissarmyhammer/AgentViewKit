@@ -17,12 +17,14 @@ struct ConversationEmptyContent: Equatable, Sendable {
   /// The Markdown text.
   var markdown: String
 
-  /// The content that shows when the host gives no content.
+  /// The content that shows when the host gives no content: a title and a
+  /// symbol, with no text. The kit shows no help text (Testudo,
+  /// 2026-12-04).
   static var standard: ConversationEmptyContent {
     ConversationEmptyContent(
       title: String(localized: "No Messages", bundle: .module),
       systemImage: EditorSymbol.action(.conversation).systemImage,
-      markdown: String(localized: "Send a message to start the conversation.", bundle: .module)
+      markdown: ""
     )
   }
 }
@@ -122,8 +124,10 @@ public struct ConversationEmptyState: View {
     EditorScrollView {
       VStack(alignment: .leading, spacing: editorStyle.spacing.m) {
         ConversationEmptyHeader(title: shown.title, systemImage: shown.systemImage)
-        RenderedMarkdownView(
-          shown.markdown, identifier: ConversationLayout.emptyStateTextIdentifier)
+        if !shown.markdown.isEmpty {
+          RenderedMarkdownView(
+            shown.markdown, identifier: ConversationLayout.emptyStateTextIdentifier)
+        }
       }
       // The text has a scope of its own, which is no target. A focus request
       // on the scope of the thread gives the first responder to a text view

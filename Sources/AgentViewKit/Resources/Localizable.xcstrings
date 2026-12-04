@@ -2217,26 +2217,6 @@
         }
       }
     },
-    "Send a message to start the conversation." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send a message to start the conversation."
-          }
-        }
-      }
-    },
-    "Send a message to the agent." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send a message to the agent."
-          }
-        }
-      }
-    },
     "Send to Chat" : {
       "localizations" : {
         "en" : {

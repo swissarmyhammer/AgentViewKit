@@ -50,9 +50,6 @@
     /// The title of the default empty state.
     static let defaultTitle = "No Messages"
 
-    /// The text of the default empty state.
-    static let defaultMessage = "Send a message to start the conversation."
-
     /// The code of the code block of ``welcomeMarkdown``.
     static let code = "let answer = 42"
 
@@ -135,7 +132,10 @@
 
     // MARK: - Default
 
-    @Test func theDefaultEmptyStateShowsTheDefaultText() async throws {
+    /// A production change that fails this test: the default empty state
+    /// shows a help text under its title (Testudo, 2026-12-04: no help text
+    /// in the UI).
+    @Test func theDefaultEmptyStateShowsOnlyItsTitle() async throws {
       let session = try await ScriptedSession.open()
       defer { session.close() }
       let harness = HostedViewHarness(ConversationView(session: session.model), size: Self.hostSize)
@@ -143,7 +143,7 @@
       harness.render()
 
       #expect(harness.element(identifier: ConversationLayout.emptyStateTitleIdentifier)?.label == Self.defaultTitle)
-      #expect(Self.shows(Self.defaultMessage, in: harness))
+      #expect(harness.element(identifier: ConversationLayout.emptyStateTextIdentifier) == nil)
     }
 
     // MARK: - Environment
@@ -160,7 +160,6 @@
       #expect(harness.element(identifier: ConversationLayout.emptyStateIdentifier) != nil)
       #expect(harness.element(identifier: ConversationLayout.emptyStateTitleIdentifier)?.label == Self.title)
       #expect(Self.shows(Self.environmentMarkdown, in: harness))
-      #expect(!Self.shows(Self.defaultMessage, in: harness))
     }
 
     @Test func anExplicitMarkdownWinsOverTheModifier() async throws {

@@ -17,7 +17,7 @@ import Testing
 @Suite @MainActor struct StatusBarPlacementTests {
   /// The text of the bar of the tests.
   static let message = StatusBar.Message(
-    title: "The agent is ready", explanation: "Send a message to the agent.",
+    title: "The agent is ready", explanation: "The agent finished the response.",
     symbolName: EditorSymbol.severity(.information).systemImage, identifier: "placement-test")
 
   /// The button of the bar of the tests.
