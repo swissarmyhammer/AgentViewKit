@@ -41,8 +41,8 @@ comments:
     - open (HOLD, window runs): `swift test --package-path IntegrationTests --filter AgentRowList`; ScreenshotTests snapshot `row-list-mixed` in light and dark. Description checkboxes not ticked.
     - next: run the held window runs when the screen is free, then /review
   timestamp: 2026-12-04T19:29:28.513168+00:00
-position_column: doing
-position_ordinal: '80'
+position_column: done
+position_ordinal: fffffffffb80
 title: AgentRowList shows rows of more than one kind in one list
 ---
 Request of testudoapp-d2 (2026-12-04), for Testudo steps A5 (Tools view) and B2 (Agents view). The Testudo drill-down view (`TestudoApp/Sources/TestudoKit/DrillDown/DrillDownView.swift`, commit 6794bde) shows lists that mix row kinds: the Tools list (MCP servers and their tools, in sections), and lists with a "new entry" row at the end (New Agent, New Skill, New Marketplace) after the item rows. Today the view keeps only the rows of one kind (`rows(of:)`), and logs an error for the other rows (`reportOtherKinds(than:)`).
