@@ -21,6 +21,10 @@ import SwiftUI
 ///   has no sector, so its row has a clear space in place of a chip, and
 ///   its text stays in line with the other rows.
 ///
+/// The title and the legend stand at the leading edge. The donut is
+/// centered in the width of the content, which is the width of the widest
+/// part (the user, 2026-12-04: "graph should be centered").
+///
 /// With no breakdown, the donut has the used sector (the one step of the
 /// ramp) and the free track, and the content shows no legend.
 ///
@@ -66,11 +70,14 @@ struct ContextUsagePopover: View {
   var body: some View {
     let chart = ContextUsageChart(usage: usage)
     let palette = Palette(steps: rampSteps(of: chart), accent: themeAccent)
-    VStack(alignment: .leading, spacing: editorStyle.spacing.m) {
+    // One column as wide as the widest part. The cell of the donut puts it
+    // in the center of that width; the other cells keep the leading edge.
+    Grid(alignment: .leading, verticalSpacing: editorStyle.spacing.m) {
       Text(verbatim: chart.title(locale: locale))
         .font(editorTheme.font(for: .ui, style: .headline))
         .accessibilityIdentifier(Self.titleIdentifier)
       donut(chart, palette: palette)
+        .gridCellAnchor(.center)
       legend(chart, palette: palette)
     }
     .fixedSize()

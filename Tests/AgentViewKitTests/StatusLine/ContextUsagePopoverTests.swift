@@ -1,4 +1,5 @@
 import AgentViewKitTestSupport
+import AppKit
 import EditorTestSupport
 import Foundation
 import FoundationModelsACP
@@ -72,5 +73,35 @@ import Testing
     }
 
     #expect(identifiers == [1, 1])
+  }
+
+  /// A production change that fails this test: the donut stands at the
+  /// leading edge of a popover that is wider than the donut (the user,
+  /// 2026-12-04: "graph should be centered"), the title moves off the
+  /// leading edge, or the donut changes its size.
+  @Test func theDonutIsCenteredInThePopover() async throws {
+    let legend = Set(ContextUsageChartTests.chart.legend(locale: Self.locale))
+    let frames = await ControlProbe.host(Self.popover(ContextUsageChartTests.usage)) { hosting in
+      let nodes = accessibilityNodes(of: hosting).flatMap { accessibilitySubtree(of: $0) }
+      let frame = { (identifier: String) in
+        accessibilityElements(identifiedAs: identifier, under: hosting, includingScrollAreas: false)
+          .first.flatMap(accessibilityFrame(of:))
+      }
+      let rows = nodes.filter { accessibilityValue(of: $0).map(legend.contains) == true }
+        .compactMap(accessibilityFrame(of:))
+      return (
+        title: frame(ContextUsagePopover.titleIdentifier), donut: frame(ContextUsagePopover.donutIdentifier),
+        rows: rows
+      )
+    }
+    let title = try #require(frames.title)
+    let donut = try #require(frames.donut)
+    #expect(frames.rows.count == legend.count)
+    let content = frames.rows.reduce(title.union(donut)) { $0.union($1) }
+    #expect(content.width > donut.width, "content \(content), donut \(donut)")
+
+    #expect(abs(donut.midX - content.midX) <= 0.5, "donut \(donut), content \(content)")
+    #expect(abs(title.minX - content.minX) <= 0.5, "title \(title), content \(content)")
+    #expect(donut.size == CGSize(width: ContextUsagePopover.donutSize, height: ContextUsagePopover.donutSize))
   }
 }
