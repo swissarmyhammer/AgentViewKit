@@ -10,9 +10,12 @@ import SwiftUI
 ///
 /// The host runs the side question in a session of its own, the fork, and
 /// gives its `SessionModel` to the card. The card shows the question, and
-/// the agent messages of the transcript of the fork as they stream, with the
-/// Markdown renderer of the thread (``ResponseView``). A progress mark shows
-/// while the turn of the fork runs.
+/// the work of the fork as it streams with the rows of the thread
+/// (``ItemRow``): the answers, the thoughts, the tool calls, the plans and
+/// the other entries, as a thread shows them. The card shows no user
+/// message, because its header is the question. The rows take their height
+/// up to ``rowsHeightLimit``, and scroll in that height. A progress mark
+/// shows while the turn of the fork runs.
 ///
 /// The card has three buttons, each the EditorKit command button of a
 /// ``SideCardVerb`` in the scope of the card, so the context menu, the
@@ -149,12 +152,24 @@ public struct SideQuestionCard: View {
         PlacedLabel(verbatim: Self.needsInputText, textColor: .secondary)
       }
     } else {
-      ForEach(Self.answerEntries(of: session), id: \.id) { entry in
-        ResponseView(
-          id: Self.responseID(of: entry, in: session),
-          markdown: ThreadExporter.markdown(for: entry.content))
+      rows
+    }
+  }
+
+  /// The entries of the fork in the rows of the thread (``ItemRow``), in a
+  /// scroll area of at most ``rowsHeightLimit``. The rows read the fork as
+  /// their session, and their buttons stand on the glass of the card
+  /// (EditorKit `style.md`, rule 4).
+  private var rows: some View {
+    VStack(alignment: .leading, spacing: editorStyle.tile.margin) {
+      ForEach(Self.shownEntries(of: session), id: \.id) { entry in
+        ItemRow(entry: entry)
+          .equatable()
       }
     }
+    .boundedHeight(Self.rowsHeightLimit)
+    .editorButtonSurface(.glass)
+    .environment(\.sessionModel, session)
   }
 
   /// The buttons of the card: the command button of each verb that the state
@@ -204,6 +219,19 @@ extension SideQuestionCard {
     String(localized: "Side question: \(question)\n\nAnswer: \(answer)", bundle: .module)
   }
 
+  /// The most height of the rows of a card, in points. Taller rows scroll.
+  static let rowsHeightLimit: CGFloat = 320
+
+  /// The entries of the fork that the card shows as rows, in order: each
+  /// entry but the user messages, because the header of the card is the
+  /// question.
+  ///
+  /// - Parameter session: The session model of the fork.
+  /// - Returns: The entries.
+  static func shownEntries(of session: SessionModel) -> [TranscriptEntry] {
+    session.transcript.filter { $0.kind != .userMessage }
+  }
+
   /// The agent message entries of the transcript of the fork, in order.
   ///
   /// - Parameter session: The session model of the fork.
@@ -250,18 +278,6 @@ extension SideQuestionCard {
   ///   Chat, Open and Close.
   static func verbs(needsInput: Bool) -> [SideCardVerb] {
     needsInput ? [.openSideCard, .closeSideCard] : SideCardVerb.allCases
-  }
-
-  /// The id of the model of the response of `entry`, unique in the thread
-  /// that shows the card: the session id of the fork and the row key of the
-  /// entry.
-  ///
-  /// - Parameters:
-  ///   - entry: The agent message entry.
-  ///   - session: The session model of the fork.
-  /// - Returns: The id.
-  static func responseID(of entry: AgentMessageEntry, in session: SessionModel) -> String {
-    "\(identifier)-\(session.sessionId.rawValue)-\(entry.id.rowKey)"
   }
 }
 

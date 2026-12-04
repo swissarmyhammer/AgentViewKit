@@ -1,6 +1,7 @@
 @testable import AgentViewKit
 import EditorStyle
 import EditorTestSupport
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 import Testing
@@ -201,6 +202,10 @@ import Testing
   /// The size of the image of a side card, in points.
   static let sideCardSize = CGSize(width: 400, height: 240)
 
+  /// The size of the image of a side card with the work of its fork, in
+  /// points.
+  static let sideCardWorkSize = CGSize(width: 400, height: 420)
+
   /// The question of the side card of the snapshots.
   static let sideQuestion = "What does the parser do?"
 
@@ -214,13 +219,27 @@ import Testing
       .frame(width: SideCardLayout.defaultCardWidth)
   }
 
-  /// The side card with the answer of its fork, and the Send to Chat, Open
-  /// and Close buttons.
+  /// The side card with the work of its fork in the rows of the thread: a
+  /// collapsed thought, a completed `runCode` call with its collapsed
+  /// output, and the answer, and the Send to Chat, Open and Close buttons.
   @Test func theSideCardWithItsAnswer() async throws {
     let fork = SessionModel.preview(
-      transcript: [.user(Self.sideQuestion), .agent("It reads the **tokens** of each line.")])
+      transcript: [
+        .user(Self.sideQuestion),
+        .thought("I read the parser first."),
+        .update(
+          .toolCallUpdate(
+            ToolCallUpdate(
+              toolCallId: ToolCallId(rawValue: "side-card-run"),
+              content: .value([.content(Content(content: .text(TextContent(text: "{\"tokens\":42}"))))]),
+              name: .value("runCode"),
+              rawInput: .value(.object(["code": .string("return parser.tokens.count;")])),
+              status: .value(.completed),
+              title: .value("runCode")))),
+        .agent("It reads the **tokens** of each line."),
+      ])
 
-    try await Self.generate(Self.sideCard(of: fork), named: "side-card", size: Self.sideCardSize)
+    try await Self.generate(Self.sideCard(of: fork), named: "side-card", size: Self.sideCardWorkSize)
   }
 
   /// The side card of a fork that waits for a permission (the preview
