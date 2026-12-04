@@ -12,8 +12,8 @@
 #     builds the nested `IntegrationTests/` package. Its integration job runs
 #     that package after the unit job: the hosted, snapshot, pixel, focus-ring
 #     and review gallery tests. Its examples job is the demo gate:
-#     `Scripts/test-examples.sh` makes the Xcode project of each example
-#     again, builds it, and runs its UI tests. Unit, integration and examples
+#     `Scripts/test-examples.sh` builds the committed Xcode project of each
+#     example, and runs its UI tests. Unit, integration and examples
 #     are the same three gates in every view kit; no job builds documentation.
 name: CI
 
@@ -41,7 +41,7 @@ jobs:
       integration-timeout-minutes: 30
       integration-sample-after-minutes: 20
       # The demo gate: each leg runs `Scripts/test-examples.sh <name>`, which
-      # regenerates the project, builds the app, and runs its UI tests. The UI
+      # builds the app from its committed project and runs its UI tests. The UI
       # tests need a logged-in console session of the runner user, an unlocked
       # screen, and UI Automation Mode on for that user (one time, by a person:
       #   sudo automationmodetool enable-automationmode-without-authentication).

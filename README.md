@@ -636,8 +636,11 @@ configuration file. A restore thus never changes the files in the repository.
 
 The demo UI tests are in
 [`Examples/AgentViewKitDemo/Tests/`](Examples/AgentViewKitDemo/Tests). Run
-them with `Scripts/test-examples.sh`. The script makes the Xcode project,
-builds the app, and runs the UI tests. It needs Xcode, the `xcodeproj` gem,
+them with `Scripts/test-examples.sh`. The script builds the app from the
+committed Xcode project
+[`Examples/AgentViewKitDemo/AgentViewKitDemo.xcodeproj`](Examples/AgentViewKitDemo/AgentViewKitDemo.xcodeproj),
+and runs the UI tests. The source folders of the project are synchronized
+folders, so a new source file needs no project change. The script needs Xcode
 and macOS UI Automation Mode. Without automation mode, the test runner waits
 and gives no output. The UI test step holds EditorKit's UI test gate of the
 Mac through `ui-test-gate`, so a UI test run of Testudo or EditorKit and this

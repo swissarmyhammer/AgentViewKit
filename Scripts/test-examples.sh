@@ -2,18 +2,18 @@
 #
 # test-examples.sh: the gate of the example apps.
 #
-# For each example, the script:
+# Each example is a committed Xcode project, `Examples/<AppName>/<AppName>.xcodeproj`. Its
+# source folders are synchronized folders, so a new source file needs no project change. For
+# each example, the script:
 #
-#   1. makes the Xcode project again with `Examples/<AppName>/Scripts/generate_xcodeproj.rb`
-#      (the `.xcodeproj` is git-ignored, so a clean checkout has none),
-#   2. builds the app with `xcodebuild -scheme <AppName> build`,
-#   3. runs the UI tests of the scheme with `xcodebuild -scheme <AppName> test`.
+#   1. builds the app with `xcodebuild -scheme <AppName> build`,
+#   2. runs the UI tests of the scheme with `xcodebuild -scheme <AppName> test`.
 #
-# The UI tests bring the app to the front, so step 3 holds EditorKit's UI test gate of the
+# The UI tests bring the app to the front, so step 2 holds EditorKit's UI test gate of the
 # Mac through `ui-test-gate`, as the UI test runs of Testudo and EditorKit do. While another
-# run holds the gate, the script waits and names the holder, and the wait has a limit. Steps
-# 1 and 2 launch no app, so they run outside the gate. The gate goes when step 3 ends, and at
-# exit, SIGINT or SIGTERM.
+# run holds the gate, the script waits and names the holder, and the wait has a limit. Step 1
+# launches no app, so it runs outside the gate. The gate goes when step 2 ends, and at exit,
+# SIGINT or SIGTERM.
 #
 # The UI tests drive the app through XCUIApplication. The process that runs this script must
 # have the Accessibility and the Automation permissions, and a user session must be logged in.
@@ -27,7 +27,7 @@
 # The results go to `.build/examples/<AppName>/`: one `.xcresult` bundle for the build and
 # one for the tests.
 #
-# Requires Xcode and the `xcodeproj` gem (`gem install xcodeproj`).
+# Requires Xcode.
 #
 # Written for the bash 3.2 of macOS.
 #
@@ -79,14 +79,6 @@ readonly SELF_TEST_LIMIT=1
 # The time that each `sleep` process of the self-test sleeps, in seconds. It is much longer
 # than SELF_TEST_LIMIT, so only a stop can end the process during the self-test.
 readonly SELF_TEST_SLEEP=300
-
-# Stops with a message when the `xcodeproj` gem is not installed.
-require_xcodeproj_gem() {
-    if ! ruby -e 'require "xcodeproj"' 2>/dev/null; then
-        echo "error: the xcodeproj gem is not installed. Run: gem install xcodeproj" >&2
-        return 1
-    fi
-}
 
 # Tells whether a process runs. A process that ended and waits for its parent does not run.
 #
@@ -258,26 +250,22 @@ run_xcodebuild() {
         -derivedDataPath "$derived_data" "$@"
 }
 
-# Makes the project of one example again, builds it, and runs its UI tests.
-# Returns non-zero when the example has no generator, or when a step fails.
+# Builds the project of one example, and runs its UI tests.
+# Returns non-zero when the example has no project, or when a step fails.
 run_example() {
     local app_name="$1"
     local example_dir="$REPO_ROOT/Examples/$app_name"
-    local generator="$example_dir/Scripts/generate_xcodeproj.rb"
     local project="$example_dir/$app_name.xcodeproj"
     local results="$REPO_ROOT/.build/examples/$app_name"
     local derived_data="$results/DerivedData"
 
-    if [ ! -f "$generator" ]; then
-        echo "error: no example named $app_name. Expected $generator" >&2
+    if [ ! -d "$project" ]; then
+        echo "error: no example named $app_name. Expected $project" >&2
         return 1
     fi
 
     # `set -e` has no effect in a function that runs in an `if` condition, so each step
     # returns on its own failure.
-    echo "==> $app_name: generate $app_name.xcodeproj"
-    ruby "$generator" || return 1
-
     mkdir -p "$results" || return 1
     # xcodebuild does not write over a result bundle that exists.
     rm -rf "$results/$app_name-build.xcresult" "$results/$app_name-test.xcresult" || return 1
@@ -467,8 +455,6 @@ main() {
         run_ui_tests_under_gate "$@"
         return
     fi
-
-    require_xcodeproj_gem
 
     local selected=("$@")
     if [ $# -eq 0 ]; then

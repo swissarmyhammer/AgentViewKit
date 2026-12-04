@@ -147,7 +147,7 @@ import Testing
   /// context gauge and the send button (the user, 2026-12-04).
   @Test func theComposerOfAFailedTurn() async throws {
     try await Self.generate(
-      Self.composer(for: SnapshotFixtures.failedSession).environment(\.composerShowsTranscriptItem) { _ in },
+      Self.composer(for: SnapshotFixtures.failedSession).environment(\.composerShowsTranscriptItem, ComposerShowItemAction { _ in }),
       named: "composer-field-failed", size: SnapshotFixtures.composerSize)
   }
 

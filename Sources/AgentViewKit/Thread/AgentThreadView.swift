@@ -623,7 +623,7 @@ public struct AgentThreadView<Composer: View>: View {
             .modifier(ThreadComposerRouting(route: session.isReadOnly ? hostComposer : nil))
             .environment(\.sessionModel, session)
             .environment(\.connectionModel, connection ?? hostConnection)
-            .environment(\.composerShowsTranscriptItem) { showItem($0.rowKey) }
+            .environment(\.composerShowsTranscriptItem, ComposerShowItemAction { showItem($0.rowKey) })
         }
       }
       // The pill and the side cards float above the controls and take no

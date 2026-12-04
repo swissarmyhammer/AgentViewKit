@@ -137,7 +137,7 @@ public struct DefaultPromptAccessory: View {
           .composerRowItem()
           .overlay(alignment: .leading) {
             if let session {
-              StateBanner(session: session, form: .line, onShowError: showItem)
+              StateBanner(session: session, form: .line, onShowError: showItem.map { action in { action.perform($0) } })
             }
           }
         SpeechInputButton()
@@ -216,7 +216,14 @@ extension EnvironmentValues {
   /// row of the composer: it shows a transcript entry, or `nil` for no
   /// button. An ``AgentThreadView`` gives its composer the action that moves
   /// its list to the entry.
-  @Entry var composerShowsTranscriptItem: ((TranscriptEntry.ID) -> Void)? = nil
+  @Entry var composerShowsTranscriptItem: ComposerShowItemAction? = nil
+}
+
+/// The action that shows a transcript entry, for the Show Error button of
+/// the state line of the accessory row of the composer.
+struct ComposerShowItemAction {
+  /// Shows the entry with an identity.
+  let perform: @MainActor (TranscriptEntry.ID) -> Void
 }
 
 extension View {

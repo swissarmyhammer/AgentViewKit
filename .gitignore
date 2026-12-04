@@ -1,9 +1,11 @@
 # Build products and local tool state.
 .build/
 .swiftpm/
-*.xcodeproj
 DerivedData/
-# Dependency pins are not committed.
+# The per-user state of Xcode. The Xcode project of the demo app is committed.
+xcuserdata/
+# Dependency pins are not committed, also not the pins of the demo app
+# project. Xcode resolves the packages on the first build.
 Package.resolved
 # The per-session state of the ralph Stop hook.
 .ralph/

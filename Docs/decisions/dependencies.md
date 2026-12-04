@@ -50,8 +50,9 @@ not a dependency of the kit. Thus the table above does not list it.
   `ProjectStore`, one markdown file for each project in the `projects`
   folder) there, and not into `~/.config/agentviewkit-demo/` of the home
   directory.
-- The demo Xcode project gets the same package from
-  `Examples/AgentViewKitDemo/Scripts/generate_xcodeproj.rb`.
+- The committed demo Xcode project,
+  `Examples/AgentViewKitDemo/AgentViewKitDemo.xcodeproj`, gets the same
+  package as a remote package reference on the `main` branch.
 - The kit target does not import `FoundationModelsACPAgent`. A host of the
   kit links only the `AgentViewKit` product, so it does not build the agent.
 

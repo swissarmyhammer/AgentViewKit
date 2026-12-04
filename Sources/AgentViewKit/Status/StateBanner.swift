@@ -1,5 +1,6 @@
 import EditorStyle
 import EditorSwiftUI
+import EditorTheme
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
