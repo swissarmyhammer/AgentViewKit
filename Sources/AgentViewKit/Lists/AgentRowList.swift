@@ -5,21 +5,28 @@ import EditorStyle
 import EditorSwiftUI
 import SwiftUI
 
-/// The scope of an ``AgentRowList``: the segment of the list and the segment
-/// kind of its rows.
+/// The scope of an ``AgentRowList``: the segment of the list, and the segment
+/// kind of its rows for a list whose rows are all of one kind.
 ///
 /// The list adds its segment to the path of the enclosing command scope, and
-/// each row adds `<rowKind>:<id>` to the path of the list. Give each list of
+/// each row adds its own segment to the path of the list. Give each list of
 /// one window its own list segment, for example with the id of its model, so
 /// that two lists do not share one path.
+///
+/// A list whose rows are all of one kind, such as a list of sessions, uses
+/// ``init(list:rowKind:)``: the segment of each row is `<rowKind>:<id>`. A
+/// list whose rows are of more than one kind, such as servers and their tools,
+/// uses ``init(list:)``: the host gives the segment of each row, and the
+/// scope has no row kind.
 public struct AgentRowListScope: Hashable, Sendable {
   /// The segment of the list, such as `sessionList:<id>`.
   public let list: FocusSegment
 
-  /// The segment kind of each row, such as `session`.
-  public let rowKind: String
+  /// The segment kind of each row, such as `session`, or `nil` for a list
+  /// whose rows are of more than one kind.
+  public let rowKind: String?
 
-  /// Makes the scope of a list.
+  /// Makes the scope of a list whose rows are all of one kind.
   ///
   /// - Parameters:
   ///   - list: The segment of the list.
@@ -29,25 +36,56 @@ public struct AgentRowListScope: Hashable, Sendable {
     self.rowKind = rowKind
   }
 
-  /// The segment of the row with `id`.
+  /// Makes the scope of a list whose rows are of more than one kind. The host
+  /// gives the segment of each row to the list (the `segment:` inits of
+  /// ``AgentRowList``).
+  ///
+  /// - Parameter list: The segment of the list.
+  public init(list: FocusSegment) {
+    self.list = list
+    self.rowKind = nil
+  }
+
+  /// The segment of the row with `id`, in a list whose rows are all of one
+  /// kind.
+  ///
+  /// Use only a scope with a row kind (``init(list:rowKind:)``). A scope with
+  /// no row kind has no segment for an id, and stops the program.
   ///
   /// - Parameter id: The id of the row.
   /// - Returns: The segment `<rowKind>:<id>`.
   public func rowSegment(for id: String) -> FocusSegment {
-    FocusSegment(kind: rowKind, id: id)
+    guard let rowKind else {
+      preconditionFailure("The scope \(list) has no row kind. Give the segment of each row.")
+    }
+    return FocusSegment(kind: rowKind, id: id)
   }
 
   /// The fixed start of the accessibility identifier of each row.
   public static let rowIdentifierPrefix = "agent-row-"
 
-  /// The accessibility identifier of the row with `id`: the element that
-  /// holds the content of the row and has its Open or Select action.
+  /// The accessibility identifier of the row with `id`, in a list whose rows
+  /// are all of one kind: the element that holds the content of the row and
+  /// has its Open or Select action.
+  ///
+  /// Use only a scope with a row kind (``init(list:rowKind:)``).
   ///
   /// - Parameter id: The id of the row.
   /// - Returns: `agent-row-<list>/<rowKind>:<id>`.
   public func rowIdentifier(for id: String) -> String {
-    AccessibilityIdentifier.make(
-      prefix: Self.rowIdentifierPrefix, value: "\(list)/\(rowSegment(for: id))")
+    rowIdentifier(for: rowSegment(for: id))
+  }
+
+  /// The accessibility identifier of the row with `segment`: the element
+  /// that holds the content of the row and has its Open or Select action.
+  ///
+  /// For a list whose rows are all of one kind, this is the same text as the
+  /// identifier of the id of the row.
+  ///
+  /// - Parameter segment: The focus segment of the row.
+  /// - Returns: `agent-row-<list>/<kind>:<id>`.
+  public func rowIdentifier(for segment: FocusSegment) -> String {
+    AccessibilityIdentifier.make(prefix: Self.rowIdentifierPrefix, value: "\(list)/\(segment)")
   }
 }
 
@@ -123,7 +161,7 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// The rows stand in EditorKit's `EditorScrollStack` (a `LazyVStack` in an
 /// `EditorScrollView`), which paints nothing, so the list is transparent. The
 /// scroll view turns the system focus effect off for each view in it. Each
-/// row is a command scope (``AgentRowListScope/rowSegment(for:)``), so a jump
+/// row is a command scope with the focus segment of its row, so a jump
 /// session of the host labels it, and a jump to it selects it. The selected
 /// row is the row whose scope is the focused scope of the window
 /// (`FocusedValues.commandPath`), or
@@ -144,7 +182,8 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// reads it as a heading. When the focus lands on the first row of a section,
 /// the list scrolls the header of the section into view with the row.
 ///
-/// A host marks the row of the open item with `current:`, the id of that row.
+/// A host marks the row of the open item with `current:`, the id of that row,
+/// or its focus segment in a list of mixed rows (see below).
 /// A list has one selection: the current row, when the host names one, takes
 /// the selectable surface and the `.isSelected` trait in place of the focused
 /// row, so VoiceOver hears it as selected and the host adds no trait. The focus
@@ -152,8 +191,47 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// fill of the focus, with no selected trait (EditorKit `style.md`,
 /// "Selection and focus"). A row that is both shows the focus fill only.
 /// Return
-/// opens the focused row. An id that names no row marks no row. With no
-/// `current:`, the selection follows the focus.
+/// opens the focused row. An id or a segment that names no row marks no row.
+/// With no `current:`, the selection follows the focus.
+///
+/// The rows of one list can be of more than one kind, such as the servers of
+/// a host, the tools of each server, and a last row that adds a server. Each
+/// row then has its own focus segment, which the host gives. Make the list in
+/// three steps:
+///
+/// 1. Give an enum `Item` with one case for each kind of row, and a property
+///    that gives the focus segment of each item. Each item of the list has its
+///    own segment. Two items of different kinds can have the same id.
+/// 2. Give a scope with no row kind (``AgentRowListScope/init(list:)``), and
+///    give the segment of each item with `segment:`.
+/// 3. Switch on the item in the `row:` builder.
+///
+/// ```swift
+/// enum ServerListItem {
+///   case server(Server), tool(Tool), newServer
+///
+///   var segment: FocusSegment {
+///     switch self {
+///     case .server(let server): FocusSegment(kind: "server", id: server.id)
+///     case .tool(let tool): FocusSegment(kind: "tool", id: tool.id)
+///     case .newServer: FocusSegment(kind: "newServer", id: "new")
+///     }
+///   }
+/// }
+///
+/// AgentRowList(rows, segment: \.segment, scope: AgentRowListScope(list: listSegment)) { row in
+///   switch row {
+///   case .server(let server): ServerRow(server)
+///   case .tool(let tool): ToolRow(tool)
+///   case .newServer: Label("New Server", systemImage: "plus")
+///   }
+/// }
+/// ```
+///
+/// The keys, the jump labels and the mouse act on the rows of all the kinds
+/// in list order. `current:` takes the segment of the current row, so it marks
+/// only the row of that kind. The identifier of each row element is
+/// ``AgentRowListScope/rowIdentifier(for:)-(FocusSegment)`` of its segment.
 ///
 /// ``wrappingRows(_:)`` wraps each whole row, with its insets, so that a context
 /// menu of the host covers the area that a click covers.
@@ -176,7 +254,7 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// element a name with ``rowAccessibilityLabel(_:)``: with no label, the name
 /// of the row element is the text of its content, joined with commas. The row
 /// element
-/// has the identifier ``AgentRowListScope/rowIdentifier(for:)`` and the
+/// has the identifier of its segment (``AgentRowListScope``) and the
 /// accessibility action Open, which opens the row as Return does, or Select in
 /// a list with no `onOpen`, which selects the row. VoiceOver lists it in the
 /// Actions menu of the row; a control in the row, such as a delete button,
@@ -200,9 +278,9 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   /// How tight the rows of the list stand.
   let density: AgentRowDensity
 
-  /// The id of the row that the host marks as open, or `nil` for a list whose
-  /// selection follows the focus.
-  let current: String?
+  /// The focus segment of the row that the host marks as open, or `nil` for
+  /// a list whose selection follows the focus.
+  let current: FocusSegment?
 
   /// The action that opens an item, or `nil` for a list whose rows do not
   /// open.
@@ -242,7 +320,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   /// - Parameters:
   ///   - items: The items of the rows, in list order.
   ///   - id: The id of an item. Each item of the list has its own id.
-  ///   - scope: The scope of the list.
+  ///   - scope: The scope of the list, with a row kind.
   ///   - openTrigger: What opens a row with the mouse. A double click by
   ///     default.
   ///   - density: How tight the rows stand. The tile spaces of the style by
@@ -261,9 +339,9 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
     @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder footer: () -> Footer
   ) {
     self.init(
-      entries: AgentRowListEntry.rows(of: items, id: id), scope: scope, openTrigger: openTrigger,
-      density: density,
-      current: current, onOpen: onOpen, row: row, footer: footer())
+      items, segment: Self.segment(of: id, in: scope), scope: scope, openOn: openTrigger,
+      density: density, current: current.map(scope.rowSegment(for:)), onOpen: onOpen, row: row,
+      footer: footer)
   }
 
   /// Makes a list of sections with a view after the last row.
@@ -273,7 +351,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   ///     no header.
   ///   - id: The id of an item. Each item of the list has its own id, across
   ///     the sections too.
-  ///   - scope: The scope of the list.
+  ///   - scope: The scope of the list, with a row kind.
   ///   - openTrigger: What opens a row with the mouse. A double click by
   ///     default.
   ///   - density: How tight the rows stand. The tile spaces of the style by
@@ -292,9 +370,93 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
     @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder footer: () -> Footer
   ) {
     self.init(
-      entries: AgentRowListEntry.entries(of: sections, id: id), scope: scope,
-      openTrigger: openTrigger,
-      density: density, current: current, onOpen: onOpen, row: row, footer: footer())
+      sections: sections, segment: Self.segment(of: id, in: scope), scope: scope,
+      openOn: openTrigger, density: density, current: current.map(scope.rowSegment(for:)),
+      onOpen: onOpen, row: row, footer: footer)
+  }
+
+  /// Makes a list of rows of one or more kinds, with a view after the last
+  /// row. See ``AgentRowList`` for how to make a list of mixed rows.
+  ///
+  /// - Parameters:
+  ///   - items: The items of the rows, in list order.
+  ///   - segment: The focus segment of the row of an item. Each item of the
+  ///     list has its own segment. Two items of different kinds can have the
+  ///     same id.
+  ///   - scope: The scope of the list. A scope with no row kind
+  ///     (``AgentRowListScope/init(list:)``) suits a list of mixed rows.
+  ///   - openTrigger: What opens a row with the mouse. A double click by
+  ///     default.
+  ///   - density: How tight the rows stand. The tile spaces of the style by
+  ///     default.
+  ///   - current: The focus segment of the row that the host marks as open,
+  ///     or `nil` for a list whose selection follows the focus. See
+  ///     ``AgentRowList`` for how it stands beside the focus.
+  ///   - onOpen: The action that Return and the open trigger run on an item,
+  ///     or `nil` for a list whose rows do not open.
+  ///   - row: The builder of the content of a row. Switch on the kind of the
+  ///     item here.
+  ///   - footer: The builder of the view after the last row.
+  public init(
+    _ items: [Item], segment: @escaping (Item) -> FocusSegment, scope: AgentRowListScope,
+    openOn openTrigger: AgentRowOpenTrigger = .doubleClick, density: AgentRowDensity = .regular,
+    current: FocusSegment? = nil, onOpen: ((Item) -> Void)? = nil,
+    @ViewBuilder row: @escaping (Item) -> Row, @ViewBuilder footer: () -> Footer
+  ) {
+    self.init(
+      entries: AgentRowListEntry.rows(of: items, segment: segment), scope: scope,
+      openTrigger: openTrigger, density: density, current: current, onOpen: onOpen, row: row,
+      footer: footer())
+  }
+
+  /// Makes a list of sections of rows of one or more kinds, with a view
+  /// after the last row. See ``AgentRowList`` for how to make a list of mixed
+  /// rows.
+  ///
+  /// - Parameters:
+  ///   - sections: The sections, in list order. A section with no items shows
+  ///     no header.
+  ///   - segment: The focus segment of the row of an item. Each item of the
+  ///     list has its own segment, across the sections too. Two items of
+  ///     different kinds can have the same id.
+  ///   - scope: The scope of the list. A scope with no row kind
+  ///     (``AgentRowListScope/init(list:)``) suits a list of mixed rows.
+  ///   - openTrigger: What opens a row with the mouse. A double click by
+  ///     default.
+  ///   - density: How tight the rows stand. The tile spaces of the style by
+  ///     default.
+  ///   - current: The focus segment of the row that the host marks as open,
+  ///     or `nil` for a list whose selection follows the focus. See
+  ///     ``AgentRowList`` for how it stands beside the focus.
+  ///   - onOpen: The action that Return and the open trigger run on an item,
+  ///     or `nil` for a list whose rows do not open.
+  ///   - row: The builder of the content of a row. Switch on the kind of the
+  ///     item here.
+  ///   - footer: The builder of the view after the last row.
+  public init(
+    sections: [AgentRowSection<Item>], segment: @escaping (Item) -> FocusSegment,
+    scope: AgentRowListScope, openOn openTrigger: AgentRowOpenTrigger = .doubleClick,
+    density: AgentRowDensity = .regular, current: FocusSegment? = nil,
+    onOpen: ((Item) -> Void)? = nil, @ViewBuilder row: @escaping (Item) -> Row,
+    @ViewBuilder footer: () -> Footer
+  ) {
+    self.init(
+      entries: AgentRowListEntry.entries(of: sections, segment: segment), scope: scope,
+      openTrigger: openTrigger, density: density, current: current, onOpen: onOpen, row: row,
+      footer: footer())
+  }
+
+  /// The focus segment of the row of an item in a list whose rows are all of
+  /// one kind: `<rowKind>:<id>` of the scope.
+  ///
+  /// - Parameters:
+  ///   - id: The id of an item.
+  ///   - scope: The scope of the list, with a row kind.
+  /// - Returns: The segment of the row of an item.
+  private static func segment(of id: KeyPath<Item, String>, in scope: AgentRowListScope)
+    -> (Item) -> FocusSegment
+  {
+    { item in scope.rowSegment(for: item[keyPath: id]) }
   }
 
   /// Makes a list of `entries`, the one path of the flat and the sectioned
@@ -305,13 +467,14 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   ///   - scope: The scope of the list.
   ///   - openTrigger: What opens a row with the mouse.
   ///   - density: How tight the rows stand.
-  ///   - current: The id of the row that the host marks as open, or `nil`.
+  ///   - current: The focus segment of the row that the host marks as open,
+  ///     or `nil`.
   ///   - onOpen: The action that opens an item, or `nil`.
   ///   - row: The builder of the content of a row.
   ///   - footer: The view after the last row.
   private init(
     entries: [AgentRowListEntry<Item>], scope: AgentRowListScope, openTrigger: AgentRowOpenTrigger,
-    density: AgentRowDensity, current: String?, onOpen: ((Item) -> Void)?,
+    density: AgentRowDensity, current: FocusSegment?, onOpen: ((Item) -> Void)?,
     row: @escaping (Item) -> Row,
     footer: Footer
   ) {
@@ -338,8 +501,8 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
               identifier: AgentRowSectionHeader.identifier(for: sectionID)
             )
             .padding(density.headerInsets(in: editorStyle))
-          case .row(let id, let item):
-            rowView(for: item, id: id, in: path, system: system)
+          case .row(let segment, let item):
+            rowView(for: item, segment: segment, in: path, system: system)
           }
         }
         footer
@@ -362,19 +525,18 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   ///
   /// - Parameters:
   ///   - item: The item of the row.
-  ///   - id: The id of the row.
+  ///   - segment: The focus segment of the row.
   ///   - listPath: The path of the scope of the list.
   ///   - system: The system that the list registers in, whose geometry
   ///     gives the focus to the row on a click.
   /// - Returns: The row.
-  private func rowView(for item: Item, id: String, in listPath: FocusPath, system: CommandSystem)
-    -> some View
-  {
-    let segment = scope.rowSegment(for: id)
+  private func rowView(
+    for item: Item, segment: FocusSegment, in listPath: FocusPath, system: CommandSystem
+  ) -> some View {
     let rowPath = listPath.appending(segment)
     return AgentRowListRow(
-      segment: segment, identifier: scope.rowIdentifier(for: id),
-      isSelected: isSelected(rowWithID: id, at: rowPath),
+      segment: segment, identifier: scope.rowIdentifier(for: segment),
+      isSelected: isSelected(row: segment, at: rowPath),
       select: { _ = system.geometry.requestFocus(at: rowPath) }, open: opener(of: item),
       openTrigger: openTrigger, density: density, label: rowLabel?(item),
       wrapper: rowWrapper.map { wrap in { wrap($0, item) } },
@@ -386,11 +548,11 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   /// focused row in a list with no current row.
   ///
   /// - Parameters:
-  ///   - id: The id of the row.
+  ///   - segment: The focus segment of the row.
   ///   - rowPath: The path of the scope of the row.
   /// - Returns: `true` for the one selected row of the list.
-  private func isSelected(rowWithID id: String, at rowPath: FocusPath) -> Bool {
-    current.map { $0 == id } ?? (focusedPath == rowPath)
+  private func isSelected(row segment: FocusSegment, at rowPath: FocusPath) -> Bool {
+    current.map { $0 == segment } ?? (focusedPath == rowPath)
   }
 
   /// Scrolls the header of a section into view when a move up lands on the
@@ -412,10 +574,10 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
     proxy: ScrollViewProxy
   ) {
     guard let focused, let previous, listPath.isAncestor(of: focused),
-      let rowID = target.rowID(on: focused),
-      let previousID = target.rowID(on: previous), let index = target.rowIDs.firstIndex(of: rowID),
-      let previousIndex = target.rowIDs.firstIndex(of: previousID), index < previousIndex,
-      let header = AgentRowListEntry.headerID(above: rowID, in: entries)
+      let row = target.rowSegment(on: focused), let previousRow = target.rowSegment(on: previous),
+      let index = target.rowSegments.firstIndex(of: row),
+      let previousIndex = target.rowSegments.firstIndex(of: previousRow), index < previousIndex,
+      let header = AgentRowListEntry.headerID(above: row, in: entries)
     else { return }
     proxy.scrollTo(header)
   }
@@ -441,15 +603,14 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   {
     let rows = entries.compactMap(\.row)
     let open = onOpen.map { open in
-      { (rowID: String) in
-        if let row = rows.first(where: { $0.id == rowID }) {
+      { (segment: FocusSegment) in
+        if let row = rows.first(where: { $0.segment == segment }) {
           open(row.item)
         }
       }
     }
     return AgentRowListMount.Values(
-      system: system, path: path, rowKind: scope.rowKind, rowIDs: rows.map(\.id), open: open,
-      proxy: proxy)
+      system: system, path: path, rowSegments: rows.map(\.segment), open: open, proxy: proxy)
   }
 }
 
@@ -459,7 +620,7 @@ extension AgentRowList where Footer == EmptyView {
   /// - Parameters:
   ///   - items: The items of the rows, in list order.
   ///   - id: The id of an item. Each item of the list has its own id.
-  ///   - scope: The scope of the list.
+  ///   - scope: The scope of the list, with a row kind.
   ///   - openTrigger: What opens a row with the mouse. A double click by
   ///     default.
   ///   - density: How tight the rows stand. The tile spaces of the style by
@@ -491,7 +652,7 @@ extension AgentRowList where Footer == EmptyView {
   ///     no header.
   ///   - id: The id of an item. Each item of the list has its own id, across
   ///     the sections too.
-  ///   - scope: The scope of the list.
+  ///   - scope: The scope of the list, with a row kind.
   ///   - openTrigger: What opens a row with the mouse. A double click by
   ///     default.
   ///   - density: How tight the rows stand. The tile spaces of the style by
@@ -512,6 +673,77 @@ extension AgentRowList where Footer == EmptyView {
       sections: sections, id: id, scope: scope, openOn: openTrigger, density: density,
       current: current,
       onOpen: onOpen, row: row
+    ) {
+      EmptyView()
+    }
+  }
+
+  /// Makes a list of rows of one or more kinds. See ``AgentRowList`` for how
+  /// to make a list of mixed rows.
+  ///
+  /// - Parameters:
+  ///   - items: The items of the rows, in list order.
+  ///   - segment: The focus segment of the row of an item. Each item of the
+  ///     list has its own segment. Two items of different kinds can have the
+  ///     same id.
+  ///   - scope: The scope of the list. A scope with no row kind
+  ///     (``AgentRowListScope/init(list:)``) suits a list of mixed rows.
+  ///   - openTrigger: What opens a row with the mouse. A double click by
+  ///     default.
+  ///   - density: How tight the rows stand. The tile spaces of the style by
+  ///     default.
+  ///   - current: The focus segment of the row that the host marks as open,
+  ///     or `nil` for a list whose selection follows the focus. See
+  ///     ``AgentRowList`` for how it stands beside the focus.
+  ///   - onOpen: The action that Return and the open trigger run on an item,
+  ///     or `nil` for a list whose rows do not open.
+  ///   - row: The builder of the content of a row. Switch on the kind of the
+  ///     item here.
+  public init(
+    _ items: [Item], segment: @escaping (Item) -> FocusSegment, scope: AgentRowListScope,
+    openOn openTrigger: AgentRowOpenTrigger = .doubleClick, density: AgentRowDensity = .regular,
+    current: FocusSegment? = nil, onOpen: ((Item) -> Void)? = nil,
+    @ViewBuilder row: @escaping (Item) -> Row
+  ) {
+    self.init(
+      items, segment: segment, scope: scope, openOn: openTrigger, density: density,
+      current: current, onOpen: onOpen, row: row
+    ) {
+      EmptyView()
+    }
+  }
+
+  /// Makes a list of sections of rows of one or more kinds. See
+  /// ``AgentRowList`` for how to make a list of mixed rows.
+  ///
+  /// - Parameters:
+  ///   - sections: The sections, in list order. A section with no items shows
+  ///     no header.
+  ///   - segment: The focus segment of the row of an item. Each item of the
+  ///     list has its own segment, across the sections too. Two items of
+  ///     different kinds can have the same id.
+  ///   - scope: The scope of the list. A scope with no row kind
+  ///     (``AgentRowListScope/init(list:)``) suits a list of mixed rows.
+  ///   - openTrigger: What opens a row with the mouse. A double click by
+  ///     default.
+  ///   - density: How tight the rows stand. The tile spaces of the style by
+  ///     default.
+  ///   - current: The focus segment of the row that the host marks as open,
+  ///     or `nil` for a list whose selection follows the focus. See
+  ///     ``AgentRowList`` for how it stands beside the focus.
+  ///   - onOpen: The action that Return and the open trigger run on an item,
+  ///     or `nil` for a list whose rows do not open.
+  ///   - row: The builder of the content of a row. Switch on the kind of the
+  ///     item here.
+  public init(
+    sections: [AgentRowSection<Item>], segment: @escaping (Item) -> FocusSegment,
+    scope: AgentRowListScope, openOn openTrigger: AgentRowOpenTrigger = .doubleClick,
+    density: AgentRowDensity = .regular, current: FocusSegment? = nil,
+    onOpen: ((Item) -> Void)? = nil, @ViewBuilder row: @escaping (Item) -> Row
+  ) {
+    self.init(
+      sections: sections, segment: segment, scope: scope, openOn: openTrigger, density: density,
+      current: current, onOpen: onOpen, row: row
     ) {
       EmptyView()
     }
@@ -616,7 +848,7 @@ struct AgentRowListRow<Content: View>: View {
   let segment: FocusSegment
 
   /// The accessibility identifier of the row element
-  /// (``AgentRowListScope/rowIdentifier(for:)``).
+  /// (``AgentRowListScope/rowIdentifier(for:)-(FocusSegment)``).
   let identifier: String
 
   /// Whether this is the selected row of the list: the current row of the

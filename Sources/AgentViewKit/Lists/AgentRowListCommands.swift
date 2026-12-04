@@ -5,8 +5,12 @@ import SwiftUI
 
 // MARK: - Target
 
-/// The live values of one ``AgentRowList``: the kind and the order of its
-/// rows, its open action and the scroll proxy of its stack.
+/// The live values of one ``AgentRowList``: the focus segment of each row in
+/// list order, its open action and the scroll proxy of its stack.
+///
+/// The rows of one list can have segments of different kinds, such as a
+/// server row and a tool row. The target finds a row by its whole segment, so
+/// two rows of different kinds can have the same id.
 ///
 /// The mount of the list keeps the values current. The open command reads
 /// the row of its invocation path from the target, and the `nav.*` commands
@@ -14,18 +18,15 @@ import SwiftUI
 /// made (`NavScroller`).
 @MainActor
 final class AgentRowListTarget: NavScroller {
-  /// The segment kind of each row of the list, such as `session`.
-  var rowKind = ""
-
   /// The path of the scope of the list, or `nil` before the mount gives it.
   var listPath: FocusPath?
 
-  /// The id of each row, in list order.
-  var rowIDs: [String] = []
+  /// The focus segment of each row, in list order.
+  var rowSegments: [FocusSegment] = []
 
-  /// The action that opens the row with an id, or `nil` for a list whose
-  /// rows do not open.
-  var open: ((String) -> Void)?
+  /// The action that opens the row with a focus segment, or `nil` for a list
+  /// whose rows do not open.
+  var open: ((FocusSegment) -> Void)?
 
   /// The proxy of the scroll view of the list, or `nil` before the list
   /// shows.
@@ -41,13 +42,13 @@ final class AgentRowListTarget: NavScroller {
     mountView?.window?.firstResponder
   }
 
-  /// The id of the row on `path`.
+  /// The focus segment of the row on `path`.
   ///
   /// - Parameter path: The invocation path of a command.
-  /// - Returns: The id of the last row segment of the path, or `nil` when
-  ///   the path is not in a row.
-  func rowID(on path: FocusPath) -> String? {
-    path.segments.last { $0.kind == rowKind }?.id
+  /// - Returns: The last segment of the path that is the segment of a row of
+  ///   the list, or `nil` when the path is not in a row.
+  func rowSegment(on path: FocusPath) -> FocusSegment? {
+    path.segments.last { rowSegments.contains($0) }
   }
 
   /// Tells if the row on `path` can open.
@@ -55,7 +56,7 @@ final class AgentRowListTarget: NavScroller {
   /// - Parameter path: The invocation path of a command.
   /// - Returns: `true` when the list opens its rows and `path` is in a row.
   func canOpen(at path: FocusPath) -> Bool {
-    open != nil && rowID(on: path) != nil
+    open != nil && rowSegment(on: path) != nil
   }
 
   /// Opens the row on `path`.
@@ -63,14 +64,15 @@ final class AgentRowListTarget: NavScroller {
   /// - Parameter path: The invocation path of a command.
   /// - Returns: `true` when the list opened a row.
   func openRow(at path: FocusPath) -> Bool {
-    guard let open, let id = rowID(on: path) else { return false }
-    open(id)
+    guard let open, let segment = rowSegment(on: path) else { return false }
+    open(segment)
     return true
   }
 
   /// Scrolls the stack to the row after or before the row on `path`, so the
   /// lazy stack makes it, and names the scope of that row (EditorKit
-  /// §9.11 stay-put reveal).
+  /// §9.11 stay-put reveal). The next row is the next segment in list order,
+  /// of any kind.
   ///
   /// - Parameters:
   ///   - direction: The direction of the stalled move: down for the next
@@ -79,12 +81,12 @@ final class AgentRowListTarget: NavScroller {
   /// - Returns: `.target` with the path of the neighbouring row, or `.none`
   ///   past either end of the list, off a row, or across.
   func reveal(toward direction: Direction, from path: FocusPath) async -> NavReveal {
-    guard let offset = Self.rowOffset(of: direction), let listPath, let id = rowID(on: path),
-      let index = rowIDs.firstIndex(of: id), rowIDs.indices.contains(index + offset)
+    guard let offset = Self.rowOffset(of: direction), let listPath, let segment = rowSegment(on: path),
+      let index = rowSegments.firstIndex(of: segment), rowSegments.indices.contains(index + offset)
     else { return .none }
-    let next = rowIDs[index + offset]
+    let next = rowSegments[index + offset]
     proxy?.scrollTo(AgentRowEntryID.row(next))
-    return .target(listPath.appending(FocusSegment(kind: rowKind, id: next)))
+    return .target(listPath.appending(next))
   }
 
   /// How many rows a move in `direction` goes.
@@ -226,12 +228,10 @@ struct AgentRowListMount: NSViewRepresentable {
     let system: CommandSystem
     /// The path of the scope of the list.
     let path: FocusPath
-    /// The segment kind of each row.
-    let rowKind: String
-    /// The id of each row, in list order.
-    let rowIDs: [String]
-    /// The action that opens the row with an id, or `nil`.
-    let open: ((String) -> Void)?
+    /// The focus segment of each row, in list order.
+    let rowSegments: [FocusSegment]
+    /// The action that opens the row with a focus segment, or `nil`.
+    let open: ((FocusSegment) -> Void)?
     /// The proxy of the scroll view of the list.
     let proxy: ScrollViewProxy
   }
@@ -309,9 +309,8 @@ struct AgentRowListMount: NSViewRepresentable {
   ///
   /// - Parameter coordinator: The coordinator, which holds the path.
   private func apply(to coordinator: Coordinator) {
-    target.rowKind = values.rowKind
     target.listPath = values.path
-    target.rowIDs = values.rowIDs
+    target.rowSegments = values.rowSegments
     target.open = values.open
     target.proxy = values.proxy
     let nav = coordinator.nav(for: values.system, target: target)

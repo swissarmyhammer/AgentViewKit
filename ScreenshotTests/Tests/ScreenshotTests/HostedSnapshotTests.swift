@@ -262,6 +262,14 @@ import Testing
     try await Self.generate(RowSectionGalleryFixtures.gallery, named: name, size: size)
   }
 
+  /// One list of mixed rows (``RowListMixedGalleryFixtures``): the section
+  /// "Servers" with two servers, each followed by its tools, and a last "New
+  /// Server" row of its own kind.
+  @Test func theMixedRowsOfARowList() async throws {
+    try await Self.generate(
+      RowListMixedGalleryFixtures.gallery, named: "row-list-mixed", size: RowListMixedGalleryFixtures.size)
+  }
+
   /// The list of Jump to Session with eight sessions with long paths
   /// (``SessionJumpListGalleryFixtures``), in EditorKit's
   /// `EditorSelectionList`. At the narrow width each path is wider than its

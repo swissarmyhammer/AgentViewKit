@@ -31,10 +31,9 @@ import Testing
 
   /// Registers the open command and the `nav.*` commands of the list.
   init() {
-    target.rowKind = Self.rowKind
     target.listPath = Self.listPath
-    target.rowIDs = Self.ids
-    target.open = { [weak self] id in self?.opened.append(id) }
+    target.rowSegments = Self.ids.map { FocusSegment(kind: Self.rowKind, id: $0) }
+    target.open = { [weak self] segment in self?.opened.append(segment.id ?? "") }
     AgentRowListRegistration.register(
       target, nav: NavModeController(system: system, scroller: target), at: Self.listPath,
       into: &system.registry)

@@ -31,7 +31,7 @@ import Testing
   /// A production change that fails this test: `entries(of:id:)` drops the
   /// detail of the section from its header entry.
   @Test func theHeaderEntryCarriesTheDetailOfItsSection() {
-    let entries = AgentRowListEntry.entries(of: [Self.reading], id: \.self)
+    let entries = AgentRowListEntry.entries(of: [Self.reading], segment: Self.scope.rowSegment(for:))
 
     #expect(entries.first.map(Self.headerDetail(of:)) == .some(.some("Reading 1,240 of 4,427")))
   }
@@ -39,7 +39,7 @@ import Testing
   /// A production change that fails this test: a section with no detail
   /// gives its header a detail.
   @Test func aSectionWithNoDetailGivesAHeaderWithNoDetail() {
-    let entries = AgentRowListEntry.entries(of: [Self.recent], id: \.self)
+    let entries = AgentRowListEntry.entries(of: [Self.recent], segment: Self.scope.rowSegment(for:))
 
     #expect(entries.first.map(Self.headerDetail(of:)) == .some(.some(nil)))
   }

@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorStyle
 import EditorTheme
 import SwiftUI
@@ -44,14 +45,15 @@ extension AgentRowSection: Sendable where Item: Sendable {}
 /// The identity of one entry of the lazy stack of an ``AgentRowList``.
 ///
 /// A row and a section may have the same id, so each kind has its own case. The
-/// id of a row holds no section, so a row keeps its identity when it moves to
-/// another section, as a session does when it is pinned.
+/// identity of a row is its focus segment, so two rows of different kinds can
+/// have the same id. It holds no section, so a row keeps its identity when it
+/// moves to another section, as a session does when it is pinned.
 enum AgentRowEntryID: Hashable {
   /// The header of the section with this id.
   case header(String)
 
-  /// The row with this id.
-  case row(String)
+  /// The row with this focus segment.
+  case row(FocusSegment)
 }
 
 /// One entry of the lazy stack of an ``AgentRowList``: a header or a row.
@@ -60,33 +62,34 @@ enum AgentRowListEntry<Item>: Identifiable {
   /// `nil`.
   case header(sectionID: String, title: String, detail: String?)
 
-  /// The row of an item.
-  case row(id: String, item: Item)
+  /// The row of an item, with the focus segment of the row.
+  case row(segment: FocusSegment, item: Item)
 
   var id: AgentRowEntryID {
     switch self {
     case .header(let sectionID, _, _): .header(sectionID)
-    case .row(let id, _): .row(id)
+    case .row(let segment, _): .row(segment)
     }
   }
 
-  /// The id and the item of a row, or `nil` for a header.
-  var row: (id: String, item: Item)? {
+  /// The focus segment and the item of a row, or `nil` for a header.
+  var row: (segment: FocusSegment, item: Item)? {
     switch self {
     case .header: nil
-    case .row(let id, let item): (id, item)
+    case .row(let segment, let item): (segment, item)
     }
   }
 
   /// The header that stands right above a row.
   ///
   /// - Parameters:
-  ///   - rowID: The id of a row.
+  ///   - segment: The focus segment of a row.
   ///   - entries: The entries of the list.
   /// - Returns: The identity of the header above the first row of a section,
   ///   or `nil` for any other row.
-  static func headerID(above rowID: String, in entries: [Self]) -> AgentRowEntryID? {
-    guard let index = entries.firstIndex(where: { $0.row?.id == rowID }), index > entries.startIndex else {
+  static func headerID(above segment: FocusSegment, in entries: [Self]) -> AgentRowEntryID? {
+    guard let index = entries.firstIndex(where: { $0.row?.segment == segment }), index > entries.startIndex
+    else {
       return nil
     }
     let previous = entries[index - 1]
@@ -97,10 +100,10 @@ enum AgentRowListEntry<Item>: Identifiable {
   ///
   /// - Parameters:
   ///   - items: The items of the rows, in list order.
-  ///   - id: The id of an item.
+  ///   - segment: The focus segment of the row of an item.
   /// - Returns: One row for each item.
-  static func rows(of items: [Item], id: KeyPath<Item, String>) -> [Self] {
-    items.map { .row(id: $0[keyPath: id], item: $0) }
+  static func rows(of items: [Item], segment: (Item) -> FocusSegment) -> [Self] {
+    items.map { .row(segment: segment($0), item: $0) }
   }
 
   /// The entries of a list of sections: each section with items gives its
@@ -108,11 +111,12 @@ enum AgentRowListEntry<Item>: Identifiable {
   ///
   /// - Parameters:
   ///   - sections: The sections, in list order.
-  ///   - id: The id of an item.
+  ///   - segment: The focus segment of the row of an item.
   /// - Returns: The entries, in list order.
-  static func entries(of sections: [AgentRowSection<Item>], id: KeyPath<Item, String>) -> [Self] {
+  static func entries(of sections: [AgentRowSection<Item>], segment: (Item) -> FocusSegment) -> [Self] {
     sections.filter { !$0.items.isEmpty }.flatMap { section in
-      [.header(sectionID: section.id, title: section.title, detail: section.detail)] + rows(of: section.items, id: id)
+      [.header(sectionID: section.id, title: section.title, detail: section.detail)]
+        + rows(of: section.items, segment: segment)
     }
   }
 }
