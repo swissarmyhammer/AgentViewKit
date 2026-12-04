@@ -140,7 +140,40 @@ import UniformTypeIdentifiers
     #expect(log.requests.isEmpty)
   }
 
+  /// The names and the types of the empty files of the tests: for a file of
+  /// size 0, Quick Look gives a blank page.
+  nonisolated static let emptyFiles: [(name: String, type: UTType)] = [
+    ("Package.swift", .swiftSource), ("README.md", UTType("net.daringfireball.markdown")!),
+  ]
+
+  /// A production change that fails this test: an empty file asks Quick Look
+  /// for a thumbnail, so the icon shows a blank page.
+  @Test(arguments: emptyFiles.map(\.name))
+  func anEmptyFileAsksForNoThumbnail(named name: String) async throws {
+    let folder = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { folder.remove() }
+    let url = try folder.write(name, contents: Data())
+    let log = GenerateLog()
+
+    let image = await FileThumbnails.thumbnail(of: url, size: Self.size, scale: Self.scale, generate: log.generate)
+
+    #expect(image == nil)
+    #expect(log.requests.isEmpty)
+  }
+
   // MARK: - Placeholder and fallback
+
+  /// A production change that fails this test: the placeholder of an empty
+  /// file is the icon of the file, which shows its blank content.
+  @Test(arguments: emptyFiles.map(\.name))
+  func thePlaceholderOfAnEmptyFileIsTheIconOfItsType(named name: String) throws {
+    let folder = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { folder.remove() }
+    let url = try folder.write(name, contents: Data())
+    let type = try #require(Self.emptyFiles.first { $0.name == name }?.type)
+
+    #expect(FileThumbnails.placeholderSource(url: url, type: type) == .type(type))
+  }
 
   @Test func thePlaceholderOfAFileIsTheIconOfTheFile() throws {
     let (folder, file) = try Self.file()

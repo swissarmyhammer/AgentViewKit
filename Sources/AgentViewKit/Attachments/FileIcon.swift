@@ -170,13 +170,16 @@ enum FileThumbnails {
   ///   - scale: The scale of the screen.
   ///   - generate: Makes the image of a request. The default asks Quick
   ///     Look.
-  /// - Returns: The thumbnail, or `nil` when the URL is not a file URL or
-  ///   `generate` gives no image.
+  /// - Returns: The thumbnail, or `nil` when the URL is not a file URL, when
+  ///   the file is empty (``isEmptyFile(_:)``), or when `generate` gives no
+  ///   image.
   static func thumbnail(
     of url: URL, size: CGSize, scale: CGFloat,
     generate: @MainActor (QLThumbnailGenerator.Request) async -> NSImage? = generate(_:)
   ) async -> NSImage? {
-    guard url.isFileURL, let key = key(of: url) else { return nil }
+    // For an empty file, Quick Look gives a blank page. The placeholder, the
+    // icon of the type, stays.
+    guard url.isFileURL, !isEmptyFile(url), let key = key(of: url) else { return nil }
     let pixels = max(size.width, size.height) * scale
     if let entry = cache.object(forKey: key), entry.pixels >= pixels {
       return entry.image
@@ -208,9 +211,11 @@ enum FileThumbnails {
   /// - Parameters:
   ///   - url: The location of the file, or `nil`.
   ///   - type: The type of the content.
-  /// - Returns: The file, when a file is at `url`, else the type.
+  /// - Returns: The file, when a file that is not empty is at `url`, else
+  ///   the type.
   static func placeholderSource(url: URL?, type: UTType) -> PlaceholderSource {
-    guard let url, url.isFileURL, FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    guard let url, url.isFileURL, FileManager.default.fileExists(atPath: url.path(percentEncoded: false)),
+      !isEmptyFile(url)
     else { return .type(type) }
     return .file(url.path(percentEncoded: false))
   }
@@ -231,6 +236,17 @@ enum FileThumbnails {
   /// - Parameter url: The location of the file.
   /// - Returns: The key, or `nil` when the file has no modification date,
   ///   such as a missing file.
+  /// Tells if the file at `url` has size 0. For such a file, Quick Look and
+  /// the icon of the file give a blank page, so the icon shows the icon of
+  /// the file type.
+  ///
+  /// - Parameter url: The URL of a file.
+  /// - Returns: `true` when the file exists and has size 0.
+  static func isEmptyFile(_ url: URL) -> Bool {
+    let attributes = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
+    return (attributes?[.size] as? NSNumber)?.intValue == 0
+  }
+
   private static func key(of url: URL) -> NSString? {
     // The attributes of the file manager have no cache, as the resource
     // values of a URL have, so a changed file gives a new key.
