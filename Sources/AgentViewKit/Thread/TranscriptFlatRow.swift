@@ -1,3 +1,4 @@
+import EditorCommandsUI
 import EditorStyle
 import EditorSwiftUI
 import FoundationModelsACPClient
@@ -501,7 +502,7 @@ struct TranscriptChromeLineView: View {
     if let kept = pictures[key] {
       return kept
     }
-    if undrawable.contains(key) {
+    if undrawable.contains(key) || !line.hasPicture(in: environment) {
       return nil
     }
     guard let image = render(line, size: size, environment: environment) else {
@@ -533,7 +534,7 @@ struct TranscriptChromeLineView: View {
     #if DEBUG
       BodyEvaluationCounter.note(Self.counterKey(for: line))
     #endif
-    return Self.picture(of: line.view, size: size, environment: environment)
+    return Self.picture(of: line.pictureView, size: size, environment: environment)
   }
 
   /// Draws a view at a size, with the bleed on each edge.
@@ -572,6 +573,40 @@ extension TranscriptChromeLine {
     case .thoughtHeader(let title):
       ReasoningHeader(id: "", title: title, isOn: .constant(false), isExpanded: false) {}
     case .toolCallHeader(let header): ToolCallHeaderControl(header: header, title: Text(header.title), identifier: "") {}
+    }
+  }
+
+  /// The view that the picture of the line draws: the real view, or a view
+  /// with the same look and no button for a line whose real view has an
+  /// EditorKit button that the renderer cannot draw in a command scope.
+  ///
+  /// In a command scope, each EditorKit button adds a geometry probe of
+  /// EditorKit, a platform view, and `ImageRenderer` draws its yellow
+  /// placeholder in place of the button (Testudo, ^pg2npxk). The header of
+  /// a tool call draws its label with no button
+  /// (``ToolCallStillHeader``), which has the look of the button.
+  @MainActor @ViewBuilder var pictureView: some View {
+    if case .toolCallHeader(let header) = self {
+      ToolCallStillHeader(header: header, title: Text(header.title))
+    } else {
+      view
+    }
+  }
+
+  /// Whether the line has a picture in an environment: each line but a
+  /// line with an icon button of EditorKit in a command scope. The
+  /// renderer cannot draw the geometry probe of the button, and no view
+  /// with no button has the look of the icon button. The flat row then
+  /// shows the real view of the line.
+  ///
+  /// - Parameter environment: The environment of the row.
+  /// - Returns: `true` when the renderer can draw ``pictureView``.
+  @MainActor func hasPicture(in environment: EnvironmentValues) -> Bool {
+    guard environment.commandScopePath != nil else { return true }
+    switch self {
+    case .messageHeader, .sendState, .toolCallHeader: return true
+    case .messageActions(let look): return look == nil
+    case .codeBlockHeader, .thoughtHeader: return false
     }
   }
 
