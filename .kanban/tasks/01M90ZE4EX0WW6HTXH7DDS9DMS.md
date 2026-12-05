@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '80'
+position_column: done
+position_ordinal: fffffffffe80
 title: The send state of a user message is a symbol at the trailing edge of its header line
 ---
 The user (2026-12-04, with a screenshot of a user message above a thought row and a tool call row): "you need to be consistent -- if the status icons go on the right -- they go on the right". Also the user rule of the same day for state indicators: "do just the icon -- the icon+text is another needless inconsistency".
