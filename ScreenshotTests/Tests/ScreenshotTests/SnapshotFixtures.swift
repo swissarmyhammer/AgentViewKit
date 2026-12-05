@@ -159,12 +159,14 @@ enum SnapshotFixtures {
     ])
   }
 
-  /// The height of the image of ``statusRowsSession``, in points: room for
-  /// the rows, the expanded outputs and the bars of the thread.
-  static let statusRowsHeight: CGFloat = 960
+  /// The size of the image of ``statusRowsSession`` with each tool call
+  /// collapsed: room for each row and the bars of the thread.
+  static let statusRowsSize = CGSize(width: narrowWidth, height: 640)
 
-  /// The size of the image of ``statusRowsSession``.
-  static let statusRowsSize = CGSize(width: narrowWidth, height: statusRowsHeight)
+  /// The size of the image of ``statusRowsSession`` with each tool call
+  /// expanded: room for each row, the expanded outputs and the bars of the
+  /// thread, so the thread does not scroll.
+  static let statusRowsExpandedSize = CGSize(width: narrowWidth, height: 2000)
 
   /// The exit code of the failed command of ``statusRowsSession``.
   static let statusRowsFailureExitCode = 1

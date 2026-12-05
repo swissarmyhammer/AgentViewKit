@@ -68,7 +68,17 @@ import Testing
     try await Self.generate(
       AgentThreadView(session: SnapshotFixtures.statusRowsSession)
         .environment(\.expandedBlocksStore, SnapshotFixtures.statusRowsExpandedBlocks),
-      named: "thread-status-symbols", size: SnapshotFixtures.statusRowsSize)
+      named: "thread-status-symbols-expanded", size: SnapshotFixtures.statusRowsExpandedSize)
+  }
+
+  /// The same rows with each tool call collapsed, so each row of the thread
+  /// shows in one image: the check of the sent user message and the status
+  /// of each tool call and of the terminal stand in one column at the
+  /// trailing edge of their header lines.
+  @Test func theStatusSymbolsOfEachRowInOneColumn() async throws {
+    try await Self.generate(
+      AgentThreadView(session: SnapshotFixtures.statusRowsSession), named: "thread-status-symbols",
+      size: SnapshotFixtures.statusRowsSize)
   }
 
   /// The thread with the time of each row (`.transcriptTiming()`), over the
