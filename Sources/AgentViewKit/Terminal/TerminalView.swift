@@ -247,6 +247,9 @@ public struct TerminalView: View {
           .accessibilityIdentifier(Self.cwdIdentifier)
       }
       status
+      // A terminal has no chevron: the empty disclosure column keeps its
+      // status symbol in the status column of the other rows.
+      RowDisclosureSlot()
     }
     .editorBlockHeader()
   }
@@ -273,6 +276,7 @@ public struct TerminalView: View {
     } else {
       EditorProgressView(label: Self.runningLabel)
         .controlSize(.mini)
+        .symbolColumn()
         .help(Self.runningLabel)
         .accessibilityIdentifier(Self.progressIdentifier)
     }

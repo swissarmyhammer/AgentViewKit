@@ -603,9 +603,13 @@ private struct ToolCallHeaderLabel: View {
         .truncationMode(.middle)
       Spacer(minLength: editorStyle.spacing.s)
       statusGlyph
+        .symbolColumn()
       if header.disclosure != .hidden {
         EditorSymbolImage(.action(.disclosure))
           .rotationEffect(header.disclosure.isExpanded ? ReasoningView.expandedChevronAngle : .zero)
+          .symbolColumn()
+      } else {
+        RowDisclosureSlot()
       }
     }
   }

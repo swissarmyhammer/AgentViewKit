@@ -688,8 +688,9 @@ struct TranscriptMessageHeaderLine: View {
       MessageHeader(role: role)
       Spacer(minLength: editorStyle.spacing.s)
       if let sendState {
-        SendStateSymbol(state: sendState, identifier: "")
+        SendStateSymbol(state: sendState, identifier: "").symbolColumn()
       }
+      RowDisclosureSlot()
     }
   }
 }

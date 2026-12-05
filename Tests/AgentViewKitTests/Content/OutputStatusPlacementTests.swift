@@ -98,9 +98,14 @@ import Testing
       in: Self.commandOutput(exitCode: Self.failureExitCode))
     let status = try #require(frames[0])
     let copy = try #require(frames[1])
+    // The status ends with its symbol column (`symbolColumn()`), and the
+    // Copy button stands one spacing after it. The frame of the status is the
+    // frame of its symbol, which stands centered in its column, so the gap
+    // can also hold the half of the column that the symbol does not fill.
     let gap = copy.minX - status.maxX
+    let most = EditorStyle.default.spacing.s + EditorStyle.defaultSymbolColumnWidth / 2
 
-    #expect(gap >= -Self.tolerance && gap <= EditorStyle.default.spacing.s + Self.tolerance, "gap \(gap)")
+    #expect(gap >= EditorStyle.default.spacing.s - Self.tolerance && gap <= most, "gap \(gap)")
   }
 
   /// A production change that fails this test: the exit status loses its

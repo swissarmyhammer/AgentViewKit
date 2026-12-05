@@ -251,6 +251,7 @@ struct ReasoningHeader: View {
       EditorToolbarButton(String(localized: "Show reasoning", bundle: .module), symbol: .action(.disclosure), isOn: isOn)
         .editorButtonCaptions(.hidden)
         .rotationEffect(isExpanded ? ReasoningView.expandedChevronAngle : .zero)
+        .symbolColumn()
         .accessibilityIdentifier(ReasoningView.toggleIdentifier(for: id))
     }
     .contentShape(Rectangle())

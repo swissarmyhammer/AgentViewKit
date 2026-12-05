@@ -71,13 +71,16 @@ struct OutputExitLabel: View {
   @Environment(\.themeSecondary) private var themeSecondary
 
   var body: some View {
+    // The number of a failure stands before the symbol, so the symbol
+    // stands in the status column (`symbolColumn()`) of each row.
     HStack(spacing: editorStyle.spacing.xs) {
-      EditorSymbolImage(systemName: summary.symbolName, tone: summary.outcome?.symbol.tone ?? .neutral)
       if let code = summary.shownCode {
         Text(verbatim: code)
           .font(editorTheme.font(for: .ui, style: .caption))
           .foregroundStyle(themeSecondary)
       }
+      EditorSymbolImage(systemName: summary.symbolName, tone: summary.outcome?.symbol.tone ?? .neutral)
+        .symbolColumn()
     }
     // One static-text element, as EditorKit `EditorStatusLabel`: an element
     // with no role shows no accessibility value.

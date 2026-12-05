@@ -1,4 +1,5 @@
 import AppKit
+import EditorStyle
 import EditorSwiftUI
 import EditorTestSupport
 import FoundationModelsACP
@@ -96,7 +97,8 @@ import Testing
   }
 
   /// A production change that fails this test: the send state stands at
-  /// the leading edge of the message, not at its trailing edge.
+  /// the leading edge of the message, or at its far trailing edge, not in
+  /// the status column before the empty disclosure column.
   @Test func theSendStateStandsAtTheTrailingEdgeOfTheMessage() async throws {
     let frames = try await Self.withEntry(in: .sent) { entry in
       let key = entry.id.rowKey
@@ -107,9 +109,13 @@ import Testing
     let state = try #require(frames[0])
     let message = try #require(frames[1])
 
-    // The accessibility frame of a symbol image is in whole points, so the
-    // edge test allows 1 pt.
-    #expect(abs(state.maxX - message.maxX) <= 1, "state \(state) message \(message)")
+    // The send state stands in the status column: one symbol column, then
+    // the spacing, then the empty disclosure column at the trailing edge, as
+    // the status symbol and the chevron of a tool call row.
+    let column = EditorStyle.defaultSymbolColumnWidth
+    let expected = message.maxX - column - EditorStyle.default.spacing.s - column / 2
+    // The accessibility frame of a symbol image is in whole points.
+    #expect(abs(state.midX - expected) <= 1, "state \(state) message \(message)")
   }
 
   /// A production change that fails this test: the send state is a status

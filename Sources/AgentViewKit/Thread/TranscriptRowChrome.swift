@@ -230,7 +230,7 @@ nonisolated private struct TranscriptRowRule {
     let header = chrome(heights, line: .messageHeader(role, sendState))
     let actions = hasActions ? [chrome(metrics.height(.messageActions), line: .messageActions(nil))] : []
     guard let layout = stack([header] + blocks.map(response) + actions, spacing: metrics.spacingS) else { return nil }
-    return .inset(layout, padding: metrics.spacingXS)
+    return .inset(layout, padding: metrics.tilePadding)
   }
 
   /// The rule of a collapsed thought (`ReasoningBlock`): a tile with the

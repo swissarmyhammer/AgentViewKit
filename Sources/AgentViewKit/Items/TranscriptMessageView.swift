@@ -30,7 +30,7 @@ import SwiftUI
 /// scope gives the `TranscriptEntry` of the message as its live subject. The
 /// scope holds the whole row: the header, the content, the footer and the
 /// accessory, so the focus ring of the scope goes around all of them. The
-/// row has an inner padding of ``ringInset`` in each state, so the ring
+/// row has an inner padding of the tile padding (`tile.padding`) in each state, so the ring
 /// stands off the text, and the text of a focused row stands where the text
 /// of a row with no focus stands. The padding is part of the frame of the
 /// row, so the frame of the row holds its ring, and a move that puts the row
@@ -40,11 +40,6 @@ import SwiftUI
 /// ``BodyEvaluationCounter``, because it is the view that the content of the
 /// entry evaluates again.
 struct TranscriptMessageView<Accessory: View>: View {
-  /// The step of the spacing scale between the row and the area of its item
-  /// scope, where the focus ring stands. It is less than the space between
-  /// two rows of a thread (`tile.margin`), so the ring of a focused row does
-  /// not touch the next row.
-  static var ringInset: KeyPath<EditorStyle.Spacing, CGFloat> { \.xs }
 
   /// The message entry to show.
   let entry: MessageEntry
@@ -71,7 +66,11 @@ struct TranscriptMessageView<Accessory: View>: View {
     #if DEBUG
       BodyEvaluationCounter.note(ItemRow.contentCounterKey(for: key))
     #endif
-    let inset = editorStyle.spacing[keyPath: Self.ringInset]
+    // The inset of a tile (`tile.padding`), as the thought, tool call and
+    // terminal rows have, so the header line, the text and the status symbol
+    // of a message stand in the columns of the other rows (the user,
+    // 2026-12-05).
+    let inset = editorStyle.tile.padding
     return MessageLayout(id: key, role: entry.role) {
       accessory
     } content: {

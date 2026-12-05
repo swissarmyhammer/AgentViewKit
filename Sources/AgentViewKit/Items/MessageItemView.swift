@@ -199,6 +199,9 @@ struct MessageLayout<Content: View, Trailing: View>: View {
         MessageHeader(role: role)
         Spacer(minLength: editorStyle.spacing.s)
         trailing
+        // The disclosure column of the other rows: a message has no chevron,
+        // so its status symbol stands in the status column of a tool call.
+        RowDisclosureSlot()
       }
       content
     }
@@ -267,5 +270,18 @@ private struct MessageLayoutSample: View {
 #Preview("A very long agent message") {
   EditorScrollView {
     MessageLayoutSample(sample: .long)
+  }
+}
+
+/// The empty disclosure column of a transcript row with no chevron: one
+/// symbol column (`symbolColumn()`), the column where a thought or a tool
+/// call shows its chevron. With it, the status symbol of each row stands in
+/// one column (the user, 2026-12-05).
+struct RowDisclosureSlot: View {
+  var body: some View {
+    Color.clear
+      .frame(height: 0)
+      .symbolColumn()
+      .accessibilityHidden(true)
   }
 }

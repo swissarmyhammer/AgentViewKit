@@ -31,6 +31,16 @@ enum LeadingSymbolRow: String, CaseIterable, Sendable {
   /// is the widest part of each view.
   static let text = "The agent reads the file and changes the parser"
 
+  /// The number of symbol columns of the row. A tool call and a terminal
+  /// header also have the status column and the disclosure column at their
+  /// trailing edge (the user, 2026-12-05).
+  var symbolColumns: CGFloat {
+    switch self {
+    case .toolCall, .terminalHeader: 3
+    default: 1
+    }
+  }
+
   /// Makes the view that holds the row.
   ///
   /// - Returns: The view, with no frame of its own.
@@ -99,6 +109,6 @@ enum LeadingSymbolRow: String, CaseIterable, Sendable {
     let defaultWidth = EditorStyle.defaultSymbolColumnWidth
     let narrow = Self.fittingWidth(of: view, columnWidth: defaultWidth)
     let wide = Self.fittingWidth(of: view, columnWidth: defaultWidth + Self.columnGrowth)
-    #expect(wide - narrow == Self.columnGrowth)
+    #expect(wide - narrow == Self.columnGrowth * row.symbolColumns)
   }
 }

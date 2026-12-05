@@ -58,6 +58,7 @@ public struct UserMessageView: View, PrefixedAccessibilityIdentifier {
   /// state.
   private var sendStateLabel: some View {
     SendStateSymbol(state: entry.sendState, identifier: Self.sendStateIdentifier(for: entry.id.rowKey))
+      .symbolColumn()
   }
 }
 
