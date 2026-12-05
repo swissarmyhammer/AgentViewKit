@@ -471,11 +471,22 @@ private struct ToolCallHeader: View {
       let header = TranscriptToolCallHeader(
         title: ToolCallView.displayTitle(entry.shownTitle), kind: entry.shownKind, status: status,
         disclosure: disclosure)
+      let serverStatus = connectionState?(entry)
       ToolCallHeaderControl(header: header, title: title, identifier: ToolCallView.toggleIdentifier(for: id)) {
         store.toggle(entry: .toolCall(entry))
       }
-      if let status = connectionState?(entry) {
-        StatusSymbol(status: EditorStatus(status), identifier: ConnectionRow.statusIdentifier(for: status))
+      // The status of the MCP server takes the place of the status of the
+      // call in the status column, so each row shows one status symbol in
+      // one column (the user, 2026-12-05). The symbol is an overlay, not a
+      // part of the button, so it keeps its own accessibility element. It
+      // stands one disclosure column and one space from the trailing edge.
+      .environment(\.toolCallHidesStatus, serverStatus != nil)
+      .overlay(alignment: .trailing) {
+        if let serverStatus {
+          StatusSymbol(status: EditorStatus(serverStatus), identifier: ConnectionRow.statusIdentifier(for: serverStatus))
+            .symbolColumn()
+            .padding(.trailing, editorStyle.symbolColumnWidth + editorStyle.spacing.s)
+        }
       }
       if ToolCallBackground.showsBackgroundCaption(entry, shownStatus: status) {
         BackgroundRunCaption()
@@ -585,6 +596,12 @@ struct ToolCallStillHeader: View {
 /// The label of the header of a ``ToolCallView``: the symbol of the kind,
 /// the title, the status symbol and, when the call can expand, the
 /// disclosure symbol.
+extension EnvironmentValues {
+  /// Whether a tool call row hides the status symbol of the call, because
+  /// the status of its MCP server stands in the status column.
+  @Entry var toolCallHidesStatus = false
+}
+
 private struct ToolCallHeaderLabel: View {
   /// The header data: the title, the kind, the status and the open state.
   let header: TranscriptToolCallHeader
@@ -593,6 +610,10 @@ private struct ToolCallHeaderLabel: View {
   let title: Text
 
   @Environment(\.editorStyle) private var editorStyle
+
+  /// Whether the row shows the status of its MCP server in the status
+  /// column in place of the status of the call.
+  @Environment(\.toolCallHidesStatus) private var hidesStatus
 
   var body: some View {
     HStack(spacing: editorStyle.spacing.s) {
@@ -603,6 +624,7 @@ private struct ToolCallHeaderLabel: View {
         .truncationMode(.middle)
       Spacer(minLength: editorStyle.spacing.s)
       statusGlyph
+        .opacity(hidesStatus ? 0 : 1)
         .symbolColumn()
       if header.disclosure != .hidden {
         EditorSymbolImage(.action(.disclosure))

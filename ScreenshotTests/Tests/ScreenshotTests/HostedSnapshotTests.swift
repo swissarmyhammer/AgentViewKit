@@ -67,6 +67,7 @@ import Testing
   @Test func theStatusSymbolsOfAUserMessageAThoughtAToolCallAndTheOutputs() async throws {
     try await Self.generate(
       AgentThreadView(session: SnapshotFixtures.statusRowsSession)
+        .toolCallConnectionState(SnapshotFixtures.statusRowsServerStatus)
         .environment(\.expandedBlocksStore, SnapshotFixtures.statusRowsExpandedBlocks),
       named: "thread-status-symbols-expanded", size: SnapshotFixtures.statusRowsExpandedSize)
   }
@@ -77,7 +78,8 @@ import Testing
   /// trailing edge of their header lines.
   @Test func theStatusSymbolsOfEachRowInOneColumn() async throws {
     try await Self.generate(
-      AgentThreadView(session: SnapshotFixtures.statusRowsSession), named: "thread-status-symbols",
+      AgentThreadView(session: SnapshotFixtures.statusRowsSession)
+        .toolCallConnectionState(SnapshotFixtures.statusRowsServerStatus), named: "thread-status-symbols",
       size: SnapshotFixtures.statusRowsSize)
   }
 

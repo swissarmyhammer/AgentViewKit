@@ -60,6 +60,30 @@ import Testing
     #expect(abs(sent.midX - exit.midX) <= Self.tolerance, "sent \(sent) exit \(exit)")
   }
 
+  /// A production change that fails this test: the status of the MCP
+  /// server of a tool call stands after the chevron, out of the status
+  /// column of the other rows.
+  @Test func theServerStatusOfAToolCallStandsInTheStatusColumn() async throws {
+    let session = SessionModel.preview(transcript: [
+      .user("Search the docs."),
+      .toolCall(title: "Search", kind: .search, status: .pending),
+    ])
+    let view = ConversationView(session: session).toolCallConnectionState { _ in .connecting }
+    let frames = await ControlProbe.host(view, size: Self.size) { hosting in
+      var frames: [String: CGRect] = [:]
+      for node in accessibilityNodes(of: hosting).flatMap({ accessibilitySubtree(of: $0) }) {
+        if let id = accessibilityIdentifier(of: node), let frame = accessibilityFrame(of: node) {
+          frames[id] = frame
+        }
+      }
+      return frames
+    }
+    let sent = try Self.frame(endingWith: "-send-state", in: frames)
+    let server = try Self.frame(endingWith: ConnectionRow.statusIdentifier(for: .connecting), in: frames)
+
+    #expect(abs(sent.midX - server.midX) <= Self.tolerance, "sent \(sent) server \(server)")
+  }
+
   /// A production change that fails this test: the chevron of a thought
   /// stands in another column than the empty disclosure column after a
   /// status, so a status symbol stands where a chevron stands in another

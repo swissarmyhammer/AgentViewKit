@@ -161,7 +161,7 @@ enum SnapshotFixtures {
 
   /// The size of the image of ``statusRowsSession`` with each tool call
   /// collapsed: room for each row and the bars of the thread.
-  static let statusRowsSize = CGSize(width: narrowWidth, height: 640)
+  static let statusRowsSize = CGSize(width: narrowWidth, height: 800)
 
   /// The size of the image of ``statusRowsSession`` with each tool call
   /// expanded: room for each row, the expanded outputs and the bars of the
@@ -187,7 +187,18 @@ enum SnapshotFixtures {
         id: "status-test", output: "error: 1 test failed", exitCode: statusRowsFailureExitCode, status: .failed),
       executeCall(id: "status-lint", output: "Linting 12 files...", exitCode: nil, status: .inProgress),
       .terminal(command: terminalCommand, output: terminalOutput, exitCode: 0),
+      .toolCall(title: statusRowsServerCallTitle, kind: .search, status: .pending),
+      .agent("The parser fails on an empty line. I fix it next."),
     ])
+  }
+
+  /// The title of the call that waits for its MCP server.
+  static let statusRowsServerCallTitle = "Search the docs"
+
+  /// The MCP server status of each call of ``statusRowsSession``: the call
+  /// titled ``statusRowsServerCallTitle`` waits for a connecting server.
+  static let statusRowsServerStatus: ToolCallConnectionStateProvider = { entry in
+    entry.title == statusRowsServerCallTitle ? .connecting : nil
   }
 
   /// The store of the expanded blocks of the image of
