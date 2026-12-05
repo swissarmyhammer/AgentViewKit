@@ -32,8 +32,8 @@ import Testing
 
   /// Each chrome line, with each status and each disclosure of a tool call.
   nonisolated static var lines: [TranscriptChromeLine] {
-    var lines: [TranscriptChromeLine] = MessageRole.allCases.map { .messageHeader($0) }
-    lines += [SendState.pending, .sent, .failed].map { .sendState($0) }
+    var lines: [TranscriptChromeLine] = MessageRole.allCases.map { .messageHeader($0, nil) }
+    lines += [SendState.pending, .sent, .failed].map { .messageHeader(.user, $0) }
     lines.append(
       .messageActions(
         MessageActionsLook(

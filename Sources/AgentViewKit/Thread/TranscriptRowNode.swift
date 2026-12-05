@@ -74,11 +74,10 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
 /// Each case holds the data that the view of the line reads, so two lines
 /// with the same value look the same.
 nonisolated enum TranscriptChromeLine: Hashable, Sendable {
-  /// The role header of a message (`MessageHeader`).
-  case messageHeader(MessageRole)
-
-  /// The send state caption of a user message.
-  case sendState(SendState)
+  /// The header line of a message: the role header (`MessageHeader`), and
+  /// the send state symbol of a user message at its trailing edge
+  /// (``SendStateSymbol``), or `nil` for no send state.
+  case messageHeader(MessageRole, SendState?)
 
   /// The row of the message actions in the footer of a message
   /// (``MessageActions``, card ^grwk69d), with its look. The chrome rule

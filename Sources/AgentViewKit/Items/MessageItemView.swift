@@ -158,21 +158,48 @@ extension View {
 /// Each paragraph of the message is in one linked reading group. The text of
 /// the message is selectable through its content views, as part of the one
 /// selection of the thread (Docs/decisions/text-selection.md).
-struct MessageLayout<Content: View>: View {
+struct MessageLayout<Content: View, Trailing: View>: View {
   /// The id of the message, such as the row key of a transcript entry.
   let id: String
 
   /// The sender of the message.
   let role: MessageRole
 
+  /// The view at the trailing edge of the header line, such as the send
+  /// state of a user message. It stands where a tool call row shows its
+  /// status symbol, so the status of each row of the transcript is in one
+  /// place (the user, 2026-12-05).
+  let trailing: Trailing
+
   /// The content below the header.
-  @ViewBuilder let content: Content
+  let content: Content
+
+  /// Makes the layout of a message.
+  ///
+  /// - Parameters:
+  ///   - id: The id of the message.
+  ///   - role: The sender of the message.
+  ///   - trailing: The view at the trailing edge of the header line.
+  ///   - content: The content below the header.
+  init(
+    id: String, role: MessageRole, @ViewBuilder trailing: () -> Trailing,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.id = id
+    self.role = role
+    self.trailing = trailing()
+    self.content = content()
+  }
 
   @Environment(\.editorStyle) private var editorStyle
 
   var body: some View {
     VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
-      MessageHeader(role: role)
+      HStack(spacing: editorStyle.spacing.s) {
+        MessageHeader(role: role)
+        Spacer(minLength: editorStyle.spacing.s)
+        trailing
+      }
       content
     }
     // Each paragraph of the message is in one linked reading group, also
@@ -185,6 +212,19 @@ struct MessageLayout<Content: View>: View {
     // hidden child keeps SwiftUI from merging this view into the row, so
     // this view keeps its identifier. See `contentContainer(identifier:)`.
     .background { Color.clear.accessibilityHidden(true) }
+  }
+}
+
+extension MessageLayout where Trailing == EmptyView {
+  /// Makes the layout of a message with nothing at the trailing edge of the
+  /// header line.
+  ///
+  /// - Parameters:
+  ///   - id: The id of the message.
+  ///   - role: The sender of the message.
+  ///   - content: The content below the header.
+  init(id: String, role: MessageRole, @ViewBuilder content: () -> Content) {
+    self.init(id: id, role: role, trailing: { EmptyView() }, content: content)
   }
 }
 

@@ -224,12 +224,13 @@ nonisolated private struct TranscriptRowRule {
   ///   - hasActions: Whether the footer shows the message actions.
   /// - Returns: The message.
   func message(role: MessageRole, blocks: [String], sendState: SendState?, hasActions: Bool) -> TranscriptRowNode? {
-    let header = chrome(metrics.height(.messageHeader), line: .messageHeader(role))
+    // The send state symbol stands at the trailing edge of the header line,
+    // so the line is as tall as the taller of the two.
+    let heights = [metrics.height(.messageHeader)] + (sendState.map { [metrics.height(.sendState($0))] } ?? [])
+    let header = chrome(heights, line: .messageHeader(role, sendState))
     let actions = hasActions ? [chrome(metrics.height(.messageActions), line: .messageActions(nil))] : []
     guard let layout = stack([header] + blocks.map(response) + actions, spacing: metrics.spacingS) else { return nil }
-    guard let sendState else { return .inset(layout, padding: metrics.spacingXS) }
-    let caption = chrome(metrics.height(.sendState(sendState)), line: .sendState(sendState))
-    return stack([layout, caption], spacing: metrics.spacingXS).map { .inset($0, padding: metrics.spacingXS) }
+    return .inset(layout, padding: metrics.spacingXS)
   }
 
   /// The rule of a collapsed thought (`ReasoningBlock`): a tile with the

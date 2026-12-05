@@ -20,8 +20,10 @@ import SwiftUI
 /// ``SwiftUI/EnvironmentValues/messageFooter`` slot with the entry object,
 /// when the environment has a footer.
 ///
-/// Below the message, the view shows its accessory, such as the send state
-/// of a user message.
+/// At the trailing edge of the header line, the view shows its accessory,
+/// such as the send state symbol of a user message. A tool call row shows its
+/// status symbol in the same place, so the status of each row is in one
+/// place (the user, 2026-12-05).
 ///
 /// In an agent command scope, the view is in the item scope
 /// `agentMessage:<rowKey>`, with the context menu of that scope (AVK-1). The
@@ -47,17 +49,18 @@ struct TranscriptMessageView<Accessory: View>: View {
   /// The message entry to show.
   let entry: MessageEntry
 
-  /// The view below the message, in the item scope.
+  /// The view at the trailing edge of the header line, in the item scope.
   @ViewBuilder let accessory: Accessory
 
   @Environment(\.messageFooter) private var footer
   @Environment(\.editorStyle) private var editorStyle
 
-  /// Makes the view of a message entry, with an accessory below it.
+  /// Makes the view of a message entry, with an accessory at the trailing
+  /// edge of its header line.
   ///
   /// - Parameters:
   ///   - entry: The message entry to show.
-  ///   - accessory: The view below the message.
+  ///   - accessory: The view at the trailing edge of the header line.
   init(entry: MessageEntry, @ViewBuilder accessory: () -> Accessory) {
     self.entry = entry
     self.accessory = accessory()
@@ -69,14 +72,13 @@ struct TranscriptMessageView<Accessory: View>: View {
       BodyEvaluationCounter.note(ItemRow.contentCounterKey(for: key))
     #endif
     let inset = editorStyle.spacing[keyPath: Self.ringInset]
-    return VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
-      MessageLayout(id: key, role: entry.role) {
-        EntryContentView(content: entry.content, id: key)
-        if let footer {
-          footer.content(entry)
-        }
-      }
+    return MessageLayout(id: key, role: entry.role) {
       accessory
+    } content: {
+      EntryContentView(content: entry.content, id: key)
+      if let footer {
+        footer.content(entry)
+      }
     }
     .padding(inset)
     .agentItemScope(AgentScopeKind.message(rowKey: key), subject: entry.transcriptEntry)

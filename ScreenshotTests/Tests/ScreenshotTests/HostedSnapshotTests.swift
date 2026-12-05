@@ -58,6 +58,16 @@ import Testing
     }
   }
 
+  /// A user message, a thought and a tool call, one after another
+  /// (``SnapshotFixtures/statusRowsSession``). The check of the sent user
+  /// message is a symbol with no text at the trailing edge of its header
+  /// line, in line with the status symbol of the tool call.
+  @Test func theStatusSymbolsOfAUserMessageAThoughtAndAToolCall() async throws {
+    try await Self.generate(
+      AgentThreadView(session: SnapshotFixtures.statusRowsSession), named: "thread-status-symbols",
+      size: SnapshotFixtures.statusRowsSize)
+  }
+
   /// The thread with the time of each row (`.transcriptTiming()`), over the
   /// timed turn of ``TimingGalleryFixtures``: the start time of each entry
   /// and the duration of each entry that ended, in one line such as

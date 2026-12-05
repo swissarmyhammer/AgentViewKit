@@ -566,8 +566,7 @@ extension TranscriptChromeLine {
   /// shows in the place of the line.
   @MainActor @ViewBuilder var view: some View {
     switch self {
-    case .messageHeader(let role): MessageHeader(role: role)
-    case .sendState(let state): StatusCaption(status: EditorStatus(state), identifier: "")
+    case .messageHeader(let role, let sendState): TranscriptMessageHeaderLine(role: role, sendState: sendState)
     case .messageActions(let look): look.map(MessageActionsLookView.init(look:))
     case .codeBlockHeader(let title): CodeBlockHeader(title: title) {}
     case .thoughtHeader(let title):
@@ -604,7 +603,7 @@ extension TranscriptChromeLine {
   @MainActor func hasPicture(in environment: EnvironmentValues) -> Bool {
     guard environment.commandScopePath != nil else { return true }
     switch self {
-    case .messageHeader, .sendState, .toolCallHeader: return true
+    case .messageHeader, .toolCallHeader: return true
     case .messageActions(let look): return look == nil
     case .codeBlockHeader, .thoughtHeader: return false
     }
@@ -621,8 +620,8 @@ extension TranscriptChromeLine {
   /// The text of the line for an assistive app.
   @MainActor var spokenText: String {
     switch self {
-    case .messageHeader(let role): role.title
-    case .sendState(let state): EditorStatus(state).summary
+    case .messageHeader(let role, let sendState):
+      sendState.map { "\(role.title), \(EditorStatus($0).summary)" } ?? role.title
     case .messageActions: ""
     case .codeBlockHeader(let title), .thoughtHeader(let title): title
     case .toolCallHeader(let header): ToolCallView.accessibilityLabel(title: header.title, status: header.status)
@@ -668,6 +667,29 @@ enum RendererPlaceholder {
     return stride(from: 0, to: bytes.count, by: 4).contains { index in
       bytes[index + 3] >= leastAlpha && bytes[index] >= leastRedAndGreen && bytes[index + 1] >= leastRedAndGreen
         && bytes[index + 2] <= mostBlue
+    }
+  }
+}
+
+/// The header line of a message in the flat form of a row: the layout of the
+/// header line of ``MessageLayout``, with the send state symbol of a user
+/// message at its trailing edge.
+struct TranscriptMessageHeaderLine: View {
+  /// The role of the message.
+  let role: MessageRole
+
+  /// The send state of a user message, or `nil` for none.
+  let sendState: SendState?
+
+  @Environment(\.editorStyle) private var editorStyle
+
+  var body: some View {
+    HStack(spacing: editorStyle.spacing.s) {
+      MessageHeader(role: role)
+      Spacer(minLength: editorStyle.spacing.s)
+      if let sendState {
+        SendStateSymbol(state: sendState, identifier: "")
+      }
     }
   }
 }

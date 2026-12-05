@@ -19,7 +19,7 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
     /// The role header of a message.
     case messageHeader
 
-    /// The send state caption of a user message.
+    /// The send state symbol of a user message (``SendStateSymbol``).
     case sendState(SendState)
 
     /// The row of the message actions in the footer of a message
@@ -260,7 +260,7 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   func sizes() -> [TranscriptRowMetrics.Atom: CGSize] {
     var sizes = fixedSizes()
     for state in [SendState.pending, .sent, .failed] {
-      sizes[.sendState(state)] = size(of: StatusCaption(status: EditorStatus(state), identifier: ""))
+      sizes[.sendState(state)] = size(of: SendStateSymbol(state: state, identifier: ""))
     }
     for name in TranscriptRowSymbols.buttonSymbols {
       sizes[.buttonSymbol(name)] = size(of: button { EditorSymbolImage(systemName: name, tone: .neutral) })

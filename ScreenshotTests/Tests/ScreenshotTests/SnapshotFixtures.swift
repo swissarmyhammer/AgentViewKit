@@ -159,6 +159,24 @@ enum SnapshotFixtures {
     ])
   }
 
+  /// The height of the image of ``statusRowsSession``, in points: room for
+  /// the three rows and the bars of the thread.
+  static let statusRowsHeight: CGFloat = 360
+
+  /// The size of the image of ``statusRowsSession``.
+  static let statusRowsSize = CGSize(width: narrowWidth, height: statusRowsHeight)
+
+  /// A session with a user message, a thought and a tool call, one after
+  /// another. The sent state of the user message and the status of the tool
+  /// call are symbols at the trailing edge of the header line of their rows.
+  static var statusRowsSession: SessionModel {
+    SessionModel.preview(transcript: [
+      .user("Why does the checkout build fail?"),
+      .thought("The error names the parser. I read the parser first."),
+      .toolCall(title: "Read Parser.swift", kind: .read, status: .completed),
+    ])
+  }
+
   /// A session whose agent ended its turn: the accessory row of its
   /// composer shows the state line of the end of the turn.
   static var idleSession: SessionModel {

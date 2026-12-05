@@ -7,8 +7,12 @@ import SwiftUI
 ///
 /// The view shows a ``MessageHeader``, the content blocks of the message,
 /// the ``SwiftUI/EnvironmentValues/messageFooter`` slot with the entry
-/// object, and the send state of the message. The send state is in the item
-/// scope of the message, so the focus ring of the message goes around it.
+/// object, and the send state of the message. The send state is the status
+/// symbol only, with no text, at the trailing edge of the header line, where
+/// a tool call row shows its status symbol (the user, 2026-12-05). The label
+/// of the status ("Sent", "Sending", "Failed") is its help tag and its
+/// accessibility label. The send state is in the item scope of the message,
+/// so the focus ring of the message goes around it.
 ///
 /// The view shows a `UserMessageEntry` of a `SessionModel` (plan.md §3.2).
 /// The view reads the content of the entry, so a change to the entry
@@ -53,7 +57,32 @@ public struct UserMessageView: View, PrefixedAccessibilityIdentifier {
   /// label is one accessibility element. Its label is the label of the
   /// state.
   private var sendStateLabel: some View {
-    StatusCaption(status: EditorStatus(entry.sendState), identifier: Self.sendStateIdentifier(for: entry.id.rowKey))
+    SendStateSymbol(state: entry.sendState, identifier: Self.sendStateIdentifier(for: entry.id.rowKey))
+  }
+}
+
+/// The send state of a user message: the status symbol only, with no text,
+/// as the status symbol of a tool call row (``ToolStatusImage``). The label
+/// of the status is the help tag and the accessibility label of the symbol.
+/// The real row and the flat form of a row (``TranscriptChromeLine``) show
+/// it, so the two have one look.
+struct SendStateSymbol: View {
+  /// The send state to show.
+  let state: SendState
+
+  /// The accessibility identifier of the symbol, or an empty string for
+  /// none.
+  let identifier: String
+
+  var body: some View {
+    let status = EditorStatus(state)
+    EditorSymbolImage(systemName: status.systemImage, tone: status.tone)
+      .liveSymbolEffect(isActive: status.isLive)
+      .accessibilityElement()
+      .accessibilityAddTraits(.isImage)
+      .accessibilityLabel(status.label)
+      .accessibilityIdentifier(identifier)
+      .help(status.detail ?? status.label)
   }
 }
 
