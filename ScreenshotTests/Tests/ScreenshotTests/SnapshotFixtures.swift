@@ -160,21 +160,62 @@ enum SnapshotFixtures {
   }
 
   /// The height of the image of ``statusRowsSession``, in points: room for
-  /// the three rows and the bars of the thread.
-  static let statusRowsHeight: CGFloat = 360
+  /// the rows, the expanded outputs and the bars of the thread.
+  static let statusRowsHeight: CGFloat = 960
 
   /// The size of the image of ``statusRowsSession``.
   static let statusRowsSize = CGSize(width: narrowWidth, height: statusRowsHeight)
 
-  /// A session with a user message, a thought and a tool call, one after
-  /// another. The sent state of the user message and the status of the tool
-  /// call are symbols at the trailing edge of the header line of their rows.
+  /// The exit code of the failed command of ``statusRowsSession``.
+  static let statusRowsFailureExitCode = 1
+
+  /// A session with a user message, a thought, a tool call, three command
+  /// outputs (exit 0, exit 1, and a command that runs) and a terminal, one
+  /// after another. Each status is a symbol at the trailing edge of the
+  /// header line of its row or of its block: the sent state of the user
+  /// message, the status of each tool call, and the exit status of each
+  /// output (the symbol and the number of a failure).
   static var statusRowsSession: SessionModel {
     SessionModel.preview(transcript: [
       .user("Why does the checkout build fail?"),
       .thought("The error names the parser. I read the parser first."),
       .toolCall(title: "Read Parser.swift", kind: .read, status: .completed),
+      executeCall(id: "status-build", output: "Build complete!", exitCode: 0, status: .completed),
+      executeCall(
+        id: "status-test", output: "error: 1 test failed", exitCode: statusRowsFailureExitCode, status: .failed),
+      executeCall(id: "status-lint", output: "Linting 12 files...", exitCode: nil, status: .inProgress),
+      .terminal(command: terminalCommand, output: terminalOutput, exitCode: 0),
     ])
+  }
+
+  /// The store of the expanded blocks of the image of
+  /// ``statusRowsSession``: each tool call is expanded, so each command
+  /// output shows.
+  static var statusRowsExpandedBlocks: ExpandedBlocksStore {
+    ExpandedBlocksStore(defaultExpanded: { $0.object is ToolCallEntry })
+  }
+
+  /// An execute call of ``shellCode`` with a text output.
+  ///
+  /// - Parameters:
+  ///   - id: The tool call id.
+  ///   - output: The output text.
+  ///   - exitCode: The exit code in the raw output, or `nil` for none.
+  ///   - status: The status of the call.
+  /// - Returns: The item.
+  static func executeCall(
+    id: String, output: String, exitCode: Int?, status: ToolCallStatus
+  ) -> PreviewTranscriptItem {
+    .update(
+      .toolCallUpdate(
+        ToolCallUpdate(
+          toolCallId: ToolCallId(rawValue: id),
+          content: .value([.content(Content(content: .text(TextContent(text: output))))]),
+          kind: .value(.execute),
+          rawInput: .value(.object(["command": .string(shellCode)])),
+          rawOutput: exitCode.map { .value(.object(["exitCode": .number(Double($0))])) } ?? .unchanged,
+          status: .value(status),
+          title: .value(shellCode))))
   }
 
   /// A session whose agent ended its turn: the accessory row of its

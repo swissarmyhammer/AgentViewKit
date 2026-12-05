@@ -13,7 +13,13 @@ import SwiftUI
 /// computed `text` of the entry: a chunk adds text, and an `output` snapshot
 /// replaces it. The kit does not decode the output. The view has these parts:
 ///
-/// - A header with the command in the code font and the working directory.
+/// - A header with the command in the code font, the working directory, and
+///   the status at the trailing edge, where a tool call row shows its status
+///   symbol (the user, 2026-12-05). While the command runs, the status is a
+///   progress indicator. After the command exits, the status is the symbol
+///   of the exit, with the exit code of a failure ("✕ 1"). The full text,
+///   such as "Exit code 1" or "Running", is the help tag and the
+///   accessibility label.
 /// - The output in a read-only EditorKit editor that grows to the height of
 ///   its text and wraps a long line to its width, with no scroll of its own,
 ///   so its host scrolls the view (`EditorView.sizedToContent()`).
@@ -22,9 +28,6 @@ import SwiftUI
 ///   runs (`EditorModel.setColorRuns(_:)`). When the output has more rows
 ///   than the row limit, the editor shows only the last rows, and a Show All
 ///   button shows all rows.
-/// - A footer. While the command runs, the footer shows a progress
-///   indicator. After the command exits, the footer shows the exit code or
-///   the signal.
 ///
 /// The colors come from the terminal palette of the EditorKit theme
 /// (`Theme.terminalPalette`): the 16 ANSI colors, the text color of output
@@ -42,10 +45,13 @@ public struct TerminalView: View {
   /// The accessibility identifier of the working directory in the header.
   public static let cwdIdentifier = "terminal-cwd"
 
-  /// The accessibility identifier of the progress indicator.
+  /// The accessibility identifier of the progress indicator on the header
+  /// line, while the command runs.
   public static let progressIdentifier = "terminal-progress"
 
-  /// The accessibility identifier of the footer with the exit status.
+  /// The accessibility identifier of the exit status on the header line.
+  /// The name keeps the word "footer" from the time when the status was
+  /// below the output.
   public static let footerIdentifier = "terminal-exit"
 
   /// The accessibility identifier of the text that tells how many rows show.
@@ -63,7 +69,7 @@ public struct TerminalView: View {
     String(localized: "Terminal", bundle: .module)
   }
 
-  /// The exit status of a terminal, as the footer shows it.
+  /// The exit status of a terminal, as the header line shows it.
   public enum ExitSummary: Equatable, Sendable {
     /// The process exited with a code.
     case code(Int)
@@ -87,13 +93,32 @@ public struct TerminalView: View {
       }
     }
 
-    /// The text of the footer.
+    /// The full text of the exit status, such as "Exit code 1": the help tag
+    /// and the accessibility label of the status on the header line.
     public var label: String {
       switch self {
       case .code(let code): String(localized: "Exit code \(code)", bundle: .module)
       case .signal(let signal): String(localized: "Stopped by \(signal)", bundle: .module)
       case .unknown: String(localized: "Exited", bundle: .module)
       }
+    }
+
+    /// The text that the header line shows beside the symbol: the exit code
+    /// of a command that failed, such as "1", or `nil`.
+    ///
+    /// A success shows its symbol only. A stop by a signal and an exit with
+    /// no code show their symbol only, because they have no exit code (the
+    /// user, 2026-12-05). The full text (``label``) is the help tag and the
+    /// accessibility label of the status.
+    var shownCode: String? {
+      guard case .code(let code) = self, outcome == .failure else { return nil }
+      return String(code)
+    }
+
+    /// The parts of the status that give its size: its symbol, and whether
+    /// it shows a code.
+    var shape: OutputExitShape {
+      OutputExitShape(symbolName: symbolName, showsCode: shownCode != nil)
     }
 
     /// The outcome of the command, or `nil` when it is not known.
@@ -107,7 +132,7 @@ public struct TerminalView: View {
       }
     }
 
-    /// The SF Symbol name of the footer.
+    /// The SF Symbol name of the status.
     var symbolName: String {
       switch self {
       case .code: (outcome?.symbol ?? .status(.unknown)).systemImage
@@ -131,7 +156,6 @@ public struct TerminalView: View {
 
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.themeSecondary) private var themeSecondary
 
   /// Makes the view of a terminal entry of a `SessionModel` (plan.md §3.8
   /// "Terminal view").
@@ -170,7 +194,7 @@ public struct TerminalView: View {
       limit: showsAll ? Int.max : rowLimit)
   }
 
-  /// The header with the command, the rows of the output that show, and the footer with the exit.
+  /// The header with the command and the status, and the rows of the output that show.
   public var body: some View {
     let output = output
     let rows = output.rows
@@ -182,7 +206,6 @@ public struct TerminalView: View {
         capRow(rows)
       }
       OutputTextArea(model: model, output: output)
-      footer
     }
     .contentTile()
     .terminalBlockFrame()
@@ -203,7 +226,7 @@ public struct TerminalView: View {
     }
   }
 
-  /// The row with the command and the working directory.
+  /// The row with the command, the working directory and the status.
   private var header: some View {
     HStack(spacing: editorStyle.spacing.s) {
       EditorSymbolImage(.tool(.execute))
@@ -223,6 +246,7 @@ public struct TerminalView: View {
           .help(cwd)
           .accessibilityIdentifier(Self.cwdIdentifier)
       }
+      status
     }
     .editorBlockHeader()
   }
@@ -240,25 +264,23 @@ public struct TerminalView: View {
     }
   }
 
-  /// The footer: a progress indicator while the command runs, and the exit
-  /// status after it exits.
-  @ViewBuilder private var footer: some View {
+  /// The status at the trailing edge of the header line: a progress
+  /// indicator with no text while the command runs, and the exit status
+  /// after it exits.
+  @ViewBuilder private var status: some View {
     if let summary = exitSummary {
-      OutputExitLabel(
-        text: summary.label, symbolName: summary.symbolName, outcome: summary.outcome,
-        identifier: Self.footerIdentifier)
+      OutputExitLabel(summary: summary, identifier: Self.footerIdentifier)
     } else {
-      HStack(spacing: editorStyle.spacing.s) {
-        EditorProgressView(label: String(localized: "Running", bundle: .module))
-          .controlSize(.mini)
-          .accessibilityIdentifier(Self.progressIdentifier)
-        Text(String(localized: "Running", bundle: .module))
-          .font(editorTheme.font(for: .ui, style: .caption))
-          .foregroundStyle(themeSecondary)
-          .accessibilityHidden(true)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      EditorProgressView(label: Self.runningLabel)
+        .controlSize(.mini)
+        .help(Self.runningLabel)
+        .accessibilityIdentifier(Self.progressIdentifier)
     }
+  }
+
+  /// The label of the progress indicator of a command that runs.
+  private static var runningLabel: String {
+    String(localized: "Running", bundle: .module)
   }
 }
 

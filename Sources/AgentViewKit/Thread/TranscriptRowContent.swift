@@ -85,8 +85,9 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// A diff of one file.
     case diff(patch: String)
 
-    /// The output of a command.
-    case commandOutput(output: String, exitSymbol: String?)
+    /// The output of a command, with the shape of its exit status, or `nil`
+    /// with no exit code.
+    case commandOutput(output: String, exit: OutputExitShape?)
   }
 
   /// The data of one row of a plan.
@@ -112,8 +113,8 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// The shown output.
     let output: String
 
-    /// The symbol of the exit label.
-    let exitSymbol: String
+    /// The shape of the exit status on the header line.
+    let exit: OutputExitShape
   }
 
   /// The data of a compaction notice.
@@ -315,8 +316,7 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ///   row limit.
   @MainActor private static func commandOutput(_ output: String, exitCode: Int?) -> BodyPart? {
     guard let shown = uncappedText(of: output, limit: CommandOutputView.defaultRowLimit) else { return nil }
-    let symbol = CommandOutputView.ExitOutcome(exitCode: exitCode)?.symbol.systemImage
-    return .commandOutput(output: shown, exitSymbol: symbol)
+    return .commandOutput(output: shown, exit: exitCode.map { TerminalView.ExitSummary.code($0).shape })
   }
 
   /// The shown text of an output, as the output views show it with the
@@ -344,7 +344,7 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     return Terminal(
       command: terminal.command ?? TerminalView.untitledCommand, folder: terminal.cwd?.rawValue,
       output: shown,
-      exitSymbol: TerminalView.ExitSummary(code: status.exitCode, signal: status.signal).symbolName)
+      exit: TerminalView.ExitSummary(code: status.exitCode, signal: status.signal).shape)
   }
 
   /// The data of one row of a plan.

@@ -53,8 +53,8 @@ public struct UserMessageView: View, PrefixedAccessibilityIdentifier {
   }
 
   /// The send state of the entry: pending, sent, or failed (plan.md §3.2
-  /// "Prompt helper"), as a ``StatusCaption`` of its status token. The
-  /// label is one accessibility element. Its label is the label of the
+  /// "Prompt helper"), as a ``SendStateSymbol`` of its status token. The
+  /// symbol is one accessibility element. Its label is the label of the
   /// state.
   private var sendStateLabel: some View {
     SendStateSymbol(state: entry.sendState, identifier: Self.sendStateIdentifier(for: entry.id.rowKey))
@@ -75,14 +75,7 @@ struct SendStateSymbol: View {
   let identifier: String
 
   var body: some View {
-    let status = EditorStatus(state)
-    EditorSymbolImage(systemName: status.systemImage, tone: status.tone)
-      .liveSymbolEffect(isActive: status.isLive)
-      .accessibilityElement()
-      .accessibilityAddTraits(.isImage)
-      .accessibilityLabel(status.label)
-      .accessibilityIdentifier(identifier)
-      .help(status.detail ?? status.label)
+    StatusSymbol(status: EditorStatus(state), identifier: identifier)
   }
 }
 

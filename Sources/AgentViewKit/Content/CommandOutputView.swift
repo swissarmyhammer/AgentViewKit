@@ -11,9 +11,14 @@ import SwiftUI
 ///
 /// The view has three parts:
 ///
-/// - A header with the command in the code font and a Copy button. The Copy
-///   button writes the full output to the pasteboard of the environment. See
-///   `EnvironmentValues.pasteboard`.
+/// - A header with the command in the code font, the exit status and a Copy
+///   button. The exit status stands before the Copy button, at the trailing
+///   edge, where a tool call row shows its status symbol (the user,
+///   2026-12-05): the symbol of the outcome, with the exit code of a failure
+///   ("✕ 1"). The full text ("Exit code 1") is its help tag and its
+///   accessibility label. When the exit code is `nil`, the header shows no
+///   exit status. The Copy button writes the full output to the pasteboard
+///   of the environment. See `EnvironmentValues.pasteboard`.
 /// - The output in a read-only EditorKit editor that grows to the height of
 ///   its text and wraps a long line to its width, with no scroll of its own,
 ///   so its host scrolls the view (`EditorView.sizedToContent()`).
@@ -21,8 +26,6 @@ import SwiftUI
 ///   shows the SGR colors as EditorKit color runs. When the output has more
 ///   rows than the row limit, the editor shows only the last rows, and a
 ///   Show All button shows all rows.
-/// - A footer with the exit code, tinted by ``ExitOutcome``. When the exit
-///   code is `nil`, the view shows no footer.
 ///
 /// Command output is terminal output, so the colors come from the terminal
 /// palette of the EditorKit theme (`Theme.terminalPalette`), as in
@@ -43,7 +46,9 @@ public struct CommandOutputView: View {
   /// The accessibility identifier of the Show All button.
   public static let showAllIdentifier = "command-output-show-all"
 
-  /// The accessibility identifier of the footer with the exit code.
+  /// The accessibility identifier of the exit status on the header line.
+  /// The name keeps the word "footer" from the time when the status was
+  /// below the output.
   public static let footerIdentifier = "command-output-exit"
 
   /// The number of rows that the view shows before the user selects Show
@@ -73,7 +78,7 @@ public struct CommandOutputView: View {
       self = exitCode == CommandOutputView.successExitCode ? .success : .failure
     }
 
-    /// The text that VoiceOver reads as the value of the footer.
+    /// The text that VoiceOver reads as the value of the exit status.
     public var label: String {
       switch self {
       case .success: String(localized: "Succeeded", bundle: .module)
@@ -82,8 +87,8 @@ public struct CommandOutputView: View {
     }
 
     /// The symbol of the outcome: the EditorKit status symbol of the command
-    /// (`EditorSymbol.Status.init(_:)`), which gives the footer its symbol
-    /// name and its tone.
+    /// (`EditorSymbol.Status.init(_:)`), which gives the exit status its
+    /// symbol name and its tone.
     var symbol: EditorSymbol {
       .status(EditorSymbol.Status(self))
     }
@@ -177,7 +182,7 @@ public struct CommandOutputView: View {
     self.suppliedModel = model
   }
 
-  /// The command, the rows of the output that show, and the footer with the exit code.
+  /// The header with the command and the exit status, and the rows of the output that show.
   public var body: some View {
     let shown = TerminalOutput(
       output: output, palette: editorTheme.terminalPalette,
@@ -191,9 +196,6 @@ public struct CommandOutputView: View {
         capRow(rows)
       }
       OutputTextArea(model: model, output: shown)
-      if let exitCode, let outcome = ExitOutcome(exitCode: exitCode) {
-        footer(exitCode: exitCode, outcome: outcome)
-      }
     }
     .contentTile()
     .terminalBlockFrame()
@@ -214,7 +216,7 @@ public struct CommandOutputView: View {
     }
   }
 
-  /// The row with the command and the Copy button.
+  /// The row with the command, the exit status and the Copy button.
   private var header: some View {
     HStack(spacing: editorStyle.spacing.s) {
       Text(command ?? String(localized: "Output", bundle: .module))
@@ -223,6 +225,9 @@ public struct CommandOutputView: View {
         .lineLimit(1)
         .truncationMode(.middle)
       Spacer(minLength: editorStyle.spacing.s)
+      if let exitCode {
+        OutputExitLabel(summary: .code(exitCode), identifier: Self.footerIdentifier)
+      }
       EditorToolbarButton(Self.copyTitle, systemImage: AgentSymbol.copy) {
         pasteboard.copyText(output)
       }
@@ -243,19 +248,6 @@ public struct CommandOutputView: View {
     ) {
       showsAll = true
     }
-  }
-
-  /// The row with the exit code.
-  ///
-  /// - Parameters:
-  ///   - exitCode: The exit code of the command.
-  ///   - outcome: The outcome of `exitCode`.
-  /// - Returns: The row.
-  private func footer(exitCode: Int, outcome: ExitOutcome) -> some View {
-    OutputExitLabel(
-      text: String(localized: "Exit code \(exitCode)", bundle: .module),
-      symbolName: outcome.symbol.systemImage,
-      outcome: outcome, identifier: Self.footerIdentifier)
   }
 }
 

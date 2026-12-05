@@ -57,8 +57,8 @@
       #expect(abs(measured - expected) <= layoutTolerance, "\(what): \(measured), expected \(expected)")
     }
 
-    /// Mounts the terminal output of a command that exited, with a header,
-    /// one line of output and a footer.
+    /// Mounts the terminal output of a command that exited, with a header
+    /// that holds the exit status, and one line of output.
     ///
     /// - Parameter terminal: The terminal entry of a command that exited.
     /// - Returns: The harness, after one render pass.
@@ -167,22 +167,22 @@
       Self.expectLength(output.minX - tile.minX, is: Self.tile.padding, "leading inset of the output")
     }
 
-    @Test func theTerminalOutputHasTheTileGapAboveAndBelowIt() async throws {
+    @Test func theTerminalOutputHasTheTileGapAboveIt() async throws {
       let (session, terminal) = try await Self.openExitedTerminal()
       defer { session.close() }
       let harness = Self.mountTerminal(terminal)
       defer { harness.close() }
 
       let command = try #require(harness.frame(identifier: TerminalView.commandIdentifier))
-      let footer = try #require(harness.frame(identifier: TerminalView.footerIdentifier))
       let textView = try #require(views(ofType: NSTextView.self, in: harness.hostingView).first)
       let output = harness.screenFrame(of: textView)
 
       Self.expectLength(command.minY - output.maxY, is: Self.tile.gap, "header-to-body gap")
-      Self.expectLength(output.minY - footer.maxY, is: Self.tile.gap, "body-to-footer gap")
     }
 
-    @Test func theTerminalOutputInsetsItsHeaderAndFooterByTheTilePadding() async throws {
+    /// The exit status is on the header line, so the output is the last
+    /// part of the tile, and the tile padding is below it.
+    @Test func theTerminalOutputInsetsItsHeaderAndItsOutputByTheTilePadding() async throws {
       let (session, terminal) = try await Self.openExitedTerminal()
       defer { session.close() }
       let harness = Self.mountTerminal(terminal)
@@ -190,10 +190,11 @@
 
       let tile = try #require(harness.frame(identifier: TerminalView.identifier))
       let command = try #require(harness.frame(identifier: TerminalView.commandIdentifier))
-      let footer = try #require(harness.frame(identifier: TerminalView.footerIdentifier))
+      let textView = try #require(views(ofType: NSTextView.self, in: harness.hostingView).first)
+      let output = harness.screenFrame(of: textView)
 
       Self.expectLength(tile.maxY - command.maxY, is: Self.tile.padding, "top inset")
-      Self.expectLength(footer.minY - tile.minY, is: Self.tile.padding, "bottom inset")
+      Self.expectLength(output.minY - tile.minY, is: Self.tile.padding, "bottom inset")
     }
   }
 #endif

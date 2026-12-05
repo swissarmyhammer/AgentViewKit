@@ -56,8 +56,9 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
     /// A symbol, by name, in the font of the row.
     case symbol(String)
 
-    /// The exit label of an output, by the name of its symbol.
-    case exitLabel(String)
+    /// The exit status on the header line of an output
+    /// (``OutputExitLabel``), by its shape.
+    case exitLabel(OutputExitShape)
   }
 
   /// The extra-small spacing token.
@@ -194,10 +195,10 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
         + [terminal, error, CompactionEntryView.symbolName])
   }
 
-  /// The symbols of the exit labels of an output.
-  static var exitSymbols: Set<String> {
-    let summaries: [TerminalView.ExitSummary] = [.code(.zero), .code(1), .signal(""), .unknown]
-    return Set(summaries.map(\.symbolName))
+  /// An exit status of each shape: a success, a failure with its code, a
+  /// stop by a signal, and an exit with no code.
+  static var exitSummaries: [TerminalView.ExitSummary] {
+    [.code(.zero), .code(1), .signal(""), .unknown]
   }
 }
 
@@ -268,9 +269,8 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
     for name in TranscriptRowSymbols.rowSymbols {
       sizes[.symbol(name)] = size(of: EditorSymbolImage(systemName: name, tone: .neutral))
     }
-    for name in TranscriptRowSymbols.exitSymbols {
-      sizes[.exitLabel(name)] = size(
-        of: OutputExitLabel(text: Self.sample, symbolName: name, outcome: nil, identifier: ""))
+    for summary in TranscriptRowSymbols.exitSummaries {
+      sizes[.exitLabel(summary.shape)] = size(of: OutputExitLabel(summary: summary, identifier: ""))
     }
     return sizes
   }

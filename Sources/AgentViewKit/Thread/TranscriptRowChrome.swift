@@ -267,7 +267,7 @@ nonisolated private struct TranscriptRowRule {
     case .json(let json): codeBlock(json, language: TranscriptRowChrome.jsonLanguage, title: nil)
     case .text(let markdown): response(markdown)
     case .diff(let patch): diff(patch)
-    case .commandOutput(let output, let exitSymbol): commandOutput(output, exitSymbol: exitSymbol)
+    case .commandOutput(let output, let exit): commandOutput(output, exit: exit)
     }
   }
 
@@ -281,40 +281,43 @@ nonisolated private struct TranscriptRowRule {
   }
 
   /// The rule of a command output (`CommandOutputView`): a tile with the
-  /// command line, the output and the exit label.
+  /// header line and the output. The exit status stands on the header line,
+  /// before the Copy button, so the line is as tall as the tallest of the
+  /// command, the exit status and the button.
   ///
   /// - Parameters:
   ///   - output: The shown output.
-  ///   - exitSymbol: The symbol of the exit label, or `nil` with no exit code.
+  ///   - exit: The shape of the exit status, or `nil` with no exit code.
   /// - Returns: The output.
-  func commandOutput(_ output: String, exitSymbol: String?) -> TranscriptRowNode? {
-    let header = chrome(metrics.height(.codeText), metrics.height(.copyButton), line: nil)
-    let body = text(output, .output)
-    guard let exitSymbol else { return tile(header, body) }
-    return tile(header, body, chrome(metrics.height(.exitLabel(exitSymbol)), line: nil))
+  func commandOutput(_ output: String, exit: OutputExitShape?) -> TranscriptRowNode? {
+    let status = exit.map { [metrics.height(.exitLabel($0))] } ?? []
+    let header = chrome([metrics.height(.codeText), metrics.height(.copyButton)] + status, line: nil)
+    return tile(header, text(output, .output))
   }
 
-  /// The rule of a terminal (`TerminalView`): a tile with the command line,
-  /// the output and the exit label.
+  /// The rule of a terminal (`TerminalView`): a tile with the header line
+  /// and the output. The exit status stands at the trailing edge of the
+  /// header line, after the command and the folder.
   ///
   /// - Parameter terminal: The data of the terminal.
   /// - Returns: The terminal.
   func terminal(_ terminal: TranscriptRowContent.Terminal) -> TranscriptRowNode? {
+    guard let statusWidth = metrics.width(.exitLabel(terminal.exit)) else { return nil }
     let gaps = metrics.spacingS * CGFloat(TranscriptRowRule.terminalHeaderGapCount)
-    let labelInset = metrics.symbolColumnWidth + gaps
+    let labelInset = metrics.symbolColumnWidth + statusWidth + gaps
     let command = TranscriptRowNode.narrowed(text(terminal.command, .label(.code)), by: labelInset)
     let folder = terminal.folder.map { TranscriptRowNode.narrowed(text($0, .label(.ui(.caption))), by: labelInset) }
     let header = line(
       chrome(metrics.height(.symbol(metrics.terminalSymbol)), line: nil), command,
-      folder ?? .chrome(height: .zero, line: nil))
-    return tile(
-      header, text(terminal.output, .output), chrome(metrics.height(.exitLabel(terminal.exitSymbol)), line: nil))
+      folder ?? .chrome(height: .zero, line: nil), chrome(metrics.height(.exitLabel(terminal.exit)), line: nil))
+    return tile(header, text(terminal.output, .output))
   }
 
   /// The number of small gaps that the rule takes from the width of the
   /// labels of a terminal header: the stack space after the symbol column,
-  /// and the least width of the spacer after the command.
-  static let terminalHeaderGapCount = 2
+  /// the least width of the spacer after the command, and the stack space
+  /// before the exit status.
+  static let terminalHeaderGapCount = 3
 
   /// The rule of a plan (`TaskListView`): the headline, then the rows with
   /// the large spacing, with the medium spacing between the two.

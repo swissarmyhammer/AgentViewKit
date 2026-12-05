@@ -58,14 +58,17 @@ import Testing
     }
   }
 
-  /// A user message, a thought and a tool call, one after another
-  /// (``SnapshotFixtures/statusRowsSession``). The check of the sent user
-  /// message is a symbol with no text at the trailing edge of its header
-  /// line, in line with the status symbol of the tool call.
-  @Test func theStatusSymbolsOfAUserMessageAThoughtAndAToolCall() async throws {
+  /// A user message, a thought, a tool call, three command outputs and a
+  /// terminal, one after another (``SnapshotFixtures/statusRowsSession``),
+  /// with each tool call expanded. The check of the sent user message, the
+  /// status of each tool call and the exit status of each output are
+  /// symbols at the trailing edge of their header lines. A failed exit shows
+  /// the symbol and the number only.
+  @Test func theStatusSymbolsOfAUserMessageAThoughtAToolCallAndTheOutputs() async throws {
     try await Self.generate(
-      AgentThreadView(session: SnapshotFixtures.statusRowsSession), named: "thread-status-symbols",
-      size: SnapshotFixtures.statusRowsSize)
+      AgentThreadView(session: SnapshotFixtures.statusRowsSession)
+        .environment(\.expandedBlocksStore, SnapshotFixtures.statusRowsExpandedBlocks),
+      named: "thread-status-symbols", size: SnapshotFixtures.statusRowsSize)
   }
 
   /// The thread with the time of each row (`.transcriptTiming()`), over the

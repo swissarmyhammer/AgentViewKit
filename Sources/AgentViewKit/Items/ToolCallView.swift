@@ -14,8 +14,10 @@ extension EnvironmentValues {
   /// The function that gives the server status of a tool call that waits
   /// for an MCP server (plan.md §12).
   ///
-  /// ``ToolCallView`` shows the status of the server, as EditorKit's
-  /// `EditorStatusLabel`, when the function gives a status. The value is
+  /// ``ToolCallView`` shows the status of the server, as its status symbol
+  /// with no text (``StatusSymbol``), when the function gives a status. The
+  /// label of the status is the help tag and the accessibility label of the
+  /// symbol. The value is
   /// `nil` until a host sets a function with
   /// ``SwiftUI/View/toolCallConnectionState(_:)``.
   @Entry public var toolCallConnectionState: ToolCallConnectionStateProvider? = nil
@@ -473,7 +475,7 @@ private struct ToolCallHeader: View {
         store.toggle(entry: .toolCall(entry))
       }
       if let status = connectionState?(entry) {
-        StatusCaption(status: EditorStatus(status), identifier: ConnectionRow.statusIdentifier(for: status))
+        StatusSymbol(status: EditorStatus(status), identifier: ConnectionRow.statusIdentifier(for: status))
       }
       if ToolCallBackground.showsBackgroundCaption(entry, shownStatus: status) {
         BackgroundRunCaption()
