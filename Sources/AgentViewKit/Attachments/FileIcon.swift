@@ -5,11 +5,14 @@ import UniformTypeIdentifiers
 
 /// The image of a file, as Finder shows it (D196).
 ///
-/// The view shows the Quick Look thumbnail of the content of the file, which
-/// `QLThumbnailGenerator` makes at the scale of the screen. Until the
-/// thumbnail is ready, and when Quick Look makes no thumbnail, the view shows
-/// the icon of the file from `NSWorkspace`. The system makes each image, so
-/// the kit draws no type icons of its own.
+/// A small icon, with a side less than ``previewMinimumSide``, shows the icon
+/// of the file type from `NSWorkspace`, as Finder does: a preview of the
+/// content at the size of a row or a pill looks like a blank page (Testudo
+/// D243, 2026-12-05). A large icon shows the Quick Look thumbnail of the
+/// content of the file, which `QLThumbnailGenerator` makes at the scale of the
+/// screen. Until the thumbnail is ready, and when Quick Look makes no
+/// thumbnail, the large icon shows the icon of the file from `NSWorkspace`.
+/// The system makes each image, so the kit draws no type icons of its own.
 ///
 /// ``AttachmentChip`` and the header of ``ArtifactView`` show it.
 public struct FileIcon: View {
@@ -22,6 +25,20 @@ public struct FileIcon: View {
 
   /// The width and the height of the image, in points.
   let side: CGFloat
+
+  /// The smallest side, in points, at which the icon shows a preview of the
+  /// content of the file. A smaller icon shows the icon of the file type.
+  /// The value keeps the icon of ``AttachmentChip`` and of the header of
+  /// ``ArtifactView`` small at each text size.
+  public static let previewMinimumSide: CGFloat = 64
+
+  /// Tells if an icon with a side shows a preview of the content.
+  ///
+  /// - Parameter side: The side of the icon, in points.
+  /// - Returns: `true` when `side` is ``previewMinimumSide`` or more.
+  static func showsPreview(side: CGFloat) -> Bool {
+    side >= previewMinimumSide
+  }
 
   @Environment(\.displayScale) private var displayScale
   @Environment(\.fileThumbnailLoader) private var loader
@@ -52,7 +69,7 @@ public struct FileIcon: View {
   }
 
   public var body: some View {
-    Image(nsImage: Self.image(url: url, type: type, thumbnail: thumbnail))
+    Image(nsImage: Self.image(url: url, type: type, side: side, thumbnail: thumbnail))
       .resizable()
       .scaledToFit()
       .frame(width: side, height: side)
@@ -61,7 +78,7 @@ public struct FileIcon: View {
       // does not show for the new file.
       .id(url)
       .task(id: FileThumbnails.Size(url: url, side: side, scale: displayScale)) {
-        guard let url else { return }
+        guard let url, Self.showsPreview(side: side) else { return }
         thumbnail = await loader.thumbnail(url, CGSize(width: side, height: side), displayScale)
       }
   }
@@ -71,10 +88,13 @@ public struct FileIcon: View {
   /// - Parameters:
   ///   - url: The location of the file, or `nil`.
   ///   - type: The type of the content.
+  ///   - side: The side of the icon, in points.
   ///   - thumbnail: The thumbnail that the view loaded, or `nil`.
-  /// - Returns: `thumbnail`, else the thumbnail of the file in the cache of
-  ///   ``FileThumbnails``, else the placeholder.
-  static func image(url: URL?, type: UTType, thumbnail: NSImage?) -> NSImage {
+  /// - Returns: For a small side, the icon of `type`. Else `thumbnail`, else
+  ///   the thumbnail of the file in the cache of ``FileThumbnails``, else the
+  ///   placeholder.
+  static func image(url: URL?, type: UTType, side: CGFloat, thumbnail: NSImage?) -> NSImage {
+    guard showsPreview(side: side) else { return FileThumbnails.placeholder(for: .type(type)) }
     if let thumbnail { return thumbnail }
     if let url, let cached = FileThumbnails.cached(url) { return cached }
     return FileThumbnails.placeholder(for: FileThumbnails.placeholderSource(url: url, type: type))

@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 @MainActor
 struct FileIconGalleryFixtures {
   /// The size of the image, in points.
-  static let size = CGSize(width: SnapshotFixtures.narrowWidth, height: 600)
+  static let size = CGSize(width: SnapshotFixtures.narrowWidth, height: 680)
 
   /// The size of each thumbnail in the cache: larger than each view needs.
   static let thumbnailSize = CGSize(width: 64, height: 64)
@@ -52,7 +52,10 @@ struct FileIconGalleryFixtures {
     // of Quick Look.
     let emptySource = AgentViewKit.Attachment(url: try folder.write("Package.swift", contents: Data()))
     let emptyMarkdown = AgentViewKit.Attachment(url: try folder.write("CHANGELOG.md", contents: Data()))
-    files = [image, pdf, source, markdown, binary, emptySource, emptyMarkdown]
+    // A short text file: a small icon shows the icon of its type, not its
+    // preview (Testudo D243).
+    let shortText = AgentViewKit.Attachment(url: try folder.write("hello.txt", contents: Data("hi".utf8)))
+    files = [image, pdf, source, markdown, binary, emptySource, emptyMarkdown, shortText]
     self.pdf = pdf
     for file in files {
       _ = await FileThumbnails.thumbnail(of: file.url, size: Self.thumbnailSize, scale: Self.thumbnailScale)

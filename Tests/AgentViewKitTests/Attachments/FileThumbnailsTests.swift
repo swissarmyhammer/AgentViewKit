@@ -193,10 +193,36 @@ import UniformTypeIdentifiers
     #expect(FileThumbnails.placeholderSource(url: nil, type: .pdf) == .type(.pdf))
   }
 
+  /// A production change that fails this test: a small icon shows a preview
+  /// of the content, which looks like a blank page at the size of a row or a
+  /// pill (Testudo D243).
+  @Test func aSmallIconShowsNoPreviewAndALargeIconShowsIt() {
+    #expect(!FileIcon.showsPreview(side: 28))
+    #expect(FileIcon.showsPreview(side: FileIcon.previewMinimumSide))
+    #expect(FileIcon.previewMinimumSide == 64)
+  }
+
+  /// A production change that fails this test: a small icon of a short text
+  /// file shows its loaded or cached Quick Look preview.
+  @Test func aSmallIconOfAShortTextFileShowsTheIconOfItsType() async throws {
+    let folder = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { folder.remove() }
+    let url = try folder.write("hello.txt", contents: Data("hi".utf8))
+    let log = GenerateLog()
+    _ = await FileThumbnails.thumbnail(of: url, size: Self.size, scale: Self.scale, generate: log.generate)
+    let loaded = NSImage(size: NSSize(width: 1, height: 1))
+
+    let image = FileIcon.image(url: url, type: .plainText, side: 28, thumbnail: loaded)
+
+    #expect(image !== loaded)
+    #expect(image !== log.image)
+    #expect(image.tiffRepresentation == NSWorkspace.shared.icon(for: .plainText).tiffRepresentation)
+  }
+
   @Test func theIconShowsTheLoadedThumbnail() {
     let thumbnail = NSImage(size: NSSize(width: 1, height: 1))
 
-    #expect(FileIcon.image(url: nil, type: .plainText, thumbnail: thumbnail) === thumbnail)
+    #expect(FileIcon.image(url: nil, type: .plainText, side: FileIcon.previewMinimumSide, thumbnail: thumbnail) === thumbnail)
   }
 
   @Test func theIconShowsTheCachedThumbnailBeforeTheLoad() async throws {
@@ -205,11 +231,11 @@ import UniformTypeIdentifiers
     let log = GenerateLog()
     _ = await FileThumbnails.thumbnail(of: file.url, size: Self.size, scale: Self.scale, generate: log.generate)
 
-    #expect(FileIcon.image(url: file.url, type: file.type, thumbnail: nil) === log.image)
+    #expect(FileIcon.image(url: file.url, type: file.type, side: FileIcon.previewMinimumSide, thumbnail: nil) === log.image)
   }
 
   @Test func theIconWithNoThumbnailShowsAnImage() {
-    let image = FileIcon.image(url: nil, type: .pdf, thumbnail: nil)
+    let image = FileIcon.image(url: nil, type: .pdf, side: 28, thumbnail: nil)
 
     #expect(image.size != .zero)
   }
