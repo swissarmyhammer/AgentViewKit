@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: 8a80
+comments:
+- actor: claude-code
+  id: 01m92xs4g6nhrdvn8qntjsq3pm
+  text: 'Research: EditorKit `EditorButton` (EditorButtonParts.swift) sets `.help(title)` while the caption is hidden, so the tooltip of each button is its title with no more code. A busy button keeps its symbol in the layout at zero opacity and draws the spinner over it, so an icon-only button keeps its size while busy. `ConnectionModel.canLogout` is true when the agent lists one or more methods, so `PreviewFixtures.authConnection(methods: [agentAuthMethod])` shows the Sign Out row. The unit tests compare the button width with a reference icon-only `EditorButton` in the action look. A new hosted test (`whileSigningInTheIconOnlySignInButtonKeepsItsFrame`) compares the frame before and during a held sign-in.'
+  timestamp: 2026-12-05T11:00:12.934079+00:00
+position_column: doing
+position_ordinal: '8780'
 title: 'Sign-in card of the thread bar: the buttons show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

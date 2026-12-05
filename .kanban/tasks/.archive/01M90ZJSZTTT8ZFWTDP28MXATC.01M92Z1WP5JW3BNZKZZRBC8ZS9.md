@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8480'
+comments:
+- actor: claude-code
+  id: 01m92xpk0618r467y1trdwt003
+  text: 'Research: the three buttons (terminal link, Send, switch to auto) are EditorButtons in PermissionView.swift. Other kit views hide captions with `.editorButtonCaptions(.hidden)` on one button (for example CodeBlockView, SessionListView). The unit test uses ScriptedSession (in-memory transport, as TranscriptEntryLookupTests does) and ControlProbe.host. The hosted tests in PermissionViewHostedTests read the label of the terminal link and of the switch-to-auto button; with hidden captions the label stays the title, so they need no change. The option buttons subtask says "Not sure, ask the user": this pass does not do it.'
+  timestamp: 2026-12-05T10:58:49.478156+00:00
+position_column: doing
+position_ordinal: '8280'
 title: 'Permission card: the buttons show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

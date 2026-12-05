@@ -1,8 +1,18 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8680'
+comments:
+- actor: claude-code
+  id: 01m92xttvytvqtyx1rw84v68bz
+  text: |-
+    Research:
+    - A unit test can link an elicitation to a tool call with `SessionModel.preview(transcript: [.toolCall(...)], pendingElicitations: [...])`. The preview id of the first transcript item is "preview-0". An elicitation with `.session(ElicitationSessionScope(sessionId: SessionModel.previewSessionId, toolCallId: "preview-0"))` links to that entry.
+    - A unit test can make a live child of an `agents` call with `ScriptedSession.sendAgentToolCall(_:child:)` and `announceChild(_:startedBy:)` (AgentViewKitTestSupport). These wait on an event, not on a clock.
+    - No gallery fixture (states-tool-call, statuses, thread) shows a waiting call, a child link or a server status. Thus the images of these galleries possibly do not change. A window run must confirm this.
+    - A static row with a server status keeps its real views (`TranscriptStaticRow`), and the height rules skip a call with a linked elicitation or a child. Thus the flat-row pictures do not show these parts.
+  timestamp: 2026-12-05T11:01:08.606726+00:00
+position_column: doing
+position_ordinal: '8480'
 title: 'Tool call row: the buttons and the state indicators show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

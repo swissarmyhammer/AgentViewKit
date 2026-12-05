@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8880'
+position_column: doing
+position_ordinal: '8580'
 title: 'Diff view: the Attach, Accept and Reject buttons show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

@@ -1,8 +1,21 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8980'
+comments:
+- actor: claude-code
+  id: 01m92xx62f8s1c9aaz2adkmbsa
+  text: 'Research: `floatingGlassAction(glassID:identifier:)` sets `.editorButtonBorderShape(.capsule)` in the environment. An inner environment value wins, so the pill cannot set the circle outside that modifier. Plan: give `floatingGlassAction` a shape parameter (default `.capsule`, so the suggestion chips do not change). The focus ring of `agentControlScope` follows the shape that the EditorKit bezel tells the scope (default corners `.control`), so a circle bezel also gives a circle ring. `circleAction(identifier:)` in Theme/CircleAction.swift is the same look for bar buttons. The Load Earlier row keeps `.frame(maxWidth: .infinity)`, so the button stays at the center of the row.'
+  timestamp: 2026-12-05T11:02:25.615104+00:00
+- actor: claude-code
+  id: 01m92ymskvajq6fbv1a6cmx8a8
+  text: 'User decision (2026-12-05) for the scroll pill: with no new rows, the pill shows only the down arrow. With new rows, it shows the arrow and the number only (for example "↓ 3"), not "3 new". The text "3 new" is the help tag and the accessibility label. The subtask "ask the user first" for the pill count is now decided: do it this way.'
+  timestamp: 2026-12-05T11:15:19.291212+00:00
+- actor: claude-code
+  id: 01m92ypv1t8t3f4n8n3shm2jtt
+  text: 'User decision (relayed by the coordinator, 2026-12-05) for the "not sure" subtask: with no new rows, the pill shows only the down arrow. With new rows, the pill shows the arrow and the number only ("↓ 3"), not "3 new". "3 new" is the tooltip and the accessibility label. This subtask is now in scope, with a test, in the same commit.'
+  timestamp: 2026-12-05T11:16:26.298531+00:00
+position_column: doing
+position_ordinal: '8680'
 title: 'Thread list: the Load Earlier button and the scroll pill show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

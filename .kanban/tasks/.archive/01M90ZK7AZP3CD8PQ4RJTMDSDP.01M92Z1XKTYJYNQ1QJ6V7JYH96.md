@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8580'
+comments:
+- actor: claude-code
+  id: 01m92xmysm9p3w0xmhmhth72c1
+  text: 'Research: EditorKit `EditorButton` with `.editorButtonCaptions(.hidden)` sets `.help(title)` and keeps the title as the label, so the footer buttons get the tooltip with no more code. `PreviewFixtures.elicitationSession` has the form request first and the URL request last; the unit tests use it with `ControlProbe`. The hosted test `SqueezedButtonHostedTests.aSqueezedRequestActionKeepsItsNameAsItsLabelAndItsTooltip` and the gallery `ButtonGalleryFixtures` show `ElicitationFooter`; their asserts (label and hint "Submit") stay true with hidden captions. `ElicitationURLConsentViewHostedTests` reads only the label of `elicitation-waiting`, so it stays true.'
+  timestamp: 2026-12-05T10:57:56.020330+00:00
+position_column: doing
+position_ordinal: '8380'
 title: 'Elicitation cards: the footer buttons and the waiting state show only their icon'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

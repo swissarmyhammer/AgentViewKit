@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8280'
+comments:
+- actor: claude-code
+  id: 01m92xvdrta476dx1cc5b7fpcx
+  text: 'Research: the round item of the row agrees with the gauge item of `StatusBarItems` (`statusBarItemShape(isGauge:)`): `.frame(width: DefaultPromptAccessory.rowItemHeight).composerRowItem().capsuleGlass()`. A capsule on a square is a circle. `SessionModel.preview(transcript:)` with `.error(code:message:)` gives the error entry for the Show Error test. The subtask of the `Form.bar` form says "Not sure, ask the user": not done.'
+  timestamp: 2026-12-05T11:01:27.962924+00:00
+position_column: doing
+position_ordinal: '8180'
 title: 'Composer state line: the agent state shows only its symbol'
 ---
 The user (2026-12-04): "icon -- great -- do just the icon -- the icon+text is another needless inconsistency". The user, on which controls: "buttons and state icons".

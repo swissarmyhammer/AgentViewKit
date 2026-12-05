@@ -1,6 +1,11 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m92yc611ts1f077cpb8jwdvr
+  text: 'User decision (2026-12-05) for the exit label: a success shows only the green check symbol. A failure shows the error symbol and the exit code number only (for example "✕ 1"), not "Exit code 1". The full text ("Exit code N") is the help tag and the accessibility label. The subtask "ask the user first" for the exit label is now decided: do it this way.'
+  timestamp: 2026-12-05T11:10:37.089733+00:00
 position_column: todo
 position_ordinal: '8780'
 title: 'Terminal and command output: the Show All button and the run state show only their icon'
