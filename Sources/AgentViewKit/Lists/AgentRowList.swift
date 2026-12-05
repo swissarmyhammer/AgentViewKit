@@ -148,13 +148,19 @@ public enum AgentRowDensity: Hashable, Sendable {
 
   /// The inset of a section header from the edges of the list: the side insets
   /// of a row, so the header lines up with the content of the rows. The space
-  /// above and below it is the row spacing of the list.
+  /// above and below it is the row spacing of the list. A header that follows
+  /// another section also has the large step of the style (`spacing.l`) above
+  /// it, so it reads as the start of a new section and not as a part of the
+  /// row above it (Testudo ^dq8av7j).
   ///
-  /// - Parameter style: The style of the list.
+  /// - Parameters:
+  ///   - style: The style of the list.
+  ///   - followsASection: Whether a section stands above the header.
   /// - Returns: The insets of a header.
-  func headerInsets(in style: EditorStyle) -> EdgeInsets {
+  func headerInsets(in style: EditorStyle, followsASection: Bool) -> EdgeInsets {
     let row = rowInsets(in: style)
-    return EdgeInsets(top: 0, leading: row.leading, bottom: 0, trailing: row.trailing)
+    return EdgeInsets(
+      top: followsASection ? style.spacing.l : 0, leading: row.leading, bottom: 0, trailing: row.trailing)
   }
 }
 
@@ -504,7 +510,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
               title: title, detail: detail,
               identifier: AgentRowSectionHeader.identifier(for: sectionID)
             )
-            .padding(density.headerInsets(in: editorStyle))
+            .padding(density.headerInsets(in: editorStyle, followsASection: entry.id != entries.first?.id))
           case .row(let segment, let item):
             rowView(for: item, segment: segment, in: path, system: system)
           }
