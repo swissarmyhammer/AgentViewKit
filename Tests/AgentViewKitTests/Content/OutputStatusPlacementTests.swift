@@ -113,6 +113,19 @@ import Testing
     #expect(label == Self.failureLabel)
   }
 
+  /// A production change that fails this test: the exit status loses the
+  /// outcome as its accessibility value, so VoiceOver does not tell if the
+  /// command failed. An element with no role shows no value.
+  @Test(arguments: [(0, CommandOutputView.ExitOutcome.success), (1, .failure)])
+  func theExitStatusOfACommandOutputHasTheOutcomeAsItsValue(
+    exitCode: Int, outcome: CommandOutputView.ExitOutcome
+  ) async throws {
+    let value = await ControlProbe.read(
+      CommandOutputView.footerIdentifier, in: Self.commandOutput(exitCode: exitCode), accessibilityValue(of:))
+
+    #expect(value == outcome.label)
+  }
+
   /// A production change that fails this test: the exit status has no help
   /// tag with its full text, so a pointer over the number tells nothing.
   @Test func theExitStatusOfACommandOutputHasItsFullTextAsItsHelpTag() async throws {

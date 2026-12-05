@@ -79,7 +79,10 @@ struct OutputExitLabel: View {
           .foregroundStyle(themeSecondary)
       }
     }
+    // One static-text element, as EditorKit `EditorStatusLabel`: an element
+    // with no role shows no accessibility value.
     .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isStaticText)
     .accessibilityLabel(summary.label)
     .accessibilityValue(summary.outcome?.label ?? "")
     .accessibilityIdentifier(identifier)
