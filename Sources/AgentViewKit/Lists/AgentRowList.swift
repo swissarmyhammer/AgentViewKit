@@ -116,9 +116,13 @@ public enum AgentRowDensity: Hashable, Sendable {
 
   /// The inset of the content of a row from the edges of its surface.
   ///
+  /// A host uses this value to line up a view with the content of the rows,
+  /// such as a breadcrumb above the list: the leading edge of the content of
+  /// a row is the leading edge of the row plus `leading`.
+  ///
   /// - Parameter style: The style of the list.
   /// - Returns: The insets of a row.
-  func rowInsets(in style: EditorStyle) -> EdgeInsets {
+  public func rowInsets(in style: EditorStyle) -> EdgeInsets {
     switch self {
     case .regular:
       EdgeInsets(
