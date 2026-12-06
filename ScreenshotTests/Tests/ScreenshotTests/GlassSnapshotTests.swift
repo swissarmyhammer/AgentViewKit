@@ -42,9 +42,11 @@ import Testing
   ///   - name: The name of the view in the image name, such as
   ///     `composer-field`.
   ///   - size: The size of the image, in points.
-  /// - Throws: The error of the capture.
+  /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+  ///   knows `name`, or the error of the capture.
   static func generate(_ view: some View, named name: String, size: CGSize) async throws {
-    try await ReviewGalleryScreenTests.gallery.record(suite: "GlassSnapshotTests", named: name, size: size) { _ in
+    try await ReviewGalleryScreenTests.gallery.record(
+      suite: try ReviewGallerySection.suite(of: name), named: name, size: size) { _ in
       overText(view)
     }
   }
@@ -156,16 +158,20 @@ import Testing
   /// ``RecordingComposer/level``, through EditorKit's variable value.
   @Test func theComposerWhileRecording() async throws {
     let composer = RecordingComposer()
+    let recordingName = "composer-field-recording"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: "GlassSnapshotTests", named: "composer-field-recording", size: SnapshotFixtures.composerSize,
+      suite: try ReviewGallerySection.suite(of: recordingName), named: recordingName, size: SnapshotFixtures.composerSize,
       settle: { mount in try await composer.startRecording(in: mount) },
       content: { _ in composer.makeComposer() })
   }
 
+  /// The request deck in the bar over text. Its name is not the name
+  /// `request-deck-bar` of the image of `HostedSnapshotTests`, because each
+  /// image of one section must have a name of its own.
   @Test func theRequestDeckInTheBar() async throws {
     try await Self.generate(
-      SnapshotFixtures.deckInBar, named: "request-deck-bar", size: SnapshotFixtures.requestDeckSize)
+      SnapshotFixtures.deckInBar, named: "request-deck-bar-over-text", size: SnapshotFixtures.requestDeckSize)
   }
 
   @Test func theFloatingControlsOfTheThread() async throws {
@@ -266,9 +272,10 @@ import Testing
   /// detail. The first row is selected.
   @Test func theCompletionListOfTheComposer() async throws {
     let composer = CompletionListComposer()
+    let completionListName = "composer-completion-list"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: "GlassSnapshotTests", named: "composer-completion-list", size: SnapshotFixtures.completionListSize,
+      suite: try ReviewGallerySection.suite(of: completionListName), named: completionListName, size: SnapshotFixtures.completionListSize,
       settle: { mount in try await composer.openList(in: mount) },
       content: { _ in composer.makeComposer() })
   }

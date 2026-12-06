@@ -31,13 +31,14 @@ import Testing
   ///   - hiddenTypes: The classes of the AppKit views that the image does not
   ///     show (``ReviewMount/hideViews(of:)``).
   ///   - settle: The wait for a certain event before the image.
-  /// - Throws: The error of `settle`, or of the capture.
+  /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+  ///   knows `name`, or the error of `settle`, or of the capture.
   static func generate<Content: View>(
     _ view: Content, named name: String, size: CGSize, hiding hiddenTypes: [NSView.Type] = [],
     settle: @escaping @MainActor () async throws -> Void = {}
   ) async throws {
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: "HostedSnapshotTests", named: name, size: size,
+      suite: try ReviewGallerySection.suite(of: name), named: name, size: size,
       settle: { mount in
         try await settle()
         mount.hideViews(of: hiddenTypes)
@@ -171,9 +172,10 @@ import Testing
     let dark = try await Self.openHeldSignInSession()
     defer { dark.close() }
     let signIn = AgentAuthView.signInIdentifier(for: ScriptedSession.loginAuthMethodID)
+    let signInCardName = "sign-in-card-signing-in"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: "HostedSnapshotTests", named: "sign-in-card-signing-in",
+      suite: try ReviewGallerySection.suite(of: signInCardName), named: signInCardName,
       size: SnapshotFixtures.cardSize,
       settle: { mount in
         _ = try AccessibilityAction.press.perform(on: signIn, in: mount.window)

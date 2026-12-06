@@ -81,13 +81,14 @@
     ///   - session: The session of the thread, with a long transcript.
     ///   - connection: The connection model of the thread.
     ///   - reducesTransparency: Whether the views read Reduce Transparency.
-    /// - Throws: The error of the settle or of the capture.
+    /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+    ///   knows `name`, or the error of the settle or of the capture.
     private static func record(
       named name: String, session: SessionModel, connection: ConnectionModel, reducesTransparency: Bool
     ) async throws {
       let anchors = ScrollAnchorManager()
       try await ReviewGalleryScreenTests.gallery.record(
-        suite: "GlassSnapshotTests", named: name, size: ReviewGalleryFixtures.threadSize,
+        suite: try ReviewGallerySection.suite(of: name), named: name, size: ReviewGalleryFixtures.threadSize,
         settle: { mount in try ReviewGalleryFixtures.scrollAway(anchors, in: session, mount: mount) },
         content: { _ in
           AgentThreadView(

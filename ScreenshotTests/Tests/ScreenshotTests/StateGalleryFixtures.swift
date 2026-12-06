@@ -138,9 +138,6 @@ enum StateGalleryFixtures {
   /// The suffix of the name of the image of a window that is not key.
   static let notKeySuffix = "-not-key"
 
-  /// The section of the page of the images.
-  private static let suite = "HostedSnapshotTests"
-
   /// The views of the gallery.
   static let subjects: [Subject] = [
     Subject(name: "states-message", title: "Message row (UserMessageView)", height: messageHeight) { items in
@@ -243,7 +240,9 @@ enum StateGalleryFixtures {
   ///   - appearsActive: Whether the window of the views appears active.
   ///   - appearance: The look.
   ///   - gallery: The review gallery of the package.
-  /// - Throws: The error of the landing of the focus, or of a capture.
+  /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+  ///   knows the name of the image, or the error of the landing of the focus,
+  ///   or of a capture.
   private static func record(
     _ subject: Subject, of items: StateGalleryItems, appearsActive: Bool, in appearance: ReviewAppearance,
     to gallery: ReviewGallery
@@ -257,7 +256,7 @@ enum StateGalleryFixtures {
       width: columnWidth * CGFloat(columns.count) + EditorStyle.default.tile.margin * CGFloat(columns.count + 1),
       height: subject.height + headerHeight + EditorStyle.default.tile.margin * verticalMarginCount)
     try await gallery.record(
-      suite: suite, named: name, size: size, appearances: [appearance],
+      suite: try ReviewGallerySection.suite(of: name), named: name, size: size, appearances: [appearance],
       settle: { mount in
         for (path, system) in focus {
           try #require(areBeaconsLive([path], in: system))

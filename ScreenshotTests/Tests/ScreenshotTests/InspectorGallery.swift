@@ -26,9 +26,6 @@ import SwiftUI
 /// them; the other inspectors keep the default.
 @MainActor
 enum InspectorGallery {
-  /// The section of the page of the inspector images.
-  private static let suite = "Inspector"
-
   /// The width of a narrow docked panel, in points (Testudo's docked panel).
   private static let narrowWidth: CGFloat = 240
 
@@ -174,13 +171,15 @@ enum InspectorGallery {
   /// - Parameters:
   ///   - subject: The subject.
   ///   - gallery: The review gallery.
-  /// - Throws: The error of a capture or of a write.
+  /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+  ///   knows the name of an image, or the error of a capture or of a write.
   private static func record(_ subject: Subject, in gallery: ReviewGallery) async throws {
     let views = [(Self.oneName, subject.one)] + (subject.several.map { [(Self.twoName, $0)] } ?? [])
     for (count, view) in views {
       for (widthName, width) in widths {
+        let name = "inspector-\(subject.name)-\(widthName)-\(count)"
         try await gallery.record(
-          suite: suite, named: "inspector-\(subject.name)-\(widthName)-\(count)",
+          suite: try ReviewGallerySection.suite(of: name), named: name,
           size: CGSize(width: width, height: height), settle: hideQuickLook
         ) { _ in
           InspectorPanel(content: view)
@@ -205,14 +204,16 @@ enum InspectorGallery {
   ///     ``twoName``, after the width name for a narrow window.
   ///   - width: The width of the window, in points.
   ///   - gallery: The review gallery.
-  /// - Throws: The error of a capture or of a write.
+  /// - Throws: ``ReviewGallerySection/MissingSectionError`` when no section
+  ///   knows the name of the image, or the error of a capture or of a write.
   private static func recordBuiltInAttachmentInspector(
     _ attachments: [AgentViewKit.Attachment], named name: String, width: CGFloat = builtInWidth,
     in gallery: ReviewGallery
   ) async throws {
     let selection = InspectorSelection(attachments: attachments)
+    let imageName = "inspector-attachment-builtin-\(name)"
     try await gallery.record(
-      suite: suite, named: "inspector-attachment-builtin-\(name)",
+      suite: try ReviewGallerySection.suite(of: imageName), named: imageName,
       size: CGSize(width: width, height: height),
       settle: hideQuickLook
     ) { _ in
