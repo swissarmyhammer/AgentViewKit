@@ -144,7 +144,10 @@ public struct CodeBlockView: View {
   /// The header with the symbol, the title and the Copy button
   /// (``CodeBlockHeader``).
   private var header: some View {
-    CodeBlockHeader(title: Self.title(language: language, filename: filename)) {
+    CodeBlockHeader(
+      title: Self.title(language: language, filename: filename),
+      iconName: Self.iconName(language: language, filename: filename)
+    ) {
       pasteboard.copyText(code)
     }
   }
@@ -205,6 +208,66 @@ public struct CodeBlockView: View {
     normalized(filename) ?? normalized(language) ?? plainTextName
   }
 
+  /// The fence names that name a language with another word than its icon
+  /// name, and the icon name of each. An extension of a language
+  /// (``StatusLineLanguages/builtin``) is a fence name too, so this table
+  /// holds the other names that messages write.
+  nonisolated static let iconNameAliases: [String: String] = [
+    "bash": "shell",
+    "zsh": "shell",
+    "console": "shell",
+    "shell-session": "shell",
+    "objective-c": "objc",
+    "c++": "cpp",
+    "golang": "go",
+  ]
+
+  /// The icon name of each file extension of the builtin languages
+  /// (``StatusLineLanguages/builtin``). When two languages have one
+  /// extension, the first language in the list has it.
+  nonisolated static let iconNamesByExtension: [String: String] = Dictionary(
+    StatusLineLanguages.builtin.flatMap { language in
+      iconName(of: language).map { name in language.detectExtensions.map { ($0, name) } } ?? []
+    },
+    uniquingKeysWith: { first, _ in first })
+
+  /// The icon names of the builtin languages.
+  nonisolated static let languageIconNames = Set(StatusLineLanguages.builtin.compactMap(iconName(of:)))
+
+  /// The name of the bundled icon of a builtin language.
+  ///
+  /// - Parameter language: The language.
+  /// - Returns: The icon name, or `nil` when the symbol of the language is
+  ///   no icon.
+  nonisolated private static func iconName(of language: LanguagesModule.Language) -> String? {
+    guard case .icon(let name) = language.symbol else { return nil }
+    return name
+  }
+
+  /// The name of the bundled icon (``StatusLineIcons``) of the language of
+  /// a block, for the header of the block.
+  ///
+  /// The extension of the file name comes first. Then comes the fence
+  /// language, in small letters: an icon name such as `swift`, a fence
+  /// name of ``iconNameAliases`` such as `bash`, or an extension of a
+  /// language such as `py`.
+  ///
+  /// - Parameters:
+  ///   - language: The language of the code, or `nil`.
+  ///   - filename: The file name of the code, or `nil`.
+  /// - Returns: The icon name, or `nil` when no bundled icon shows the
+  ///   language. The header then shows ``AgentSymbol/codeBlock``.
+  nonisolated static func iconName(language: String?, filename: String?) -> String? {
+    if let fileExtension = normalized(filename).map({ ($0 as NSString).pathExtension.lowercased() }),
+      let name = iconNamesByExtension[fileExtension]
+    {
+      return name
+    }
+    guard let fence = normalized(language)?.lowercased() else { return nil }
+    if languageIconNames.contains(fence) { return fence }
+    return iconNameAliases[fence] ?? iconNamesByExtension[fence]
+  }
+
   /// `text` with no whitespace at the start or the end, or `nil` when no
   /// other character remains.
   ///
@@ -221,25 +284,31 @@ public struct CodeBlockView: View {
 /// The header of a code block: the symbol, the title and the Copy button,
 /// in a ``BlockHeader``.
 ///
-/// The symbol (``AgentSymbol/codeBlock``) is the same for each language.
-/// It is in the symbol column, as the symbol of the header of
-/// ``TerminalView`` is, so the title starts at the x of the command of a
-/// terminal. The ``BlockHeader`` gives the symbol the color of the title,
+/// The symbol is the bundled icon of the language of the block
+/// (``StatusLineIcons``, ``CodeBlockView/iconName(language:filename:)``).
+/// When no icon shows the language, the symbol is ``AgentSymbol/codeBlock``.
+/// The symbol is hidden from VoiceOver. It is in the symbol column, as the
+/// symbol of the header of ``TerminalView`` is, so the title starts at the x
+/// of the command of a terminal. The ``BlockHeader`` gives the symbol the color of the title,
 /// and the small spacing of the style between the symbol and the title.
 ///
 /// ``CodeBlockView`` shows it, and the flat form of a static row draws a
-/// picture of it (``TranscriptChromeLine/codeBlockHeader(title:)``, card
-/// ^9ync5h3).
+/// picture of it (``TranscriptChromeLine/codeBlockHeader(title:iconName:)``,
+/// card ^9ync5h3).
 struct CodeBlockHeader: View {
   /// The title: the file name, the language, or the plain text name.
   let title: String
+
+  /// The name of the bundled icon of the language, or `nil` for the code
+  /// symbol.
+  let iconName: String?
 
   /// The action of the Copy button.
   let copy: () -> Void
 
   var body: some View {
     BlockHeader {
-      Image(systemName: AgentSymbol.codeBlock)
+      symbol
         .symbolColumn()
         .accessibilityHidden(true)
       Text(title)
@@ -248,6 +317,26 @@ struct CodeBlockHeader: View {
       EditorToolbarButton(String(localized: "Copy code", bundle: .module), systemImage: AgentSymbol.copy, action: copy)
         .editorButtonCaptions(.hidden)
         .accessibilityIdentifier(CodeBlockView.copyIdentifier)
+    }
+  }
+
+  /// The icon of the language, else the code symbol.
+  ///
+  /// The icon is a template image, so it takes the color of the title. The
+  /// hidden symbol gives the icon the size of a symbol in the font of the
+  /// header, and the icon fits in it, as in ``AgentRowSourceIcon``.
+  @ViewBuilder private var symbol: some View {
+    if let icon = iconName.flatMap({ StatusLineIcons.image(named: $0) }) {
+      Image(systemName: AgentSymbol.sizeTemplate)
+        .hidden()
+        .overlay {
+          Image(nsImage: icon)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+        }
+    } else {
+      Image(systemName: AgentSymbol.codeBlock)
     }
   }
 }

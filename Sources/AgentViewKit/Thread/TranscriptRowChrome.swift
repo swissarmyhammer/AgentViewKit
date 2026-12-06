@@ -168,7 +168,9 @@ nonisolated private struct TranscriptRowRule {
       switch segment {
       case .prose(let prose): text(prose, .markdown)
       case .code(let code, let language, let filename):
-        codeBlock(code, language: language, title: CodeBlockView.title(language: language, filename: filename))
+        codeBlock(
+          code, language: language, filename: filename,
+          title: CodeBlockView.title(language: language, filename: filename))
       }
     }
     return stack(nodes, spacing: metrics.stackSpacing)
@@ -180,12 +182,15 @@ nonisolated private struct TranscriptRowRule {
   /// - Parameters:
   ///   - code: The code.
   ///   - language: The language of the code, or `nil`.
+  ///   - filename: The file name of the code, or `nil`. It gives the icon
+  ///     of the header.
   ///   - title: The title of the header, or `nil` for a header that the
   ///     flat form does not draw.
   /// - Returns: The code block.
-  func codeBlock(_ code: String, language: String?, title: String?) -> TranscriptRowNode? {
+  func codeBlock(_ code: String, language: String?, filename: String? = nil, title: String?) -> TranscriptRowNode? {
+    let iconName = CodeBlockView.iconName(language: language, filename: filename)
     let header = chrome(
-      metrics.height(.blockHeaderTitle), metrics.height(.copyButton), line: title.map(TranscriptChromeLine.codeBlockHeader))
+      metrics.height(.blockHeaderTitle), metrics.height(.copyButton), line: title.map { TranscriptChromeLine.codeBlockHeader(title: $0, iconName: iconName) })
     // The part names the language as the view of the block keeps it, so
     // the slot of the view finds the picture of the part.
     let style = TranscriptTextPart.Style.code(language: CodeBlockView.normalized(language))

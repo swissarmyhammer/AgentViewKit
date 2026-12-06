@@ -568,7 +568,7 @@ extension TranscriptChromeLine {
     switch self {
     case .messageHeader(let role, let sendState): TranscriptMessageHeaderLine(role: role, sendState: sendState)
     case .messageActions(let look): look.map(MessageActionsLookView.init(look:))
-    case .codeBlockHeader(let title): CodeBlockHeader(title: title) {}
+    case .codeBlockHeader(let title, let iconName): CodeBlockHeader(title: title, iconName: iconName) {}
     case .thoughtHeader(let title):
       ReasoningHeader(id: "", title: title, isOn: .constant(false), isExpanded: false) {}
     case .toolCallHeader(let header): ToolCallHeaderControl(header: header, title: Text(header.title), identifier: "") {}
@@ -623,7 +623,7 @@ extension TranscriptChromeLine {
     case .messageHeader(let role, let sendState):
       sendState.map { "\(role.title), \(EditorStatus($0).summary)" } ?? role.title
     case .messageActions: ""
-    case .codeBlockHeader(let title), .thoughtHeader(let title): title
+    case .codeBlockHeader(let title, _), .thoughtHeader(let title): title
     case .toolCallHeader(let header): ToolCallView.accessibilityLabel(title: header.title, status: header.status)
     }
   }

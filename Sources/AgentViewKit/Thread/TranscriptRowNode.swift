@@ -88,8 +88,10 @@ nonisolated enum TranscriptChromeLine: Hashable, Sendable {
   case messageActions(MessageActionsLook?)
 
   /// The header of a code block: its symbol, its title and its copy button
-  /// (`CodeBlockHeader`).
-  case codeBlockHeader(title: String)
+  /// (`CodeBlockHeader`). `iconName` names the bundled icon of the language
+  /// (``CodeBlockView/iconName(language:filename:)``), or is `nil` for the
+  /// code symbol.
+  case codeBlockHeader(title: String, iconName: String?)
 
   /// The header of a closed thought: its title and its disclosure button
   /// (`ReasoningHeader`).

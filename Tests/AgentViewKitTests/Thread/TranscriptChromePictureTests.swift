@@ -41,7 +41,8 @@ import Testing
             MessageActionsLook.Button(title: "Copy", systemImage: "doc.on.doc", isEnabled: true),
             MessageActionsLook.Button(title: "Retry", systemImage: "arrow.clockwise", isEnabled: false),
           ])))
-    lines.append(.codeBlockHeader(title: "swift"))
+    lines.append(.codeBlockHeader(title: "swift", iconName: "swift"))
+    lines.append(.codeBlockHeader(title: CodeBlockView.plainTextName, iconName: nil))
     lines.append(.thoughtHeader(title: "Thought for 3 seconds"))
     let statuses: [ToolCallStatus] = [.pending, .inProgress, .paused, .completed, .failed]
     let disclosures: [TranscriptToolCallHeader.Disclosure] = [.hidden, .collapsed, .expanded]
