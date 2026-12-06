@@ -93,6 +93,7 @@ public struct ResponseView: View {
   @Environment(\.accessibilityMessageGroupID) private var messageGroupID
   @Environment(\.transcriptRowIsLive) private var isLive
   @Environment(\.textSelectionRegion) private var selectionRegion
+  @Environment(\.codeBlockOutset) private var codeBlockOutset
 
   /// The height of the text at its last layout with its editor.
   @State private var laidOutHeight = LaidOutHeight()
@@ -346,6 +347,9 @@ public struct ResponseView: View {
   ///   - index: The index of the segment.
   /// - Returns: A ``RenderedMarkdownView`` for prose, with the chips of the
   ///   segment, or a ``CodeBlockView`` in the scope of its block for code.
+  ///   The code block goes out of the place of the text by
+  ///   ``SwiftUI/EnvironmentValues/codeBlockOutset`` at the leading and the
+  ///   trailing edge.
   @ViewBuilder
   private func segment(_ piece: MarkdownCodeFences.Piece, at index: Int) -> some View {
     switch piece.segment {
@@ -361,6 +365,7 @@ public struct ResponseView: View {
         }
       )
       .agentCodeBlockScope(AgentScopeKind.codeBlock(responseID: id, index: index), code: code)
+      .padding(.horizontal, -codeBlockOutset)
     }
   }
 
@@ -376,6 +381,19 @@ public struct ResponseView: View {
       .accessibilityIdentifier(Self.textIdentifier)
       .accessibilityValue(Text(verbatim: markdown))
   }
+}
+
+extension EnvironmentValues {
+  /// The length by which a code block of a ``ResponseView`` goes out of the
+  /// place of the text at the leading and the trailing edge, in points. The
+  /// default is zero.
+  ///
+  /// A message of the transcript (``TranscriptMessageView``) pads its
+  /// content by the tile padding, and sets this value to that padding. Then
+  /// a code block in the message has the edges of a ``TerminalView`` row,
+  /// and the text of the block stands in the text column of the rows (the
+  /// user, 2026-12-06).
+  @Entry var codeBlockOutset: CGFloat = 0
 }
 
 /// A Markdown text and its citations: the input of the citation chips of a

@@ -159,9 +159,13 @@ nonisolated private struct TranscriptRowRule {
   /// A `ResponseView`: one rendered Markdown view, or a stack of prose and
   /// code blocks when the text has a code fence.
   ///
-  /// - Parameter markdown: The Markdown text.
+  /// - Parameters:
+  ///   - markdown: The Markdown text.
+  ///   - codeBlockOutset: The length by which each code block goes out of
+  ///     the place of the text at the leading and the trailing edge
+  ///     (`EnvironmentValues.codeBlockOutset`).
   /// - Returns: The response.
-  func response(_ markdown: String) -> TranscriptRowNode? {
+  func response(_ markdown: String, codeBlockOutset: CGFloat = .zero) -> TranscriptRowNode? {
     let pieces = MarkdownCodeFences.segments(in: markdown)
     guard pieces.contains(where: \.isCode) else { return text(markdown, .markdown) }
     let nodes = pieces.map { segment -> TranscriptRowNode? in
@@ -170,14 +174,16 @@ nonisolated private struct TranscriptRowRule {
       case .code(let code, let language, let filename):
         codeBlock(
           code, language: language, filename: filename,
-          title: CodeBlockView.title(language: language, filename: filename))
+          title: CodeBlockView.title(language: language, filename: filename)
+        )
+        .map { .outset($0, by: codeBlockOutset) }
       }
     }
     return stack(nodes, spacing: metrics.stackSpacing)
   }
 
-  /// A `CodeBlockView`: a tile with a block header and the code, in the
-  /// frame of a code block.
+  /// A `CodeBlockView`: a tile with the header of a code block
+  /// (`CodeBlockHeader`) and the code, in the frame of a code block.
   ///
   /// - Parameters:
   ///   - code: The code.
@@ -190,7 +196,8 @@ nonisolated private struct TranscriptRowRule {
   func codeBlock(_ code: String, language: String?, filename: String? = nil, title: String?) -> TranscriptRowNode? {
     let iconName = CodeBlockView.iconName(language: language, filename: filename)
     let header = chrome(
-      metrics.height(.blockHeaderTitle), metrics.height(.copyButton), line: title.map { TranscriptChromeLine.codeBlockHeader(title: $0, iconName: iconName) })
+      metrics.height(.codeBlockHeader),
+      line: title.map { TranscriptChromeLine.codeBlockHeader(title: $0, iconName: iconName) })
     // The part names the language as the view of the block keeps it, so
     // the slot of the view finds the picture of the part.
     let style = TranscriptTextPart.Style.code(language: CodeBlockView.normalized(language))
@@ -219,8 +226,10 @@ nonisolated private struct TranscriptRowRule {
   /// The role header, the blocks and the row of the message actions of a
   /// footer of ``MessageActions`` stand in a stack with the small spacing
   /// (`MessageLayout`). The send state caption of a user message stands
-  /// below with the extra-small spacing, and the extra-small inset pads the
-  /// whole message.
+  /// below with the extra-small spacing, and the tile padding pads the
+  /// whole message. Each code block of the blocks goes out of that padding
+  /// at the leading and the trailing edge, so it has the edges of a
+  /// terminal (`TranscriptMessageView`).
   ///
   /// - Parameters:
   ///   - role: The sender of the message.
@@ -234,7 +243,8 @@ nonisolated private struct TranscriptRowRule {
     let heights = [metrics.height(.messageHeader)] + (sendState.map { [metrics.height(.sendState($0))] } ?? [])
     let header = chrome(heights, line: .messageHeader(role, sendState))
     let actions = hasActions ? [chrome(metrics.height(.messageActions), line: .messageActions(nil))] : []
-    guard let layout = stack([header] + blocks.map(response) + actions, spacing: metrics.spacingS) else { return nil }
+    let responses = blocks.map { response($0, codeBlockOutset: metrics.tilePadding) }
+    guard let layout = stack([header] + responses + actions, spacing: metrics.spacingS) else { return nil }
     return .inset(layout, padding: metrics.tilePadding)
   }
 
@@ -361,7 +371,7 @@ nonisolated private struct TranscriptRowRule {
   func compaction(_ compaction: TranscriptRowContent.Compaction) -> TranscriptRowNode? {
     let title = statusTitle(symbol: compaction.symbol, explanation: compaction.summary)
     let error = compaction.error.map { text($0, .label(.ui(.callout))) }
-    return tile([title] + [error].compactMap(\.self) + compaction.blocks.map(response))
+    return tile([title] + [error].compactMap(\.self) + compaction.blocks.map { response($0) })
   }
 
   /// The rule of an error notice (`ErrorView`): a tile with the status
@@ -381,6 +391,7 @@ nonisolated private struct TranscriptRowRule {
   ///   - blocks: The text blocks.
   /// - Returns: The message.
   func sessionMessage(participants: String, blocks: [String]) -> TranscriptRowNode? {
-    stack([text(participants, .label(.systemCaption))] + blocks.map(response), spacing: SessionMessageView.spacing)
+    let responses = blocks.map { response($0) }
+    return stack([text(participants, .label(.systemCaption))] + responses, spacing: SessionMessageView.spacing)
   }
 }

@@ -74,7 +74,10 @@ struct TranscriptMessageView<Accessory: View>: View {
     return MessageLayout(id: key, role: entry.role) {
       accessory
     } content: {
+      // A code block goes out of the inset, so it has the edges of a
+      // terminal tile (the user, 2026-12-06).
       EntryContentView(content: entry.content, id: key)
+        .environment(\.codeBlockOutset, inset)
       if let footer {
         footer.content(entry)
       }

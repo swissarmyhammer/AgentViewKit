@@ -33,6 +33,11 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
   /// symbol column.
   case narrowed(TranscriptRowNode, by: CGFloat)
 
+  /// A view that goes out of its place by a length at the leading and the
+  /// trailing edge, such as a code block in a message
+  /// (``SwiftUI/EnvironmentValues/codeBlockOutset``).
+  case outset(TranscriptRowNode, by: CGFloat)
+
   /// The frame of a code block around a view (`editorBlockFrame()`).
   case band(TranscriptRowNode)
 
@@ -62,6 +67,8 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
       node.height(width: width - padding * Self.paddedEdgesPerAxis, measure: measure)
         + padding * Self.paddedEdgesPerAxis
     case .narrowed(let node, let amount): node.height(width: width - amount, measure: measure)
+    case .outset(let node, let amount):
+      node.height(width: width + amount * Self.paddedEdgesPerAxis, measure: measure)
     case .band(let node): node.height(width: width, measure: measure)
     }
   }

@@ -41,8 +41,8 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
     /// A symbol, by name, in the font of a plain button.
     case buttonSymbol(String)
 
-    /// The title of a block header (`BlockHeader`).
-    case blockHeaderTitle
+    /// The header of a code block (``CodeBlockHeader``).
+    case codeBlockHeader
 
     /// The file chip of a diff.
     case pathChip
@@ -287,11 +287,7 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
       .copyButton: size(
         of: EditorToolbarButton(Self.buttonTitle, systemImage: AgentSymbol.copy) {}.editorButtonCaptions(.hidden)),
       .buttonText: size(of: button { Text(Self.sample) }),
-      .blockHeaderTitle: size(
-        of: BlockHeader {
-          Image(systemName: AgentSymbol.codeBlock).symbolColumn()
-          Text(Self.sample)
-        } actions: {}),
+      .codeBlockHeader: size(of: CodeBlockHeader(title: Self.sample, iconName: nil) {}),
       .pathChip: size(of: PathChip(Self.sample, counts: PathChip.LineCounts(added: 1, removed: 1)) {}),
       .codeText: size(of: ThemeFontText(font: \.code)),
       .headline: size(of: ThemeFontText(font: \.headline)),

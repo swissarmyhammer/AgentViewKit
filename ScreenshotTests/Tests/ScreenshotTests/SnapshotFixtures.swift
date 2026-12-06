@@ -176,7 +176,10 @@ enum SnapshotFixtures {
   /// after another. Each status is a symbol at the trailing edge of the
   /// header line of its row or of its block: the sent state of the user
   /// message, the status of each tool call, and the exit status of each
-  /// output (the symbol and the number of a failure).
+  /// output (the symbol and the number of a failure). The agent message
+  /// holds a shell code block (``statusRowsCodeBlock``), so the image shows
+  /// a code block in the chrome of the terminal: the same edges, header and
+  /// trailing icon column.
   static var statusRowsSession: SessionModel {
     SessionModel.preview(transcript: [
       .user("Why does the checkout build fail?"),
@@ -188,9 +191,13 @@ enum SnapshotFixtures {
       executeCall(id: "status-lint", output: "Linting 12 files...", exitCode: nil, status: .inProgress),
       .terminal(command: terminalCommand, output: terminalOutput, exitCode: 0),
       .toolCall(title: statusRowsServerCallTitle, kind: .search, status: .pending),
-      .agent("The parser fails on an empty line. I fix it next."),
+      .agent("The parser fails on an empty line. I fix it next.\n\n\(statusRowsCodeBlock)"),
     ])
   }
+
+  /// The shell code block of the agent message of ``statusRowsSession``:
+  /// the command of the terminal of the session.
+  static let statusRowsCodeBlock = "```sh\n\(terminalCommand)\n```\n"
 
   /// The title of the call that waits for its MCP server.
   static let statusRowsServerCallTitle = "Search the docs"

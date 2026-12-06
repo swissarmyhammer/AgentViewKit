@@ -93,9 +93,10 @@ struct TranscriptFlatLeaf {
 ///
 /// The plan places each node where the views of the real row place it: a
 /// stack puts its spacing between its views, an inset pads its view on each
-/// edge, and the frame of a code block takes the size of its view. A text
-/// part takes the size of its picture, which has the measured height of the
-/// part, and a chrome line takes the whole width of its place and the
+/// edge, an outset view goes out of its place at the leading and the
+/// trailing edge, and the frame of a code block takes the size of its view.
+/// A text part takes the size of its picture, which has the measured height
+/// of the part, and a chrome line takes the whole width of its place and the
 /// height of the rule. The frame of a code block comes after its views, as
 /// the edge of the real block lies over the block.
 struct TranscriptFlatRowPlan {
@@ -168,6 +169,7 @@ private struct TranscriptFlatPlacer {
     case .chrome(let height, let line): placeChrome(line, at: origin, size: CGSize(width: width, height: height))
     case .stack(let nodes, let spacing): placeStack(nodes, spacing: spacing, at: origin, width: width)
     case .inset(let node, let padding): placeInset(node, padding: padding, at: origin, width: width)
+    case .outset(let node, let amount): placeOutset(node, by: amount, at: origin, width: width)
     case .band(let node): placeBand(node, at: origin, width: width)
     case .line, .narrowed: nil
     }
@@ -235,6 +237,22 @@ private struct TranscriptFlatPlacer {
     let both = padding * TranscriptRowNode.paddedEdgesPerAxis
     let inner = CGPoint(x: origin.x + padding, y: origin.y + padding)
     return place(node, at: inner, width: width - both).map { $0 + both }
+  }
+
+  /// Places a view that goes out of its place at the leading and the
+  /// trailing edge.
+  ///
+  /// - Parameters:
+  ///   - node: The view.
+  ///   - amount: The length that the view goes out of its place at one edge.
+  ///   - origin: The top leading corner of the place.
+  ///   - width: The width of the place.
+  /// - Returns: The height of the view.
+  private mutating func placeOutset(
+    _ node: TranscriptRowNode, by amount: CGFloat, at origin: CGPoint, width: CGFloat
+  ) -> CGFloat? {
+    let both = amount * TranscriptRowNode.paddedEdgesPerAxis
+    return place(node, at: CGPoint(x: origin.x - amount, y: origin.y), width: width + both)
   }
 
   /// Places a view, and the frame of a code block over it.

@@ -4,9 +4,11 @@ import EditorTheme
 import SwiftUI
 
 /// The header of a block: a title, buttons and a line (user decision,
-/// 2026-11-21). ``CodeBlockView`` and each block of ``AttachmentInspector``
-/// show their header with this view, so the two headers have the same
-/// spacing and the same look.
+/// 2026-11-21). Each block of ``AttachmentInspector`` shows its header with
+/// this view, so the headers have the same spacing and the same look. The
+/// header of a ``CodeBlockView`` (``CodeBlockHeader``) has the layout of the
+/// header of a ``TerminalView`` (the user, 2026-12-06), and has the caption
+/// font and the secondary color of this view.
 ///
 /// When the title and the buttons fit on one line, the title is at the
 /// leading edge, the buttons are at the trailing edge, and the line is under

@@ -166,7 +166,8 @@ import Testing
     case .text: []
     case .chrome(_, let line): line.map { [$0] } ?? []
     case .stack(let nodes, _), .line(let nodes): nodes.flatMap(chromeLines(in:))
-    case .inset(let child, _), .narrowed(let child, _), .band(let child): chromeLines(in: child)
+    case .inset(let child, _), .narrowed(let child, _), .outset(let child, _), .band(let child):
+      chromeLines(in: child)
     }
   }
 
