@@ -1,3 +1,4 @@
+import EditorStyle
 import EditorSwiftUI
 import SwiftUI
 
@@ -93,7 +94,9 @@ public struct ResponseView: View {
   @Environment(\.accessibilityMessageGroupID) private var messageGroupID
   @Environment(\.transcriptRowIsLive) private var isLive
   @Environment(\.textSelectionRegion) private var selectionRegion
-  @Environment(\.codeBlockOutset) private var codeBlockOutset
+  @Environment(\.rowCardInset) private var cardInset
+  @Environment(\.rowCardTail) private var isCardTail
+  @Environment(\.editorStyle) private var editorStyle
 
   /// The height of the text at its last layout with its editor.
   @State private var laidOutHeight = LaidOutHeight()
@@ -313,9 +316,20 @@ public struct ResponseView: View {
     if pieces.contains(where: \.segment.isCode) {
       // A segment is keyed by its index, so a streamed chunk changes only
       // the last segment.
-      VStack(alignment: .leading) {
+      // The tile gap stands between two segments. In a row card, a code
+      // block is a section of the card: two code blocks that are adjacent
+      // have no gap, because one rule divides them, and a code block at the
+      // end of the card has no rule below it.
+      VStack(alignment: .leading, spacing: .zero) {
         ForEach(pieces.indices, id: \.self) { index in
+          let isCode = pieces[index].segment.isCode
+          let joinsPrevious = cardInset != nil && isCode && index > 0 && pieces[index - 1].segment.isCode
+          let joinsNext =
+            cardInset != nil && isCode && index + 1 < pieces.count && pieces[index + 1].segment.isCode
           segment(pieces[index], at: index)
+            .environment(\.rowCardTail, isCardTail && index == pieces.count - 1)
+            .environment(\.rowCardSectionJoinsNext, joinsNext)
+            .padding(.top, index == 0 || joinsPrevious ? .zero : editorStyle.tile.gap)
         }
       }
     } else {
@@ -347,9 +361,8 @@ public struct ResponseView: View {
   ///   - index: The index of the segment.
   /// - Returns: A ``RenderedMarkdownView`` for prose, with the chips of the
   ///   segment, or a ``CodeBlockView`` in the scope of its block for code.
-  ///   The code block goes out of the place of the text by
-  ///   ``SwiftUI/EnvironmentValues/codeBlockOutset`` at the leading and the
-  ///   trailing edge.
+  ///   In a row card, the code block is a section of the card
+  ///   (``SwiftUI/View/rowCardSection(fill:)``).
   @ViewBuilder
   private func segment(_ piece: MarkdownCodeFences.Piece, at index: Int) -> some View {
     switch piece.segment {
@@ -365,7 +378,6 @@ public struct ResponseView: View {
         }
       )
       .agentCodeBlockScope(AgentScopeKind.codeBlock(responseID: id, index: index), code: code)
-      .padding(.horizontal, -codeBlockOutset)
     }
   }
 
@@ -381,19 +393,6 @@ public struct ResponseView: View {
       .accessibilityIdentifier(Self.textIdentifier)
       .accessibilityValue(Text(verbatim: markdown))
   }
-}
-
-extension EnvironmentValues {
-  /// The length by which a code block of a ``ResponseView`` goes out of the
-  /// place of the text at the leading and the trailing edge, in points. The
-  /// default is zero.
-  ///
-  /// A message of the transcript (``TranscriptMessageView``) pads its
-  /// content by the tile padding, and sets this value to that padding. Then
-  /// a code block in the message has the edges of a ``TerminalView`` row,
-  /// and the text of the block stands in the text column of the rows (the
-  /// user, 2026-12-06).
-  @Entry var codeBlockOutset: CGFloat = 0
 }
 
 /// A Markdown text and its citations: the input of the citation chips of a

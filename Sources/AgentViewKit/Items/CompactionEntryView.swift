@@ -42,6 +42,17 @@ public struct CompactionEntryView: View, PrefixedAccessibilityIdentifier {
   /// The accessibility identifier of the reason of a failed compaction.
   public static let errorIdentifier = "compaction-error"
 
+  /// The end of the accessibility identifier of the status symbol.
+  private static let statusSuffix = "-status"
+
+  /// The accessibility identifier of the status symbol of a compaction.
+  ///
+  /// - Parameter id: The row key of the entry.
+  /// - Returns: `compaction-<id>-status`.
+  public static func statusIdentifier(for id: String) -> String {
+    identifier(for: id) + statusSuffix
+  }
+
   /// The SF Symbol name of the row.
   static let symbolName = AgentSymbol.compaction
 
@@ -78,9 +89,9 @@ public struct CompactionEntryView: View, PrefixedAccessibilityIdentifier {
           .accessibilityIdentifier(Self.errorIdentifier)
       }
       summary(key: key)
+        .environment(\.rowCardTail, true)
     }
-    .contentTile()
-    .inlineEdge(radius: editorStyle.radii.l)
+    .rowCard()
   }
 
   /// The symbol, the title and the status of the row.
@@ -94,14 +105,18 @@ public struct CompactionEntryView: View, PrefixedAccessibilityIdentifier {
   /// - Returns: The header.
   private func header(key: String) -> some View {
     let status = EditorStatus(entry.status)
-    // The text is the element of the header. A container element here merges
-    // into the element of an `ItemRow` and loses its identifier.
-    return StatusTitleLayout(
-      title: Self.title, explanation: status.summary,
-      identifier: Self.identifier(for: key)
-    ) {
-      EditorSymbolImage(systemName: Self.symbolName, tone: status.tone, isLive: status.isLive)
-        .accessibilityHidden(true)
+    // The title is the element of the header. A container element here
+    // merges into the element of an `ItemRow` and loses its identifier. The
+    // title reads the status, which the status column shows as a symbol.
+    return RowHeader {
+      EditorSymbolImage(systemName: Self.symbolName, tone: .neutral)
+    } title: {
+      RowTitle(Self.title)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(StatusTitleText.label(title: Self.title, explanation: status.summary))
+        .accessibilityIdentifier(Self.identifier(for: key))
+    } status: {
+      StatusSymbol(status: status, identifier: Self.statusIdentifier(for: key))
     }
   }
 

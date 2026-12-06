@@ -46,16 +46,15 @@ struct OutputCapRow: View {
   }
 }
 
-/// The status that shows how a command exited, on the header line of its
-/// output: the status symbol in the tone of the outcome, and the exit code
-/// of a failure only, such as "✕ 1" (the user, 2026-12-05).
+/// The status that shows how a command exited, in the status column of the
+/// header line of its output (``RowHeader``): the status symbol in the tone
+/// of the outcome, with no text (the user, 2026-12-06).
 ///
-/// ``CommandOutputView`` and ``TerminalView`` show this status at the
-/// trailing edge of their header line, where a tool call row shows its
-/// status symbol (``ToolStatusImage``). The symbol has the size and the tone
-/// rules of that symbol: EditorKit's `EditorSymbolImage` in the tone of the
+/// ``CommandOutputView`` and ``TerminalView`` show this status. The symbol is
+/// the ``StatusGlyph`` of each status of the kit, in the tone of the
 /// EditorKit status of the outcome, and in the neutral tone for an unknown
-/// outcome. A success shows its symbol only.
+/// outcome. The exit code of a failure stands in the detail slot of the
+/// header line (``OutputExitCode``).
 ///
 /// The status is one accessibility element. Its label and its help tag are
 /// the full text, such as "Exit code 1". Its value is the outcome.
@@ -66,22 +65,11 @@ struct OutputExitLabel: View {
   /// The accessibility identifier of the status.
   let identifier: String
 
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.themeSecondary) private var themeSecondary
-
   var body: some View {
-    // The number of a failure stands before the symbol, so the symbol
-    // stands in the status column (`symbolColumn()`) of each row.
-    HStack(spacing: editorStyle.spacing.xs) {
-      if let code = summary.shownCode {
-        Text(verbatim: code)
-          .font(editorTheme.font(for: .ui, style: .caption))
-          .foregroundStyle(themeSecondary)
-      }
-      EditorSymbolImage(systemName: summary.symbolName, tone: summary.outcome?.symbol.tone ?? .neutral)
-        .symbolColumn()
-    }
+    StatusGlyph(
+      systemImage: summary.symbolName, tone: summary.outcome?.symbol.tone ?? .neutral,
+      isDone: summary.outcome == .success
+    )
     // One static-text element, as EditorKit `EditorStatusLabel`: an element
     // with no role shows no accessibility value.
     .accessibilityElement(children: .ignore)
@@ -93,17 +81,30 @@ struct OutputExitLabel: View {
   }
 }
 
-/// The parts of an ``OutputExitLabel`` that give its size: the name of its
-/// symbol, and whether it shows an exit code beside the symbol.
+/// The exit code of a command that failed, such as "1", in the detail slot
+/// of the header line of its output (``RowHeader``). A success, a stop by a
+/// signal and an exit with no code show no number
+/// (``TerminalView/ExitSummary/shownCode``).
 ///
-/// The chrome rules of the rows of a thread read the size of each shape
-/// (``TranscriptRowMetrics``).
-nonisolated struct OutputExitShape: Hashable, Sendable {
-  /// The SF Symbol name of the status.
-  let symbolName: String
+/// The number is one accessibility element with the full text of the exit
+/// status as its label.
+struct OutputExitCode: View {
+  /// The exit status.
+  let summary: TerminalView.ExitSummary
 
-  /// Whether the status shows an exit code beside its symbol.
-  let showsCode: Bool
+  /// The accessibility identifier of the number.
+  let identifier: String
+
+  var body: some View {
+    if let code = summary.shownCode {
+      RowDetail(Text(verbatim: code))
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityLabel(summary.label)
+        .accessibilityIdentifier(identifier)
+        .help(summary.label)
+    }
+  }
 }
 
 #Preview("Output cut to its last rows") {
@@ -115,7 +116,15 @@ nonisolated struct OutputExitShape: Hashable, Sendable {
 #Preview("Exit code 0, a failing exit code, and a stop by a signal") {
   VStack(alignment: .leading) {
     ForEach(PreviewFixtures.exitSummaries, id: \.label) { summary in
-      OutputExitLabel(summary: summary, identifier: CommandOutputView.footerIdentifier)
+      RowHeader {
+        EditorSymbolImage(.tool(.execute))
+      } title: {
+        RowTitle(summary.label)
+      } detail: {
+        OutputExitCode(summary: summary, identifier: CommandOutputView.exitCodeIdentifier)
+      } status: {
+        OutputExitLabel(summary: summary, identifier: CommandOutputView.footerIdentifier)
+      }
     }
   }
 }

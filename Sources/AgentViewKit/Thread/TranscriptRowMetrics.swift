@@ -16,49 +16,22 @@ import SwiftUI
 nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   /// One chrome view of one line.
   enum Atom: Hashable, Sendable {
-    /// The role header of a message.
+    /// The header line of a message (``MessageHeaderLine``).
     case messageHeader
-
-    /// The send state symbol of a user message (``SendStateSymbol``).
-    case sendState(SendState)
 
     /// The row of the message actions in the footer of a message
     /// (``MessageActions``, card ^grwk69d).
     case messageActions
 
-    /// A text in the font of the row, such as the title of a thought.
-    case rowText
+    /// A header line with a title of one line (``RowHeader``).
+    case rowHeader
 
-    /// The disclosure toggle of a thought.
-    case disclosureButton
-
-    /// The copy button of a code block or an output.
-    case copyButton
-
-    /// A text in the font of a plain button.
-    case buttonText
-
-    /// A symbol, by name, in the font of a plain button.
-    case buttonSymbol(String)
-
-    /// The header of a code block (``CodeBlockHeader``).
-    case codeBlockHeader
+    /// A header line with a title of one line in an EditorKit plain button,
+    /// such as the header of a tool call that can expand.
+    case buttonRowHeader
 
     /// The file chip of a diff.
     case pathChip
-
-    /// A text in the code font.
-    case codeText
-
-    /// A text in the UI headline font.
-    case headline
-
-    /// A symbol, by name, in the font of the row.
-    case symbol(String)
-
-    /// The exit status on the header line of an output
-    /// (``OutputExitLabel``), by its shape.
-    case exitLabel(OutputExitShape)
   }
 
   /// The extra-small spacing token.
@@ -88,15 +61,6 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   /// The size of each chrome view.
   let sizes: [Atom: CGSize]
 
-  /// The disclosure symbol of a tool call header.
-  let disclosureSymbol: String
-
-  /// The symbol of the header of a terminal.
-  let terminalSymbol: String
-
-  /// The symbol of an error notice.
-  let errorSymbol: String
-
   /// The height of a chrome view, or `nil` when the probe did not lay it out.
   ///
   /// - Parameter atom: The chrome view.
@@ -125,24 +89,12 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
       spacingXS: style.spacing.xs, spacingS: style.spacing.s, spacingM: style.spacing.m,
       spacingL: style.spacing.l, tilePadding: style.tile.padding, tileGap: style.tile.gap,
       symbolColumnWidth: style.symbolColumnWidth, stackSpacing: probe.stackSpacing(),
-      sizes: probe.sizes(), disclosureSymbol: TranscriptRowSymbols.disclosure,
-      terminalSymbol: TranscriptRowSymbols.terminal, errorSymbol: TranscriptRowSymbols.error)
+      sizes: probe.sizes())
   }
 }
 
 /// The names of the symbols that the chrome rules read.
 @MainActor enum TranscriptRowSymbols {
-  /// The kinds of tool call that the probe lays out.
-  static let toolKinds: [ToolKind] = [
-    .read, .edit, .delete, .move, .search, .execute, .think, .fetch, .switchMode, .other, .unknown(""),
-  ]
-
-  /// The plan entry statuses that the probe lays out.
-  static let planStatuses: [PlanEntryStatus] = [.pending, .inProgress, .completed, .cancelled, .unknown("")]
-
-  /// The plan entry priorities that the probe lays out.
-  static let planPriorities: [PlanEntryPriority] = [.high, .medium, .low, .unknown("")]
-
   /// The symbol of a tool kind.
   ///
   /// - Parameter kind: The kind.
@@ -165,40 +117,6 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
   /// - Returns: The symbol name.
   static func planStatus(_ status: PlanEntryStatus) -> String {
     EditorStatus(status).systemImage
-  }
-
-  /// The disclosure symbol of a tool call header.
-  static var disclosure: String {
-    EditorSymbol.action(.disclosure).systemImage
-  }
-
-  /// The symbol of the header of a terminal.
-  static var terminal: String {
-    EditorSymbol.tool(.execute).systemImage
-  }
-
-  /// The symbol of an error notice.
-  static var error: String {
-    ErrorView.content(code: .zero, message: "").symbolName
-  }
-
-  /// The symbols that a plain button shows in a tool call header.
-  static var buttonSymbols: Set<String> {
-    let statuses = PreviewFixtures.toolCallStatuses + [ToolCallBackground.staleStatus]
-    return Set(toolKinds.map(tool) + statuses.map(status) + [disclosure])
-  }
-
-  /// The symbols that a row shows in its own font.
-  static var rowSymbols: Set<String> {
-    Set(
-      planStatuses.map(planStatus) + planPriorities.map(TaskListView.prioritySymbol)
-        + [terminal, error, CompactionEntryView.symbolName])
-  }
-
-  /// An exit status of each shape: a success, a failure with its code, a
-  /// stop by a signal, and an exit with no code.
-  static var exitSummaries: [TerminalView.ExitSummary] {
-    [.code(.zero), .code(1), .signal(""), .unknown]
   }
 }
 
@@ -259,68 +177,21 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
 
   /// The size of each chrome view.
   func sizes() -> [TranscriptRowMetrics.Atom: CGSize] {
-    var sizes = fixedSizes()
-    for state in [SendState.pending, .sent, .failed] {
-      sizes[.sendState(state)] = size(of: SendStateSymbol(state: state, identifier: ""))
-    }
-    for name in TranscriptRowSymbols.buttonSymbols {
-      sizes[.buttonSymbol(name)] = size(of: button { EditorSymbolImage(systemName: name, tone: .neutral) })
-    }
-    for name in TranscriptRowSymbols.rowSymbols {
-      sizes[.symbol(name)] = size(of: EditorSymbolImage(systemName: name, tone: .neutral))
-    }
-    for summary in TranscriptRowSymbols.exitSummaries {
-      sizes[.exitLabel(summary.shape)] = size(of: OutputExitLabel(summary: summary, identifier: ""))
-    }
-    return sizes
-  }
-
-  /// The sizes of the chrome views that take no value.
-  private func fixedSizes() -> [TranscriptRowMetrics.Atom: CGSize] {
     [
-      .messageHeader: size(of: MessageHeader(role: .assistant)),
+      .messageHeader: size(of: MessageHeaderLine(role: .assistant) {}),
       .messageActions: size(of: MessageActionsLookView(look: Self.actionsLook)),
-      .rowText: size(of: Text(Self.sample)),
-      .disclosureButton: size(
-        of: EditorToolbarButton(Self.buttonTitle, symbol: .action(.disclosure), isOn: .constant(false))
-          .editorButtonCaptions(.hidden)),
-      .copyButton: size(
-        of: EditorToolbarButton(Self.buttonTitle, systemImage: AgentSymbol.copy) {}.editorButtonCaptions(.hidden)),
-      .buttonText: size(of: button { Text(Self.sample) }),
-      .codeBlockHeader: size(of: CodeBlockHeader(title: Self.sample, iconName: nil) {}),
+      .rowHeader: size(of: header),
+      .buttonRowHeader: size(of: EditorPlainButton(Self.buttonTitle, action: {}) { header }),
       .pathChip: size(of: PathChip(Self.sample, counts: PathChip.LineCounts(added: 1, removed: 1)) {}),
-      .codeText: size(of: ThemeFontText(font: \.code)),
-      .headline: size(of: ThemeFontText(font: \.headline)),
     ]
   }
 
-  /// A plain button around a label.
-  ///
-  /// - Parameter label: The label.
-  /// - Returns: The button.
-  private func button(@ViewBuilder _ label: () -> some View) -> some View {
-    EditorPlainButton(Self.buttonTitle, action: {}, label: label)
-  }
-}
-
-/// A text of one line in a font of the theme of the environment.
-private struct ThemeFontText: View {
-  /// The fonts that the probe reads.
-  struct Fonts {
-    /// The code font.
-    let code: Font
-
-    /// The UI headline font.
-    let headline: Font
-  }
-
-  /// The font to read.
-  let font: KeyPath<Fonts, Font>
-
-  @Environment(\.editorTheme) private var editorTheme
-
-  var body: some View {
-    let fonts = Fonts(code: editorTheme.codeFont, headline: editorTheme.font(for: .ui, style: .headline))
-    Text(TranscriptRowProbe.sample).font(fonts[keyPath: font])
+  /// A header line with a title of one line.
+  private var header: some View {
+    RowHeader {
+      EmptyView()
+    } title: {
+      RowTitle(Self.sample)
+    }
   }
 }

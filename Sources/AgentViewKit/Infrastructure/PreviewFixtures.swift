@@ -447,7 +447,7 @@ enum PreviewFixtures {
   /// send it for a status, a priority or a severity.
   static let unknownWireValue = "deferred"
 
-  /// Each status of a tool call that ``ToolStatusImage`` shows: each status
+  /// Each status of a tool call that ``StatusGlyph`` shows: each status
   /// of the ACP standard, the lost status
   /// (``ToolStatusSymbol/lostWireValue``) and a status that the kit does not
   /// know.

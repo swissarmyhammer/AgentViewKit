@@ -79,4 +79,15 @@ enum ToolCallPart {
   var isTerminal: Bool {
     if case .terminal = self { true } else { false }
   }
+
+  /// Tells if the part shows through ``CommandOutputView``: a text block of
+  /// a call that shows the output of a command.
+  ///
+  /// - Parameter showsCommandOutput: `true` when a text block of the call
+  ///   shows through ``CommandOutputView``.
+  /// - Returns: `true` for a text block of such a call.
+  func isCommandOutput(showsCommandOutput: Bool) -> Bool {
+    guard showsCommandOutput, case .block(.text) = self else { return false }
+    return true
+  }
 }

@@ -163,10 +163,10 @@ import Testing
   /// - Returns: The line of each chrome node of the tree that has one.
   static func chromeLines(in node: TranscriptRowNode) -> [TranscriptChromeLine] {
     switch node {
-    case .text: []
+    case .text, .space: []
     case .chrome(_, let line): line.map { [$0] } ?? []
     case .stack(let nodes, _), .line(let nodes): nodes.flatMap(chromeLines(in:))
-    case .inset(let child, _), .narrowed(let child, _), .outset(let child, _), .band(let child):
+    case .inset(let child, _), .narrowed(let child, _), .card(let child, _), .section(let child, _, _):
       chromeLines(in: child)
     }
   }

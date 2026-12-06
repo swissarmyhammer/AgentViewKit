@@ -98,12 +98,19 @@ public struct SessionMessageView: View {
     let participants = Self.participantsText(
       sender: entry.senderSessionId, recipient: entry.recipientSessionId, message: Self.sender(in: entry.meta),
       titles: titles)
-    VStack(alignment: .leading, spacing: Self.spacing) {
-      EditorLabel(verbatim: participants).editorTextColor(.secondary)
-        .font(.caption)
+    ContentTileStack {
+      RowHeader {
+        EditorSymbolImage(systemName: AgentSymbol.sessionMessage, tone: .neutral)
+      } title: {
+        RowTitle(participants, look: .secondary)
+          .help(participants)
+      }
+    } body: {
       EntryContentView(content: entry.content, id: "\(Self.identifierPrefix)\(entry.messageId.rawValue)")
+        .environment(\.rowCardTail, true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .rowCard()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(participants)
     .accessibilityIdentifier("\(Self.identifierPrefix)\(entry.messageId.rawValue)")

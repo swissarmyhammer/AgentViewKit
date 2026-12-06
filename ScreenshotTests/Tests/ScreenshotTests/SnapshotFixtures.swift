@@ -161,7 +161,7 @@ enum SnapshotFixtures {
 
   /// The size of the image of ``statusRowsSession`` with each tool call
   /// collapsed: room for each row and the bars of the thread.
-  static let statusRowsSize = CGSize(width: narrowWidth, height: 800)
+  static let statusRowsSize = CGSize(width: narrowWidth, height: 1100)
 
   /// The size of the image of ``statusRowsSession`` with each tool call
   /// expanded: room for each row, the expanded outputs and the bars of the
@@ -171,8 +171,9 @@ enum SnapshotFixtures {
   /// The exit code of the failed command of ``statusRowsSession``.
   static let statusRowsFailureExitCode = 1
 
-  /// A session with a user message, a thought, a tool call, three command
-  /// outputs (exit 0, exit 1, and a command that runs) and a terminal, one
+  /// A session with each kind of row: a user message, a thought, a tool
+  /// call, three command outputs (exit 0, exit 1, and a command that runs),
+  /// a terminal, an agent message, a plan, a compaction and an error, one
   /// after another. Each status is a symbol at the trailing edge of the
   /// header line of its row or of its block: the sent state of the user
   /// message, the status of each tool call, and the exit status of each
@@ -192,8 +193,26 @@ enum SnapshotFixtures {
       .terminal(command: terminalCommand, output: terminalOutput, exitCode: 0),
       .toolCall(title: statusRowsServerCallTitle, kind: .search, status: .pending),
       .agent("The parser fails on an empty line. I fix it next.\n\n\(statusRowsCodeBlock)"),
+      .plan(statusRowsPlan),
+      .update(
+        .compactionUpdate(
+          CompactionUpdate(
+            compactionId: CompactionId(rawValue: "status-compaction"), status: .completed,
+            summary: .value([.text(TextContent(text: "The user asked why the build fails. The agent read the parser."))])
+          ))),
+      .error(code: .internalError, message: "The agent stopped before it sent an answer."),
     ])
   }
+
+  /// The plan of ``statusRowsSession``: a step of each status, so the status
+  /// column of the plan shows each status symbol. One step wraps.
+  static let statusRowsPlan = [
+    PlanEntry(content: "Read the parser", priority: .high, status: .completed),
+    PlanEntry(
+      content: "Change the parser so that an empty line gives no error, and add a test of that line",
+      priority: .medium, status: .inProgress),
+    PlanEntry(content: "Run the tests of the checkout module", priority: .low, status: .pending),
+  ]
 
   /// The shell code block of the agent message of ``statusRowsSession``:
   /// the command of the terminal of the session.

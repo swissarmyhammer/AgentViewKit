@@ -67,7 +67,8 @@ struct TranscriptFlatRow: View {
 }
 
 /// One part of a flat row at its place: a picture of a text part, a picture
-/// of a chrome line, or the frame of a code block (card ^9ync5h3).
+/// of a chrome line, the edge of the card of the row, or a rule of a section
+/// of the card (card ^9ync5h3).
 struct TranscriptFlatLeaf {
   /// What a part of a flat row draws.
   enum Kind {
@@ -77,8 +78,12 @@ struct TranscriptFlatLeaf {
     /// The picture of a chrome line.
     case chrome(TranscriptChromeLine)
 
-    /// The frame of a code block (`editorBlockFrame()`).
-    case band
+    /// The edge of the card of a row (`rowCard(fill:)`).
+    case card
+
+    /// The rule above or below a section of a card
+    /// (`rowCardSection(fill:)`), in a place with no height.
+    case rule
   }
 
   /// What the part draws.
@@ -93,12 +98,12 @@ struct TranscriptFlatLeaf {
 ///
 /// The plan places each node where the views of the real row place it: a
 /// stack puts its spacing between its views, an inset pads its view on each
-/// edge, an outset view goes out of its place at the leading and the
-/// trailing edge, and the frame of a code block takes the size of its view.
+/// edge, a card pads its view and has its edge, and a section of a card
+/// goes out of the inset of the card and has its rules.
 /// A text part takes the size of its picture, which has the measured height
 /// of the part, and a chrome line takes the whole width of its place and the
-/// height of the rule. The frame of a code block comes after its views, as
-/// the edge of the real block lies over the block.
+/// height of the rule. The edge of a card comes after its views, as the edge
+/// of the real card lies over the card.
 struct TranscriptFlatRowPlan {
   /// The parts, in the order that the row draws them.
   let leaves: [TranscriptFlatLeaf]
@@ -169,8 +174,9 @@ private struct TranscriptFlatPlacer {
     case .chrome(let height, let line): placeChrome(line, at: origin, size: CGSize(width: width, height: height))
     case .stack(let nodes, let spacing): placeStack(nodes, spacing: spacing, at: origin, width: width)
     case .inset(let node, let padding): placeInset(node, padding: padding, at: origin, width: width)
-    case .outset(let node, let amount): placeOutset(node, by: amount, at: origin, width: width)
-    case .band(let node): placeBand(node, at: origin, width: width)
+    case .space(let height): height
+    case .card(let node, let padding): placeCard(node, padding: padding, at: origin, width: width)
+    case .section(let node, let inset, let end): placeSection(node, inset: inset, end: end, at: origin, width: width)
     case .line, .narrowed: nil
     }
   }
@@ -239,32 +245,43 @@ private struct TranscriptFlatPlacer {
     return place(node, at: inner, width: width - both).map { $0 + both }
   }
 
-  /// Places a view that goes out of its place at the leading and the
-  /// trailing edge.
+  /// Places a view in a row card, and the edge of the card over it.
   ///
   /// - Parameters:
   ///   - node: The view.
-  ///   - amount: The length that the view goes out of its place at one edge.
-  ///   - origin: The top leading corner of the place.
-  ///   - width: The width of the place.
-  /// - Returns: The height of the view.
-  private mutating func placeOutset(
-    _ node: TranscriptRowNode, by amount: CGFloat, at origin: CGPoint, width: CGFloat
+  ///   - padding: The padding of the card.
+  ///   - origin: The top leading corner of the card.
+  ///   - width: The width of the card.
+  /// - Returns: The height of the card.
+  private mutating func placeCard(
+    _ node: TranscriptRowNode, padding: CGFloat, at origin: CGPoint, width: CGFloat
   ) -> CGFloat? {
-    let both = amount * TranscriptRowNode.paddedEdgesPerAxis
-    return place(node, at: CGPoint(x: origin.x - amount, y: origin.y), width: width + both)
+    guard let height = placeInset(node, padding: padding, at: origin, width: width) else { return nil }
+    leaves.append(TranscriptFlatLeaf(kind: .card, frame: CGRect(x: origin.x, y: origin.y, width: width, height: height)))
+    return height
   }
 
-  /// Places a view, and the frame of a code block over it.
+  /// Places a view in a section of a row card, and the rules of the section.
   ///
   /// - Parameters:
   ///   - node: The view.
-  ///   - origin: The top leading corner of the block.
-  ///   - width: The width of the block.
-  /// - Returns: The height of the block.
-  private mutating func placeBand(_ node: TranscriptRowNode, at origin: CGPoint, width: CGFloat) -> CGFloat? {
-    guard let height = place(node, at: origin, width: width) else { return nil }
-    leaves.append(TranscriptFlatLeaf(kind: .band, frame: CGRect(x: origin.x, y: origin.y, width: width, height: height)))
+  ///   - inset: The inset of the card.
+  ///   - end: What stands below the section.
+  ///   - origin: The top leading corner of the place of the section in the
+  ///     content of the card.
+  ///   - width: The width of that place.
+  /// - Returns: The height of the section.
+  private mutating func placeSection(
+    _ node: TranscriptRowNode, inset: CGFloat, end: TranscriptRowNode.SectionEnd, at origin: CGPoint, width: CGFloat
+  ) -> CGFloat? {
+    guard let inner = place(node, at: CGPoint(x: origin.x, y: origin.y + inset), width: width) else { return nil }
+    let height = inset + inner + end.padding(inset: inset)
+    let ruleWidth = width + inset * TranscriptRowNode.paddedEdgesPerAxis
+    let rules = end == .rule ? [origin.y, origin.y + height] : [origin.y]
+    for y in rules {
+      leaves.append(
+        TranscriptFlatLeaf(kind: .rule, frame: CGRect(x: origin.x - inset, y: y, width: ruleWidth, height: .zero)))
+    }
     return height
   }
 }
@@ -277,7 +294,7 @@ extension TranscriptFlatRowPlan {
       switch leaf.kind {
       case .picture(_, let text): text
       case .chrome(let line): line.spokenText
-      case .band: nil
+      case .card, .rule: nil
       }
     }.filter { !$0.isEmpty }.joined(separator: "\n")
   }
@@ -354,7 +371,8 @@ struct TranscriptFlatLeafView: View {
     case .chrome(.messageActions(nil)):
       TranscriptMessageActionsLine(entry: message, size: leaf.frame.size, chrome: chrome)
     case .chrome(let line): TranscriptChromeLineView(line: line, size: leaf.frame.size, chrome: chrome)
-    case .band: Color.clear.editorBlockFrame()
+    case .card: Color.clear.rowCardEdge()
+    case .rule: Divider().frame(height: .zero)
     }
   }
 }
@@ -588,7 +606,7 @@ extension TranscriptChromeLine {
     case .messageActions(let look): look.map(MessageActionsLookView.init(look:))
     case .codeBlockHeader(let title, let iconName): CodeBlockHeader(title: title, iconName: iconName) {}
     case .thoughtHeader(let title):
-      ReasoningHeader(id: "", title: title, isOn: .constant(false), isExpanded: false) {}
+      ReasoningHeader(id: "", title: title, isExpanded: false) {}
     case .toolCallHeader(let header): ToolCallHeaderControl(header: header, title: Text(header.title), identifier: "") {}
     }
   }
@@ -699,16 +717,11 @@ struct TranscriptMessageHeaderLine: View {
   /// The send state of a user message, or `nil` for none.
   let sendState: SendState?
 
-  @Environment(\.editorStyle) private var editorStyle
-
   var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      MessageHeader(role: role)
-      Spacer(minLength: editorStyle.spacing.s)
+    MessageHeaderLine(role: role) {
       if let sendState {
-        SendStateSymbol(state: sendState, identifier: "").symbolColumn()
+        SendStateSymbol(state: sendState, identifier: "")
       }
-      RowDisclosureSlot()
     }
   }
 }

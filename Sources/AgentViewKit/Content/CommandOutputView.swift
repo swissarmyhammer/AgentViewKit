@@ -11,14 +11,18 @@ import SwiftUI
 ///
 /// The view has three parts:
 ///
-/// - A header with the command in the code font, the exit status and a Copy
-///   button. The exit status stands before the Copy button, at the trailing
-///   edge, where a tool call row shows its status symbol (the user,
-///   2026-12-05): the symbol of the outcome, with the exit code of a failure
-///   ("✕ 1"). The full text ("Exit code 1") is its help tag and its
-///   accessibility label. When the exit code is `nil`, the header shows no
-///   exit status. The Copy button writes the full output to the pasteboard
-///   of the environment. See `EnvironmentValues.pasteboard`.
+/// - A header line with the columns of each row (``RowHeader``): the symbol
+///   of a command, the command as the title, the Copy button in the action
+///   column, and the exit status in the status column, the last one (the
+///   user, 2026-12-06). The exit code of a failure stands before the Copy
+///   button. The full text ("Exit code 1") is the help tag and the
+///   accessibility label of the status. When the exit code is `nil`, the
+///   header shows no exit status. The Copy button writes the full output to
+///   the pasteboard of the environment. See `EnvironmentValues.pasteboard`.
+///
+/// In a row card, such as the card of a tool call, the view is a section of
+/// the card, in the whole width of the card. Alone, it is a card of its own
+/// (``SwiftUI/View/rowCardSection(fill:)``).
 /// - The output in a read-only EditorKit editor that grows to the height of
 ///   its text and wraps a long line to its width, with no scroll of its own,
 ///   so its host scrolls the view (`EditorView.sizedToContent()`).
@@ -39,6 +43,13 @@ public struct CommandOutputView: View {
 
   /// The accessibility identifier of the Copy button.
   public static let copyIdentifier = "command-output-copy"
+
+  /// The accessibility identifier of the title of the header.
+  public static let titleIdentifier = "command-output-title"
+
+  /// The accessibility identifier of the exit code of a failure on the
+  /// header line.
+  public static let exitCodeIdentifier = "command-output-exit-code"
 
   /// The accessibility identifier of the text that tells how many rows show.
   public static let capIdentifier = "command-output-cap"
@@ -145,16 +156,28 @@ public struct CommandOutputView: View {
   let rowLimit: Int
   /// The model that the host gives, or `nil` when the view keeps its own.
   let suppliedModel: EditorModel?
+  /// The place of the view.
+  let place: Place
+
+  /// The place of a ``CommandOutputView``.
+  enum Place: Sendable {
+    /// The view stands alone: its header shows the command, and the exit
+    /// status of each outcome.
+    case alone
+
+    /// The view is a section of a tool call. The header of the call shows
+    /// the command and the status of the call. Thus the header of the
+    /// section shows a fixed title, and only the exit status of a failure,
+    /// with its exit code (the user, 2026-12-06).
+    case toolCall
+  }
 
   /// Whether the user selected Show All.
   @State private var showsAll = false
   /// The model that the view keeps when the host gives no model.
   @State private var ownModel = OwnModelSlot()
 
-  @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.themeForeground) private var themeForeground
-  @Environment(\.themeSecondary) private var themeSecondary
   @Environment(\.pasteboard) private var pasteboard
 
   /// Makes the view.
@@ -175,11 +198,30 @@ public struct CommandOutputView: View {
     rowLimit: Int = CommandOutputView.defaultRowLimit,
     model: EditorModel? = nil
   ) {
+    self.init(command: command, output: output, exitCode: exitCode, rowLimit: rowLimit, model: model, place: .alone)
+  }
+
+  /// Makes the view for a place.
+  ///
+  /// - Parameters:
+  ///   - command: The command that made the output, or `nil`.
+  ///   - output: The full output.
+  ///   - exitCode: The exit code of the command, or `nil` when the command
+  ///     has no exit code yet.
+  ///   - rowLimit: The number of rows that show before the user selects
+  ///     Show All.
+  ///   - model: The model of the editor, or `nil` to keep an own model.
+  ///   - place: The place of the view.
+  init(
+    command: String?, output: String, exitCode: Int?, rowLimit: Int = CommandOutputView.defaultRowLimit,
+    model: EditorModel? = nil, place: Place
+  ) {
     self.command = command
     self.output = output
     self.exitCode = exitCode
     self.rowLimit = rowLimit
     self.suppliedModel = model
+    self.place = place
   }
 
   /// The header with the command and the exit status, and the rows of the output that show.
@@ -197,11 +239,11 @@ public struct CommandOutputView: View {
       }
       OutputTextArea(model: model, output: shown)
     }
-    .contentTile()
-    .terminalBlockFrame()
+    .terminalBlock()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(accessibilityLabel)
     .accessibilityIdentifier(Self.identifier)
+    .rowCardSectionOutset()
     .onChange(of: shown, initial: true) {
       model.syncReadOnly(to: rows.text, colorRuns: shown.colorRuns)
     }
@@ -216,25 +258,42 @@ public struct CommandOutputView: View {
     }
   }
 
-  /// The row with the command, the exit status and the Copy button.
+  /// The title of the header of an output with no command, and of an
+  /// output in a tool call.
+  static var untitledTitle: String { String(localized: "Command output", bundle: .module) }
+
+  /// The exit status that the header shows, or `nil` for none: the status
+  /// of each exit code of a view that stands alone, and only the status of a
+  /// failure in a tool call.
+  var shownExit: TerminalView.ExitSummary? {
+    guard let exitCode else { return nil }
+    let summary = TerminalView.ExitSummary.code(exitCode)
+    return place == .toolCall && summary.outcome != .failure ? nil : summary
+  }
+
+  /// The header line (``RowHeader``): the symbol of a command, the command,
+  /// the exit code of a failure, the Copy button and the exit status.
   private var header: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      Text(command ?? String(localized: "Output", bundle: .module))
-        .font(editorTheme.codeFont)
-        .foregroundStyle(command == nil ? themeSecondary : themeForeground)
-        .lineLimit(1)
-        .truncationMode(.middle)
-      Spacer(minLength: editorStyle.spacing.s)
-      if let exitCode {
-        OutputExitLabel(summary: .code(exitCode), identifier: Self.footerIdentifier)
+    let shownCommand = place == .alone ? command : nil
+    return RowHeader {
+      EditorSymbolImage(.tool(.execute))
+    } title: {
+      RowTitle(shownCommand ?? Self.untitledTitle, look: shownCommand == nil ? .secondary : .primary)
+        .accessibilityIdentifier(Self.titleIdentifier)
+    } detail: {
+      if let shownExit {
+        OutputExitCode(summary: shownExit, identifier: Self.exitCodeIdentifier)
       }
-      EditorToolbarButton(Self.copyTitle, systemImage: AgentSymbol.copy) {
+    } action: {
+      RowToolButton(Self.copyTitle, systemImage: AgentSymbol.copy) {
         pasteboard.copyText(output)
       }
-      .editorButtonCaptions(.hidden)
       .accessibilityIdentifier(Self.copyIdentifier)
+    } status: {
+      if let shownExit {
+        OutputExitLabel(summary: shownExit, identifier: Self.footerIdentifier)
+      }
     }
-    .editorBlockHeader()
   }
 
   /// The row that tells how many rows show, with the Show All button.

@@ -290,6 +290,7 @@ struct EntryTimingLine: View {
   @Environment(\.locale) private var locale
   @Environment(\.themeSecondary) private var themeSecondary
   @Environment(\.timeZone) private var timeZone
+  @Environment(\.entryTimingInset) private var rowInset
 
   var body: some View {
     if let text = EntryTimingView.lineText(
@@ -308,7 +309,10 @@ struct EntryTimingLine: View {
   ///   - label: The label that VoiceOver reads for the text.
   /// - Returns: The line, whose text is its one accessibility element.
   private func line(_ text: String, label: String) -> some View {
-    HStack(spacing: editorStyle.spacing.xs) {
+    // The columns of the header line of a row (`RowHeader`): the symbol in
+    // the symbol column, then the small spacing, then the text at the title
+    // x. Below a row of a thread, the line has the inset of the row card.
+    HStack(spacing: editorStyle.spacing.s) {
       Image(systemName: EntryTimingView.symbolName)
         .fontWeight(editorStyle.symbolWeight)
         .symbolColumn()
@@ -319,7 +323,21 @@ struct EntryTimingLine: View {
         .accessibilityIdentifier(identifier)
     }
     .foregroundStyle(themeSecondary)
+    .padding(.leading, rowInset)
   }
+}
+
+extension EnvironmentValues {
+  /// The inset of the time line of an entry at its leading edge, in points.
+  /// The default is zero.
+  ///
+  /// The time slot of a row of a thread (``TranscriptTimingSlot``) sets the
+  /// value to the inset of a row card on the time line of its row only.
+  /// Thus the symbol and the text of the time stand in the symbol column
+  /// and at the title x of the card above them (the user, 2026-12-06). A
+  /// time line outside a row (``SwiftUI/View/entryTiming(_:)``) has no
+  /// inset.
+  @Entry var entryTimingInset: CGFloat = 0
 }
 
 extension EnvironmentValues {
@@ -381,6 +399,10 @@ struct EntryTimingDecorator: ViewModifier {
   /// Whether the decorator shows the time.
   let isShown: Bool
 
+  /// Whether the view is a row of a thread, so the time line has the inset
+  /// of a row card (``SwiftUI/EnvironmentValues/entryTimingInset``).
+  var isRow = false
+
   @Environment(\.editorStyle) private var editorStyle
 
   func body(content: Content) -> some View {
@@ -388,6 +410,7 @@ struct EntryTimingDecorator: ViewModifier {
       content
       if isShown {
         EntryTimingView(entry: entry)
+          .environment(\.entryTimingInset, isRow ? editorStyle.tile.padding : .zero)
       }
     }
   }
@@ -406,7 +429,7 @@ struct TranscriptTimingSlot: ViewModifier {
   @Environment(\.showsTranscriptTiming) private var isShown
 
   func body(content: Content) -> some View {
-    content.modifier(EntryTimingDecorator(entry: entry, isShown: isShown))
+    content.modifier(EntryTimingDecorator(entry: entry, isShown: isShown, isRow: true))
   }
 }
 

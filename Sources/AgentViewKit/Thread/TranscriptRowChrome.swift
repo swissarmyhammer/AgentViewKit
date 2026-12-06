@@ -72,23 +72,65 @@ nonisolated private struct TranscriptRowRule {
 
   // MARK: - Shared chrome
 
-  /// A content tile around a list of parts.
+  /// A row card around a list of parts (`rowCard(fill:)`).
   ///
-  /// `ContentTileStack` puts the tile gap between the parts, and
-  /// `contentTile()` pads the stack on each side.
+  /// `ContentTileStack` puts the tile gap between the parts, and the card
+  /// pads the stack on each side and has its edge.
   ///
   /// - Parameter parts: The parts, or `nil` for a part that no rule covers.
-  /// - Returns: The tile, or `nil` when a part has no rule.
-  func tile(_ parts: [TranscriptRowNode?]) -> TranscriptRowNode? {
-    stack(parts, spacing: metrics.tileGap).map { .inset($0, padding: metrics.tilePadding) }
+  /// - Returns: The card, or `nil` when a part has no rule.
+  func card(_ parts: [TranscriptRowNode?]) -> TranscriptRowNode? {
+    stack(parts, spacing: metrics.tileGap).map { .card($0, padding: metrics.tilePadding) }
   }
 
-  /// A content tile around a stack of parts (``tile(_:)``).
+  /// A row card around a stack of parts (``card(_:)``).
   ///
   /// - Parameter parts: The parts, or `nil` for a part that no rule covers.
-  /// - Returns: The tile, or `nil` when a part has no rule.
-  func tile(_ parts: TranscriptRowNode?...) -> TranscriptRowNode? {
-    tile(parts)
+  /// - Returns: The card, or `nil` when a part has no rule.
+  func card(_ parts: TranscriptRowNode?...) -> TranscriptRowNode? {
+    card(parts)
+  }
+
+  /// A section of a row card around a header line and a text
+  /// (`rowCardSection(fill:)`).
+  ///
+  /// - Parameters:
+  ///   - header: The header line, or `nil` for a line that no rule covers.
+  ///   - body: The text below the header line.
+  ///   - end: What stands below the section.
+  /// - Returns: The section, or `nil` when the header has no rule.
+  func section(
+    header: TranscriptRowNode?, body: TranscriptRowNode, end: TranscriptRowNode.SectionEnd
+  ) -> TranscriptRowNode? {
+    stack([header, body], spacing: metrics.tileGap).map { .section($0, inset: metrics.tilePadding, end: end) }
+  }
+
+  /// The views of a stack in a row card, some of which are sections of the
+  /// card, as `ToolCallBody` and `ResponseView` stack them: the tile gap
+  /// stands between two views, and two sections that are adjacent have no
+  /// gap.
+  ///
+  /// - Parameters:
+  ///   - isSection: Whether each view is a section of the card.
+  ///   - isTail: Whether the bottom of the stack is the bottom of the
+  ///     content of the card.
+  ///   - view: Makes the view at an index. It gets what stands below the
+  ///     view when the view is a section.
+  /// - Returns: The stack, or `nil` when a view has no rule.
+  func sectionStack(
+    isSection: [Bool], isTail: Bool, view: (Int, TranscriptRowNode.SectionEnd) -> TranscriptRowNode?
+  ) -> TranscriptRowNode? {
+    var nodes: [TranscriptRowNode?] = []
+    for index in isSection.indices {
+      let joinsPrevious = index > 0 && isSection[index] && isSection[index - 1]
+      let joinsNext = index + 1 < isSection.count && isSection[index] && isSection[index + 1]
+      let isLast = index == isSection.count - 1
+      if index > 0 && !joinsPrevious {
+        nodes.append(.space(metrics.tileGap))
+      }
+      nodes.append(view(index, joinsNext ? .joined : (isTail && isLast ? .tail : .rule)))
+    }
+    return stack(nodes, spacing: .zero)
   }
 
   /// All parts.
@@ -156,34 +198,43 @@ nonisolated private struct TranscriptRowRule {
     .text(TranscriptTextPart(text: text, style: style))
   }
 
-  /// A `ResponseView`: one rendered Markdown view, or a stack of prose and
-  /// code blocks when the text has a code fence.
+  /// A `ResponseView` in a row card: one rendered Markdown view, or a stack
+  /// of prose and code blocks when the text has a code fence. Each code
+  /// block is a section of the card.
   ///
   /// - Parameters:
   ///   - markdown: The Markdown text.
-  ///   - codeBlockOutset: The length by which each code block goes out of
-  ///     the place of the text at the leading and the trailing edge
-  ///     (`EnvironmentValues.codeBlockOutset`).
+  ///   - isTail: Whether the bottom of the response is the bottom of the
+  ///     content of the card (`EnvironmentValues.rowCardTail`).
   /// - Returns: The response.
-  func response(_ markdown: String, codeBlockOutset: CGFloat = .zero) -> TranscriptRowNode? {
+  func response(_ markdown: String, isTail: Bool) -> TranscriptRowNode? {
     let pieces = MarkdownCodeFences.segments(in: markdown)
     guard pieces.contains(where: \.isCode) else { return text(markdown, .markdown) }
-    let nodes = pieces.map { segment -> TranscriptRowNode? in
-      switch segment {
+    return sectionStack(isSection: pieces.map(\.isCode), isTail: isTail) { index, end in
+      switch pieces[index] {
       case .prose(let prose): text(prose, .markdown)
       case .code(let code, let language, let filename):
         codeBlock(
           code, language: language, filename: filename,
-          title: CodeBlockView.title(language: language, filename: filename)
-        )
-        .map { .outset($0, by: codeBlockOutset) }
+          title: CodeBlockView.title(language: language, filename: filename), end: end)
       }
     }
-    return stack(nodes, spacing: metrics.stackSpacing)
   }
 
-  /// A `CodeBlockView`: a tile with the header of a code block
-  /// (`CodeBlockHeader`) and the code, in the frame of a code block.
+  /// The responses of the blocks of an entry (`EntryContentView`). Only the
+  /// last block can be the end of the card.
+  ///
+  /// - Parameters:
+  ///   - blocks: The text blocks.
+  ///   - isTail: Whether the bottom of the blocks is the bottom of the
+  ///     content of the card.
+  /// - Returns: The response of each block.
+  func responses(_ blocks: [String], isTail: Bool) -> [TranscriptRowNode?] {
+    blocks.enumerated().map { index, block in response(block, isTail: isTail && index == blocks.count - 1) }
+  }
+
+  /// A `CodeBlockView` in a row card: a section of the card with the header
+  /// of a code block (`CodeBlockHeader`) and the code.
   ///
   /// - Parameters:
   ///   - code: The code.
@@ -192,44 +243,35 @@ nonisolated private struct TranscriptRowRule {
   ///     of the header.
   ///   - title: The title of the header, or `nil` for a header that the
   ///     flat form does not draw.
+  ///   - end: What stands below the section.
   /// - Returns: The code block.
-  func codeBlock(_ code: String, language: String?, filename: String? = nil, title: String?) -> TranscriptRowNode? {
+  func codeBlock(
+    _ code: String, language: String?, filename: String? = nil, title: String?, end: TranscriptRowNode.SectionEnd
+  ) -> TranscriptRowNode? {
     let iconName = CodeBlockView.iconName(language: language, filename: filename)
     let header = chrome(
-      metrics.height(.codeBlockHeader),
+      metrics.height(.rowHeader),
       line: title.map { TranscriptChromeLine.codeBlockHeader(title: $0, iconName: iconName) })
     // The part names the language as the view of the block keeps it, so
     // the slot of the view finds the picture of the part.
     let style = TranscriptTextPart.Style.code(language: CodeBlockView.normalized(language))
-    return tile(header, text(code, style)).map(TranscriptRowNode.band)
+    return section(header: header, body: text(code, style), end: end)
   }
 
-  /// A `StatusTitleLayout`: the symbol and the headline title on one line,
-  /// and the explanation label below the title.
-  ///
-  /// - Parameters:
-  ///   - symbol: The name of the symbol.
-  ///   - explanation: The explanation text.
-  /// - Returns: The status title.
-  func statusTitle(symbol: String, explanation: String) -> TranscriptRowNode? {
-    guard let row = chrome(metrics.height(.symbol(symbol)), metrics.height(.headline), line: nil) else { return nil }
-    guard !explanation.isEmpty else { return row }
-    let label = TranscriptRowNode.narrowed(
-      text(explanation, .label(.ui(.callout))), by: metrics.symbolColumnWidth + metrics.spacingM)
-    return .stack([row, label], spacing: metrics.spacingXS)
+  /// A header line with a title of one line (`RowHeader`), which the flat
+  /// form does not draw.
+  var rowHeader: TranscriptRowNode? {
+    chrome(metrics.height(.rowHeader), line: nil)
   }
 
   // MARK: - Row kinds
 
-  /// The rule of a user or an agent message (`TranscriptMessageView`).
-  ///
-  /// The role header, the blocks and the row of the message actions of a
-  /// footer of ``MessageActions`` stand in a stack with the small spacing
-  /// (`MessageLayout`). The send state caption of a user message stands
-  /// below with the extra-small spacing, and the tile padding pads the
-  /// whole message. Each code block of the blocks goes out of that padding
-  /// at the leading and the trailing edge, so it has the edges of a
-  /// terminal (`TranscriptMessageView`).
+  /// The rule of a user or an agent message (`TranscriptMessageView`): a
+  /// row card around the header line, the blocks and the row of the message
+  /// actions of a footer of ``MessageActions``, in a stack with the small
+  /// spacing (`MessageLayout`). The send state symbol of a user message
+  /// stands in the status column of the header line. Each code block of the
+  /// blocks is a section of the card.
   ///
   /// - Parameters:
   ///   - role: The sender of the message.
@@ -238,51 +280,51 @@ nonisolated private struct TranscriptRowRule {
   ///   - hasActions: Whether the footer shows the message actions.
   /// - Returns: The message.
   func message(role: MessageRole, blocks: [String], sendState: SendState?, hasActions: Bool) -> TranscriptRowNode? {
-    // The send state symbol stands at the trailing edge of the header line,
-    // so the line is as tall as the taller of the two.
-    let heights = [metrics.height(.messageHeader)] + (sendState.map { [metrics.height(.sendState($0))] } ?? [])
-    let header = chrome(heights, line: .messageHeader(role, sendState))
+    let header = chrome(metrics.height(.messageHeader), line: .messageHeader(role, sendState))
     let actions = hasActions ? [chrome(metrics.height(.messageActions), line: .messageActions(nil))] : []
-    let responses = blocks.map { response($0, codeBlockOutset: metrics.tilePadding) }
-    guard let layout = stack([header] + responses + actions, spacing: metrics.spacingS) else { return nil }
-    return .inset(layout, padding: metrics.tilePadding)
+    // With no footer, the blocks are the end of the card.
+    let parts = [header] + responses(blocks, isTail: !hasActions) + actions
+    return stack(parts, spacing: metrics.spacingS).map { .card($0, padding: metrics.tilePadding) }
   }
 
-  /// The rule of a collapsed thought (`ReasoningBlock`): a tile with the
-  /// title and the disclosure toggle on one line.
+  /// The rule of a collapsed thought (`ReasoningBlock`): a row card with
+  /// the header line.
   ///
   /// - Parameter title: The title of the header.
   /// - Returns: The thought.
   func collapsedThought(title: String) -> TranscriptRowNode? {
-    tile(chrome(metrics.height(.rowText), metrics.height(.disclosureButton), line: .thoughtHeader(title: title)))
+    card(chrome(metrics.height(.rowHeader), line: .thoughtHeader(title: title)))
   }
 
-  /// The rule of a tool call card (`ToolCallView`): a tile with the header
-  /// line, and the body parts when the card is expanded. The header of a
-  /// card that cannot expand has no disclosure symbol.
+  /// The rule of a tool call card (`ToolCallView`): a row card with the
+  /// header line, and the body parts when the card is expanded. The header
+  /// of a card that can expand is a button.
   ///
   /// - Parameter call: The data of the card.
   /// - Returns: The card.
   func toolCall(_ call: TranscriptRowContent.ToolCall) -> TranscriptRowNode? {
-    let disclosure = call.header.disclosure == .hidden ? [] : [metrics.disclosureSymbol]
-    let symbols = [call.kindSymbol, call.statusSymbol] + disclosure
-    let header = chrome(
-      [metrics.height(.buttonText)] + symbols.map { metrics.height(.buttonSymbol($0)) },
-      line: .toolCallHeader(call.header))
-    guard let body = call.body else { return tile(header) }
-    return tile(header, stack(body.map(bodyPart), spacing: metrics.tileGap))
+    let height = metrics.height(call.header.disclosure == .hidden ? .rowHeader : .buttonRowHeader)
+    let header = chrome(height, line: .toolCallHeader(call.header))
+    // An expanded card with no body part has the height of its header
+    // (`ToolCallBody.hasContent(entry:registration:)`).
+    guard let body = call.body, !body.isEmpty else { return card(header) }
+    return card(header, toolCallBody(body))
   }
 
-  /// One part of the body of a tool call (`ToolCallBody`).
+  /// The body of a tool call (`ToolCallBody`): the parts, with the tile gap
+  /// between two parts and no gap between two sections of the card. The
+  /// body is the end of the card.
   ///
-  /// - Parameter part: The part.
-  /// - Returns: The part.
-  func bodyPart(_ part: TranscriptRowContent.BodyPart) -> TranscriptRowNode? {
-    switch part {
-    case .json(let json): codeBlock(json, language: TranscriptRowChrome.jsonLanguage, title: nil)
-    case .text(let markdown): response(markdown)
-    case .diff(let patch): diff(patch)
-    case .commandOutput(let output, let exit): commandOutput(output, exit: exit)
+  /// - Parameter parts: The parts.
+  /// - Returns: The body.
+  func toolCallBody(_ parts: [TranscriptRowContent.BodyPart]) -> TranscriptRowNode? {
+    sectionStack(isSection: parts.map(\.isSection), isTail: true) { index, end in
+      switch parts[index] {
+      case .json(let json): codeBlock(json, language: TranscriptRowChrome.jsonLanguage, title: nil, end: end)
+      case .text(let markdown): response(markdown, isTail: end == .tail)
+      case .diff(let patch): diff(patch)
+      case .commandOutput(let output): section(header: rowHeader, body: text(output, .output), end: end)
+      }
     }
   }
 
@@ -295,103 +337,72 @@ nonisolated private struct TranscriptRowRule {
     stack([chrome(metrics.height(.pathChip), line: nil), text(patch, .diff)], spacing: metrics.tileGap)
   }
 
-  /// The rule of a command output (`CommandOutputView`): a tile with the
-  /// header line and the output. The exit status stands on the header line,
-  /// before the Copy button, so the line is as tall as the tallest of the
-  /// command, the exit status and the button.
-  ///
-  /// - Parameters:
-  ///   - output: The shown output.
-  ///   - exit: The shape of the exit status, or `nil` with no exit code.
-  /// - Returns: The output.
-  func commandOutput(_ output: String, exit: OutputExitShape?) -> TranscriptRowNode? {
-    let status = exit.map { [metrics.height(.exitLabel($0))] } ?? []
-    let header = chrome([metrics.height(.codeText), metrics.height(.copyButton)] + status, line: nil)
-    return tile(header, text(output, .output))
-  }
-
-  /// The rule of a terminal (`TerminalView`): a tile with the header line
-  /// and the output. The exit status stands at the trailing edge of the
-  /// header line, after the command and the folder.
+  /// The rule of a terminal (`TerminalView`): a row card with the header
+  /// line and the output.
   ///
   /// - Parameter terminal: The data of the terminal.
   /// - Returns: The terminal.
   func terminal(_ terminal: TranscriptRowContent.Terminal) -> TranscriptRowNode? {
-    guard let statusWidth = metrics.width(.exitLabel(terminal.exit)) else { return nil }
-    let gaps = metrics.spacingS * CGFloat(TranscriptRowRule.terminalHeaderGapCount)
-    let labelInset = metrics.symbolColumnWidth + statusWidth + gaps
-    let command = TranscriptRowNode.narrowed(text(terminal.command, .label(.code)), by: labelInset)
-    let folder = terminal.folder.map { TranscriptRowNode.narrowed(text($0, .label(.ui(.caption))), by: labelInset) }
-    let header = line(
-      chrome(metrics.height(.symbol(metrics.terminalSymbol)), line: nil), command,
-      folder ?? .chrome(height: .zero, line: nil), chrome(metrics.height(.exitLabel(terminal.exit)), line: nil))
-    return tile(header, text(terminal.output, .output))
+    card(rowHeader, text(terminal.output, .output))
   }
 
-  /// The number of small gaps that the rule takes from the width of the
-  /// labels of a terminal header: the stack space after the symbol column,
-  /// the least width of the spacer after the command, and the stack space
-  /// before the exit status.
-  static let terminalHeaderGapCount = 3
-
-  /// The rule of a plan (`TaskListView`): the headline, then the rows with
-  /// the large spacing, with the medium spacing between the two.
+  /// The rule of a plan (`TaskListView`): a row card with the header line,
+  /// then the steps.
   ///
-  /// - Parameter rows: The rows of the plan.
+  /// - Parameter rows: The steps of the plan.
   /// - Returns: The plan.
   func plan(_ rows: [TranscriptRowContent.PlanRow]) -> TranscriptRowNode? {
-    let steps = stack(rows.map(planRow), spacing: metrics.spacingL)
-    return stack([chrome(metrics.height(.headline), line: nil), steps], spacing: metrics.spacingM)
+    card([rowHeader] + rows.map(planRow))
   }
 
-  /// The rule of one row of a plan (`PlanEntryRow`): the status symbol, the
-  /// label and the priority symbol on one line.
+  /// The rule of one step of a plan (`PlanEntryRow`): a header line whose
+  /// title is a label that can wrap. The three symbol columns of the line
+  /// add no height.
   ///
-  /// - Parameter row: The data of the row.
-  /// - Returns: The row.
+  /// - Parameter row: The data of the step.
+  /// - Returns: The step.
   func planRow(_ row: TranscriptRowContent.PlanRow) -> TranscriptRowNode? {
-    guard let priorityWidth = metrics.width(.symbol(row.prioritySymbol)) else { return nil }
-    let gaps = metrics.spacingS * CGFloat(TranscriptRowRule.planRowGapCount)
-    let label = TranscriptRowNode.narrowed(
-      text(row.text, .label(.inherited)), by: metrics.symbolColumnWidth + priorityWidth + gaps)
-    return line(
-      chrome(metrics.height(.symbol(row.statusSymbol)), line: nil), label,
-      chrome(metrics.height(.symbol(row.prioritySymbol)), line: nil))
+    let columns = metrics.symbolColumnWidth * CGFloat(TranscriptRowRule.rowHeaderColumnCount)
+    let gaps = metrics.spacingS * CGFloat(TranscriptRowRule.rowHeaderGapCount)
+    return .narrowed(text(row.text, .label(.ui(.body))), by: columns + gaps)
   }
 
-  /// The number of small gaps of a plan row: the three stack spaces and the
-  /// least width of its spacer.
-  static let planRowGapCount = 4
+  /// The number of symbol columns of a header line (`RowHeader`): the
+  /// symbol, the action and the status.
+  static let rowHeaderColumnCount = 3
 
-  /// The rule of a compaction notice (`CompactionEntryView`): a tile with the
-  /// status title, the error label and the summary blocks.
+  /// The number of small gaps of a header line with no detail
+  /// (`RowHeader`): the stack spaces after the symbol, after the title,
+  /// after the flexible space, and after the action.
+  static let rowHeaderGapCount = 4
+
+  /// The rule of a compaction notice (`CompactionEntryView`): a row card
+  /// with the header line, the error label and the summary blocks.
   ///
   /// - Parameter compaction: The data of the notice.
   /// - Returns: The notice.
   func compaction(_ compaction: TranscriptRowContent.Compaction) -> TranscriptRowNode? {
-    let title = statusTitle(symbol: compaction.symbol, explanation: compaction.summary)
     let error = compaction.error.map { text($0, .label(.ui(.callout))) }
-    return tile([title] + [error].compactMap(\.self) + compaction.blocks.map { response($0) })
+    return card([rowHeader] + [error].compactMap(\.self) + responses(compaction.blocks, isTail: true))
   }
 
-  /// The rule of an error notice (`ErrorView`): a tile with the status
-  /// title.
+  /// The rule of an error notice (`ErrorView`): a row card with the header
+  /// line and the detail label.
   ///
-  /// - Parameter detail: The explanation text.
+  /// - Parameter detail: The detail text.
   /// - Returns: The notice.
   func error(detail: String) -> TranscriptRowNode? {
-    tile(statusTitle(symbol: metrics.errorSymbol, explanation: detail))
+    card(rowHeader, text(detail, .label(.ui(.callout))))
   }
 
-  /// The rule of a message from another session (`SessionMessageView`): the
-  /// participants label, then the blocks.
+  /// The rule of a message from another session (`SessionMessageView`): a
+  /// row card with the header line of the participants, then the blocks.
   ///
   /// - Parameters:
   ///   - participants: The participants text.
   ///   - blocks: The text blocks.
   /// - Returns: The message.
   func sessionMessage(participants: String, blocks: [String]) -> TranscriptRowNode? {
-    let responses = blocks.map { response($0) }
-    return stack([text(participants, .label(.systemCaption))] + responses, spacing: SessionMessageView.spacing)
+    card([rowHeader] + responses(blocks, isTail: true))
   }
 }

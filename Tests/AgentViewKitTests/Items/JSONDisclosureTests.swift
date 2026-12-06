@@ -5,8 +5,8 @@ import Testing
 
 @testable import AgentViewKit
 
-/// The block of an unknown item: EditorKit's `EditorDisclosure`, whose header
-/// is an EditorKit plain button (Docs/decisions/focus-audit.md, "Raw
+/// The block of an unknown item: a disclosure group whose header is an
+/// EditorKit plain button with the header line of the rows (``RowDisclosureStyle``) (Docs/decisions/focus-audit.md, "Raw
 /// controls").
 ///
 /// Each test lays out the block in a window that is never ordered in
@@ -19,7 +19,7 @@ import Testing
   static let identifier = "json-disclosure-test"
 
   /// A production change that fails this test: the block is a system
-  /// `DisclosureGroup` in place of the EditorKit `EditorDisclosure`, so its
+  /// `DisclosureGroup` with no EditorKit plain button as its header, so its
   /// header does not take the caption style of the button tokens of the
   /// theme.
   @Test func theHeaderTakesTheCaptionStyleOfTheButtonTokens() async throws {
@@ -32,8 +32,8 @@ import Testing
   }
 
   /// A production change that fails this test: the identifier of the block
-  /// names an element with no label, such as the container of an
-  /// `EditorDisclosure`, in place of the header of the block. A host, such as
+  /// names an element with no label, such as the container of the
+  /// disclosure group, in place of the header of the block. A host, such as
   /// a thread, finds the block by its identifier and reads its title, for
   /// example the content type of an unknown plan.
   @Test func theIdentifierOfTheBlockNamesTheHeaderWithTheTitle() async {

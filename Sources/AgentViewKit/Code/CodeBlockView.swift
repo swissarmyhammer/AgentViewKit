@@ -92,11 +92,11 @@ public struct CodeBlockView: View {
         StaticCodeText(code, showsLineNumbers: true)
       }
     }
-    .contentTile()
-    .editorBlockFrame()
+    .rowCardSection()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(accessibilityLabel)
     .accessibilityIdentifier(Self.identifier)
+    .rowCardSectionOutset()
     .onChange(of: code, initial: true) {
       model.syncReadOnly(to: code)
     }
@@ -284,22 +284,16 @@ public struct CodeBlockView: View {
   }
 }
 
-/// The header of a code block: the symbol, the title and the Copy button,
-/// in the layout of the header of a ``TerminalView`` (the user,
-/// 2026-12-06).
+/// The header of a code block: a ``RowHeader`` with the symbol, the title
+/// and the Copy button (the user, 2026-12-06).
 ///
 /// The symbol is the bundled icon of the language of the block
 /// (``StatusLineIcons``, ``CodeBlockView/iconName(language:filename:)``).
 /// When no icon shows the language, the symbol is ``AgentSymbol/codeBlock``.
-/// The symbol is hidden from VoiceOver. It is in the symbol column, as the
-/// symbol of the header of ``TerminalView`` is, so the title starts at the x
-/// of the command of a terminal. The symbol and the title have the caption
-/// font and the secondary color of a block header. The Copy button is a
-/// plain symbol button in the symbol column at the trailing edge: the
-/// disclosure column of the rows, where a terminal has its empty
-/// ``RowDisclosureSlot``. The button is no taller than a symbol, so the
-/// header has the height of the header of a terminal. A separator line
-/// under the header marks it (`editorBlockHeader()`).
+/// The symbol is hidden from VoiceOver. The symbol and the title have the
+/// secondary color of a label. The Copy button is the tool button of the
+/// rows (``RowToolButton``) in the action column, the column before the
+/// status column. The status column of a code block is empty.
 ///
 /// ``CodeBlockView`` shows it, and the flat form of a static row draws a
 /// picture of it (``TranscriptChromeLine/codeBlockHeader(title:iconName:)``,
@@ -315,31 +309,18 @@ struct CodeBlockHeader: View {
   /// The action of the Copy button.
   let copy: () -> Void
 
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.editorTheme) private var editorTheme
   @Environment(\.themeSecondary) private var themeSecondary
 
   var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      HStack(spacing: editorStyle.spacing.s) {
-        symbol
-          .symbolColumn()
-          .accessibilityHidden(true)
-        Text(title)
-          .accessibilityIdentifier(CodeBlockView.titleIdentifier)
-      }
-      .font(editorTheme.font(for: .ui, style: .caption))
-      .foregroundStyle(themeSecondary)
-      .lineLimit(1)
-      .truncationMode(.middle)
-      Spacer(minLength: editorStyle.spacing.s)
-      EditorPlainButton(String(localized: "Copy code", bundle: .module), action: copy) {
-        EditorSymbolImage(systemName: AgentSymbol.copy, tone: .neutral)
-      }
-      .symbolColumn()
-      .accessibilityIdentifier(CodeBlockView.copyIdentifier)
+    RowHeader {
+      symbol.foregroundStyle(themeSecondary)
+    } title: {
+      RowTitle(title, look: .secondary)
+        .accessibilityIdentifier(CodeBlockView.titleIdentifier)
+    } action: {
+      RowToolButton(String(localized: "Copy code", bundle: .module), systemImage: AgentSymbol.copy, action: copy)
+        .accessibilityIdentifier(CodeBlockView.copyIdentifier)
     }
-    .editorBlockHeader()
   }
 
   /// The icon of the language, else the code symbol.

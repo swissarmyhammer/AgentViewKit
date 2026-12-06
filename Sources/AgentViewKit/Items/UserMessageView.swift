@@ -58,12 +58,11 @@ public struct UserMessageView: View, PrefixedAccessibilityIdentifier {
   /// state.
   private var sendStateLabel: some View {
     SendStateSymbol(state: entry.sendState, identifier: Self.sendStateIdentifier(for: entry.id.rowKey))
-      .symbolColumn()
   }
 }
 
 /// The send state of a user message: the status symbol only, with no text,
-/// as the status symbol of a tool call row (``ToolStatusImage``). The label
+/// as the status symbol of a tool call row (``StatusGlyph``). The label
 /// of the status is the help tag and the accessibility label of the symbol.
 /// The real row and the flat form of a row (``TranscriptChromeLine``) show
 /// it, so the two have one look.

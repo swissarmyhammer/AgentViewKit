@@ -222,15 +222,17 @@ private struct ActivityEntryRow: View {
       // The header is EditorKit's `EditorPlainButton`: the theme, and the
       // one focus ring of EditorKit.
       EditorPlainButton(appearance.label, action: onToggle) {
-        HStack(spacing: editorStyle.spacing.s) {
+        // The header line of each row of a conversation (`RowHeader`): the
+        // chevron in the action column, and the status in the last column.
+        RowHeader {
           EditorSymbolImage(systemName: appearance.symbolName, tone: appearance.tone)
-            .symbolColumn()
-          Text(appearance.title)
-            .lineLimit(1)
-            .truncationMode(.middle)
-          Spacer(minLength: editorStyle.spacing.s)
+        } title: {
+          RowTitle(appearance.title)
+        } action: {
+          RowChevron(isExpanded: isExpanded)
+        } status: {
           if let status = appearance.status {
-            ToolStatusImage(status: status)
+            StatusGlyph(EditorStatus(status))
           }
         }
         .contentShape(Rectangle())

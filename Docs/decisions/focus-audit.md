@@ -159,7 +159,7 @@ control: the modifier did the work of EditorKit a second time. The column
 | `Items/MessageActions.swift` | The action buttons of a message (`EditorToolbarButton`) | EditorKit |
 | `Items/ToolCallView.swift` | The row toggle (`EditorPlainButton`), the answer button (`EditorToolbarButton`), the open session button (`EditorButton`) | EditorKit |
 | `Items/ReasoningView.swift` | The show reasoning toggle (`EditorToolbarButton`) | EditorKit |
-| `Items/JSONDisclosure.swift` | The disclosure (`EditorDisclosure`) | EditorKit |
+| `Items/JSONDisclosure.swift` | The header of the disclosure (`EditorPlainButton` in `RowDisclosureStyle`) | EditorKit |
 | `Code/CodeBlockView.swift` | The copy button (`EditorToolbarButton`) | EditorKit |
 | `Content/CommandOutputView.swift` | The copy button (`EditorToolbarButton`) | EditorKit |
 | `Content/OutputChrome.swift` | The show all button (`EditorToolbarButton`) | EditorKit |
@@ -240,7 +240,7 @@ place, and it stays open there.
 | `Content/Blocks/LinkView.swift` | `Button` with a custom label that opens a URL | `EditorLink` with a custom label | Changed |
 | `Activity/ActivityTimeline.swift`, the row header | `Button` that opens and closes the row | `EditorPlainButton`, with the row identifier (`ActivityTimeline.rowIdentifier(for:)`) and the hint "Shows the details" (decision of 2026-11-25: `EditorDisclosure` puts the identifier on its container and has no hint) | Changed |
 | `Items/ToolCallView.swift`, the row toggle | `Button` that opens and closes the row | `EditorPlainButton`, with the toggle identifier (`ToolCallView.toggleIdentifier(for:)`). The header and the body stay two views (decision of 2026-11-25) | Changed |
-| `Items/JSONDisclosure.swift` | `DisclosureGroup` | `EditorDisclosure` | Changed |
+| `Items/JSONDisclosure.swift` | `DisclosureGroup` | `DisclosureGroup` with `RowDisclosureStyle`, whose header is an `EditorPlainButton` with the columns of `RowHeader` | Changed |
 | `Citations/SourcesView.swift` | `DisclosureGroup` | `EditorDisclosure` | Changed |
 | `Activity/ActivityIndicator.swift` | `ProgressView` | `EditorProgressView` | Changed |
 | `Input/DefaultPromptAccessory.swift` | `ProgressView` | `EditorProgressView` | Changed |

@@ -36,13 +36,6 @@ public struct ReasoningView: View {
   /// The end of the accessibility identifier of the body.
   static let bodySuffix = "-body"
 
-  /// The number of degrees in a quarter turn.
-  static let quarterTurnDegrees: Double = 90
-
-  /// The rotation of the chevron while the block is open: a quarter turn,
-  /// so that the chevron points down.
-  static let expandedChevronAngle = Angle.degrees(quarterTurnDegrees)
-
   /// The thought entry to show.
   let entry: ThoughtEntry
 
@@ -164,10 +157,11 @@ struct ReasoningBlock<Content: View>: View {
       if expanded {
         content()
           .foregroundStyle(themeSecondary)
+          .environment(\.rowCardTail, true)
           .contentContainer(identifier: ReasoningView.bodyIdentifier(for: id))
       }
     }
-    .contentTile()
+    .rowCard()
     .contentContainer(identifier: ReasoningView.identifier(for: id))
     .accessibilityLabel(ReasoningView.accessibilityLabel(isInProgress: false, duration: duration))
     // The row is a container with this block as its one child. The second
@@ -185,19 +179,6 @@ struct ReasoningBlock<Content: View>: View {
     store.isExpanded(entry: policyEntry)
   }
 
-  /// The open state of the block as the binding of its expand toggle: it
-  /// reads the store, and a press of the toggle, which flips the state,
-  /// toggles the user decision.
-  ///
-  /// - Parameter store: The store of the user decisions.
-  /// - Returns: The binding.
-  private func isExpandedBinding(in store: ExpandedBlocksStore) -> Binding<Bool> {
-    let entry = policyEntry
-    return Binding(
-      get: { store.isExpanded(entry: entry) },
-      set: { _ in store.toggle(entry: entry) })
-  }
-
   /// The title and the expand button (``ReasoningHeader``).
   ///
   /// - Parameters:
@@ -206,17 +187,16 @@ struct ReasoningBlock<Content: View>: View {
   ///   - duration: The `duration` of the thought entry, or `nil`.
   /// - Returns: The header view.
   private func header(store: ExpandedBlocksStore, expanded: Bool, duration: TimeInterval?) -> some View {
-    ReasoningHeader(
-      id: id, title: ReasoningView.completedTitle(duration: duration), isOn: isExpandedBinding(in: store),
-      isExpanded: expanded
-    ) {
+    ReasoningHeader(id: id, title: ReasoningView.completedTitle(duration: duration), isExpanded: expanded) {
       store.toggle(entry: policyEntry)
     }
   }
 }
 
-/// The header of a block of reasoning: the title and the expand button, an
-/// EditorKit toolbar toggle, on while the block is open.
+/// The header of a block of reasoning: a ``RowHeader`` with the symbol of a
+/// thought, the title, and the chevron of the rows (``RowChevron``) as the
+/// expand button in the action column. The accessibility value of the
+/// button is "Expanded" or "Collapsed", as for a tool call.
 ///
 /// ``ReasoningBlock`` shows it, and the flat form of a static row draws a
 /// picture of it (``TranscriptChromeLine/thoughtHeader(title:)``, card
@@ -230,29 +210,25 @@ struct ReasoningHeader: View {
   /// (``ReasoningView/completedTitle(duration:)``).
   let title: String
 
-  /// The open state of the block, as the binding of the expand toggle.
-  let isOn: Binding<Bool>
-
   /// Whether the block is open.
   let isExpanded: Bool
 
   /// The action of a tap on the header: it opens or closes the block.
   let toggle: () -> Void
 
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.themeSecondary) private var themeSecondary
-
   var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      Text(title)
-        .foregroundStyle(themeSecondary)
+    RowHeader {
+      EditorSymbolImage(.tool(.think))
+    } title: {
+      RowTitle(title, look: .secondary)
         .accessibilityIdentifier(ReasoningView.titleIdentifier(for: id))
-      Spacer(minLength: editorStyle.spacing.s)
-      EditorToolbarButton(String(localized: "Show reasoning", bundle: .module), symbol: .action(.disclosure), isOn: isOn)
-        .editorButtonCaptions(.hidden)
-        .rotationEffect(isExpanded ? ReasoningView.expandedChevronAngle : .zero)
-        .symbolColumn()
-        .accessibilityIdentifier(ReasoningView.toggleIdentifier(for: id))
+    } action: {
+      EditorPlainButton(String(localized: "Show reasoning", bundle: .module), action: toggle) {
+        RowChevron(isExpanded: isExpanded)
+          .contentShape(Rectangle())
+      }
+      .accessibilityValue(isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+      .accessibilityIdentifier(ReasoningView.toggleIdentifier(for: id))
     }
     .contentShape(Rectangle())
     .onTapGesture(perform: toggle)

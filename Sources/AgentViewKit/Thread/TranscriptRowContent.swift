@@ -85,9 +85,17 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// A diff of one file.
     case diff(patch: String)
 
-    /// The output of a command, with the shape of its exit status, or `nil`
-    /// with no exit code.
-    case commandOutput(output: String, exit: OutputExitShape?)
+    /// The output of a command.
+    case commandOutput(output: String)
+
+    /// Whether the part is a section of the card of the call
+    /// (`rowCardSection(fill:)`): a code block or the output of a command.
+    var isSection: Bool {
+      switch self {
+      case .json, .commandOutput: true
+      case .text, .diff: false
+      }
+    }
   }
 
   /// The data of one row of a plan.
@@ -113,8 +121,6 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// The shown output.
     let output: String
 
-    /// The shape of the exit status on the header line.
-    let exit: OutputExitShape
   }
 
   /// The data of a compaction notice.
@@ -274,8 +280,7 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
       return nil
     }
     let showsCommandOutput = call.shownKind == .execute && !parts.contains(where: \.isTerminal)
-    let exitCode = ToolCallView.exitCode(from: call.rawOutput)
-    let shown = parts.compactMap { bodyPart($0, showsCommandOutput: showsCommandOutput, exitCode: exitCode) }
+    let shown = parts.compactMap { bodyPart($0, showsCommandOutput: showsCommandOutput) }
     guard shown.count == parts.count else { return nil }
     let input = call.rawInput.map { BodyPart.json($0.prettyPrinted) }
     let output = call.rawOutput.map { BodyPart.json($0.prettyPrinted) }
@@ -287,16 +292,13 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   /// - Parameters:
   ///   - part: The part.
   ///   - showsCommandOutput: Whether a text part shows as command output.
-  ///   - exitCode: The exit code of the command, or `nil`.
   /// - Returns: The data, or `nil` when no rule covers the part.
-  @MainActor private static func bodyPart(_ part: ToolCallPart, showsCommandOutput: Bool, exitCode: Int?)
-    -> BodyPart?
-  {
+  @MainActor private static func bodyPart(_ part: ToolCallPart, showsCommandOutput: Bool) -> BodyPart? {
     switch part {
     case .block(let block):
       guard block.isVisibleToUser, case .text(let text) = block else { return nil }
       guard showsCommandOutput else { return .text(text.text) }
-      return commandOutput(text.text, exitCode: exitCode)
+      return commandOutput(text.text)
     case .diff(let diff):
       guard DiffSummary.files(of: diff).count == 1, let patch = DiffSummary.gitPatchText(of: diff) else {
         return nil
@@ -311,12 +313,11 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ///
   /// - Parameters:
   ///   - output: The output text.
-  ///   - exitCode: The exit code, or `nil`.
   /// - Returns: The data, or `nil` when the output has more rows than the
   ///   row limit.
-  @MainActor private static func commandOutput(_ output: String, exitCode: Int?) -> BodyPart? {
+  @MainActor private static func commandOutput(_ output: String) -> BodyPart? {
     guard let shown = uncappedText(of: output, limit: CommandOutputView.defaultRowLimit) else { return nil }
-    return .commandOutput(output: shown, exit: exitCode.map { TerminalView.ExitSummary.code($0).shape })
+    return .commandOutput(output: shown)
   }
 
   /// The shown text of an output, as the output views show it with the
@@ -338,13 +339,12 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   /// - Returns: The data, or `nil` when the terminal still runs or its
   ///   output has more rows than the row limit.
   @MainActor private static func terminal(_ terminal: TerminalEntry) -> Terminal? {
-    guard let status = terminal.exitStatus,
+    guard terminal.exitStatus != nil,
       let shown = uncappedText(of: terminal.text, limit: TerminalView.defaultRowLimit)
     else { return nil }
     return Terminal(
       command: terminal.command ?? TerminalView.untitledCommand, folder: terminal.cwd?.rawValue,
-      output: shown,
-      exit: TerminalView.ExitSummary(code: status.exitCode, signal: status.signal).shape)
+      output: shown)
   }
 
   /// The data of one row of a plan.

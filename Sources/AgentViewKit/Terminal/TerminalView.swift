@@ -13,13 +13,14 @@ import SwiftUI
 /// computed `text` of the entry: a chunk adds text, and an `output` snapshot
 /// replaces it. The kit does not decode the output. The view has these parts:
 ///
-/// - A header with the command in the code font, the working directory, and
-///   the status at the trailing edge, where a tool call row shows its status
-///   symbol (the user, 2026-12-05). While the command runs, the status is a
-///   progress indicator. After the command exits, the status is the symbol
-///   of the exit, with the exit code of a failure ("✕ 1"). The full text,
-///   such as "Exit code 1" or "Running", is the help tag and the
-///   accessibility label.
+/// - A header line with the columns of each row (``RowHeader``): the symbol
+///   of a command, the command as the title, the working directory, and the
+///   status in the status column, the last one (the user, 2026-12-06). While
+///   the command runs, the status is the live status symbol of the kit, as
+///   for a tool call that runs. After the command exits, the status is the
+///   symbol of the exit, and the exit code of a failure stands before the
+///   action column. The full text, such as "Exit code 1" or "Running", is
+///   the help tag and the accessibility label.
 /// - The output in a read-only EditorKit editor that grows to the height of
 ///   its text and wraps a long line to its width, with no scroll of its own,
 ///   so its host scrolls the view (`EditorView.sizedToContent()`).
@@ -53,6 +54,10 @@ public struct TerminalView: View {
   /// The name keeps the word "footer" from the time when the status was
   /// below the output.
   public static let footerIdentifier = "terminal-exit"
+
+  /// The accessibility identifier of the exit code of a failure on the
+  /// header line.
+  public static let exitCodeIdentifier = "terminal-exit-code"
 
   /// The accessibility identifier of the text that tells how many rows show.
   public static let capIdentifier = "terminal-cap"
@@ -115,12 +120,6 @@ public struct TerminalView: View {
       return String(code)
     }
 
-    /// The parts of the status that give its size: its symbol, and whether
-    /// it shows a code.
-    var shape: OutputExitShape {
-      OutputExitShape(symbolName: symbolName, showsCode: shownCode != nil)
-    }
-
     /// The outcome of the command, or `nil` when it is not known.
     ///
     /// A signal is a failure.
@@ -154,7 +153,6 @@ public struct TerminalView: View {
   /// The model that the view keeps when the host gives no model.
   @State private var ownModel = OwnModelSlot()
 
-  @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
 
   /// Makes the view of a terminal entry of a `SessionModel` (plan.md §3.8
@@ -207,11 +205,11 @@ public struct TerminalView: View {
       }
       OutputTextArea(model: model, output: output)
     }
-    .contentTile()
-    .terminalBlockFrame()
+    .terminalBlock()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(accessibilityLabel)
     .accessibilityIdentifier(Self.identifier)
+    .rowCardSectionOutset()
     .onChange(of: output, initial: true) {
       model.syncReadOnly(to: rows.text, colorRuns: output.colorRuns)
     }
@@ -226,32 +224,29 @@ public struct TerminalView: View {
     }
   }
 
-  /// The row with the command, the working directory and the status.
+  /// The header line (``RowHeader``): the symbol of a command, the command,
+  /// the working directory and the exit code of a failure, and the status.
   private var header: some View {
-    HStack(spacing: editorStyle.spacing.s) {
+    let command = entry.command
+    return RowHeader {
       EditorSymbolImage(.tool(.execute))
-        .symbolColumn()
-        .accessibilityHidden(true)
-      EditorLabel(verbatim: entry.command ?? Self.untitledCommand)
-        .editorTextColor(entry.command == nil ? .secondary : .primary)
-        .font(editorTheme.codeFont)
+    } title: {
+      RowTitle(command ?? Self.untitledCommand, look: command == nil ? .secondary : .primary)
+        .help(command ?? "")
         .accessibilityIdentifier(Self.commandIdentifier)
-      Spacer(minLength: editorStyle.spacing.s)
+    } detail: {
       if let cwd = entry.cwd?.rawValue {
-        EditorLabel(
-          verbatim: cwd, accessibilityLabel: String(localized: "Working directory \(cwd)", bundle: .module)
-        )
-        .editorTextColor(.secondary)
-        .font(editorTheme.font(for: .ui, style: .caption))
+        RowDetail(Text(verbatim: cwd))
+          .accessibilityLabel(String(localized: "Working directory \(cwd)", bundle: .module))
           .help(cwd)
           .accessibilityIdentifier(Self.cwdIdentifier)
       }
+      if let exitSummary {
+        OutputExitCode(summary: exitSummary, identifier: Self.exitCodeIdentifier)
+      }
+    } status: {
       status
-      // A terminal has no chevron: the empty disclosure column keeps its
-      // status symbol in the status column of the other rows.
-      RowDisclosureSlot()
     }
-    .editorBlockHeader()
   }
 
   /// The row that tells how many rows show, with the Show All button.
@@ -267,19 +262,22 @@ public struct TerminalView: View {
     }
   }
 
-  /// The status at the trailing edge of the header line: a progress
-  /// indicator with no text while the command runs, and the exit status
-  /// after it exits.
+  /// The status in the status column of the header line: the live status
+  /// symbol of the kit while the command runs, as a tool call that runs
+  /// shows it, and the exit status after it exits.
   @ViewBuilder private var status: some View {
     if let summary = exitSummary {
       OutputExitLabel(summary: summary, identifier: Self.footerIdentifier)
     } else {
-      EditorProgressView(label: Self.runningLabel)
-        .controlSize(.mini)
-        .symbolColumn()
-        .help(Self.runningLabel)
-        .accessibilityIdentifier(Self.progressIdentifier)
+      StatusSymbol(status: Self.runningStatus, identifier: Self.progressIdentifier)
     }
+  }
+
+  /// The status of a command that runs: the EditorKit status of a thing in
+  /// progress, with the label "Running".
+  static var runningStatus: EditorStatus {
+    let symbol = EditorSymbol.status(.inProgress)
+    return EditorStatus(systemName: symbol.systemImage, tone: symbol.tone, label: runningLabel, isLive: true)
   }
 
   /// The label of the progress indicator of a command that runs.

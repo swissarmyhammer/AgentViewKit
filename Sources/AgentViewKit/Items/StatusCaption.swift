@@ -26,14 +26,14 @@ struct StatusCaption: View {
   }
 }
 
-/// A status of the kit as its symbol only, with no text, as the status
-/// symbol of a tool call row (``ToolStatusImage``): EditorKit's
-/// `EditorSymbolImage` in the tone of the status, with the live symbol
-/// effect of a status that goes on.
+/// A status of the kit as its symbol only, with no text, for the status slot
+/// of a ``RowHeader``: the ``StatusGlyph`` of the status, with the one
+/// animation rule of the status symbols.
 ///
-/// The send state of a user message (``SendStateSymbol``) and the status of
-/// the MCP server of a ``ToolCallView`` that waits for the server show this
-/// view at the trailing edge of a header line (the user, 2026-12-05). The
+/// The send state of a user message (``SendStateSymbol``), the status of
+/// the MCP server of a ``ToolCallView`` that waits for the server, the
+/// status of a step of a plan and the status of a compaction show this
+/// view in the status column of their header line (the user, 2026-12-06). The
 /// symbol is one accessibility element with the image trait. Its label is
 /// the label of the status, and its help tag is the detail of the status,
 /// or the label when the status has no detail.
@@ -46,8 +46,7 @@ struct StatusSymbol: View {
   let identifier: String
 
   var body: some View {
-    EditorSymbolImage(systemName: status.systemImage, tone: status.tone)
-      .liveSymbolEffect(isActive: status.isLive)
+    StatusGlyph(status)
       .accessibilityElement()
       .accessibilityAddTraits(.isImage)
       .accessibilityLabel(status.label)

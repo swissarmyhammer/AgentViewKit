@@ -23,10 +23,10 @@ import Testing
   static let output = "Building...\nBuild complete."
 
   /// The exit code of a command that failed.
-  static let failureExitCode = 1
+  nonisolated static let failureExitCode = 1
 
   /// The exit code of a command that completed.
-  static let successExitCode = 0
+  nonisolated static let successExitCode = 0
 
   /// The name of the signal that stopped a process.
   nonisolated static let signal = "SIGINT"
@@ -89,23 +89,19 @@ import Testing
     #expect(abs(status.midY - copy.midY) <= Self.tolerance, "status \(status) copy \(copy)")
   }
 
-  /// A production change that fails this test: the exit status stands
-  /// after the Copy button, or at the leading edge of the output, not just
-  /// before the Copy button.
-  @Test func theExitStatusOfACommandOutputStandsJustBeforeTheCopyButton() async throws {
+  /// A production change that fails this test: the Copy button stands after
+  /// the exit status, or the number of a failed exit stands between the two,
+  /// so the status and the button are not in the columns of the other rows.
+  @Test(arguments: [successExitCode, failureExitCode])
+  func theExitStatusOfACommandOutputStandsInTheColumnAfterTheCopyButton(exitCode: Int) async throws {
     let frames = await Self.frames(
       of: [CommandOutputView.footerIdentifier, CommandOutputView.copyIdentifier],
-      in: Self.commandOutput(exitCode: Self.failureExitCode))
+      in: Self.commandOutput(exitCode: exitCode))
     let status = try #require(frames[0])
     let copy = try #require(frames[1])
-    // The status ends with its symbol column (`symbolColumn()`), and the
-    // Copy button stands one spacing after it. The frame of the status is the
-    // frame of its symbol, which stands centered in its column, so the gap
-    // can also hold the half of the column that the symbol does not fill.
-    let gap = copy.minX - status.maxX
-    let most = EditorStyle.default.spacing.s + EditorStyle.defaultSymbolColumnWidth / 2
+    let column = EditorStyle.defaultSymbolColumnWidth + EditorStyle.default.spacing.s
 
-    #expect(gap >= EditorStyle.default.spacing.s - Self.tolerance && gap <= most, "gap \(gap)")
+    #expect(abs(status.midX - (copy.midX + column)) <= Self.tolerance, "status \(status) copy \(copy)")
   }
 
   /// A production change that fails this test: the exit status loses its
@@ -143,16 +139,38 @@ import Testing
     #expect(help == Self.failureLabel)
   }
 
-  /// A production change that fails this test: the exit status of a failed
-  /// command shows no number, or shows the full text ("Exit code 1"), so it
-  /// is not wider than the symbol of a success by the number only.
-  @Test func aFailedExitStatusIsWiderThanASuccessfulOne() async throws {
-    let failure = try #require(
-      await Self.frames(of: [CommandOutputView.footerIdentifier], in: Self.commandOutput(exitCode: 1))[0])
-    let success = try #require(
-      await Self.frames(of: [CommandOutputView.footerIdentifier], in: Self.commandOutput(exitCode: 0))[0])
+  /// A production change that fails this test: the header of a failed
+  /// terminal shows no number, or the number stands after the status
+  /// symbol, so the symbol is not in the status column.
+  @Test func theExitCodeOfAFailedTerminalStandsBeforeItsStatusSymbol() async throws {
+    let frames = await Self.frames(
+      of: [TerminalView.exitCodeIdentifier, TerminalView.footerIdentifier], in: try Self.terminal(exitCode: 1))
+    let code = try #require(frames[0])
+    let status = try #require(frames[1])
 
-    #expect(failure.width > success.width, "failure \(failure) success \(success)")
+    #expect(code.maxX <= status.minX + Self.tolerance, "code \(code) status \(status)")
+    #expect(abs(code.midY - status.midY) <= Self.tolerance, "code \(code) status \(status)")
+  }
+
+  /// A production change that fails this test: the header of a terminal
+  /// that completed shows a number beside its check symbol.
+  @Test func aSuccessfulTerminalShowsNoExitCode() async throws {
+    let frames = await Self.frames(of: [TerminalView.exitCodeIdentifier], in: try Self.terminal(exitCode: 0))
+
+    #expect(frames[0] == nil)
+  }
+
+  /// A production change that fails this test: the status symbol of a
+  /// failed exit and of a successful one have two widths, as when the number
+  /// of a failure is a part of the status, so the two do not stand in one
+  /// column.
+  @Test func theStatusSymbolOfEachExitStandsInOneColumn() async throws {
+    let failure = try #require(
+      await Self.frames(of: [TerminalView.footerIdentifier], in: try Self.terminal(exitCode: 1))[0])
+    let success = try #require(
+      await Self.frames(of: [TerminalView.footerIdentifier], in: try Self.terminal(exitCode: 0))[0])
+
+    #expect(abs(failure.midX - success.midX) <= Self.tolerance, "failure \(failure) success \(success)")
   }
 
   // MARK: - Shown text

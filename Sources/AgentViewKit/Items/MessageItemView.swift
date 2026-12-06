@@ -165,10 +165,8 @@ struct MessageLayout<Content: View, Trailing: View>: View {
   /// The sender of the message.
   let role: MessageRole
 
-  /// The view at the trailing edge of the header line, such as the send
-  /// state of a user message. It stands where a tool call row shows its
-  /// status symbol, so the status of each row of the transcript is in one
-  /// place (the user, 2026-12-05).
+  /// The view in the status column of the header line (``RowHeader``), such
+  /// as the send state of a user message.
   let trailing: Trailing
 
   /// The content below the header.
@@ -195,14 +193,7 @@ struct MessageLayout<Content: View, Trailing: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
-      HStack(spacing: editorStyle.spacing.s) {
-        MessageHeader(role: role)
-        Spacer(minLength: editorStyle.spacing.s)
-        trailing
-        // The disclosure column of the other rows: a message has no chevron,
-        // so its status symbol stands in the status column of a tool call.
-        RowDisclosureSlot()
-      }
+      MessageHeaderLine(role: role) { trailing }
       content
     }
     // Each paragraph of the message is in one linked reading group, also
@@ -215,6 +206,30 @@ struct MessageLayout<Content: View, Trailing: View>: View {
     // hidden child keeps SwiftUI from merging this view into the row, so
     // this view keeps its identifier. See `contentContainer(identifier:)`.
     .background { Color.clear.accessibilityHidden(true) }
+  }
+}
+
+/// The header line of a message: the symbol and the name of the sender, and
+/// a status in the status column (``RowHeader``).
+///
+/// ``MessageLayout`` shows it, and the flat form of a static row draws a
+/// picture of it (``TranscriptChromeLine/messageHeader(_:_:)``).
+struct MessageHeaderLine<Status: View>: View {
+  /// The sender of the message.
+  let role: MessageRole
+
+  /// The status in the status column, such as the send state of a user
+  /// message.
+  @ViewBuilder let status: Status
+
+  var body: some View {
+    RowHeader {
+      MessageHeader.symbol(of: role)
+    } title: {
+      MessageHeader(role: role)
+    } status: {
+      status
+    }
   }
 }
 
@@ -270,18 +285,5 @@ private struct MessageLayoutSample: View {
 #Preview("A very long agent message") {
   EditorScrollView {
     MessageLayoutSample(sample: .long)
-  }
-}
-
-/// The empty disclosure column of a transcript row with no chevron: one
-/// symbol column (`symbolColumn()`), the column where a thought or a tool
-/// call shows its chevron. With it, the status symbol of each row stands in
-/// one column (the user, 2026-12-05).
-struct RowDisclosureSlot: View {
-  var body: some View {
-    Color.clear
-      .frame(height: 0)
-      .symbolColumn()
-      .accessibilityHidden(true)
   }
 }

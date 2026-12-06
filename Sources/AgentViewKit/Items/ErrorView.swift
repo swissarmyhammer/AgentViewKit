@@ -24,6 +24,19 @@ public struct ErrorView: View {
   /// The accessibility identifier of the JSON data of an error entry.
   public static let dataIdentifier = "error-data"
 
+  /// The accessibility identifier of the error symbol in the status column
+  /// of the header line.
+  public static let statusIdentifier = "error-status"
+
+  /// The status of the row: the error symbol in the error tone, with the
+  /// label of a failed status.
+  ///
+  /// - Parameter symbolName: The SF Symbol name of the error.
+  /// - Returns: The status.
+  static func status(symbolName: String) -> EditorStatus {
+    EditorStatus(systemName: symbolName, tone: .error, label: EditorStatus(EditorSymbol.Status.failed).label)
+  }
+
   /// The text and the symbol of a card.
   public struct Content: Equatable, Sendable {
     /// The short title of the card.
@@ -68,16 +81,27 @@ public struct ErrorView: View {
   public var body: some View {
     let content = Self.content(code: entry.code.wireValue, message: entry.message)
     ContentTileStack {
-      // The text is the element of the card. A container element here merges
-      // into the element of an `ItemRow` and loses its identifier.
-      StatusTitleLayout(
-        title: content.title, explanation: content.detail,
-        identifier: Self.identifier
-      ) {
-        EditorSymbolImage(systemName: content.symbolName, tone: .error)
-          .accessibilityHidden(true)
+      // The title is the element of the card. A container element here
+      // merges into the element of an `ItemRow` and loses its identifier.
+      // A status never stands at the leading edge (the user, 2026-12-06):
+      // the neutral symbol in the symbol column shows what the row is, and
+      // the error symbol stands in the status column.
+      RowHeader {
+        EditorSymbolImage(systemName: AgentSymbol.errorRow, tone: .neutral)
+      } title: {
+        RowTitle(content.title)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(StatusTitleText.label(title: content.title, explanation: content.detail))
+          .accessibilityIdentifier(Self.identifier)
+      } status: {
+        StatusSymbol(status: Self.status(symbolName: content.symbolName), identifier: Self.statusIdentifier)
       }
     } body: {
+      // The title reads the detail, so the detail is hidden from VoiceOver.
+      EditorLabel(verbatim: content.detail)
+        .editorTextColor(.secondary)
+        .font(editorTheme.font(for: .ui, style: .callout))
+        .accessibilityHidden(true)
       if let data = entry.data?.prettyPrinted {
         // A read-only EditorKit view, so that the data is part of the one
         // selection of the thread (Docs/decisions/text-selection.md).
@@ -85,8 +109,7 @@ public struct ErrorView: View {
           .accessibilityIdentifier(Self.dataIdentifier)
       }
     }
-    .contentTile()
-    .inlineEdge(radius: editorStyle.radii.l)
+    .rowCard()
   }
 }
 

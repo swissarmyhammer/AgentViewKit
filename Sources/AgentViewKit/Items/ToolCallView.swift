@@ -401,14 +401,18 @@ public struct ToolCallView: View {
       ToolCallHeader(entry: entry, store: store, disclosure: disclosure)
     } body: {
       ToolCallWaitingStatus(entry: entry)
-      if disclosure.isExpanded {
-        ToolCallBody(entry: entry, registration: toolCallRegistry.registration(named: entry.name), editorStyle: editorStyle)
+      // An expanded call with nothing to show has the height of its header:
+      // an empty body takes a tile gap below the header.
+      let registration = toolCallRegistry.registration(named: entry.name)
+      if disclosure.isExpanded, ToolCallBody.hasContent(entry: entry, registration: registration) {
+        ToolCallBody(entry: entry, registration: registration, editorStyle: editorStyle)
           .equatable()
           .diffPlace(.toolCall)
+          .environment(\.rowCardTail, true)
           .contentContainer(identifier: Self.bodyIdentifier(for: id))
       }
     }
-    .contentTile()
+    .rowCard()
     .contentContainer(identifier: Self.identifier(for: id))
     .modifier(ToolCallLabel(entry: entry))
     // The row is a container with this call as its one child. The second
@@ -454,7 +458,6 @@ private struct ToolCallHeader: View {
   let disclosure: TranscriptToolCallHeader.Disclosure
 
   @Environment(\.toolCallConnectionState) private var connectionState
-  @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
 
   /// The search mark of the row of the call, or `nil`.
@@ -467,29 +470,38 @@ private struct ToolCallHeader: View {
     #endif
     // A stale live call shows the lost status (`ToolCallBackground`).
     let status = ToolCallBackground.shownStatus(of: entry)
-    return HStack(spacing: editorStyle.spacing.s) {
-      let header = TranscriptToolCallHeader(
-        title: ToolCallView.displayTitle(entry.shownTitle), kind: entry.shownKind, status: status,
-        disclosure: disclosure)
-      let serverStatus = connectionState?(entry)
-      ToolCallHeaderControl(header: header, title: title, identifier: ToolCallView.toggleIdentifier(for: id)) {
-        store.toggle(entry: .toolCall(entry))
-      }
-      // The status of the MCP server takes the place of the status of the
-      // call in the status column, so each row shows one status symbol in
-      // one column (the user, 2026-12-05). The symbol is an overlay, not a
-      // part of the button, so it keeps its own accessibility element. It
-      // stands one disclosure column and one space from the trailing edge.
-      .environment(\.toolCallHidesStatus, serverStatus != nil)
-      .overlay(alignment: .trailing) {
-        if let serverStatus {
-          StatusSymbol(status: EditorStatus(serverStatus), identifier: ConnectionRow.statusIdentifier(for: serverStatus))
-            .symbolColumn()
-            .padding(.trailing, editorStyle.symbolColumnWidth + editorStyle.spacing.s)
+    let header = TranscriptToolCallHeader(
+      title: ToolCallView.displayTitle(entry.shownTitle), kind: entry.shownKind, status: status,
+      disclosure: disclosure)
+    let serverStatus = connectionState?(entry)
+    let showsCaption = ToolCallBackground.showsBackgroundCaption(entry, shownStatus: status)
+    // The status of the MCP server takes the place of the status of the
+    // call in the status column, so each row shows one status symbol in one
+    // column (the user, 2026-12-05). The server status and the background
+    // caption stand in an overlay with the columns of the header
+    // (`RowHeader`), not in the button, so each keeps its own accessibility
+    // element. The header keeps the place of the two.
+    let covered = ToolCallHeaderCover(status: serverStatus != nil, caption: showsCaption)
+    return ToolCallHeaderControl(
+      header: header, title: title, identifier: ToolCallView.toggleIdentifier(for: id), covered: covered
+    ) {
+      store.toggle(entry: .toolCall(entry))
+    }
+    .overlay {
+      if covered.isAny {
+        RowHeader {
+          EmptyView()
+        } title: {
+          EmptyView()
+        } detail: {
+          if showsCaption {
+            BackgroundRunCaption()
+          }
+        } status: {
+          if let serverStatus {
+            StatusSymbol(status: EditorStatus(serverStatus), identifier: ConnectionRow.statusIdentifier(for: serverStatus))
+          }
         }
-      }
-      if ToolCallBackground.showsBackgroundCaption(entry, shownStatus: status) {
-        BackgroundRunCaption()
       }
     }
   }
@@ -525,15 +537,18 @@ struct ToolCallHeaderControl: View {
   /// ``ToolCallView/toggleIdentifier(for:)``.
   let identifier: String
 
+  /// The parts of the header that an overlay of the row shows.
+  var covered = ToolCallHeaderCover()
+
   /// The action of a press on the button: it expands or collapses the call.
   let action: () -> Void
 
   var body: some View {
     switch header.disclosure {
     case .hidden:
-      ToolCallStillHeader(header: header, title: title)
+      ToolCallStillHeader(header: header, title: title, covered: covered)
     case .collapsed, .expanded:
-      ToolCallToggle(header: header, title: title, action: action)
+      ToolCallToggle(header: header, title: title, covered: covered, action: action)
         .accessibilityValue(
           header.disclosure.isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module)
         )
@@ -556,12 +571,15 @@ struct ToolCallToggle: View {
   /// The title as the button shows it, such as with the find highlight.
   let title: Text
 
+  /// The parts of the header that an overlay of the row shows.
+  var covered = ToolCallHeaderCover()
+
   /// The action of a press: it expands or collapses the call.
   let action: () -> Void
 
   var body: some View {
     EditorPlainButton(ToolCallView.accessibilityLabel(title: header.title, status: header.status), action: action) {
-      ToolCallHeaderLabel(header: header, title: title)
+      ToolCallHeaderLabel(header: header, title: title, covered: covered)
         .contentShape(Rectangle())
     }
   }
@@ -582,26 +600,36 @@ struct ToolCallStillHeader: View {
   /// The title as the header shows it, such as with the find highlight.
   let title: Text
 
+  /// The parts of the header that an overlay of the row shows.
+  var covered = ToolCallHeaderCover()
+
   @Environment(\.self) private var environment
   @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.chromeFont) private var chromeFont
 
   var body: some View {
-    ToolCallHeaderLabel(header: header, title: title)
+    ToolCallHeaderLabel(header: header, title: title, covered: covered)
       .foregroundStyle(editorStyle.buttons.tint.style(in: environment))
-      .font(chromeFont(editorStyle.buttons.captionStyle))
   }
 }
 
-/// The label of the header of a ``ToolCallView``: the symbol of the kind,
-/// the title, the status symbol and, when the call can expand, the
-/// disclosure symbol.
-extension EnvironmentValues {
-  /// Whether a tool call row hides the status symbol of the call, because
-  /// the status of its MCP server stands in the status column.
-  @Entry var toolCallHidesStatus = false
+/// The parts of the header of a ``ToolCallView`` that an overlay of the row
+/// shows in place of the header: the header keeps their place, and shows
+/// nothing there.
+nonisolated struct ToolCallHeaderCover: Hashable, Sendable {
+  /// Whether the overlay shows the status of the MCP server in the status
+  /// column, in place of the status of the call.
+  var status = false
+
+  /// Whether the overlay shows the background caption in the detail slot.
+  var caption = false
+
+  /// Whether the overlay shows a part.
+  var isAny: Bool { status || caption }
 }
 
+/// The label of the header of a ``ToolCallView``: a ``RowHeader`` with the
+/// symbol of the kind, the title, the chevron when the call can expand, and
+/// the status symbol in the last column.
 private struct ToolCallHeaderLabel: View {
   /// The header data: the title, the kind, the status and the open state.
   let header: TranscriptToolCallHeader
@@ -609,42 +637,29 @@ private struct ToolCallHeaderLabel: View {
   /// The title as the label shows it, such as with the find highlight.
   let title: Text
 
-  @Environment(\.editorStyle) private var editorStyle
-
-  /// Whether the row shows the status of its MCP server in the status
-  /// column in place of the status of the call.
-  @Environment(\.toolCallHidesStatus) private var hidesStatus
+  /// The parts of the header that an overlay of the row shows.
+  let covered: ToolCallHeaderCover
 
   var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
+    RowHeader {
       EditorSymbolImage(.tool(.init(header.kind)))
-        .symbolColumn()
-      title
-        .lineLimit(1)
-        .truncationMode(.middle)
-      Spacer(minLength: editorStyle.spacing.s)
-      statusGlyph
-        .opacity(hidesStatus ? 0 : 1)
-        .symbolColumn()
+    } title: {
+      RowTitle(title)
+    } detail: {
+      if covered.caption {
+        // The overlay shows the caption. This copy keeps its place, so the
+        // title does not go below the caption.
+        BackgroundRunCaption().hidden().accessibilityHidden(true)
+      }
+    } action: {
       if header.disclosure != .hidden {
-        EditorSymbolImage(.action(.disclosure))
-          .rotationEffect(header.disclosure.isExpanded ? ReasoningView.expandedChevronAngle : .zero)
-          .symbolColumn()
-      } else {
-        RowDisclosureSlot()
+        RowChevron(isExpanded: header.disclosure.isExpanded)
+      }
+    } status: {
+      if !covered.status {
+        StatusGlyph(EditorStatus(header.status))
       }
     }
-  }
-
-  /// The status symbol, with the symbol effects of the row. The live symbol
-  /// effect of a pending or running call shows that the call is live, so the
-  /// row shows no separate spinner. EditorKit's `liveSymbolEffect(isActive:)`
-  /// comes last, so under Reduce Motion it also removes the bounce.
-  private var statusGlyph: some View {
-    ToolStatusImage(status: header.status)
-      .contentTransition(.symbolEffect(.replace))
-      .symbolEffect(.bounce, value: header.status == .completed)
-      .liveSymbolEffect(isActive: EditorStatus(header.status).isLive)
   }
 }
 
@@ -708,6 +723,24 @@ struct ToolCallBody: View, Equatable {
     self.editorStyle = editorStyle
   }
 
+  /// Tells if the expanded body of an entry shows a view: a registered
+  /// view, the link of an `agents` call, a location, the raw input, a part
+  /// of the content or the raw output.
+  ///
+  /// ``ToolCallView`` shows no body for an entry with nothing to show, so
+  /// the card of such a call has the height of its header, expanded or not.
+  ///
+  /// - Parameters:
+  ///   - entry: The tool call entry.
+  ///   - registration: The registration of the tool name of the entry, or
+  ///     `nil` for the default body.
+  /// - Returns: `true` when the body shows a view.
+  @MainActor static func hasContent(entry: ToolCallEntry, registration: ToolCallRegistry.Registration?) -> Bool {
+    registration != nil || entry.rawInput != nil || entry.rawOutput != nil || !entry.content.isEmpty
+      || !entry.locations.isEmpty || entry.childSession != nil
+      || ToolCallChildLink.isFinishedAgentCall(name: entry.name, status: entry.status)
+  }
+
   /// Tells whether two bodies show the same entry object in the same style,
   /// with the same registration of the tool name.
   ///
@@ -739,8 +772,57 @@ struct ToolCallBody: View, Equatable {
     }
   }
 
+  /// One view of the default body.
+  private enum Item {
+    /// The location chips.
+    case locations([ToolCallLocationChips.Location])
+
+    /// The raw input.
+    case input(FoundationModelsACP.JSONValue)
+
+    /// One part of the content, with its position in the content.
+    case part(Int, ToolCallPart)
+
+    /// The raw output.
+    case output(FoundationModelsACP.JSONValue)
+  }
+
+  /// The views of the default body, from the top.
+  ///
+  /// - Parameters:
+  ///   - locations: The location chips that the body shows.
+  ///   - parts: The parts of the content.
+  /// - Returns: The views.
+  private func items(locations: [ToolCallLocationChips.Location], parts: [ToolCallPart]) -> [Item] {
+    (locations.isEmpty ? [] : [.locations(locations)])
+      + (entry.rawInput.map { [.input($0)] } ?? [])
+      + parts.enumerated().map { .part($0.offset, $0.element) }
+      + (entry.rawOutput.map { [.output($0)] } ?? [])
+  }
+
+  /// Tells if a view of the default body is a section of the card of the
+  /// call (``SwiftUI/View/rowCardSection(fill:)``): a code block of the raw
+  /// input or output, or the output of a command.
+  ///
+  /// - Parameters:
+  ///   - item: The view.
+  ///   - showsCommandOutput: `true` when a text block shows through
+  ///     ``CommandOutputView``.
+  /// - Returns: `true` for a section.
+  private static func isSection(_ item: Item, showsCommandOutput: Bool) -> Bool {
+    switch item {
+    case .locations: false
+    case .input, .output: true
+    case .part(_, let part): part.isCommandOutput(showsCommandOutput: showsCommandOutput)
+    }
+  }
+
   /// The default body: the locations, the raw input, each part of the
   /// content, and the raw output.
+  ///
+  /// The tile gap stands between two views. Two sections that are adjacent
+  /// have no gap: one rule divides them. The last view is the end of the
+  /// card of the call.
   ///
   /// - Parameter id: The text identity of the call.
   /// - Returns: The body view.
@@ -748,28 +830,48 @@ struct ToolCallBody: View, Equatable {
     let parts = entry.parts
     let locations = Self.chipLocations(entry.locations, notShownBy: parts, id: id)
     let showsCommandOutput = entry.shownKind == .execute && !parts.contains(where: \.isTerminal)
-    return VStack(alignment: .leading, spacing: editorStyle.tile.gap) {
+    let items = items(locations: locations, parts: parts)
+    let sections = items.map { Self.isSection($0, showsCommandOutput: showsCommandOutput) }
+    return VStack(alignment: .leading, spacing: .zero) {
       ToolCallChildLink(entry: entry)
-      if !locations.isEmpty {
-        ToolCallLocationChips(locations: locations)
-          .contentContainer(identifier: ToolCallView.locationsIdentifier(for: id))
+        .padding(.bottom, editorStyle.tile.gap)
+      ForEach(items.indices, id: \.self) { index in
+        let joinsPrevious = index > 0 && sections[index] && sections[index - 1]
+        let joinsNext = index + 1 < items.count && sections[index] && sections[index + 1]
+        itemView(items[index], id: id, showsCommandOutput: showsCommandOutput)
+          .environment(\.rowCardTail, index == items.count - 1)
+          .environment(\.rowCardSectionJoinsNext, joinsNext)
+          .padding(.top, index == 0 || joinsPrevious ? .zero : editorStyle.tile.gap)
       }
-      if let rawInput = entry.rawInput {
-        jsonBlock(
-          rawInput, title: String(localized: "Input", bundle: .module),
-          identifier: ToolCallView.inputIdentifier(for: id))
-          .contentContainer(identifier: ToolCallView.inputIdentifier(for: id))
-      }
-      ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-        partView(part, index: index, showsCommandOutput: showsCommandOutput)
-          .contentContainer(identifier: ToolCallView.contentIdentifier(for: id, index: index))
-      }
-      if let rawOutput = entry.rawOutput {
-        jsonBlock(
-          rawOutput, title: String(localized: "Output", bundle: .module),
-          identifier: ToolCallView.outputIdentifier(for: id))
-          .contentContainer(identifier: ToolCallView.outputIdentifier(for: id))
-      }
+    }
+  }
+
+  /// One view of the default body.
+  ///
+  /// - Parameters:
+  ///   - item: The view to make.
+  ///   - id: The text identity of the call.
+  ///   - showsCommandOutput: `true` when a text block shows through
+  ///     ``CommandOutputView``.
+  /// - Returns: The view.
+  @ViewBuilder private func itemView(_ item: Item, id: String, showsCommandOutput: Bool) -> some View {
+    switch item {
+    case .locations(let locations):
+      ToolCallLocationChips(locations: locations)
+        .contentContainer(identifier: ToolCallView.locationsIdentifier(for: id))
+    case .input(let rawInput):
+      jsonBlock(
+        rawInput, title: String(localized: "Input", bundle: .module),
+        identifier: ToolCallView.inputIdentifier(for: id))
+        .contentContainer(identifier: ToolCallView.inputIdentifier(for: id))
+    case .part(let index, let part):
+      partView(part, index: index, showsCommandOutput: showsCommandOutput)
+        .contentContainer(identifier: ToolCallView.contentIdentifier(for: id, index: index))
+    case .output(let rawOutput):
+      jsonBlock(
+        rawOutput, title: String(localized: "Output", bundle: .module),
+        identifier: ToolCallView.outputIdentifier(for: id))
+        .contentContainer(identifier: ToolCallView.outputIdentifier(for: id))
     }
   }
 
@@ -837,10 +939,14 @@ struct ToolCallBody: View, Equatable {
     switch part {
     case .block(let block):
       if showsCommandOutput, case .text(let text) = block {
+        // The header of the call shows the command and the status of the
+        // call, so the section shows them no second time (the user,
+        // 2026-12-06).
         CommandOutputView(
           command: ToolCallView.command(from: entry.rawInput),
           output: text.text,
-          exitCode: ToolCallView.exitCode(from: entry.rawOutput))
+          exitCode: ToolCallView.exitCode(from: entry.rawOutput),
+          place: .toolCall)
       } else {
         ContentBlockView(block: block, id: partID)
       }
@@ -1045,14 +1151,8 @@ struct BackgroundRunCaption: View {
   /// The accessibility identifier of the caption.
   static let identifier = "tool-call-background"
 
-  @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.themeSecondary) private var themeSecondary
-
   var body: some View {
-    Text("Running in the background", bundle: .module)
-      .font(editorTheme.font(for: .ui, style: .caption))
-      .foregroundStyle(themeSecondary)
-      .lineLimit(1)
+    RowDetail(Text("Running in the background", bundle: .module))
       .accessibilityIdentifier(Self.identifier)
   }
 }

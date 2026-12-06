@@ -34,6 +34,14 @@ nonisolated public enum MessageRole: Sendable, Hashable, CaseIterable {
     }
   }
 
+  /// The SF Symbol name of the sender.
+  var systemImage: String {
+    switch self {
+    case .user: AgentSymbol.user
+    case .assistant: AgentSymbol.agent
+    }
+  }
+
   /// The accessibility label of a message of the role.
   public var accessibilityLabel: String {
     switch self {
@@ -55,8 +63,6 @@ public struct MessageHeader: View {
   /// The sender of the message.
   let role: MessageRole
 
-  @Environment(\.editorTheme) private var editorTheme
-
   /// Makes the header of a message.
   ///
   /// - Parameter role: The sender of the message.
@@ -65,9 +71,17 @@ public struct MessageHeader: View {
   }
 
   public var body: some View {
-    Text(role.title)
-      .font(editorTheme.uiFont.weight(.semibold))
+    RowTitle(role.title, look: .sender)
       .accessibilityIdentifier(Self.roleIdentifier)
+  }
+
+  /// The symbol of a sender, for the symbol slot of the header line of a
+  /// message (``RowHeader``).
+  ///
+  /// - Parameter role: The sender of the message.
+  /// - Returns: The symbol, in the neutral tone.
+  static func symbol(of role: MessageRole) -> EditorSymbolImage {
+    EditorSymbolImage(systemName: role.systemImage, tone: .neutral)
   }
 }
 

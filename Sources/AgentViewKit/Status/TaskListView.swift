@@ -37,9 +37,6 @@ public struct TaskListView: View {
   /// The plan entry to show.
   let entry: PlanTranscriptEntry
 
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.editorTheme) private var editorTheme
-
   /// Makes the task list of one plan entry of a `SessionModel`, for the row
   /// of the entry in the transcript.
   ///
@@ -174,7 +171,7 @@ public struct TaskListView: View {
   /// `planId` changes this view in place.
   public var body: some View {
     let key = entry.id.rowKey
-    VStack(alignment: .leading, spacing: editorStyle.spacing.m) {
+    ContentTileStack {
       if let unknown = entry.unknownContent {
         JSONDisclosure(
           id: key,
@@ -183,56 +180,55 @@ public struct TaskListView: View {
           identifier: TaskListView.unknownContentIdentifier(row: key),
           isExpanded: false)
       } else {
-        Text(TaskListView.headerText(for: entry.entries))
-          .font(editorTheme.font(for: .ui, style: .headline))
-          .accessibilityIdentifier(TaskListView.planIdentifier(row: key))
-        // An entry has no padding of its own (^rgsq3k4), so the stack spaces
-        // the entries.
-        VStack(alignment: .leading, spacing: editorStyle.spacing.l) {
-          ForEach(Array(entry.entries.enumerated()), id: \.offset) { index, item in
-            PlanEntryRow(entry: item)
-              .accessibilityIdentifier(TaskListView.entryIdentifier(row: key, index: index))
-          }
+        RowHeader {
+          EditorSymbolImage(systemName: AgentSymbol.plan, tone: .neutral)
+        } title: {
+          RowTitle(TaskListView.headerText(for: entry.entries))
+            .accessibilityIdentifier(TaskListView.planIdentifier(row: key))
+        }
+      }
+    } body: {
+      if entry.unknownContent == nil {
+        ForEach(Array(entry.entries.enumerated()), id: \.offset) { index, item in
+          PlanEntryRow(entry: item)
+            .accessibilityIdentifier(TaskListView.entryIdentifier(row: key, index: index))
         }
       }
     }
+    .rowCard()
   }
 }
 
-/// One entry in ``TaskListView``.
+/// One step of a plan: a ``RowHeader`` with the symbol of the priority, the
+/// text, and the status symbol in the status column, the last one, where
+/// each row of a conversation shows its status (the user, 2026-12-06).
+///
+/// The text can wrap. The text of a cancelled step has a strikethrough and
+/// the secondary color.
 private struct PlanEntryRow: View {
-  /// The ACP entry to show.
+  /// The step.
   let entry: FoundationModelsACP.PlanEntry
 
-  @Environment(\.editorStyle) private var editorStyle
   @Environment(\.transcriptSearchMark) private var searchMark
+  @Environment(\.editorTheme) private var editorTheme
 
   var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      // Each status symbol stands in the symbol column of the style, so the
-      // text of the entries lines up.
-      statusSymbol
-        .symbolColumn()
-        .help(EditorStatus(entry.status).summary)
+    RowHeader {
+      EditorSymbolImage(systemName: TaskListView.prioritySymbol(entry.priority), tone: .init(entry.priority))
+    } title: {
+      // The body font of the UI role: the height cache measures the label
+      // in this font (`TranscriptRowRule.planRow(_:)`).
       EditorLabel(TaskListView.entryText(entry))
         .editorTextColor(entry.status == .cancelled ? .secondary : .primary)
         .editorMarks(TaskListView.entryMarks(entry, mark: searchMark))
-      Spacer(minLength: editorStyle.spacing.s)
-      EditorSymbolImage(systemName: TaskListView.prioritySymbol(entry.priority), tone: .init(entry.priority))
-        .help(TaskListView.priorityLabel(entry.priority))
+        .font(editorTheme.font(for: .ui, style: .body))
+    } status: {
+      StatusGlyph(EditorStatus(entry.status))
     }
+    .help(TaskListView.entryLabel(entry))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(TaskListView.entryLabel(entry))
     .accessibilityAddTraits(.isStaticText)
-  }
-
-  /// The symbol of the status: the symbol of the EditorKit status token of
-  /// the ACP status (`EditorStatus`), in its tone. An entry in progress shows
-  /// its symbol with the live symbol effect, as a running tool call does.
-  /// Under Reduce Motion, the symbol does not move.
-  private var statusSymbol: some View {
-    let status = EditorStatus(entry.status)
-    return EditorSymbolImage(systemName: status.systemImage, tone: status.tone, isLive: status.isLive)
   }
 }
 

@@ -46,8 +46,8 @@ import Testing
   /// caption, in points.
   static let toolsSqueezedWidth: CGFloat = 32
 
-  /// The accessibility value of a toggle that is on.
-  static let toggleOnValue = "1"
+  /// The accessibility value of the expand button of a row that is open.
+  static let expandedValue = "Expanded"
 
   /// The Session Options menu of a session with the preview options.
   static var sessionOptions: some View {
@@ -193,9 +193,10 @@ import Testing
   // MARK: - Reasoning
 
   /// A production change that fails this test: the expand button of a
-  /// reasoning is a plain button whose title swaps, so VoiceOver reads no on
-  /// or off state.
-  @Test func aPressOfTheReasoningToggleTurnsItOn() throws {
+  /// reasoning has no accessibility value, or a title that swaps, so
+  /// VoiceOver reads no open or closed state. The value is the value of the
+  /// header button of a tool call.
+  @Test func aPressOfTheReasoningToggleMakesItsValueExpanded() throws {
     let entry = try #require(PreviewFixtures.firstEntry(in: .previewSample, as: ThoughtEntry.self))
     let store = ExpandedBlocksStore()
     store.collapse(entry: .thought(entry))
@@ -206,6 +207,6 @@ import Testing
 
     try harness.perform(.press, on: toggle)
 
-    #expect(harness.element(identifier: toggle)?.value == Self.toggleOnValue)
+    #expect(harness.element(identifier: toggle)?.value == Self.expandedValue)
   }
 }

@@ -48,8 +48,6 @@ struct TranscriptMessageView<Accessory: View>: View {
   @ViewBuilder let accessory: Accessory
 
   @Environment(\.messageFooter) private var footer
-  @Environment(\.editorStyle) private var editorStyle
-
   /// Makes the view of a message entry, with an accessory at the trailing
   /// edge of its header line.
   ///
@@ -66,23 +64,18 @@ struct TranscriptMessageView<Accessory: View>: View {
     #if DEBUG
       BodyEvaluationCounter.note(ItemRow.contentCounterKey(for: key))
     #endif
-    // The inset of a tile (`tile.padding`), as the thought, tool call and
-    // terminal rows have, so the header line, the text and the status symbol
-    // of a message stand in the columns of the other rows (the user,
-    // 2026-12-05).
-    let inset = editorStyle.tile.padding
     return MessageLayout(id: key, role: entry.role) {
       accessory
     } content: {
-      // A code block goes out of the inset, so it has the edges of a
-      // terminal tile (the user, 2026-12-06).
+      // With no footer, the content is the end of the card, so a code block
+      // at the end of the content has no rule below it.
       EntryContentView(content: entry.content, id: key)
-        .environment(\.codeBlockOutset, inset)
+        .environment(\.rowCardTail, footer == nil)
       if let footer {
         footer.content(entry)
       }
     }
-    .padding(inset)
+    .rowCard()
     .agentItemScope(AgentScopeKind.message(rowKey: key), subject: entry.transcriptEntry)
   }
 }

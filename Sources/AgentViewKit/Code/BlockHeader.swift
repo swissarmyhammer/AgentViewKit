@@ -6,9 +6,9 @@ import SwiftUI
 /// The header of a block: a title, buttons and a line (user decision,
 /// 2026-11-21). Each block of ``AttachmentInspector`` shows its header with
 /// this view, so the headers have the same spacing and the same look. The
-/// header of a ``CodeBlockView`` (``CodeBlockHeader``) has the layout of the
-/// header of a ``TerminalView`` (the user, 2026-12-06), and has the caption
-/// font and the secondary color of this view.
+/// header of a ``CodeBlockView`` (``CodeBlockHeader``) is the header line of
+/// the rows of a conversation (``RowHeader``, the user, 2026-12-06), not this
+/// view.
 ///
 /// When the title and the buttons fit on one line, the title is at the
 /// leading edge, the buttons are at the trailing edge, and the line is under
@@ -74,8 +74,7 @@ struct BlockHeader<Title: View, Actions: View>: View {
 /// (``fitsOnOneLine(titleWidth:actionsWidth:spacing:available:)``), the
 /// title is at the leading edge and the buttons are at the trailing edge,
 /// with the same vertical center. The line is in the middle of the tile gap
-/// under the row, and takes no space in the layout, as the line of
-/// ``EditorBlockHeader`` does: the host puts the tile gap under the header.
+/// under the row, and takes no space in the layout: the host puts the tile gap under the header.
 /// When they do not fit, the title is at the top, the line is in the middle
 /// of a tile gap under the title, and the buttons are under the gap, at the
 /// leading edge. A header with no buttons stays on one line, and its title
@@ -288,7 +287,7 @@ struct BlockHeaderLayout: Layout {
   ///   - bounds: The bounds of the header.
   /// - Returns: The frame of the line.
   private func lineFrame(centeredAt top: CGFloat, height: CGFloat, in bounds: CGRect) -> CGRect {
-    let center = top + gap * EditorBlockHeader.separatorPlacement
+    let center = top + gap * Self.middle
     return CGRect(
       x: bounds.minX, y: center - height * Self.middle, width: bounds.width, height: height)
   }

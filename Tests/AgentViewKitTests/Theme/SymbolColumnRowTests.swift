@@ -21,8 +21,6 @@ enum LeadingSymbolRow: String, CaseIterable, Sendable {
   case activityEntry
   /// The title line of a status text (`StatusTitleLayout`, in a `StatusBar`).
   case statusBar
-  /// The title line of an error card (`StatusTitleLayout`, in an `ErrorView`).
-  case errorCard
   /// The title label of an artifact (`ArtifactView`), with the image of its
   /// file (`FileIcon`, D196) in the symbol column.
   case artifactTitle
@@ -31,12 +29,13 @@ enum LeadingSymbolRow: String, CaseIterable, Sendable {
   /// is the widest part of each view.
   static let text = "The agent reads the file and changes the parser"
 
-  /// The number of symbol columns of the row. A tool call and a terminal
-  /// header also have the status column and the disclosure column at their
-  /// trailing edge (the user, 2026-12-05).
+  /// The number of symbol columns of the row. A row with the header line of
+  /// the conversation rows (``RowHeader``) has three columns: the symbol
+  /// column, the action column and the status column. An empty column keeps
+  /// its width (the user, 2026-12-06).
   var symbolColumns: CGFloat {
     switch self {
-    case .toolCall, .terminalHeader: 3
+    case .toolCall, .terminalHeader, .planEntry, .activityEntry: 3
     default: 1
     }
   }
@@ -64,9 +63,6 @@ enum LeadingSymbolRow: String, CaseIterable, Sendable {
         title: Self.text, explanation: "", symbolName: EditorSymbol.severity(.warning).systemImage,
         identifier: rawValue)
       return AnyView(StatusBar(message: message, action: nil))
-    case .errorCard:
-      let item = PreviewTranscriptItem.error(code: .internalError, message: Self.text)
-      return AnyView(ErrorView(entry: try #require(PreviewFixtures.entry(item, as: ErrorEntry.self))))
     case .artifactTitle:
       let artifact = ArtifactPayload(id: rawValue, title: Self.text, type: UTType.plainText.identifier, inlineText: "")
       return AnyView(ArtifactView(artifact: artifact))

@@ -1,3 +1,4 @@
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 import Testing
@@ -14,9 +15,18 @@ import Testing
   /// The title of the tool call.
   static let title = "Read the parser"
 
-  /// The tool call entry of each test: a completed read.
+  /// The tool call entry of each test: a completed read with a raw input.
+  /// An expanded call with nothing to show has no body, so the call has an
+  /// input.
   static func entry() throws -> ToolCallEntry {
-    let item = PreviewTranscriptItem.toolCall(title: title, kind: .read, status: .completed)
+    let item = PreviewTranscriptItem.update(
+      .toolCallUpdate(
+        ToolCallUpdate(
+          toolCallId: ToolCallId(rawValue: "output-hidden"),
+          kind: .value(.read),
+          rawInput: .value(.object(["path": .string("Parser.swift")])),
+          status: .value(.completed),
+          title: .value(title))))
     return try #require(PreviewFixtures.entry(item, as: ToolCallEntry.self))
   }
 

@@ -456,8 +456,11 @@ extension MessageActions {
   }
 }
 
-/// The layout of the buttons of a row of message actions: one horizontal
-/// stack of controls, with no captions (card ^grwk69d).
+/// The layout of the buttons of a row of message actions: one line of
+/// controls in the symbol columns of the header line of the message
+/// (``RowColumnLine``), with no captions (card ^grwk69d). The first button
+/// stands below the symbol of the sender, and each two buttons stand one
+/// column step apart (the user, 2026-12-06).
 ///
 /// ``MessageActions`` and the picture of its chrome line
 /// (``MessageActionsLookView``) lay out their buttons in it, so the two
@@ -467,7 +470,7 @@ struct MessageActionsLayout<Content: View>: View {
   @ViewBuilder let content: Content
 
   var body: some View {
-    ControlStack(.horizontal) {
+    RowColumnLine {
       content
     }
     .editorButtonCaptions(.hidden)

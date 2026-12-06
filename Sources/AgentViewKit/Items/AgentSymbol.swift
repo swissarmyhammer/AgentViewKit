@@ -77,6 +77,21 @@ nonisolated enum AgentSymbol {
   /// The symbol of an agent.
   static let agent = "cpu"
 
+  /// The symbol of the user, in the header line of a user message.
+  static let user = "person"
+
+  /// The symbol of an error that the agent sent, in the header line of its
+  /// row. It shows what the row is. The status column of the row shows the
+  /// error status.
+  static let errorRow = "exclamationmark.bubble"
+
+  /// The symbol of a plan, in the header line of its row.
+  static let plan = "checklist"
+
+  /// The symbol of a message from another session, in the header line of
+  /// its row.
+  static let sessionMessage = "bubble.left.and.bubble.right"
+
   /// The symbol of a sign-in to an agent: the title of the auth card and its
   /// Sign In button.
   static let signIn = "person.badge.shield.checkmark"

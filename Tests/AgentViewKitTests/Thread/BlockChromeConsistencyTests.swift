@@ -9,8 +9,8 @@ import Testing
 /// A code block in an agent message and a terminal show a command in one
 /// chrome (the user, 2026-12-06): the two blocks have the same edges, the
 /// title of the code block stands where the command of the terminal stands,
-/// and the Copy button of the code block stands in the disclosure column of
-/// the rows.
+/// and the Copy button of the code block stands in the column
+/// before the status column of the rows.
 ///
 /// The test lays out one `ConversationView` with an agent message that holds
 /// a shell code block and a terminal, in a window that is never ordered in
@@ -115,15 +115,15 @@ import Testing
   }
 
   /// A production change that fails this test: the Copy button of the code
-  /// block stands in no column, so it does not stand in the disclosure
-  /// column after the status column of a terminal.
-  @Test func theCopyButtonOfTheCodeBlockStandsInTheDisclosureColumn() async throws {
+  /// block stands in no column, or stands in the status column of a
+  /// terminal, so an icon that is no status stands where a status stands.
+  @Test func theCopyButtonOfTheCodeBlockStandsInTheColumnBeforeTheStatusColumn() async throws {
     let frames = await Self.frames()
     let copy = try Self.frame(CodeBlockView.copyIdentifier, in: frames)
     let exit = try Self.frame(TerminalView.footerIdentifier, in: frames)
     let column = EditorStyle.defaultSymbolColumnWidth + EditorStyle.default.spacing.s
 
-    #expect(abs(copy.midX - (exit.midX + column)) <= Self.tolerance, "copy \(copy) exit \(exit)")
+    #expect(abs(copy.midX - (exit.midX - column)) <= Self.tolerance, "copy \(copy) exit \(exit)")
   }
 
   // MARK: - The chrome rule of the height cache and the flat row

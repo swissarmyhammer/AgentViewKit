@@ -1,6 +1,7 @@
 #if DEBUG
   import AgentViewKit
   import AgentViewKitTestSupport
+  import EditorStyle
   import EditorTestSupport
   import Foundation
   import FoundationModelsACP
@@ -232,9 +233,30 @@
       defer { harness.close() }
 
       #expect(harness.element(identifier: CommandOutputView.identifier) != nil)
-      #expect(harness.element(identifier: CommandOutputView.footerIdentifier) != nil)
+      // The header of the call shows the status of the call, so the section
+      // of a command that completed shows no second status (the user,
+      // 2026-12-06).
+      #expect(harness.element(identifier: CommandOutputView.footerIdentifier) == nil)
       #expect(
         harness.element(identifier: ToolCallView.outputIdentifier(for: call.id.rowKey)) != nil)
+    }
+
+    /// A production change that fails this test: the section of the command
+    /// output in a call drops the exit status of a failure, or the number of
+    /// its exit code.
+    @Test func theCommandOutputOfAFailedExecuteCallShowsItsExitStatusAndItsExitCode() async throws {
+      let fields = #"""
+        "title": "Build", "kind": "execute", "status": "failed",
+        "rawInput": {"command": "swift build"}, "rawOutput": {"exitCode": 1},
+        "content": [{"type": "content", "content": {"type": "text", "text": "error: no such module"}}]
+        """#
+      let (session, call) = try await Self.openCall(id: "execute-call-failed", fields: fields)
+      defer { session.close() }
+      let harness = Self.mount(call, store: Self.makeExpandedStore(for: call))
+      defer { harness.close() }
+
+      #expect(harness.element(identifier: CommandOutputView.footerIdentifier)?.label == "Exit code 1")
+      #expect(harness.element(identifier: CommandOutputView.exitCodeIdentifier) != nil)
     }
 
     @Test func aTerminalPartShowsALabelWithTheTerminalID() async throws {
@@ -319,8 +341,13 @@
     }
 
     /// A diff in a tool call is no tile of its own (card ^tgjr9xg): its file
-    /// chips and its detail start on the leading edge of the other blocks of
-    /// the expanded body.
+    /// chips and its detail start on the leading edge of the content of the
+    /// other blocks of the expanded body.
+    ///
+    /// The raw input and the raw output are sections of the card of the call
+    /// (the user, 2026-12-06): each one has the whole width of the card, and
+    /// its header line and its code start one card inset after its leading
+    /// edge. The test compares where the content of each block starts.
     @Test func theDiffChipsTheDiffTextAndTheOtherBlocksShareOneLeadingEdge() async throws {
       let (session, call) = try await Self.openCall(
         id: "diff-edge-call", fields: try Self.editFields())
@@ -328,6 +355,7 @@
       let harness = Self.mount(call, store: Self.makeExpandedStore(for: call))
       defer { harness.close() }
       let key = call.id.rowKey
+      let sections = [ToolCallView.inputIdentifier(for: key), ToolCallView.outputIdentifier(for: key)]
       let identifiers = [
         ToolCallView.locationsIdentifier(for: key), ToolCallView.inputIdentifier(for: key),
         DiffView.fileChipIdentifier(for: DiffViewHostedTests.firstPath), DiffView.detailIdentifier,
@@ -335,7 +363,8 @@
       ]
 
       let edges = try identifiers.map { identifier in
-        try #require(harness.frame(identifier: identifier), "\(identifier)").minX
+        let edge = try #require(harness.frame(identifier: identifier), "\(identifier)").minX
+        return sections.contains(identifier) ? edge + EditorStyle.default.tile.padding : edge
       }
       let first = try #require(edges.first)
       for (identifier, edge) in zip(identifiers, edges) {

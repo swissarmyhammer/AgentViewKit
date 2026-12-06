@@ -175,12 +175,12 @@
       let header = try Self.compactionHeader(in: harness)
       let error = try Self.compactionError(in: harness)
 
-      // The frame of the header text is the title. Below it stands the status,
-      // one line of the text style of the error, and then the gap of the tile.
-      let statusLine = EditorStyle.default.spacing.xs + error.height
-
+      // The frame of the header text is the title. The status of the
+      // compaction is a symbol in the status column of the header line, not
+      // a line of text below the title, so the gap of the tile stands
+      // directly below the title (the user, 2026-12-06).
       ContentTileInsetHostedTests.expectLength(
-        header.minY - error.maxY, is: statusLine + Self.themedGap, "header-to-body gap")
+        header.minY - error.maxY, is: Self.themedGap, "header-to-body gap")
     }
 
     @Test func theThemedPaddingInsetsTheTileWithNoBorder() async throws {

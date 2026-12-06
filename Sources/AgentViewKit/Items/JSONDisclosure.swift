@@ -5,8 +5,9 @@ import EditorTheme
 import FoundationModelsACP
 import SwiftUI
 
-/// A collapsible block with a title and a monospaced JSON text (plan.md §9 A2),
-/// in EditorKit's `EditorDisclosure`.
+/// A collapsible block with a title and a monospaced JSON text (plan.md §9 A2):
+/// a disclosure group with the header line of each row (``RowDisclosureStyle``),
+/// in a row card, or with no card when it is in the card of another row.
 ///
 /// ``UnknownItemView`` uses this view. The expanded state is in the
 /// ``ExpandedBlocksStore`` of the environment, keyed by the record id. When
@@ -29,9 +30,6 @@ struct JSONDisclosure: View {
   @State private var ownStore: ExpandedBlocksStore
 
   @Environment(\.expandedBlocksStore) private var environmentStore
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.editorTheme) private var editorTheme
-
   /// Makes the block.
   ///
   /// - Parameters:
@@ -55,8 +53,7 @@ struct JSONDisclosure: View {
   var body: some View {
     let store = environmentStore ?? ownStore
     let id = id
-    EditorDisclosure(
-      title,
+    DisclosureGroup(
       isExpanded: Binding(
         get: { store.isExpanded(id: id) },
         set: { isExpanded in
@@ -72,17 +69,48 @@ struct JSONDisclosure: View {
       // selection of the thread (Docs/decisions/text-selection.md).
       PreviewField(.code(json, language: LanguageID("json")))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, editorStyle.tile.gap)
     } label: {
       // The identifier names the header, the disclosure element with the
       // title as its label. On the disclosure, it would name the container
-      // of `EditorDisclosure`, which has no label, and which SwiftUI can
-      // merge into the container of a row (`contentContainer(identifier:)`).
-      Text(title)
-        .lineLimit(1)
+      // of the group, which has no label, and which SwiftUI can merge into
+      // the container of a row (`contentContainer(identifier:)`).
+      RowTitle(title)
         .accessibilityIdentifier(identifier)
     }
-    .contentTile()
+    .disclosureGroupStyle(RowDisclosureStyle(title: title))
+    .rowCard()
+  }
+}
+
+/// The style of a disclosure group that is a row of a conversation: the
+/// header is one EditorKit `EditorPlainButton` with the columns of each row
+/// (``RowHeader``), with the code symbol, the label of the group, and the
+/// chevron of the rows (``RowChevron``) in the action column. The content
+/// stands one tile gap below the header while the group is open.
+struct RowDisclosureStyle: DisclosureGroupStyle {
+  /// The accessibility label of the header button.
+  let title: String
+
+  func makeBody(configuration: Configuration) -> some View {
+    ContentTileStack {
+      EditorPlainButton(title) {
+        configuration.isExpanded.toggle()
+      } label: {
+        RowHeader {
+          EditorSymbolImage(systemName: AgentSymbol.codeBlock, tone: .neutral)
+        } title: {
+          configuration.label
+        } action: {
+          RowChevron(isExpanded: configuration.isExpanded)
+        }
+        .contentShape(Rectangle())
+      }
+    } body: {
+      if configuration.isExpanded {
+        configuration.content
+      }
+    }
+    .accessibilityElement(children: .contain)
   }
 }
 

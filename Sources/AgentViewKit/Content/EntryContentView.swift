@@ -121,6 +121,10 @@ struct EntryContentView: View {
     return text
   }
 
+  /// Whether the bottom of the content is the bottom of the content of the
+  /// card of the row (``SwiftUI/EnvironmentValues/rowCardTail``).
+  @Environment(\.rowCardTail) private var isCardTail
+
   /// The id of the view of the block at `index` of an entry.
   ///
   /// - Parameters:
@@ -139,7 +143,9 @@ struct EntryContentView: View {
       for: content, counterKey: Self.joinCounterKey(for: id), parse: Self.joiningAdjacentText(in:))
     let blocks = Array(joined.enumerated())
     ForEach(blocks, id: \.offset) { index, block in
+      // Only the last block can be the end of the card of the row.
       ContentBlockView(block: block, id: Self.blockID(entryID: id, index: index))
+        .environment(\.rowCardTail, isCardTail && index == blocks.count - 1)
     }
   }
 }

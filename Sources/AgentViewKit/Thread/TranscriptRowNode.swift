@@ -33,13 +33,44 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
   /// symbol column.
   case narrowed(TranscriptRowNode, by: CGFloat)
 
-  /// A view that goes out of its place by a length at the leading and the
-  /// trailing edge, such as a code block in a message
-  /// (``SwiftUI/EnvironmentValues/codeBlockOutset``).
-  case outset(TranscriptRowNode, by: CGFloat)
+  /// An empty space of a fixed height between two views of a stack.
+  case space(CGFloat)
 
-  /// The frame of a code block around a view (`editorBlockFrame()`).
-  case band(TranscriptRowNode)
+  /// A row card around a view (`rowCard(fill:)`): a padding on each edge,
+  /// and the edge of the card.
+  case card(TranscriptRowNode, padding: CGFloat)
+
+  /// A section of a row card around a view (`rowCardSection(fill:)`), such
+  /// as a code block in a message. The section goes out of the inset of its
+  /// card at the leading and the trailing edge, and it has that inset as its
+  /// own padding, so its view has the width of its place. `inset` is the
+  /// padding above the view, and below it when the section is not the end
+  /// of its card. A rule stands above the section, and below it when `end`
+  /// is ``SectionEnd/rule``.
+  case section(TranscriptRowNode, inset: CGFloat, end: SectionEnd)
+
+  /// What stands below a section of a row card.
+  enum SectionEnd: Hashable, Sendable {
+    /// Other content of the card: the section has its padding and a rule
+    /// below it.
+    case rule
+
+    /// A section: the section has its padding and no rule below it. The
+    /// rule above the next section divides the two.
+    case joined
+
+    /// The end of the card: the section has no padding and no rule below
+    /// it. The padding of the card is below it.
+    case tail
+
+    /// The padding below a section with an inset.
+    ///
+    /// - Parameter inset: The inset of the card.
+    /// - Returns: The padding.
+    func padding(inset: CGFloat) -> CGFloat {
+      self == .tail ? .zero : inset
+    }
+  }
 
   /// The number of edges that a padding pads on one axis: SwiftUI
   /// `padding(_:)` pads the leading and the trailing edge, or the top and the
@@ -67,9 +98,12 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
       node.height(width: width - padding * Self.paddedEdgesPerAxis, measure: measure)
         + padding * Self.paddedEdgesPerAxis
     case .narrowed(let node, let amount): node.height(width: width - amount, measure: measure)
-    case .outset(let node, let amount):
-      node.height(width: width + amount * Self.paddedEdgesPerAxis, measure: measure)
-    case .band(let node): node.height(width: width, measure: measure)
+    case .space(let height): height
+    case .card(let node, let padding):
+      node.height(width: width - padding * Self.paddedEdgesPerAxis, measure: measure)
+        + padding * Self.paddedEdgesPerAxis
+    case .section(let node, let inset, let end):
+      inset + node.height(width: width, measure: measure) + end.padding(inset: inset)
     }
   }
 }
@@ -81,9 +115,9 @@ nonisolated indirect enum TranscriptRowNode: Hashable, Sendable {
 /// Each case holds the data that the view of the line reads, so two lines
 /// with the same value look the same.
 nonisolated enum TranscriptChromeLine: Hashable, Sendable {
-  /// The header line of a message: the role header (`MessageHeader`), and
-  /// the send state symbol of a user message at its trailing edge
-  /// (``SendStateSymbol``), or `nil` for no send state.
+  /// The header line of a message (``MessageHeaderLine``): the symbol and
+  /// the name of the sender, and the send state symbol of a user message in
+  /// the status column (``SendStateSymbol``), or `nil` for no send state.
   case messageHeader(MessageRole, SendState?)
 
   /// The row of the message actions in the footer of a message
