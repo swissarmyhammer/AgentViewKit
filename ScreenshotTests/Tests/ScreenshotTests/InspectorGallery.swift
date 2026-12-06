@@ -179,7 +179,8 @@ enum InspectorGallery {
       for (widthName, width) in widths {
         let name = "inspector-\(subject.name)-\(widthName)-\(count)"
         try await gallery.record(
-          suite: try ReviewGallerySection.suite(of: name), named: name,
+          suite: try ReviewGallerySection.suite(of: name),
+        named: try ReviewGallerySection.imageName(of: name),
           size: CGSize(width: width, height: height), settle: hideQuickLook
         ) { _ in
           InspectorPanel(content: view)
@@ -213,7 +214,8 @@ enum InspectorGallery {
     let selection = InspectorSelection(attachments: attachments)
     let imageName = "inspector-attachment-builtin-\(name)"
     try await gallery.record(
-      suite: try ReviewGallerySection.suite(of: imageName), named: imageName,
+      suite: try ReviewGallerySection.suite(of: imageName),
+        named: try ReviewGallerySection.imageName(of: imageName),
       size: CGSize(width: width, height: height),
       settle: hideQuickLook
     ) { _ in

@@ -46,7 +46,8 @@ import Testing
   ///   knows `name`, or the error of the capture.
   static func generate(_ view: some View, named name: String, size: CGSize) async throws {
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: try ReviewGallerySection.suite(of: name), named: name, size: size) { _ in
+      suite: try ReviewGallerySection.suite(of: name),
+        named: try ReviewGallerySection.imageName(of: name), size: size) { _ in
       overText(view)
     }
   }
@@ -161,7 +162,8 @@ import Testing
     let recordingName = "composer-field-recording"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: try ReviewGallerySection.suite(of: recordingName), named: recordingName, size: SnapshotFixtures.composerSize,
+      suite: try ReviewGallerySection.suite(of: recordingName),
+        named: try ReviewGallerySection.imageName(of: recordingName), size: SnapshotFixtures.composerSize,
       settle: { mount in try await composer.startRecording(in: mount) },
       content: { _ in composer.makeComposer() })
   }
@@ -173,6 +175,14 @@ import Testing
     try await Self.generate(
       SnapshotFixtures.deckInBar, named: "request-deck-bar-over-text", size: SnapshotFixtures.requestDeckSize)
   }
+
+  /// The name of each image of the floating notes, and whether its views
+  /// read Reduce Transparency.
+  nonisolated static let floatingNotes = [("floating-notes", false), ("floating-notes-reduce-transparency", true)]
+
+  /// The name of each image of the floating sign-in card, and whether its
+  /// views read Reduce Transparency.
+  nonisolated static let floatingSignInCards = [("floating-sign-in", false), ("floating-sign-in-reduce-transparency", true)]
 
   @Test func theFloatingControlsOfTheThread() async throws {
     try await Self.generate(Self.floatingControls, named: "floating-controls", size: Self.controlsSize)
@@ -188,10 +198,7 @@ import Testing
   /// - Parameters:
   ///   - name: The name of the image.
   ///   - reducesTransparency: Whether the views read Reduce Transparency.
-  @Test(arguments: [
-    ("floating-notes", false),
-    ("floating-notes-reduce-transparency", true),
-  ])
+  @Test(arguments: floatingNotes)
   func theFloatingNotesOverTheTranscript(named name: String, reducesTransparency: Bool) async throws {
     try await FloatingNoteGalleryFixtures.recordNotes(named: name, reducesTransparency: reducesTransparency)
   }
@@ -206,10 +213,7 @@ import Testing
   /// - Parameters:
   ///   - name: The name of the image.
   ///   - reducesTransparency: Whether the views read Reduce Transparency.
-  @Test(arguments: [
-    ("floating-sign-in", false),
-    ("floating-sign-in-reduce-transparency", true),
-  ])
+  @Test(arguments: floatingSignInCards)
   func theFloatingSignInCardOverTheTranscript(named name: String, reducesTransparency: Bool) async throws {
     try await FloatingNoteGalleryFixtures.recordSignIn(named: name, reducesTransparency: reducesTransparency)
   }
@@ -275,7 +279,8 @@ import Testing
     let completionListName = "composer-completion-list"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: try ReviewGallerySection.suite(of: completionListName), named: completionListName, size: SnapshotFixtures.completionListSize,
+      suite: try ReviewGallerySection.suite(of: completionListName),
+        named: try ReviewGallerySection.imageName(of: completionListName), size: SnapshotFixtures.completionListSize,
       settle: { mount in try await composer.openList(in: mount) },
       content: { _ in composer.makeComposer() })
   }

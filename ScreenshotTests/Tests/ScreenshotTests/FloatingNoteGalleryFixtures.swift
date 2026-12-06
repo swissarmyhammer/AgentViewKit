@@ -88,7 +88,8 @@
     ) async throws {
       let anchors = ScrollAnchorManager()
       try await ReviewGalleryScreenTests.gallery.record(
-        suite: try ReviewGallerySection.suite(of: name), named: name, size: ReviewGalleryFixtures.threadSize,
+        suite: try ReviewGallerySection.suite(of: name),
+        named: try ReviewGallerySection.imageName(of: name), size: ReviewGalleryFixtures.threadSize,
         settle: { mount in try ReviewGalleryFixtures.scrollAway(anchors, in: session, mount: mount) },
         content: { _ in
           AgentThreadView(

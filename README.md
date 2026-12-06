@@ -691,7 +691,9 @@ Each run of `swift test --package-path ScreenshotTests` writes the review
 gallery, `~/Library/Caches/AgentViewKit/screenshot-check/index.html`, with
 EditorKit's `ReviewGallery` helper (EditorKit `style.md` "Review gallery"):
 first the key screens of the kit, in light and dark, with dated notes, then
-these images, grouped by suite, light and dark side by side:
+the other images, light and dark side by side, in the sections and the order
+of `ReviewGallerySection`, from "01 Thread" to "10 Inspectors". The images come
+from two suites:
 
 - `HostedSnapshotTests`: each view of the kit, such as the thread, the
   composer, the cards and the banners.

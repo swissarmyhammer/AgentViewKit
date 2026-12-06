@@ -38,7 +38,8 @@ import Testing
     settle: @escaping @MainActor () async throws -> Void = {}
   ) async throws {
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: try ReviewGallerySection.suite(of: name), named: name, size: size,
+      suite: try ReviewGallerySection.suite(of: name),
+        named: try ReviewGallerySection.imageName(of: name), size: size,
       settle: { mount in
         try await settle()
         mount.hideViews(of: hiddenTypes)
@@ -104,6 +105,12 @@ import Testing
       SharedThreadFixtures.sharedThread, named: "thread-shared", size: SnapshotFixtures.threadSize)
   }
 
+  /// The name and the size of each image of an external thread.
+  nonisolated static let externalThreads = [
+    ("thread-external", FailedTurnFixtures.threadSize),
+    ("thread-external-narrow", SharedThreadFixtures.narrowThreadSize),
+  ]
+
   /// The read-only tab of an external session (TestudoApp D212): the header
   /// of the host shows the title "Claude Code · read-only · Nov 21, 2026" and
   /// the button of the command Continue in Testudo, as content with no glass
@@ -113,10 +120,7 @@ import Testing
   /// - Parameters:
   ///   - name: The name of the image.
   ///   - size: The size of the thread.
-  @Test(arguments: [
-    ("thread-external", FailedTurnFixtures.threadSize),
-    ("thread-external-narrow", SharedThreadFixtures.narrowThreadSize),
-  ])
+  @Test(arguments: externalThreads)
   func theExternalThreadWithItsHeader(named name: String, size: CGSize) async throws {
     try await Self.generate(SharedThreadFixtures.externalThread, named: name, size: size)
   }
@@ -175,7 +179,8 @@ import Testing
     let signInCardName = "sign-in-card-signing-in"
 
     try await ReviewGalleryScreenTests.gallery.record(
-      suite: try ReviewGallerySection.suite(of: signInCardName), named: signInCardName,
+      suite: try ReviewGallerySection.suite(of: signInCardName),
+        named: try ReviewGallerySection.imageName(of: signInCardName),
       size: SnapshotFixtures.cardSize,
       settle: { mount in
         _ = try AccessibilityAction.press.perform(on: signIn, in: mount.window)
@@ -273,6 +278,12 @@ import Testing
     )
   }
 
+  /// The name and the size of each image of the sections of a row list.
+  nonisolated static let rowSections = [
+    ("row-sections", RowSectionGalleryFixtures.size),
+    ("row-sections-narrow", RowSectionGalleryFixtures.narrowSize),
+  ]
+
   /// A list of sections whose header "Other Agents" shows the progress of a
   /// read (``RowSectionGalleryFixtures``). In the wide column the progress
   /// is after the title. In the narrow column it moves below the title, and
@@ -281,10 +292,7 @@ import Testing
   /// - Parameters:
   ///   - name: The name of the image.
   ///   - size: The size of the column.
-  @Test(arguments: [
-    ("row-sections", RowSectionGalleryFixtures.size),
-    ("row-sections-narrow", RowSectionGalleryFixtures.narrowSize),
-  ])
+  @Test(arguments: rowSections)
   func theSectionHeadersOfARowList(named name: String, size: CGSize) async throws {
     try await Self.generate(RowSectionGalleryFixtures.gallery, named: name, size: size)
   }

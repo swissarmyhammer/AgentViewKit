@@ -256,7 +256,8 @@ enum StateGalleryFixtures {
       width: columnWidth * CGFloat(columns.count) + EditorStyle.default.tile.margin * CGFloat(columns.count + 1),
       height: subject.height + headerHeight + EditorStyle.default.tile.margin * verticalMarginCount)
     try await gallery.record(
-      suite: try ReviewGallerySection.suite(of: name), named: name, size: size, appearances: [appearance],
+      suite: try ReviewGallerySection.suite(of: name),
+        named: try ReviewGallerySection.imageName(of: name), size: size, appearances: [appearance],
       settle: { mount in
         for (path, system) in focus {
           try #require(areBeaconsLive([path], in: system))

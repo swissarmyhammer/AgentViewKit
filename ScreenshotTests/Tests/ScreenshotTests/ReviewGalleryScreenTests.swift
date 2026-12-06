@@ -32,8 +32,18 @@
     ///
     /// - Throws: The error of a capture or of a write.
     static func recordSnapshots() async throws {
+      // An earlier run leaves its images in the folder, and the page shows
+      // each image of the folder. Remove them, so the page shows the images
+      // of this run only.
+      try gallery.removeGeneratedImages()
       let hosted = HostedSnapshotTests()
       try await hosted.theThread()
+      try await hosted.theStatusSymbolsOfEachRowInOneColumn()
+      try await hosted.theStatusSymbolsOfAUserMessageAThoughtAToolCallAndTheOutputs()
+      for (name, size) in HostedSnapshotTests.externalThreads {
+        try await hosted.theExternalThreadWithItsHeader(named: name, size: size)
+      }
+      try await hosted.theExternalThreadWithTheComposerOfTheHost()
       try await hosted.theThreadWithTheTimeOfEachRow()
       try await hosted.theSharedThreadWithItsHeader()
       try await hosted.theSharedThreadThatIsNotAvailable()
@@ -47,9 +57,16 @@
       try await hosted.theStatusBanner()
       try await hosted.theStatusOfEachKind()
       try await hosted.theStatusLine()
+      try await hosted.theContextGaugeOfTheStatusBar()
       try await hosted.theTitleLinesOfTheBars()
       try await hosted.theConfigAndToolControls()
       try await hosted.theChipRowsInANarrowColumn()
+      try await hosted.theMixedRowsOfARowList()
+      for (name, size) in HostedSnapshotTests.rowSections {
+        try await hosted.theSectionHeadersOfARowList(named: name, size: size)
+      }
+      try await hosted.theSourceIconsOfTheRowsOfARowList()
+      try await hosted.theFilesWithTheirQuickLookThumbnails()
       for width in SessionJumpListGalleryFixtures.Width.allCases {
         try await hosted.theSessionJumpList(at: width)
       }
@@ -57,6 +74,7 @@
       try await hosted.theButtonsInANarrowColumn()
       try await hosted.theButtonsInAWideColumn()
       try await hosted.theCodeBlock()
+      try await hosted.theResponseWithACodeBlock()
       try await hosted.theTerminalOutput()
       try await hosted.theCommandOutput()
       try await hosted.theElicitationForm()
@@ -68,14 +86,32 @@
       try await glass.theComposer()
       try await glass.theComposerWhileTheAgentRuns()
       try await glass.theComposerWhileRecording()
+      try await glass.theComposerOfAFailedTurn()
       try await glass.theRequestDeckInTheBar()
       try await glass.theFloatingControlsOfTheThread()
+      for (name, reducesTransparency) in GlassSnapshotTests.floatingNotes {
+        try await glass.theFloatingNotesOverTheTranscript(named: name, reducesTransparency: reducesTransparency)
+      }
+      for (name, reducesTransparency) in GlassSnapshotTests.floatingSignInCards {
+        try await glass.theFloatingSignInCardOverTheTranscript(named: name, reducesTransparency: reducesTransparency)
+      }
+      try await glass.theSideCardWithItsAnswer()
+      try await glass.theSideCardThatNeedsInput()
       try await glass.theCompletionListOfTheComposer()
       try await InspectorGallery.record(in: gallery)
     }
 
     @Test func thePageShowsEachKeyScreenAndEachRecordedSnapshot() async throws {
       try await Self.recordSnapshots()
+      // The page shows the images of the folder: exactly the images of the
+      // list, with no image of an earlier run and no image left out.
+      let recorded = Set(try Self.gallery.generatedImages().map { "\($0.suite)/\($0.name)" })
+      let listed = Set(
+        try ReviewGallerySection.allCases.flatMap { section in
+          try section.imageNames.map { "\(section.suite)/\(try ReviewGallerySection.imageName(of: $0))" }
+        })
+      #expect(recorded.subtracting(listed).sorted() == [], "images that the list does not have")
+      #expect(listed.subtracting(recorded).sorted() == [], "images that the page does not show")
       let report = try await ReviewGalleryScreen.withReviewScreens(ReviewGalleryScreen.allCases[...]) { screens in
         try await Self.gallery.record(screens, snapshotRoots: [])
       }
