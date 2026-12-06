@@ -26,8 +26,10 @@
     static let size = CGSize(width: 560, height: 420)
 
     /// The largest difference, in points, between two edges or two heights
-    /// that a test counts as the same.
-    static let tolerance: CGFloat = 0.5
+    /// that a test counts as the same: one pixel of a 1x screen. On a 1x
+    /// screen (the CI runner) an accessibility frame snaps out to whole
+    /// pixels, so a 22 pt item at a half-point origin reads as 23 pt high.
+    static let tolerance: CGFloat = 1
 
     /// The usage update that gives the context gauge a value.
     static let usage = PreviewTranscriptItem.update(.usageUpdate(UsageUpdate(size: 200_000, used: 90_000)))

@@ -30,8 +30,9 @@
     static let contextValue = "24% of context used"
 
     /// What VoiceOver reads of the empty gauge of the context item of the
-    /// default bar before the first `usage` update.
-    static let emptyContextValue = "0% of context used"
+    /// default bar before the first `usage` update: no percentage, because
+    /// "0%" was wrong on a forked session (D228, 6ab6705c).
+    static let emptyContextValue = "No context use yet"
 
     /// The accessibility identifier of the context item of the bar.
     static let contextIdentifier = StatusBarItems.identifier(for: .context)
