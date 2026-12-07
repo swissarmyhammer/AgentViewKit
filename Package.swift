@@ -152,6 +152,19 @@ let gitProducts: [Target.Dependency] = [
   .product(name: "libgit2", package: "swift-libgit2")
 ]
 
+/// The shared FSEvents watcher of the family: one stream for each host, and
+/// the proof that FSEvents gives the events of each watched folder. The
+/// status line follows the working folder with it.
+let folderWatchProducts: [Target.Dependency] = [
+  .product(name: "FolderWatch", package: "FolderWatch")
+]
+
+/// The fakes of the FSEvents service and of the clock of FolderWatch, for
+/// the tests of the status line.
+let folderWatchTestSupportProducts: [Target.Dependency] = [
+  .product(name: "FolderWatchTestSupport", package: "FolderWatch")
+]
+
 let package = Package(
   name: "AgentViewKit",
   // The language of the source strings of the string catalog of the kit.
@@ -176,6 +189,8 @@ let package = Package(
     // `AgentViewKitDemoSupport` links it, so a host of the kit does not build
     // it.
     .package(url: "git@github.com:swissarmyhammer/FoundationModelsACPAgent.git", branch: "main"),
+    // The shared folder watcher (coordinator decision, 2026-12-07).
+    .package(url: "git@github.com:swissarmyhammer/FolderWatch.git", branch: "main"),
     // The template engine is a 0.x package, so the pin is exact. It is the
     // same package and version as the template engine of
     // FoundationModelsExtras, which the skills use.
@@ -199,7 +214,7 @@ let package = Package(
     .target(
       name: "AgentViewKit",
       dependencies: ["AgentViewKitStyle"] + editorKitProducts + acpProducts + templateEngineProducts
-        + gitProducts,
+        + gitProducts + folderWatchProducts,
       // The TextMate grammars of GrammarBundle, and their licenses. The string
       // catalog holds the English source text of each localized string of
       // the kit. Each `String(localized:)` call and each SwiftUI text key of
@@ -255,7 +270,8 @@ let package = Package(
         // tests.
         "AgentViewKitDemoSupport",
       ]
-        + acpProducts + editorKitTestSupportProducts + gitProducts,
+        + acpProducts + editorKitTestSupportProducts + gitProducts + folderWatchProducts
+        + folderWatchTestSupportProducts,
       swiftSettings: mainActorIsolated
     ),
     // The unit tests of the public API of the style library. No file imports

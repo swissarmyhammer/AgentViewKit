@@ -1,4 +1,4 @@
-import CoreServices
+import FolderWatch
 import Foundation
 import os
 
@@ -7,11 +7,30 @@ import os
 /// (D194 (f), (j)).
 ///
 /// The model reads the data off the main actor through a
-/// ``StatusLineGitProbing``. It reads again when the files or the git state
-/// of the folder change (FSEvents, with a delay of
-/// ``StatusLineFolderWatcher/latency`` that joins a burst of changes into
-/// one read), and when the view asks, such as at the end of each turn.
+/// ``StatusLineGitProbing``. It reads again at each batch of changes of the
+/// watched folders (``FolderWatcher``, with a grouping latency of
+/// ``groupingLatency`` that joins a burst of changes into one read), and
+/// when the view asks, such as at the end of each turn.
+///
+/// FSEvents can start a stream that gives no event for some seconds. Thus
+/// the model starts the watch of a folder before its first read, and reads
+/// again when FSEvents proves the stream (``FolderCompareReason/live``): a
+/// change between the start and the proof is then read too. The same is
+/// true when the watched paths change, for example when the first read
+/// finds a repository root above the folder.
 @MainActor @Observable public final class StatusLineModel {
+  /// The grouping latency of the default watcher: 0.5 s.
+  ///
+  /// Source: card AVK-10 of this kit (01M7JXKZRGBS0269DV9CKWFJ4Q), "FSEvents
+  /// with a 0.5 s debounce". TestudoApp D194 (j) asks only that the line
+  /// follows the changes "debounced", and gives no time.
+  public nonisolated static let groupingLatency = Duration.milliseconds(500)
+
+  /// The watcher of the models that a caller makes with no watcher of its
+  /// own. A host that has a ``FolderWatcher`` gives it to ``init(probe:walk:displayName:folderWatcher:)``,
+  /// so that one FSEvents stream watches the folders of all its packages.
+  public nonisolated static let defaultFolderWatcher = FolderWatcher(groupingLatency: groupingLatency)
+
   /// The folder that the model follows, or `nil`.
   public private(set) var folder: String?
 
@@ -27,6 +46,11 @@ import os
   /// for the `directory` module. Empty before the first read.
   public private(set) var displayNames: [String: String] = [:]
 
+  /// Whether the model gets the changes of the folder from FSEvents. When
+  /// it does not, the line reads the folder only when the view asks, such as
+  /// at the end of each turn.
+  public private(set) var watchState = StatusLineWatchState.off
+
   /// The source of the git state and the files of a repository.
   @ObservationIgnored let probe: any StatusLineGitProbing
 
@@ -36,13 +60,25 @@ import os
   /// The display name of a folder, or `nil` for the name of the folder.
   @ObservationIgnored let displayName: @Sendable (String) -> String?
 
-  /// `true` to watch the folder with FSEvents. Tests read with
-  /// ``refresh()`` only.
-  @ObservationIgnored let watchesFolder: Bool
+  /// The watcher of the folder, or `nil` to watch no folder. Tests read
+  /// with ``refresh()`` only, or give a watcher with fake events.
+  @ObservationIgnored let folderWatcher: FolderWatcher?
 
   @ObservationIgnored private var ignoreSubmodules = false
-  @ObservationIgnored private var watcher: StatusLineFolderWatcher?
   @ObservationIgnored private var readCount = 0
+
+  /// The watch of each watched path. The release of an entry stops its
+  /// watch, and that ends the task that reads its changes.
+  @ObservationIgnored private var watches: [String: WatchedFolder] = [:]
+
+  /// The paths whose watch FSEvents could not start at the last try.
+  @ObservationIgnored private var failedPaths: Set<String> = []
+
+  /// The count of the changes of the followed folder: a watch that a
+  /// different folder started is not kept.
+  @ObservationIgnored private var followCount = 0
+
+  private static let logger = Logger(subsystem: "AgentViewKit", category: "StatusLine")
 
   /// Makes a model.
   ///
@@ -52,17 +88,18 @@ import os
   ///   - displayName: The display name of a folder, or `nil` for the name
   ///     of the folder. The default is the name that Finder shows
   ///     (``StatusLineDirectory/finderDisplayName(of:)``).
-  ///   - watchesFolder: `true` to watch the folder with FSEvents.
+  ///   - folderWatcher: The watcher of the folder, or `nil` to watch no
+  ///     folder. The default is ``defaultFolderWatcher``.
   public init(
     probe: any StatusLineGitProbing = LibGit2StatusLineProbe(),
     walk: @escaping @Sendable (String) -> [String] = { StatusLineFolderWalk.files(in: $0) },
     displayName: @escaping @Sendable (String) -> String? = { StatusLineDirectory.finderDisplayName(of: $0) },
-    watchesFolder: Bool = true
+    folderWatcher: FolderWatcher? = StatusLineModel.defaultFolderWatcher
   ) {
     self.probe = probe
     self.walk = walk
     self.displayName = displayName
-    self.watchesFolder = watchesFolder
+    self.folderWatcher = folderWatcher
   }
 
   /// Makes a model with fixed data, for a preview or a gallery image: each
@@ -79,14 +116,14 @@ import os
   ) {
     self.init(
       probe: FixedStatusLineProbe(snapshot: git, files: git == nil ? nil : files), walk: { _ in files },
-      displayName: { displayNames[$0] }, watchesFolder: false)
+      displayName: { displayNames[$0] }, folderWatcher: nil)
     self.folder = folder
     self.git = git
     self.files = files
     self.displayNames = displayNames
   }
 
-  /// Follows a folder: reads its data, and watches it for changes.
+  /// Follows a folder: watches it for changes, then reads its data.
   ///
   /// - Parameters:
   ///   - folder: The folder, or `nil` to follow no folder.
@@ -101,13 +138,22 @@ import os
       git = nil
       files = nil
       displayNames = [:]
-      watcher = nil
+      followCount += 1
+      stopWatches()
+    }
+    // The watch starts before the first read, so that the read or the
+    // read at the proof finds each change after the start (gap (a) of the
+    // card of the move to FolderWatch).
+    if let folder {
+      await watch(paths: [folder])
     }
     await refresh()
   }
 
   /// Reads the data of the folder again. A read that a newer read or a new
-  /// folder replaces changes nothing.
+  /// folder replaces changes nothing. After the read, the model watches the
+  /// paths that the read needs (``watchedPaths(folder:git:)``), and tries
+  /// again each watch that FSEvents could not start.
   public func refresh() async {
     readCount += 1
     let read = readCount
@@ -134,19 +180,95 @@ import os
     if snapshot != git { git = snapshot }
     if files != self.files { self.files = files }
     if names != displayNames { displayNames = names }
-    if watchesFolder, watcher == nil || watcher?.paths != Self.watchedPaths(folder: folder, git: snapshot) {
-      watcher = StatusLineFolderWatcher(paths: Self.watchedPaths(folder: folder, git: snapshot)) { [weak self] in
-        Task { await self?.refresh() }
-      }
-    }
+    await watch(paths: Self.watchedPaths(folder: folder, git: snapshot))
   }
 
-  /// The paths that the watcher follows: the folder, and the git folder of
+  /// The paths that the model watches: the folder, and the git folder of
   /// a repository root above it.
   static func watchedPaths(folder: String, git: StatusLineGitSnapshot?) -> [String] {
     guard let root = git?.root, root != folder, !folder.hasPrefix(root + "/.git") else { return [folder] }
     return [folder, root + "/.git"]
   }
+
+  // MARK: - Watch
+
+  /// Watches some paths, and stops the watch of each other path. A new
+  /// path needs a new proof, and its proof reads the folder again (gap (c)).
+  /// A path whose watch FSEvents cannot start makes the state
+  /// ``StatusLineWatchState/failed``, and the next read tries again.
+  ///
+  /// - Parameter paths: The paths to watch.
+  private func watch(paths: [String]) async {
+    guard let folderWatcher else { return }
+    let wanted = Set(paths)
+    for path in watches.keys where !wanted.contains(path) {
+      watches[path] = nil
+    }
+    failedPaths.formIntersection(wanted)
+    let follow = followCount
+    for path in paths where watches[path] == nil {
+      do {
+        let watched = try await folderWatcher.watch(URL(filePath: path, directoryHint: .isDirectory))
+        // A different folder, or a concurrent call, can come during the
+        // wait. Then the release of `watched` stops it.
+        guard follow == followCount, watches[path] == nil else { continue }
+        failedPaths.remove(path)
+        watches[path] = watched
+        readChanges(of: watched)
+      } catch {
+        guard follow == followCount else { continue }
+        failedPaths.insert(path)
+        Self.logger.error("The status line cannot watch a folder for changes: \(String(describing: error))")
+      }
+    }
+    updateWatchState()
+  }
+
+  /// Reads the folder again at each batch of changes of a watch, until the
+  /// watch stops. The task holds only the changes, not the watch, so the
+  /// release of the watch ends the task.
+  ///
+  /// - Parameter watched: The watch.
+  private func readChanges(of watched: WatchedFolder) {
+    let changes = watched.changes
+    Task { [weak self] in
+      for await _ in changes {
+        guard let self else { return }
+        updateWatchState()
+        await refresh()
+      }
+    }
+  }
+
+  /// Stops each watch.
+  private func stopWatches() {
+    watches = [:]
+    failedPaths = []
+    updateWatchState()
+  }
+
+  /// Sets ``watchState`` from the states of the watches.
+  private func updateWatchState() {
+    let state = Self.watchState(of: watches.values.map(\.state), failed: !failedPaths.isEmpty)
+    if state != watchState { watchState = state }
+  }
+
+  /// Joins the states of the watches into one state of the line.
+  ///
+  /// - Parameters:
+  ///   - states: The state of each watch.
+  ///   - failed: Whether FSEvents could not start a watch.
+  /// - Returns: The state of the line.
+  static func watchState(of states: [FolderWatchState], failed: Bool) -> StatusLineWatchState {
+    if failed { return .failed }
+    guard !states.isEmpty else { return .off }
+    for state in states {
+      if case .notWatched(let failure) = state { return .notWatched(markerError: failure?.code) }
+    }
+    return .live
+  }
+
+  // MARK: - Reads
 
   /// Reads the display names of a folder and of the folders above it, off
   /// the main actor: a display name reads the file system.
@@ -162,6 +284,28 @@ import os
   }
 }
 
+/// Whether a ``StatusLineModel`` gets the changes of its folder from
+/// FSEvents.
+public enum StatusLineWatchState: Hashable, Sendable {
+  /// The model watches no folder: it follows no folder, or it has no
+  /// watcher.
+  case off
+
+  /// FSEvents gave no event of a watched folder yet, so a change can be
+  /// missed until FSEvents gives one, or until the end of a turn. The value
+  /// is the error number of the system when it refused the marker of the
+  /// folder, such as `EPERM` for a folder of a different owner, or `nil`.
+  case notWatched(markerError: Int32?)
+
+  /// FSEvents gives the events of each watched folder.
+  case live
+
+  /// FSEvents could not start the watch of a folder. The line reads the
+  /// folder only when the view asks, such as at the end of each turn, and
+  /// each read tries the watch again.
+  case failed
+}
+
 /// A probe that gives fixed data, for a preview or a gallery image.
 nonisolated struct FixedStatusLineProbe: StatusLineGitProbing {
   let snapshot: StatusLineGitSnapshot?
@@ -170,49 +314,4 @@ nonisolated struct FixedStatusLineProbe: StatusLineGitProbing {
   func snapshot(of folder: String, ignoreSubmodules: Bool) async -> StatusLineGitSnapshot? { snapshot }
 
   func files(in folder: String) async -> [String]? { files }
-}
-
-/// An FSEvents stream on some folders. The stream calls its action on the
-/// main queue, at most one time for each ``latency``.
-final class StatusLineFolderWatcher {
-  /// The delay that joins a burst of changes into one call, in seconds.
-  static let latency: CFTimeInterval = 0.5
-
-  /// The watched paths.
-  let paths: [String]
-
-  private let action: @MainActor () -> Void
-  private var stream: FSEventStreamRef?
-
-  private static let logger = Logger(subsystem: "AgentViewKit", category: "StatusLine")
-
-  init(paths: [String], action: @escaping @MainActor () -> Void) {
-    self.paths = paths
-    self.action = action
-    var context = FSEventStreamContext(
-      version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
-    let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
-      guard let info else { return }
-      let watcher = Unmanaged<StatusLineFolderWatcher>.fromOpaque(info).takeUnretainedValue()
-      MainActor.assumeIsolated { watcher.action() }
-    }
-    guard
-      let stream = FSEventStreamCreate(
-        nil, callback, &context, paths as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-        Self.latency, FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))
-    else {
-      Self.logger.error("The status line cannot watch the folder for changes.")
-      return
-    }
-    FSEventStreamSetDispatchQueue(stream, .main)
-    FSEventStreamStart(stream)
-    self.stream = stream
-  }
-
-  isolated deinit {
-    guard let stream else { return }
-    FSEventStreamStop(stream)
-    FSEventStreamInvalidate(stream)
-    FSEventStreamRelease(stream)
-  }
 }

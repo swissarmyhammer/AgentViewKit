@@ -39,7 +39,7 @@ import Testing
 
   @Test func followReadsTheGitStateAndTheFilesOfTheRepository() async {
     let probe = FakeProbe(snapshot: Self.snapshot, files: ["a.swift"])
-    let model = StatusLineModel(probe: probe, walk: { _ in ["walked"] }, watchesFolder: false)
+    let model = StatusLineModel(probe: probe, walk: { _ in ["walked"] }, folderWatcher: nil)
 
     await model.follow(Self.folder, ignoreSubmodules: false)
 
@@ -49,7 +49,7 @@ import Testing
   }
 
   @Test func folderOutsideARepositoryIsWalked() async {
-    let model = StatusLineModel(probe: FakeProbe(), walk: { _ in ["notes.py"] }, watchesFolder: false)
+    let model = StatusLineModel(probe: FakeProbe(), walk: { _ in ["notes.py"] }, folderWatcher: nil)
 
     await model.follow("/Users/me/notes", ignoreSubmodules: false)
 
@@ -59,7 +59,7 @@ import Testing
 
   @Test func refreshReadsTheChangedState() async {
     let probe = FakeProbe(snapshot: Self.snapshot, files: ["a.swift"])
-    let model = StatusLineModel(probe: probe, walk: { _ in [] }, watchesFolder: false)
+    let model = StatusLineModel(probe: probe, walk: { _ in [] }, folderWatcher: nil)
     await model.follow(Self.folder, ignoreSubmodules: false)
     var changed = Self.snapshot
     changed.counts.modified = 2
@@ -72,7 +72,7 @@ import Testing
   }
 
   @Test func followOfNoFolderClearsTheData() async {
-    let model = StatusLineModel(probe: FakeProbe(snapshot: Self.snapshot, files: []), walk: { _ in [] }, watchesFolder: false)
+    let model = StatusLineModel(probe: FakeProbe(snapshot: Self.snapshot, files: []), walk: { _ in [] }, folderWatcher: nil)
     await model.follow(Self.folder, ignoreSubmodules: false)
 
     await model.follow(nil, ignoreSubmodules: false)
@@ -84,7 +84,7 @@ import Testing
   @Test func followReadsTheDisplayNamesOfTheFolders() async {
     let model = StatusLineModel(
       probe: FakeProbe(), walk: { _ in [] }, displayName: { $0 == "/Users/me/notes" ? "Notizen" : nil },
-      watchesFolder: false)
+      folderWatcher: nil)
 
     await model.follow("/Users/me/notes", ignoreSubmodules: false)
 
