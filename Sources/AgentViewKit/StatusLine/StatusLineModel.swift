@@ -9,7 +9,7 @@ import os
 /// The model reads the data off the main actor through a
 /// ``StatusLineGitProbing``. It reads again at each batch of changes of the
 /// watched folders (``FolderWatcher``, with a grouping latency of
-/// ``groupingLatency`` that joins a burst of changes into one read), and
+/// ``FolderWatcher/groupingLatency`` that joins a burst of changes into one read), and
 /// when the view asks, such as at the end of each turn.
 ///
 /// FSEvents can start a stream that gives no event for some seconds. Thus
@@ -19,17 +19,14 @@ import os
 /// true when the watched paths change, for example when the first read
 /// finds a repository root above the folder.
 @MainActor @Observable public final class StatusLineModel {
-  /// The grouping latency of the default watcher: 0.5 s.
-  ///
-  /// Source: card AVK-10 of this kit (01M7JXKZRGBS0269DV9CKWFJ4Q), "FSEvents
-  /// with a 0.5 s debounce". TestudoApp D194 (j) asks only that the line
-  /// follows the changes "debounced", and gives no time.
-  public nonisolated static let groupingLatency = Duration.milliseconds(500)
-
   /// The watcher of the models that a caller makes with no watcher of its
-  /// own. A host that has a ``FolderWatcher`` gives it to ``init(probe:walk:displayName:folderWatcher:)``,
-  /// so that one FSEvents stream watches the folders of all its packages.
-  public nonisolated static let defaultFolderWatcher = FolderWatcher(groupingLatency: groupingLatency)
+  /// own, with the default grouping latency of FolderWatch
+  /// (``FolderWatcher/defaultGroupingLatency``, which has a measured source).
+  /// The kit keeps no value of its own. A host that has a ``FolderWatcher``
+  /// gives it to ``init(probe:walk:displayName:folderWatcher:)`` or to the
+  /// views (`.statusLineFolderWatcher(_:)`), so that one FSEvents stream
+  /// watches the folders of all its packages.
+  public nonisolated static let defaultFolderWatcher = FolderWatcher()
 
   /// The folder that the model follows, or `nil`.
   public private(set) var folder: String?

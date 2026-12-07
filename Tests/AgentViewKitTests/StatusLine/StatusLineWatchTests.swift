@@ -68,7 +68,7 @@ import Testing
 
   /// Makes a watcher with given events and a clock that the test ends.
   static func makeWatcher(_ events: any FolderEventService) -> FolderWatcher {
-    FolderWatcher(events: events, groupingLatency: StatusLineModel.groupingLatency, clock: GivenClock())
+    FolderWatcher(events: events, clock: GivenClock())
   }
 
   /// Makes a model with a probe and a watcher.
