@@ -14,8 +14,12 @@ comments:
     - [ ] 6 (pre-existing) watchedPaths: `hasPrefix(root + "/.git")` also matches `root/.github`. Fix: `== root/.git || hasPrefix(root/.git/)`.
     No defect found: follow during an await, leaks, read loop, path form, `.failed`, time in tests.
   timestamp: 2026-12-07T16:19:54.320107+00:00
-position_column: review
-position_ordinal: '80'
+- actor: claude-code
+  id: 01m98qgx6h6ff5zvtkzrk0dcc1
+  text: 'All six findings are corrected in 5152140b, each with a test in StatusLineWatchTests: [x] 1 aWatchOfAPathThatIsAlreadyLiveReadsAgain, [x] 2 theStateFollowsAStreamChangeThatAnotherReceiverCauses, [x] 3 theChangesDuringASlowReadGiveOneMoreRead, [x] 4 aHostWatcherReplacesTheWatcherOfTheModel (+ ARCHITECTURE), [x] 5 theStateOfTheLineJoinsTheStatesOfTheWatches, [x] 6 aFolderNamedLikeTheGitFolderIsNotTheGitFolder. Unit suite: 2479 + 58 pass (with the local pin set). No finding is open.'
+  timestamp: 2026-12-07T17:06:18.449934+00:00
+position_column: done
+position_ordinal: ffffffffff8580
 title: 'Status line watcher: lost changes at the stream start, and no test drives the watcher'
 ---
 Audit of `StatusLineFolderWatcher` (`Sources/AgentViewKit/StatusLine/StatusLineModel.swift`), HEAD e2dc9f42, for the coordinator.

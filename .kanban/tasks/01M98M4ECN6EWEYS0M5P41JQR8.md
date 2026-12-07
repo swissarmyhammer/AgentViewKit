@@ -1,7 +1,7 @@
 ---
 assignees:
 - claude-code
-position_column: doing
+position_column: review
 position_ordinal: '80'
 title: sendMessageIsNotAvailableWhileTheHostRuns fails at the 30 s time limit of ObservationWait under load
 ---
