@@ -182,6 +182,9 @@ import Testing
     let refused = FolderMarkerFailure(code: EPERM)
     #expect(StatusLineModel.watchState(of: [.notWatched(refused)], failed: false) == .notWatched(markerError: EPERM))
     #expect(StatusLineModel.watchState(of: [.live], failed: true) == .failed)
+    // A folder that does not exist yet is not live.
+    #expect(StatusLineModel.watchState(of: [.live, .waitingForFolder(nil)], failed: false) == .notWatched(markerError: nil))
+    #expect(StatusLineModel.watchState(of: [.waitingForFolder(refused)], failed: false) == .notWatched(markerError: EPERM))
     // A refused marker shows before a start that waits, in each order.
     let other = FolderMarkerFailure(code: EROFS)
     for states in [[FolderWatchState.notWatched(nil), .notWatched(refused), .notWatched(other)],

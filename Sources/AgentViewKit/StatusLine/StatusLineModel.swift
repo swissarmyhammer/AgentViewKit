@@ -342,13 +342,22 @@ import os
     // A refused marker can stay for the whole session, so it shows before a
     // start that waits for its proof; the lowest error number gives one
     // answer in each order of the watches.
-    let errors = states.compactMap { state -> Int32? in
-      if case .notWatched(let failure?) = state { return failure.code }
-      return nil
+    // Each state is named, so a new state of FolderWatch is a compile
+    // error here, not a silent "live". A folder that does not exist yet
+    // (waitingForFolder) is not live: its changes come only when it is made.
+    var errors: [Int32] = []
+    var isLive = true
+    for state in states {
+      switch state {
+      case .live:
+        continue
+      case .notWatched(let failure), .waitingForFolder(let failure):
+        isLive = false
+        if let failure { errors.append(failure.code) }
+      }
     }
     if let error = errors.min() { return .notWatched(markerError: error) }
-    if states.contains(.notWatched(nil)) { return .notWatched(markerError: nil) }
-    return .live
+    return isLive ? .live : .notWatched(markerError: nil)
   }
 
   // MARK: - Reads

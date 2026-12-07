@@ -22,7 +22,9 @@ import Testing
 
   /// The texts that the host closure got, in order. While ``isHeld`` is
   /// `true`, the closure does not return until the test calls
-  /// ``release()``.
+  /// ``release()``. ``arrival(of:)`` waits, with no clock, until the closure
+  /// has a number of texts, and ``arrival(of:or:)`` also ends when a run
+  /// ends with no call of the closure.
   @MainActor @Observable final class HostRecord {
     /// Each text that the host closure got, in order.
     var texts: [String] = []
@@ -65,6 +67,41 @@ import Testing
     func arrival(of count: Int) async {
       guard texts.count < count else { return }
       await withCheckedContinuation { arrivals.append((count, $0)) }
+    }
+
+    /// What ended a wait of ``arrival(of:or:)``.
+    enum Arrival: Equatable {
+      /// The closure got the number of texts.
+      case arrived
+
+      /// The run ended before the closure got the number of texts: the
+      /// host was not called.
+      case endedWithoutHost
+    }
+
+    /// Waits until the closure got a number of texts, or until a run ends,
+    /// whichever comes first. Both ends are events, not a time: a change
+    /// that never calls the host makes the wait end with
+    /// ``Arrival/endedWithoutHost``, and does not hang the test. The other
+    /// wait goes on in its own task, and ends when the test releases the
+    /// host.
+    ///
+    /// - Parameters:
+    ///   - count: The number of texts to wait for.
+    ///   - end: Returns when the run ends.
+    /// - Returns: The first event.
+    func arrival(of count: Int, or end: @escaping @MainActor @Sendable () async -> Void) async -> Arrival {
+      let (events, event) = AsyncStream<Arrival>.makeStream()
+      Task { @MainActor in
+        await self.arrival(of: count)
+        event.yield(.arrived)
+      }
+      Task { @MainActor in
+        await end()
+        event.yield(.endedWithoutHost)
+      }
+      var first = events.makeAsyncIterator()
+      return await first.next() ?? .endedWithoutHost
     }
 
     /// Lets each held closure return.

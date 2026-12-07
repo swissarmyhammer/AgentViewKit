@@ -162,7 +162,11 @@ import Testing
     try #require(
       fixture.target.run(.send, payload: AgentCommandPayload.text(prompt)),
       sourceLocation: sourceLocation)
-    await host.arrival(of: 1)
+    let target = fixture.target
+    let arrival = await host.arrival(of: 1) { await target.finishHostSubmission() }
+    // A Send that did not call the host stops the test here: the steps after
+    // it would wait for a held host that no Send started.
+    try #require(arrival == .arrived, "the Send ended with no call of the host", sourceLocation: sourceLocation)
     return fixture
   }
 
@@ -265,7 +269,9 @@ import Testing
     }
     defer { submit.cancel() }
 
-    await ObservationWait.until { second.result != nil || host.texts.count > 1 }
+    // The wait ends at the first of two events, with no clock: the second
+    // submit returns, or the host gets a second prompt.
+    _ = await host.arrival(of: 2) { _ = await submit.value }
 
     #expect(second.result?.isCancelled == true && host.texts == [Self.prompt])
   }
@@ -339,7 +345,8 @@ import Testing
     defer { host.release() }
     let fixture = ThreadFixture(host: host)
     try #require(fixture.performSend())
-    await host.arrival(of: 1)
+    let arrival = await host.arrival(of: 1) { try? await fixture.finishSend() }
+    try #require(arrival == .arrived, "the Send ended with no call of the host")
 
     #expect(fixture.sendAvailability == .unavailable(reason: AgentCommandTarget.reason(for: .send)))
   }

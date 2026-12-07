@@ -785,6 +785,14 @@ final class AgentCommandTarget {
     await composerSubmission?.value
   }
 
+  /// Returns when the run of the closure of the host that a Send or a
+  /// submit started has ended, or at once when no run of the host runs. A
+  /// test awaits it as the event that ends a wait for the host, with no
+  /// clock.
+  func finishHostSubmission() async {
+    _ = await hostSubmission?.value
+  }
+
   /// Sends the text of the payload, or submits the composer.
   ///
   /// The session model gets the text as `session/prompt` at once. In a
