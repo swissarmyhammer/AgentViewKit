@@ -1,6 +1,14 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m98tv53fafs372fnpawsb0qv
+  text: |-
+    More data, 2026-12-07 ~12:00, load average about 21:
+    - Hosted run (1138 tests): 4 failures in ComposerCompletionRoutesHostedTests (:355, :393, :429, :434), all "the condition holds, but no observed change came before the time limit of 30.0 seconds". These were REAL non-observable reads in callers of RenderedMount.renderAfter (local vars `calls` and `submissions`, an accessibility hint, a Mutex, and PromptEditorSession.pendingMentionTokens, which was not observable). Before 18ed7650 they passed only at the 30 s limit (30-60 s each). Corrected: an @Observable HookRecord in the test, and an @Observable store of the pending tokens (PendingMentionTokens); 16 tests pass in 5 s.
+    - Unit run (2479 tests): 2 failures with the same text, both OBSERVABLE reads that came late under load: ConversationStartTests.swift:116 (`thread.bottomScrolls.count > 0`, 93.6 s) and the MovingThread wait of aRowInViewMovesOnlyByTheScrollWhenTheRowsUnderTheBarGetTheirHeights (68.2 s). Both passed in the two earlier full runs today. Not run again (rule). These are the case of the proposal of this card: a late observable change fails with the text of a non-observable read.
+  timestamp: 2026-12-07T18:04:19.951776+00:00
 position_column: todo
 position_ordinal: '8380'
 title: 'EditorKit ObservationWait: a change after the limit fails with the text of a non-observable read'

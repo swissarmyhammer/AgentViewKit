@@ -341,18 +341,18 @@ struct RoutedComposerThreadHost: View {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let editorSession = PromptEditorSession()
-    var calls = 0
+    let record = HookRecord()
     let thread = try Self.mount(
       session, editorSession: editorSession, routes: [],
-      submitHook: { _ in
-        calls += 1
+      submitHook: { submission in
+        record.submissions.append(submission)
         return .cancel
       })
     defer { thread.harness.close() }
     try await Self.type("hello", in: thread, editorSession: editorSession)
 
     try EditorKitPromptEditorHostedTests.pressReturn(in: thread.harness)
-    await thread.harness.renderAfter { calls == 1 }
+    await thread.harness.renderAfter { record.submissions.count == 1 }
 
     #expect(editorSession.model.text == "hello")
     #expect(session.promptTexts.isEmpty)
@@ -384,16 +384,21 @@ struct RoutedComposerThreadHost: View {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let editorSession = PromptEditorSession()
+    let record = HookRecord()
     let thread = try Self.mount(
       session, editorSession: editorSession, routes: [],
-      resolve: { token in .unresolved(reason: "No session named \(token)") })
+      resolve: { token in
+        await record.recordResolve()
+        return .unresolved(reason: "No session named \(token)")
+      })
     defer { thread.harness.close() }
 
     try await Self.type("ask @foo now", in: thread, editorSession: editorSession)
+    // The answer is applied, with its mark and its hint, in the step that
+    // removes the pending token: then the render shows the hint, a fact to
+    // check. An accessibility hint is not observable, so no wait reads it.
     await thread.harness.renderAfter {
-      thread.harness.element(identifier: EditorKitPromptEditor.identifier)?.hint?.contains(
-        "No session named foo")
-        == true
+      record.resolves == 1 && editorSession.pendingMentions.tokens.isEmpty
     }
 
     #expect(
@@ -410,16 +415,15 @@ struct RoutedComposerThreadHost: View {
     defer { session.close() }
     let editorSession = PromptEditorSession()
     let link = try #require(URL(string: "testudo-session://01ABC"))
-    var submissions: [ComposerSubmission] = []
-    let calls = Mutex(0)
+    let record = HookRecord()
     let thread = try Self.mount(
       session, editorSession: editorSession, routes: [],
       submitHook: { submission in
-        submissions.append(submission)
+        record.submissions.append(submission)
         return .cancel
       },
       resolve: { _ in
-        calls.withLock { $0 += 1 }
+        await record.recordResolve()
         return .resolved(link: link)
       })
     defer { thread.harness.close() }
@@ -427,13 +431,13 @@ struct RoutedComposerThreadHost: View {
     // The editor removes the pending token in the same step that makes the
     // chip, so both checks together tell that the chip is there.
     await thread.harness.renderAfter {
-      calls.withLock { $0 } == 1 && editorSession.pendingMentionTokens.isEmpty
+      record.resolves == 1 && editorSession.pendingMentions.tokens.isEmpty
     }
 
     try EditorKitPromptEditorHostedTests.pressReturn(in: thread.harness)
-    await thread.harness.renderAfter { !submissions.isEmpty }
+    await thread.harness.renderAfter { !record.submissions.isEmpty }
 
-    #expect(submissions.first?.mentions.map(\.link) == [link])
+    #expect(record.submissions.first?.mentions.map(\.link) == [link])
   }
 
   /// With no routes, a sigil that no kit source owns opens no popup.
@@ -539,5 +543,20 @@ struct RoutedComposerThreadHost: View {
     #expect(
       abs(list.minX - caret.minX - margin) <= Self.caretTolerance, "list \(list), caret \(caret)")
     #expect(list.minY > field.maxY, "list \(list), field \(field)")
+  }
+}
+
+/// What the submit hook and the mention resolver of a test got, as
+/// observable values, so that a wait of the test wakes at each change.
+@MainActor @Observable final class HookRecord {
+  /// Each submission that the hook got, in order.
+  var submissions: [ComposerSubmission] = []
+
+  /// The number of calls of the resolver.
+  var resolves = 0
+
+  /// Records one call of the resolver, on the main actor.
+  nonisolated func recordResolve() async {
+    await MainActor.run { resolves += 1 }
   }
 }

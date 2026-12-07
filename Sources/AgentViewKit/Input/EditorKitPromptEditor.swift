@@ -1069,7 +1069,20 @@ final class PromptEditorSession {
   }
 
   /// The tokens that wait for an answer of the mention resolver.
-  var pendingMentionTokens: Set<String> = []
+  ///
+  /// The editor removes a token in the same main-actor step that applies
+  /// the answer (the chip, or the mark and the hint), so a test waits for
+  /// this value as the fact that the answer is applied. The value is
+  /// observable (``PendingMentionTokens``); the session itself is not, so
+  /// that the first read of ``model`` in a view body changes no observed
+  /// state.
+  var pendingMentionTokens: Set<String> {
+    get { pendingMentions.tokens }
+    set { pendingMentions.tokens = newValue }
+  }
+
+  /// The observable store of ``pendingMentionTokens``.
+  let pendingMentions = PendingMentionTokens()
 
   /// The revision of the mention resolver that the answers belong to, or
   /// `nil` before the first change of the revision.
@@ -1187,4 +1200,11 @@ extension View {
 #Preview("EditorKit prompt editor") {
   @Previewable @State var text = AttributedString("Why does the build fail?")
   EditorKitPromptEditor(context: PromptEditorContext(text: $text, placeholder: "Ask the agent", onSubmit: {}))
+}
+
+/// The tokens of a ``PromptEditorSession`` that wait for an answer of the
+/// mention resolver, as an observable value.
+@Observable final class PendingMentionTokens {
+  /// The tokens.
+  var tokens: Set<String> = []
 }
