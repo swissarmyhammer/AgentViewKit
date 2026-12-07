@@ -162,7 +162,7 @@ import Testing
     try #require(
       fixture.target.run(.send, payload: AgentCommandPayload.text(prompt)),
       sourceLocation: sourceLocation)
-    await ObservationWait.until(sourceLocation: sourceLocation) { !host.texts.isEmpty }
+    await host.arrival(of: 1)
     return fixture
   }
 
@@ -339,7 +339,7 @@ import Testing
     defer { host.release() }
     let fixture = ThreadFixture(host: host)
     try #require(fixture.performSend())
-    await ObservationWait.until { host.texts.count == 1 }
+    await host.arrival(of: 1)
 
     #expect(fixture.sendAvailability == .unavailable(reason: AgentCommandTarget.reason(for: .send)))
   }

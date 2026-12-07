@@ -33,6 +33,10 @@ import Testing
     /// The wait of each held closure that did not return yet.
     @ObservationIgnored private var holds: [CheckedContinuation<Void, Never>] = []
 
+    /// The waits of ``arrival(of:)`` that did not end yet, with the count
+    /// of texts that each one waits for.
+    @ObservationIgnored private var arrivals: [(count: Int, wait: CheckedContinuation<Void, Never>)] = []
+
     /// Makes a record.
     ///
     /// - Parameter isHeld: Whether the closure waits for ``release()``.
@@ -45,9 +49,22 @@ import Testing
     /// - Parameter text: The text of the prompt.
     func take(_ text: String) async {
       texts.append(text)
+      let arrived = arrivals.filter { $0.count <= texts.count }
+      arrivals.removeAll { $0.count <= texts.count }
+      for arrival in arrived { arrival.wait.resume() }
       if isHeld {
         await withCheckedContinuation { holds.append($0) }
       }
+    }
+
+    /// Waits until the host closure got a number of texts. The wait has no
+    /// time limit and reads no clock: the closure ends it when the text
+    /// comes, also when the system is slow to run the closure.
+    ///
+    /// - Parameter count: The number of texts to wait for.
+    func arrival(of count: Int) async {
+      guard texts.count < count else { return }
+      await withCheckedContinuation { arrivals.append((count, $0)) }
     }
 
     /// Lets each held closure return.
