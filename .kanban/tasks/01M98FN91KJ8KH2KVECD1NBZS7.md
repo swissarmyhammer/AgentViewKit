@@ -1,6 +1,19 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m98mvyagw7ssycge39w2frc7
+  text: |-
+    Review of 81676570 (read-only review agent, 2026-12-07). Findings:
+    - [ ] 1 (important) StatusLineModel.watch(paths:): a new watch of a path whose proof is already live (proofs stay after a sink goes away; another model on the shared watcher, or a toggle of ignoreSubmodules) gets no `.live` batch, so a change during the read that found the root is lost. Fix: when a new watch is `.live` right after the add, read once.
+    - [ ] 2 (important) watchState is computed only at batches and in watch(paths:); a stream change by another receiver of the shared watcher makes the folders notWatched with no batch, so the model shows `.live`. Fix: follow `folderWatcher.stateChanges()` while a watch exists.
+    - [ ] 3 (important) readChanges awaits one full read for each batch; batches during a slow read queue up and are read one by one. Fix: one pending flag and one read loop that merges the batches.
+    - [ ] 4 (nit) no way for a host to give its FolderWatcher to the views (StatusLineView, StatusBarItems make StatusLineModel()); ARCHITECTURE says watchState "tells the view", but no view reads it. Fix: an environment value `.statusLineFolderWatcher(_:)`; correct the doc.
+    - [ ] 5 (nit) watchState(of:) takes the first notWatched in dictionary order, so markerError can switch between nil and a code. Fix: prefer a failure, in a fixed order.
+    - [ ] 6 (pre-existing) watchedPaths: `hasPrefix(root + "/.git")` also matches `root/.github`. Fix: `== root/.git || hasPrefix(root/.git/)`.
+    No defect found: follow during an await, leaks, read loop, path form, `.failed`, time in tests.
+  timestamp: 2026-12-07T16:19:54.320107+00:00
 position_column: review
 position_ordinal: '80'
 title: 'Status line watcher: lost changes at the stream start, and no test drives the watcher'

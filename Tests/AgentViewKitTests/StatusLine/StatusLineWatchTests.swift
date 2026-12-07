@@ -182,6 +182,139 @@ import Testing
     let refused = FolderMarkerFailure(code: EPERM)
     #expect(StatusLineModel.watchState(of: [.notWatched(refused)], failed: false) == .notWatched(markerError: EPERM))
     #expect(StatusLineModel.watchState(of: [.live], failed: true) == .failed)
+    // A refused marker shows before a start that waits, in each order.
+    let other = FolderMarkerFailure(code: EROFS)
+    for states in [[FolderWatchState.notWatched(nil), .notWatched(refused), .notWatched(other)],
+                   [.notWatched(other), .notWatched(refused), .notWatched(nil)]] {
+      #expect(StatusLineModel.watchState(of: states, failed: false) == .notWatched(markerError: min(EPERM, EROFS)))
+    }
+  }
+
+  @Test func aFolderNamedLikeTheGitFolderIsNotTheGitFolder() {
+    #expect(StatusLineModel.watchedPaths(folder: "/r/.github", git: .init(root: "/r")) == ["/r/.github", "/r/.git"])
+    #expect(StatusLineModel.watchedPaths(folder: "/r/.git", git: .init(root: "/r")) == ["/r/.git"])
+    #expect(StatusLineModel.watchedPaths(folder: "/r/.git/refs", git: .init(root: "/r")) == ["/r/.git/refs"])
+  }
+
+  // MARK: - Findings of the review of 81676570
+
+  /// A probe that gives its snapshots in order, and then the last one.
+  nonisolated final class SequenceProbe: StatusLineGitProbing {
+    let snapshots: Mutex<[StatusLineGitSnapshot]>
+
+    init(_ snapshots: [StatusLineGitSnapshot]) {
+      self.snapshots = Mutex(snapshots)
+    }
+
+    func snapshot(of folder: String, ignoreSubmodules: Bool) async -> StatusLineGitSnapshot? {
+      snapshots.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
+    }
+
+    func files(in folder: String) async -> [String]? { [] }
+  }
+
+  @Test func aWatchOfAPathThatIsAlreadyLiveReadsAgain() async throws {
+    let root = try TemporaryFolder()
+    let sources = root.path + "/Sources"
+    let gitFolder = root.path + "/.git"
+    for path in [sources, gitFolder] {
+      try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+    }
+    let events = GivenFolderEvents()
+    let watcher = Self.makeWatcher(events)
+    let main = StatusLineGitSnapshot(root: root.path, branch: "main")
+    // A first model proves both paths on the shared watcher.
+    let first = Self.makeModel(probe: SequenceProbe([main]), watcher: watcher)
+    await first.follow(sources, ignoreSubmodules: false)
+    events.give(markerOf: URL(filePath: sources, directoryHint: .isDirectory))
+    events.give(markerOf: URL(filePath: gitFolder, directoryHint: .isDirectory))
+    await Self.wait(for: first) { $0.watchState == .live }
+    // The second model reads "main" first; the branch changes during that
+    // read, and FSEvents gives the change only to the receivers that were
+    // there. The two watches of the second model are live at once.
+    var feature = main
+    feature.branch = "feature"
+    let second = Self.makeModel(probe: SequenceProbe([main, feature]), watcher: watcher)
+
+    await second.follow(sources, ignoreSubmodules: false)
+
+    await Self.wait(for: second) { $0.git?.branch == "feature" }
+  }
+
+  @Test func theStateFollowsAStreamChangeThatAnotherReceiverCauses() async throws {
+    let folder = try TemporaryFolder()
+    let other = try TemporaryFolder()
+    let events = GivenFolderEvents()
+    let watcher = Self.makeWatcher(events)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    events.give(markerOf: folder.url)
+    await Self.wait(for: model) { $0.watchState == .live }
+
+    // Another package of the host watches a different folder: a new stream,
+    // and no batch for the model.
+    let otherWatch = try await watcher.watch(other.url)
+
+    await Self.wait(for: model) { $0.watchState == .notWatched(markerError: nil) }
+    await otherWatch.stop()
+  }
+
+  /// A probe that counts its reads, and holds a read at a gate while the
+  /// test arms it.
+  nonisolated final class GateProbe: StatusLineGitProbing {
+    let reads = Mutex(0)
+    let gate = Mutex<TestGate?>(nil)
+
+    func snapshot(of folder: String, ignoreSubmodules: Bool) async -> StatusLineGitSnapshot? {
+      reads.withLock { $0 += 1 }
+      if let gate = gate.withLock({ $0 }) {
+        gate.recordArrival()
+        gate.blockUntilReleased()
+      }
+      return nil
+    }
+
+    func files(in folder: String) async -> [String]? { [] }
+  }
+
+  @Test func theChangesDuringASlowReadGiveOneMoreRead() async throws {
+    let folder = try TemporaryFolder()
+    let probe = GateProbe()
+    let model = StatusLineModel(probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    let gate = TestGate()
+    defer { gate.release() }
+    probe.gate.withLock { $0 = gate }
+    let before = probe.reads.withLock { $0 }
+
+    model.requestRead()
+    await gate.waitForArrival()
+    for _ in 0..<5 {
+      model.requestRead()
+    }
+    probe.gate.withLock { $0 = nil }
+    gate.release()
+    await model.waitForReads()
+
+    #expect(probe.reads.withLock { $0 } - before == 2)
+    #expect(!model.isReadPending)
+  }
+
+  @Test func aHostWatcherReplacesTheWatcherOfTheModel() async throws {
+    let folder = try TemporaryFolder()
+    let own = Self.makeWatcher(GivenFolderEvents())
+    let host = Self.makeWatcher(GivenFolderEvents())
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: own), watcher: own)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    #expect(own.states.count == 1)
+
+    await model.use(host)
+
+    #expect(own.states.isEmpty)
+    #expect(host.states.count == 1)
+    let fixed = StatusLineModel(fixedFolder: folder.path, git: nil, files: [])
+    await fixed.use(host)
+    #expect(fixed.folderWatcher == nil)
   }
 
   // MARK: - The case of the audit

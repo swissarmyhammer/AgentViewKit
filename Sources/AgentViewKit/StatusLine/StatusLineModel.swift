@@ -61,8 +61,9 @@ import os
   @ObservationIgnored let displayName: @Sendable (String) -> String?
 
   /// The watcher of the folder, or `nil` to watch no folder. Tests read
-  /// with ``refresh()`` only, or give a watcher with fake events.
-  @ObservationIgnored let folderWatcher: FolderWatcher?
+  /// with ``refresh()`` only, or give a watcher with fake events. A host
+  /// changes it through the environment (``use(_:)``).
+  @ObservationIgnored private(set) var folderWatcher: FolderWatcher?
 
   @ObservationIgnored private var ignoreSubmodules = false
   @ObservationIgnored private var readCount = 0
@@ -77,6 +78,18 @@ import os
   /// The count of the changes of the followed folder: a watch that a
   /// different folder started is not kept.
   @ObservationIgnored private var followCount = 0
+
+  /// The task that follows the states of the watcher while a watch
+  /// exists, so that ``watchState`` follows a stream change that another
+  /// receiver of a shared watcher causes, with no batch for this model.
+  @ObservationIgnored private var stateTask: Task<Void, Never>?
+
+  /// Whether a change came after the start of the running read loop.
+  @ObservationIgnored private(set) var isReadPending = false
+
+  /// The read loop of the changes, or `nil` when no read of a change runs.
+  /// One loop reads for all the batches that come while it reads.
+  @ObservationIgnored private var readLoop: Task<Void, Never>?
 
   private static let logger = Logger(subsystem: "AgentViewKit", category: "StatusLine")
 
@@ -102,6 +115,11 @@ import os
     self.folderWatcher = folderWatcher
   }
 
+  isolated deinit {
+    stateTask?.cancel()
+    readLoop?.cancel()
+  }
+
   /// Makes a model with fixed data, for a preview or a gallery image: each
   /// read gives the same data, and the model watches no folder.
   ///
@@ -121,6 +139,21 @@ import os
     self.git = git
     self.files = files
     self.displayNames = displayNames
+  }
+
+  /// Watches with a different watcher, for example the shared watcher of
+  /// the host. A model with no watcher, such as a model of fixed data,
+  /// keeps none. The new watches need their own proof, and the proof reads
+  /// the folder again.
+  ///
+  /// - Parameter watcher: The watcher.
+  public func use(_ watcher: FolderWatcher) async {
+    guard let current = folderWatcher, current !== watcher else { return }
+    folderWatcher = watcher
+    stopWatches()
+    if let folder {
+      await watch(paths: Self.watchedPaths(folder: folder, git: git))
+    }
   }
 
   /// Follows a folder: watches it for changes, then reads its data.
@@ -186,7 +219,9 @@ import os
   /// The paths that the model watches: the folder, and the git folder of
   /// a repository root above it.
   static func watchedPaths(folder: String, git: StatusLineGitSnapshot?) -> [String] {
-    guard let root = git?.root, root != folder, !folder.hasPrefix(root + "/.git") else { return [folder] }
+    guard let root = git?.root, root != folder, folder != root + "/.git", !folder.hasPrefix(root + "/.git/") else {
+      return [folder]
+    }
     return [folder, root + "/.git"]
   }
 
@@ -215,13 +250,53 @@ import os
         failedPaths.remove(path)
         watches[path] = watched
         readChanges(of: watched)
+        // A path that another watch proved on this stream is live at once,
+        // and gets no batch with the reason live. The read of that batch
+        // must still come: a change during the read that found the path
+        // has no other event.
+        if watched.state == .live { requestRead() }
       } catch {
         guard follow == followCount else { continue }
         failedPaths.insert(path)
         Self.logger.error("The status line cannot watch a folder for changes: \(String(describing: error))")
       }
     }
+    followStates(of: folderWatcher)
     updateWatchState()
+  }
+
+  /// Follows the states of the watcher while a watch exists.
+  ///
+  /// - Parameter folderWatcher: The watcher.
+  private func followStates(of folderWatcher: FolderWatcher) {
+    guard stateTask == nil, !watches.isEmpty else { return }
+    let states = folderWatcher.stateChanges()
+    stateTask = Task { [weak self] in
+      for await _ in states {
+        guard let self else { return }
+        updateWatchState()
+      }
+    }
+  }
+
+  /// Asks for a read of the folder after a change. A read that runs merges
+  /// each change that comes while it runs into one more read, so a burst of
+  /// batches during a slow read gives two reads, not one for each batch.
+  func requestRead() {
+    isReadPending = true
+    guard readLoop == nil else { return }
+    readLoop = Task { [weak self] in
+      while let self, self.isReadPending {
+        self.isReadPending = false
+        await self.refresh()
+      }
+      self?.readLoop = nil
+    }
+  }
+
+  /// Waits until the read loop of the changes ends. A test reads it.
+  func waitForReads() async {
+    await readLoop?.value
   }
 
   /// Reads the folder again at each batch of changes of a watch, until the
@@ -235,7 +310,7 @@ import os
       for await _ in changes {
         guard let self else { return }
         updateWatchState()
-        await refresh()
+        requestRead()
       }
     }
   }
@@ -244,6 +319,8 @@ import os
   private func stopWatches() {
     watches = [:]
     failedPaths = []
+    stateTask?.cancel()
+    stateTask = nil
     updateWatchState()
   }
 
@@ -262,9 +339,15 @@ import os
   static func watchState(of states: [FolderWatchState], failed: Bool) -> StatusLineWatchState {
     if failed { return .failed }
     guard !states.isEmpty else { return .off }
-    for state in states {
-      if case .notWatched(let failure) = state { return .notWatched(markerError: failure?.code) }
+    // A refused marker can stay for the whole session, so it shows before a
+    // start that waits for its proof; the lowest error number gives one
+    // answer in each order of the watches.
+    let errors = states.compactMap { state -> Int32? in
+      if case .notWatched(let failure?) = state { return failure.code }
+      return nil
     }
+    if let error = errors.min() { return .notWatched(markerError: error) }
+    if states.contains(.notWatched(nil)) { return .notWatched(markerError: nil) }
     return .live
   }
 

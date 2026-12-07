@@ -44,7 +44,14 @@ import Testing
     let harness = HostedViewHarness(bar, size: size)
     defer { harness.close() }
     let layer = try #require(harness.hostingView.layer)
-    await harness.renderAfter { layer.sublayers?.isEmpty == false }
+    // A layer is not observable, so no wait can wake on its sublayers. The
+    // render realizes the layers of the bar; the fence runs each block that
+    // SwiftUI queued, and the second render applies them. Then the layers
+    // are a fact to check, not a change to wait for.
+    harness.render()
+    await RunLoopBlockFence.afterPendingBlocks()
+    harness.render()
+    try #require(layer.sublayers?.isEmpty == false, "the bar realized no layer")
     let layers = DepthFirstWalk.layers(from: layer)
     return layers.map { String(describing: type(of: $0)) }
   }

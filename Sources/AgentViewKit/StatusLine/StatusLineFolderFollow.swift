@@ -1,3 +1,4 @@
+import FolderWatch
 import FoundationModelsACPClient
 import SwiftUI
 
@@ -25,6 +26,10 @@ private struct StatusLineFollow: Equatable {
 
   /// Whether the git counts leave out the changes of submodules.
   let ignoreSubmodules: Bool
+
+  /// The identity of the watcher of the host, or `nil` for the watcher of
+  /// the model.
+  let watcher: ObjectIdentifier?
 }
 
 /// Keeps the folder data of a status line or a status bar current (D194
@@ -41,12 +46,19 @@ private struct StatusLineFolderFollow: ViewModifier {
   /// The definition that the view shows.
   let definition: StatusLineDefinition
 
+  /// The watcher of the host, or `nil` for the watcher of the model.
+  @Environment(\.statusLineFolderWatcher) private var folderWatcher
+
   func body(content: Content) -> some View {
     let follow = StatusLineFollow(
       folder: definition.readsFolder ? StatusLineView.folder(of: session) : nil,
-      ignoreSubmodules: definition.gitStatus.ignoreSubmodules)
+      ignoreSubmodules: definition.gitStatus.ignoreSubmodules,
+      watcher: folderWatcher.map(ObjectIdentifier.init))
     content
       .task(id: follow) {
+        if let folderWatcher {
+          await model.use(folderWatcher)
+        }
         await model.follow(follow.folder, ignoreSubmodules: follow.ignoreSubmodules)
       }
       .onChange(of: session.isRunning) { _, isRunning in
@@ -72,5 +84,23 @@ extension View {
     of session: SessionModel, model: StatusLineModel, definition: StatusLineDefinition
   ) -> some View {
     modifier(StatusLineFolderFollow(session: session, model: model, definition: definition))
+  }
+}
+
+extension EnvironmentValues {
+  /// The folder watcher of the host for the status line and the status
+  /// bar, or `nil` for ``StatusLineModel/defaultFolderWatcher``.
+  @Entry public var statusLineFolderWatcher: FolderWatcher? = nil
+}
+
+extension View {
+  /// Gives the folder watcher of the host to each status line and status
+  /// bar in the view, so that one FSEvents stream watches the folders of
+  /// all the packages of the host.
+  ///
+  /// - Parameter watcher: The watcher of the host.
+  /// - Returns: The view with the watcher.
+  public func statusLineFolderWatcher(_ watcher: FolderWatcher) -> some View {
+    environment(\.statusLineFolderWatcher, watcher)
   }
 }
