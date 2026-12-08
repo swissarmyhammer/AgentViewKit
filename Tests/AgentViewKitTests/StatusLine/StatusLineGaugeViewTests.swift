@@ -122,8 +122,7 @@ import Testing
   @Test(arguments: roleSchemes) func theStartOfTheArcHasAContrastOfThreeToOne(
     role: StatusLineStyle.Role, scheme: ColorScheme
   ) throws {
-    let background =
-      scheme == .dark ? ContextUsageRamp.darkBackgroundLuminance : ContextUsageRamp.lightBackgroundLuminance
+    let background = Self.backgroundLuminance(scheme)
 
     let start = try #require(StatusLineGauge.arcStops(of: Self.roleColor(role, scheme: scheme), scheme: scheme).first)
 
@@ -131,15 +130,73 @@ import Testing
     #expect(Self.contrast(ContextUsageRamp.luminance(of: start.color), background) >= 3)
   }
 
-  /// A production change that fails this test: the end of the arc is not
-  /// the full theme color of the gauge run, such as a fixed color.
-  @Test(arguments: [ColorScheme.light, .dark]) func theEndOfTheArcIsTheColorOfTheGauge(scheme: ColorScheme) {
-    let blue = Color.Resolved(red: 0.1, green: 0.3, blue: 0.9)
+  /// A color of each scheme with a contrast of 3:1 or more against the
+  /// background of the scheme: a blue for the light scheme and a light blue
+  /// for the dark scheme.
+  nonisolated static let colorsInRange: [(ColorScheme, Color.Resolved)] = [
+    (.light, Color.Resolved(red: 0.1, green: 0.3, blue: 0.9)),
+    (.dark, Color.Resolved(red: 0.4, green: 0.6, blue: 1.0)),
+  ]
 
-    let stops = StatusLineGauge.arcStops(of: blue, scheme: scheme)
+  /// A production change that fails this test: the end of the arc is not
+  /// the theme color of the gauge run, such as a fixed color, for a color
+  /// that already has 3:1 against the background.
+  @Test(arguments: colorsInRange) func theEndOfTheArcIsTheColorOfTheGauge(scheme: ColorScheme, color: Color.Resolved) {
+    let stops = StatusLineGauge.arcStops(of: color, scheme: scheme)
 
     #expect(stops.map(\.location) == [0, 1])
-    #expect(stops.last?.color == blue)
+    #expect(stops.last?.color == color)
+  }
+
+  /// The background luminance of a scheme.
+  ///
+  /// - Parameter scheme: The color scheme.
+  /// - Returns: The luminance of ``ContextUsageRamp`` for the scheme.
+  static func backgroundLuminance(_ scheme: ColorScheme) -> Double {
+    scheme == .dark ? ContextUsageRamp.darkBackgroundLuminance : ContextUsageRamp.lightBackgroundLuminance
+  }
+
+  /// The colors of each scheme with less than 3:1 against the background:
+  /// a yellow in the light scheme, a navy in the dark scheme, and a color in
+  /// range for each scheme, for the order of the stops.
+  nonisolated static let arcColors: [(ColorScheme, Color.Resolved)] =
+    [
+      (.light, Color.Resolved(red: 0.9, green: 0.8, blue: 0.1)),
+      (.dark, Color.Resolved(red: 0.05, green: 0.05, blue: 0.3)),
+    ] + colorsInRange
+
+  /// A production change that fails this test: the end of the arc keeps a
+  /// color with less than 3:1 against the background, or the start is
+  /// farther from the background than the end, so the arc goes backwards
+  /// (the review of 5da6f340).
+  @Test(arguments: arcColors) func bothStopsHaveThreeToOneAndTheStartIsNearerTheBackground(
+    scheme: ColorScheme, color: Color.Resolved
+  ) throws {
+    let background = Self.backgroundLuminance(scheme)
+
+    let stops = StatusLineGauge.arcStops(of: color, scheme: scheme)
+
+    let contrasts = stops.map { Self.contrast(ContextUsageRamp.luminance(of: $0.color), background) }
+    #expect(contrasts.allSatisfy { $0 >= 3 })
+    let start = try #require(contrasts.first)
+    let end = try #require(contrasts.last)
+    #expect(start < end)
+  }
+
+  /// A production change that fails this test: the start of the arc of a
+  /// dimmed color is opaque while its end has the dimmed opacity, or the
+  /// 3:1 of the color before its opacity is lost (the review of 5da6f340).
+  @Test(arguments: colorsInRange) func theStopsOfADimmedColorHaveItsOpacity(
+    scheme: ColorScheme, color: Color.Resolved
+  ) {
+    var dimmed = color
+    dimmed.opacity = Float(StatusLineText.dimmedOpacity)
+    let background = Self.backgroundLuminance(scheme)
+
+    let stops = StatusLineGauge.arcStops(of: dimmed, scheme: scheme)
+
+    #expect(stops.map(\.color.opacity) == [dimmed.opacity, dimmed.opacity])
+    #expect(stops.allSatisfy { Self.contrast(ContextUsageRamp.luminance(of: $0.color), background) >= 3 })
   }
 
   /// A production change that fails this test: the start of the arc is not

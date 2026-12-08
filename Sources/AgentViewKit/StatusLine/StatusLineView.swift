@@ -692,11 +692,12 @@ enum StatusLineGaugeSegment: Equatable {
 /// (the user, 2026-12-02).
 ///
 /// The arc is a gradient of the theme color of the gauge run, the color of
-/// the style of the run (``arcStops(of:scheme:)``). The start of the arc is
-/// a form of that color with a contrast of 3:1 or more against the
-/// background of the color scheme (WCAG 1.4.11). The end of the arc is the
-/// full color. The arc has no fixed green, yellow and red scale (the user,
-/// 2026-12-08: "let's use the theme color gradient and not r y g").
+/// the style of the run (``arcStops(of:scheme:)``). The two stops have a
+/// contrast of 3:1 or more against the background of the color scheme
+/// (WCAG 1.4.11): the start is the form of the color nearest to the
+/// background, and the end is the color, held to 3:1. The arc has no fixed
+/// green, yellow and red scale (the user, 2026-12-08: "let's use the theme
+/// color gradient and not r y g").
 ///
 /// The circular style of macOS has a fixed size (``styleSide``), and a
 /// smaller frame or control size does not make it smaller. The view scales
@@ -760,29 +761,72 @@ struct StatusLineGauge: View {
     percentage.map { (Double($0) / 100).formatted(.percent.locale(locale)) }
   }
 
+  /// The smallest WCAG contrast ratio between the start and the end of the
+  /// arc: the contrast of two neighbor steps of ``ContextUsageRamp`` (1.15
+  /// or more), so the start and the end are two different forms.
+  static let arcStepContrast = 1.15
+
   /// The color stops of the arc of a gauge.
   ///
-  /// The start is the color with the same hue and the WCAG relative
-  /// luminance that has a contrast of 3:1, with a margin, against the
-  /// background of the color scheme (``ContextUsageRamp/color(of:luminance:)``,
-  /// the method of the donut of the context use popover). In the light
-  /// scheme it is the lightest such luminance, and in the dark scheme the
-  /// darkest, so the start is the form of the color nearest to the
-  /// background that still shows. The thresholds of the `context` module do
-  /// not change the arc.
+  /// The two stops have the hue of the color and a WCAG relative luminance
+  /// in ``ContextUsageRamp/luminanceRange(of:)``: each luminance in that
+  /// range has a contrast of 3:1 or more, with a margin, against the
+  /// background of the scheme (WCAG 1.4.11). The background is the header
+  /// glass and the composer capsule glass, which the background luminances
+  /// of ``ContextUsageRamp`` limit. The method is the method of the donut of
+  /// the context use popover (``ContextUsageRamp/color(of:luminance:)``).
+  ///
+  /// - The end is the color, with its luminance held in the range. A light
+  ///   color in the light scheme, such as a yellow, gets darker, and a dark
+  ///   color in the dark scheme, such as a navy, gets lighter.
+  /// - The start is the edge of the range nearest to the background: the
+  ///   lightest luminance in the light scheme, and the darkest in the dark
+  ///   scheme. When the end is at that edge, the end moves one ramp step
+  ///   (``arcStepContrast``) away from the background. Thus the start is
+  ///   always nearer to the background than the end, and the arc goes from
+  ///   the weak form to the strong form.
+  /// - The two stops have the opacity of the color. The 3:1 is for the
+  ///   color before its opacity: a dimmed style or the `tertiary` role
+  ///   lowers the contrast of the two stops alike, as it lowers the
+  ///   contrast of a dimmed text run.
+  ///
+  /// The thresholds of the `context` module do not change the arc.
   ///
   /// - Parameters:
   ///   - color: The theme color of the gauge run, resolved in the
   ///     environment of the gauge.
   ///   - scheme: The color scheme of the gauge.
-  /// - Returns: Two stops: the start form at 0, and the color at 1.
+  /// - Returns: Two stops: the start form at 0, and the end form at 1.
   static func arcStops(of color: Color.Resolved, scheme: ColorScheme) -> [ArcStop] {
     let range = ContextUsageRamp.luminanceRange(of: scheme)
+    let flare = ContextUsageRamp.flare
+    let luminance = ContextUsageRamp.luminance(of: color)
     let start = scheme == .dark ? range.lowerBound : range.upperBound
+    // The luminance of the end one ramp step from the start, away from the
+    // background.
+    let stepped =
+      scheme == .dark ? (start + flare) * arcStepContrast - flare : (start + flare) / arcStepContrast - flare
+    let end =
+      scheme == .dark
+      ? max(min(luminance, range.upperBound), stepped) : min(max(luminance, range.lowerBound), stepped)
+    let endColor = end == luminance ? color : form(of: color, luminance: end)
     return [
-      ArcStop(color: ContextUsageRamp.color(of: color, luminance: start), location: 0),
-      ArcStop(color: color, location: 1),
+      ArcStop(color: form(of: color, luminance: start), location: 0),
+      ArcStop(color: endColor, location: 1),
     ]
+  }
+
+  /// A form of a color with another luminance, the same hue and the same
+  /// opacity.
+  ///
+  /// - Parameters:
+  ///   - color: The color.
+  ///   - luminance: The aim WCAG relative luminance.
+  /// - Returns: The form.
+  private static func form(of color: Color.Resolved, luminance: Double) -> Color.Resolved {
+    var form = ContextUsageRamp.color(of: color, luminance: luminance)
+    form.opacity = color.opacity
+    return form
   }
 
   @Environment(\.self) private var environment

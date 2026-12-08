@@ -29,12 +29,16 @@ enum ContextUsageRamp {
 
   /// The WCAG relative luminance of the darkest popover background of the
   /// light scheme: a gray of 0.88 in sRGB, darker than the popover material
-  /// of macOS.
+  /// of macOS. The value also limits the header glass and the composer
+  /// capsule glass, where the arc of the context gauge shows
+  /// (``StatusLineGauge/arcStops(of:scheme:)``).
   static let lightBackgroundLuminance = 0.745
 
   /// The WCAG relative luminance of the lightest popover background of the
   /// dark scheme: a gray of 0.227 in sRGB, lighter than the popover
-  /// material of macOS.
+  /// material of macOS. The value also limits the header glass and the
+  /// composer capsule glass, where the arc of the context gauge shows
+  /// (``StatusLineGauge/arcStops(of:scheme:)``).
   static let darkBackgroundLuminance = 0.042
 
   /// The luminance of the darkest step of the light scheme. The step keeps
