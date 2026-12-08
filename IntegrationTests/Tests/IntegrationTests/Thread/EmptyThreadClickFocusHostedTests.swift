@@ -114,7 +114,7 @@ import Testing
   static func clickEmptySpace(
     of harness: HostedViewHarness<some View>, system: CommandSystem, thread: FocusPath
   ) async throws -> FocusPath? {
-    try #require(waitForLiveBeacons([thread], in: system))
+    try #require(await waitForLiveBeacons([thread], in: system))
     let size = harness.window.contentView?.bounds.size ?? AgentCommandScopeHostedTests.windowSize
     let point = NSPoint(
       x: size.width * clickFractionFromLeading, y: size.height * (1 - clickFractionFromTop))

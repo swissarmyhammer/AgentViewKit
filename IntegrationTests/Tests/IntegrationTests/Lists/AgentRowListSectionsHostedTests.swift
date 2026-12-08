@@ -66,8 +66,8 @@ import Testing
   /// Gives the focus to the row with `id`.
   ///
   /// - Parameter id: The id of the row.
-  func select(_ id: String) throws {
-    try #require(waitForLiveBeacons([Self.path(ofRow: id)], in: system))
+  func select(_ id: String) async throws {
+    try #require(await waitForLiveBeacons([Self.path(ofRow: id)], in: system))
     try #require(system.geometry.requestFocus(at: Self.path(ofRow: id)))
     harness.render()
   }
@@ -216,7 +216,7 @@ import Testing
   @Test func theDownArrowCrossesIntoTheNextSection() async throws {
     let bed = try await SectionBed()
     defer { bed.harness.close() }
-    try bed.select(SectionBed.pinned.items[0])
+    try await bed.select(SectionBed.pinned.items[0])
 
     try await bed.press(.downArrow)
 
@@ -226,7 +226,7 @@ import Testing
   @Test func theUpArrowCrossesBackIntoTheSectionBefore() async throws {
     let bed = try await SectionBed()
     defer { bed.harness.close() }
-    try bed.select(SectionBed.recent.items[0])
+    try await bed.select(SectionBed.recent.items[0])
 
     try await bed.press(.upArrow)
 
@@ -240,7 +240,7 @@ import Testing
     let second = Self.longSection("second", count: 40)
     let bed = try await SectionBed(sections: [first, second])
     defer { bed.harness.close() }
-    try bed.select(first.items[0])
+    try await bed.select(first.items[0])
 
     try await bed.walk(.downArrow, through: first.items.dropFirst() + second.items.prefix(1))
 
@@ -252,7 +252,7 @@ import Testing
     let second = Self.longSection("second", count: 40)
     let bed = try await SectionBed(sections: [first, second])
     defer { bed.harness.close() }
-    try bed.select(first.items[0])
+    try await bed.select(first.items[0])
 
     try await bed.walk(.downArrow, through: first.items.dropFirst() + second.items.prefix(1))
 
@@ -265,7 +265,7 @@ import Testing
     let second = Self.longSection("second", count: 40)
     let bed = try await SectionBed(sections: [first, second])
     defer { bed.harness.close() }
-    try bed.select(first.items[0])
+    try await bed.select(first.items[0])
     let rows = first.items + second.items.prefix(31)
     try await bed.walk(.downArrow, through: rows.dropFirst())
 
@@ -279,7 +279,7 @@ import Testing
     let first = Self.longSection("first", count: 40)
     let bed = try await SectionBed(sections: [first])
     defer { bed.harness.close() }
-    try bed.select(first.items[0])
+    try await bed.select(first.items[0])
     let rows = first.items.prefix(31)
     try await bed.walk(.downArrow, through: rows.dropFirst())
 
@@ -302,7 +302,7 @@ import Testing
   @Test func returnOpensASelectedRowOfTheSecondSection() async throws {
     let bed = try await SectionBed()
     defer { bed.harness.close() }
-    try bed.select(SectionBed.recent.items[0])
+    try await bed.select(SectionBed.recent.items[0])
 
     try await bed.press(.return)
 

@@ -37,6 +37,6 @@ import Testing
     self.system = system
     harness = HostedViewHarness(AnyView(content().commandSystem(system)), size: size)
     await RunLoopBlockFence.afterPendingBlocks()
-    try #require(waitForLiveBeacons(beacons, in: system))
+    try #require(await waitForLiveBeacons(beacons, in: system))
   }
 }

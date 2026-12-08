@@ -64,7 +64,7 @@ import Testing
     at scope: FocusPath, in system: CommandSystem, harness: HostedViewHarness<some View>,
     by land: () throws -> Void
   ) async throws -> FocusedItem {
-    try #require(waitForLiveBeacons([scope], in: system))
+    try #require(await waitForLiveBeacons([scope], in: system))
     try land()
     await RunLoopBlockFence.afterPendingBlocks()
     harness.render()
@@ -230,7 +230,7 @@ import Testing
     defer { harness.close() }
     let item = AgentCommandScopeHostedTests.path(
       of: try await Self.sendItem(.message, to: session, rendering: harness), in: session.model)
-    try #require(waitForLiveBeacons([item], in: system))
+    try #require(await waitForLiveBeacons([item], in: system))
     let key = try #require(session.model.transcript.first).rowKey
 
     let probe = try #require(system.geometry.newestProbe(at: item) as? GeometryProbeView)

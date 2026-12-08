@@ -75,7 +75,7 @@ private enum PermissionFocusBed {
     }
     defer { harness.close() }
     let path = Self.path(of: host, session: session, request: request)
-    try #require(waitForLiveBeacons([path], in: system))
+    try #require(await waitForLiveBeacons([path], in: system))
     await settle(harness)
     try FocusLookBed.requireItemHoldsFocus(in: harness)
     let focusedContentCount = try FocusLookBed.contentLayerCount(in: harness)
