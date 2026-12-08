@@ -528,7 +528,6 @@ struct AgentCommandMount: NSViewRepresentable {
   func makeNSView(context: Context) -> NSView {
     let view = NSView(frame: .zero)
     target.firstResponder = { [weak view] in view?.window?.firstResponder }
-    target.textInputPath = TextInputFocus.editingPathReader(of: view) { [weak target] in target?.system }
     apply(to: context.coordinator)
     register(heldBy: context.coordinator)
     return view

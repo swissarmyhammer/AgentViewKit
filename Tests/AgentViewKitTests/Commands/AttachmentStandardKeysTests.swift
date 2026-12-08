@@ -76,7 +76,7 @@ import Testing
     defer { directory.remove() }
     let fixture = try Self.makeFixture(in: directory)
 
-    _ = fixture.registry.performKey(AgentKeymap.openWithDownArrow.asSequence, mode: .cua, at: fixture.path)
+    _ = fixture.registry.performKey(StandardChords.open.asSequence, mode: .cua, at: fixture.path)
 
     #expect(fixture.service.calls.map(\.verb) == [.openAttachment])
   }
@@ -118,6 +118,6 @@ import Testing
     let fixture = AgentAttachmentCommandsTests.makeFixture(
       for: try AttachmentFixtures.attachment(named: "blob.bin", in: directory), groupsOff: [.attachment])
 
-    #expect(Self.resolve(AgentKeymap.openWithDownArrow, in: fixture) == .unbound)
+    #expect(Self.resolve(StandardChords.open, in: fixture) == .unbound)
   }
 }

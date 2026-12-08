@@ -11,33 +11,24 @@ import Testing
 /// Collapse All takes the Expand All key of Notes,
 /// `StandardChords.expandAll`.
 ///
-/// A key of these verbs keeps its text meaning in a text field: while a text
-/// input in the thread scope has the focus, the verb is not available, so the
-/// key goes on to the text input. A text input outside the thread scope does
-/// not stop the verb. The text input is a path that the seam of the target
-/// gives. No test shows a window.
+/// A key of these verbs keeps its text meaning in a text field: the
+/// definition of each verb has `keysYieldToTextInput`, so while an editable
+/// text view has the focus, the key router of EditorKit gives the key to the
+/// text view first. The availability of the verb does not change, so a menu
+/// click and the palette run it also while the composer has the focus
+/// (decision of the coordinator, 2026-12-08). No test shows a window.
 @MainActor struct ThreadStandardKeysTests {
   /// The segment of a composer scope in the thread scope.
   static let composerSegment = FocusSegment(kind: "composer")
 
-  /// The path of a text input in no thread scope, such as the search field of
-  /// the host.
-  static let outsidePath = FocusPath.root(FocusSegment(kind: "hostSearch"))
-
   /// Makes a fixture of a session of two entries, with a store of the
-  /// expanded items, and the text input at the path that `textInput` gives.
+  /// expanded items.
   ///
-  /// - Parameter textInput: Gives the path of the text input that has the
-  ///   focus from the path of the thread scope, or `nil` for no text input.
   /// - Returns: The fixture.
-  static func expandFixture(
-    textInput: @escaping (FocusPath) -> FocusPath? = { _ in nil }
-  ) -> AgentCommandsTests.Fixture {
+  static func expandFixture() -> AgentCommandsTests.Fixture {
     let session = SessionModel.preview(transcript: [.user("Why?"), .agent("Because.")])
-    let path = FocusPath.root(AgentCommandTarget.segment(for: session))
     return AgentCommandsTests.makeFixture(session: session) { target in
       target.expandedBlocks = ExpandedBlocksStore()
-      target.textInputPath = { textInput(path) }
     }
   }
 
@@ -49,6 +40,18 @@ import Testing
   /// - Returns: The resolution.
   static func resolve(_ chord: KeyChord, in fixture: AgentCommandsTests.Fixture) -> KeymapResolution {
     fixture.system.registry.resolveKey(chord.asSequence, mode: .cua, at: fixture.path)
+  }
+
+  /// Tells if the key router gives `chord` to an editable text view in the
+  /// composer of the thread of `fixture`, before the command of the chord.
+  ///
+  /// - Parameters:
+  ///   - chord: The chord.
+  ///   - fixture: The fixture.
+  /// - Returns: `true` when the key goes to the text view first.
+  static func yieldsToTheComposer(_ chord: KeyChord, in fixture: AgentCommandsTests.Fixture) -> Bool {
+    fixture.system.registry.keyYieldsToTextInput(
+      chord.asSequence, at: fixture.path.appending(composerSegment))
   }
 
   // MARK: - Jump to Session
@@ -69,37 +72,27 @@ import Testing
       Self.resolve("⇧⌘O", in: fixture) == .command(AgentCommandVerb.jumpToSession.id, scope: fixture.path))
   }
 
-  /// A production change that fails this test: Jump to Session runs while a
-  /// text input in the thread scope has the focus.
-  @Test func jumpToSessionWithATextInputInTheThreadIsNotAvailable() async throws {
+  /// A production change that fails this test: Shift-Command-O does not go
+  /// to the text view of the composer first, so the key runs Jump to Session
+  /// while the user types.
+  @Test func shiftCommandOGoesToTheComposerFirst() async throws {
     let (session, fixture, _) = try await SessionCommandsTests.open(shown: nil)
     defer { session.close() }
-    fixture.target.textInputPath = { fixture.path.appending(Self.composerSegment) }
 
-    #expect(Self.resolve("⇧⌘O", in: fixture) == .unbound)
+    #expect(Self.yieldsToTheComposer("⇧⌘O", in: fixture))
   }
 
   /// A production change that fails this test: the menu item of Jump to
-  /// Session stays on while the composer of the thread has the focus. The
-  /// menus read the availability of the command, and a command does not
-  /// know a key from a menu item, so the menu item is off there.
-  @Test func jumpToSessionInTheMenuIsOffWhileTheComposerHasTheFocus() async throws {
+  /// Session is off while the composer of the thread has the focus. The key
+  /// yields to the text view, and the availability does not change, so a
+  /// menu click and the palette run the verb.
+  @Test func jumpToSessionInTheMenuIsOnWhileTheComposerHasTheFocus() async throws {
     let (session, fixture, _) = try await SessionCommandsTests.open(shown: nil)
     defer { session.close() }
-    fixture.target.textInputPath = { fixture.path.appending(Self.composerSegment) }
+    let availability = fixture.system.registry.availability(
+      of: AgentCommandVerb.jumpToSession.id, at: fixture.path.appending(Self.composerSegment))
 
-    #expect(try !AgentCommandsTests.isAvailable(.jumpToSession, in: fixture))
-  }
-
-  /// A production change that fails this test: a text input outside the
-  /// thread scope stops Jump to Session, so its button and its menu item
-  /// show off while the user types in a field of the host.
-  @Test func jumpToSessionWithATextInputOutsideTheThreadIsAvailable() async throws {
-    let (session, fixture, _) = try await SessionCommandsTests.open(shown: nil)
-    defer { session.close() }
-    fixture.target.textInputPath = { Self.outsidePath }
-
-    #expect(try AgentCommandsTests.isAvailable(.jumpToSession, in: fixture))
+    #expect(availability.isAvailable)
   }
 
   // MARK: - Expand or Collapse All
@@ -121,29 +114,31 @@ import Testing
         == .command(AgentCommandVerb.toggleExpandAll.id, scope: fixture.path))
   }
 
-  /// A production change that fails this test: Expand or Collapse All runs
-  /// while a text input in the thread scope has the focus.
-  @Test func toggleExpandAllWithATextInputInTheThreadIsNotAvailable() {
-    let fixture = Self.expandFixture { $0.appending(Self.composerSegment) }
+  /// A production change that fails this test: the Expand All key does not
+  /// go to the text view of the composer first.
+  @Test func theExpandAllKeyGoesToTheComposerFirst() {
+    let fixture = Self.expandFixture()
 
-    #expect(Self.resolve(StandardChords.expandAll, in: fixture) == .unbound)
+    #expect(Self.yieldsToTheComposer(StandardChords.expandAll, in: fixture))
   }
 
-  /// A production change that fails this test: the reason does not tell
-  /// that the focus is in a text input.
-  @Test func toggleExpandAllWithATextInputInTheThreadTellsTheReason() {
-    let fixture = Self.expandFixture { $0.appending(Self.composerSegment) }
-    let availability = AgentCommand(verb: .toggleExpandAll, target: fixture.target, payload: nil)
-      .availability(in: fixture.system.context())
+  /// A production change that fails this test: the menu item of Expand or
+  /// Collapse All is off while the composer of the thread has the focus.
+  @Test func toggleExpandAllInTheMenuIsOnWhileTheComposerHasTheFocus() {
+    let fixture = Self.expandFixture()
+    let availability = fixture.system.registry.availability(
+      of: AgentCommandVerb.toggleExpandAll.id, at: fixture.path.appending(Self.composerSegment))
 
-    #expect(availability == .unavailable(reason: TextInputFocus.reason))
+    #expect(availability.isAvailable)
   }
 
-  /// A production change that fails this test: a text input outside the
-  /// thread scope stops Expand or Collapse All.
-  @Test func toggleExpandAllWithATextInputOutsideTheThreadIsAvailable() throws {
-    let fixture = Self.expandFixture { _ in Self.outsidePath }
-
-    #expect(try AgentCommandsTests.isAvailable(.toggleExpandAll, in: fixture))
+  /// A production change that fails this test: a verb that has no text
+  /// meaning rule gives its key to the text view, so the key does nothing in
+  /// a field. Find Next Hit keeps its own rule (D133).
+  @Test func onlyTheTextInputVerbsYieldTheirKeys() {
+    #expect(AgentKeymap.textInputVerbs == [.jumpToSession, .toggleExpandAll])
+    for verb in AgentCommandVerb.allCases {
+      #expect(verb.presentation.keysYieldToTextInput == AgentKeymap.textInputVerbs.contains(verb))
+    }
   }
 }

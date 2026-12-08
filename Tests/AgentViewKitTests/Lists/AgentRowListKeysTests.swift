@@ -132,7 +132,7 @@ import Testing
   @Test func commandDownArrowOpensTheRow() {
     let bed = KeysBed()
 
-    _ = bed.route(AgentKeymap.openWithDownArrow)
+    _ = bed.route(StandardChords.open)
 
     #expect(bed.opened == [KeysBed.ids[1]])
   }
@@ -155,7 +155,7 @@ import Testing
     let bed = KeysBed()
     bed.target.textInputPath = { KeysBed.rowPath }
 
-    _ = bed.route(AgentKeymap.openWithDownArrow)
+    _ = bed.route(StandardChords.open)
 
     #expect(bed.opened.isEmpty)
   }

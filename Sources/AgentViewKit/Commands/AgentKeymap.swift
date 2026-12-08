@@ -11,9 +11,8 @@ import EditorCommands
 /// | Command-G | | thread | ``AgentCommandVerb/findNextHit`` |
 /// | Shift-Command-G | | thread | ``AgentCommandVerb/findPreviousHit`` |
 /// | Option-Shift-Command-Right Arrow | `expandAll` | thread | ``AgentCommandVerb/toggleExpandAll`` |
-/// | Up Arrow, k, Control-P | `previousKeys` | transcript | ``AgentCommandVerb/jumpToPrevious`` |
-/// | Down Arrow, j, Control-N | `nextKeys` | transcript | ``AgentCommandVerb/jumpToNext`` |
-/// | End, G, Meta-> | `lastKeys` | transcript | ``AgentCommandVerb/scrollToBottom`` |
+/// | Option-Up Arrow, {, Meta-{ | `previousGroupKeys` | transcript | ``AgentCommandVerb/jumpToPrevious`` |
+/// | Option-Down Arrow, }, Meta-} | `nextGroupKeys` | transcript | ``AgentCommandVerb/jumpToNext`` |
 /// | Left Arrow, h, Control-B | `backKeys` | request deck | ``AgentCommandVerb/previousRequest`` |
 /// | Right Arrow, l, Control-F | `forwardKeys` | request deck | ``AgentCommandVerb/nextRequest`` |
 /// | Left Arrow, h, Control-B | `backKeys` | session path | ``AgentCommandVerb/goToParent`` |
@@ -25,21 +24,40 @@ import EditorCommands
 /// (decision of the user, 2026-12-07). A key keeps its text meaning in a text
 /// field. The kit command of a key gets the key in a list, a card or an
 /// attachment. The keys of the other scopes of the kit are ``open``,
-/// ``openWithDownArrow``, ``revealInFinder``, ``save`` and ``close``.
+/// `StandardChords.open`, ``revealInFinder``, ``save`` and ``close``.
 ///
 /// A navigation key moves the focus in the list that has the focus. It is the
 /// key of the keymap in use: the arrows in CUA, the letters in Vim and the
-/// motion keys in Emacs (`StandardChords`). The keys bind at the scope of the
-/// list (``AgentKeyScope``): the transcript, the request deck or the session
-/// path, so no chain of scopes binds one key to two verbs. No navigation key
+/// motion keys in Emacs. Each navigation key comes from the role tables of
+/// `StandardChords`, and the kit has no navigation chord of its own
+/// (decision of the user, 2026-12-08). In the transcript, a vertical list,
+/// the Up and Down Arrows and Home and End are always the previous and the
+/// next item and the first and the last item (`nav.up`, `nav.down`,
+/// `nav.firstSibling`, `nav.lastSibling` of EditorKit). A prompt is a group
+/// of the transcript, so Previous and Next Prompt are the keys of the role
+/// previous and next group (`previousGroupKeys`, `nextGroupKeys`). Scroll to
+/// Bottom has no key, so End stays the last item; it has its pill and its
+/// menu item. The request deck is a horizontal list, so Previous and Next
+/// Request are `backKeys` and `forwardKeys`. In the session path, Go to
+/// Parent and Open Child are `backKeys` and `forwardKeys`, and Previous and
+/// Next Sibling are `previousKeys` and `nextKeys`. The keys bind at the
+/// scope of the list (``AgentKeyScope``): the transcript, the request deck
+/// or the session path, so no chain of scopes binds one key to two verbs. No navigation key
 /// binds at the thread scope, so the composer keeps its arrows. While a text
 /// view has the focus, the key router of EditorKit gives each navigation key
 /// to the text view first: an arrow or an Emacs key moves the caret, and a
 /// Vim letter types. The `nav.*` commands of the window use the same keys. A
 /// verb nearer to the focus takes the key first. When the verb is not
 /// available, for example Previous Prompt at the first prompt, the key goes
-/// on to `nav.*`. Previous and Next Prompt and Scroll to Bottom scroll the
-/// transcript, and do not move the focus.
+/// on to `nav.*`. Previous and Next Prompt scroll the transcript, and do not
+/// move the focus.
+///
+/// Command-Down Arrow and Command-Up Arrow are `StandardChords.open` and
+/// `StandardChords.enclosing`: drill wins, panes otherwise (decision of the
+/// user, 2026-12-08). EditorKit binds both at `nav.drillIn` and
+/// `nav.drillOut` of the window, so each list of the kit gets them. The
+/// attachment chips and ``AgentRowList`` bind `StandardChords.open` to their
+/// Open, as Finder does.
 ///
 /// Copy Thread and Copy Message have no key. Each binds the standard role
 /// `std.copy` (``copyRoleScopes``): Edit > Copy (Command-C) runs the role at
@@ -53,9 +71,11 @@ import EditorCommands
 /// key would expand while one row is collapsed. Option-Command-Right Arrow
 /// stays the key of EditorKit that expands one section.
 ///
-/// A verb of ``textInputVerbs`` is not available while a text input in its
-/// scope has the focus, so its key goes on to the text input
-/// (``TextInputFocus``). A text input outside the scope does not stop it.
+/// The key of a verb of ``textInputVerbs`` keeps its text meaning: while an
+/// editable text view has the focus, the key router of EditorKit gives the
+/// key to the text view first (`CommandDefinition.keysYieldToTextInput`).
+/// The verb stays available, so a menu click or the palette runs it also
+/// while the composer has the focus.
 ///
 /// Command-G and Shift-Command-G are the find keys of the Mac (D137 (a),
 /// TestudoApp D207 (f)). The find verbs are not available while a text input
@@ -75,28 +95,15 @@ import EditorCommands
 /// binds each other key (``secondaryBindings``) with `bindKey`, with the
 /// command id as the source of the binding, at the thread scope or at the
 /// scope of the list of the verb. A menu reads the key of a row from the
-/// walk of the key at the focus, so it shows the Up Arrow of Previous Prompt
+/// walk of the key at the focus, so it shows Option-Up Arrow for Previous Prompt
 /// while the transcript has the focus.
 ///
 /// The keys use the EditorKit chord spelling, with the modifier glyphs in the
 /// order `⌃⌥⇧⌘`. A key that the focused view uses first, such as Return in
 /// the composer, does not get to the scope.
 public nonisolated enum AgentKeymap {
-  /// The modifier glyph of Command.
-  private static let command = "⌘"
-
   /// The keymap modes of EditorKit, in the order that a scope binds them.
   static let modes: [KeymapMode] = [.cua, .vim, .emacs]
-
-  /// The chord of a named key with modifiers.
-  ///
-  /// - Parameters:
-  ///   - modifiers: The modifier glyphs, in the order `⌃⌥⇧⌘`.
-  ///   - key: The named key, such as an arrow key.
-  /// - Returns: The chord.
-  private static func chord(_ modifiers: String, _ key: KeyChord) -> KeyChord {
-    KeyChord(modifiers + key.rawValue)
-  }
 
   /// The key table of a Mac key: the chord in the CUA layer, which also
   /// serves the Vim and the Emacs keymap after their own layers.
@@ -113,9 +120,6 @@ public nonisolated enum AgentKeymap {
 
   /// The chord of Open: Command-O.
   public static let open: KeyChord = "⌘O"
-
-  /// The second chord of Open: Command-Down Arrow.
-  public static let openWithDownArrow = chord(command, .downArrow)
 
   /// The chord of Reveal in Finder: Shift-Command-R.
   public static let revealInFinder: KeyChord = "⇧⌘R"
@@ -140,9 +144,8 @@ public nonisolated enum AgentKeymap {
   public static let defaultKeys: [AgentCommandVerb: AgentVerbKeys] = [
     .send: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.submitNow)]),
     .cancel: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.stop), mac(StandardChords.leave)]),
-    .jumpToPrevious: AgentVerbKeys(scope: .transcript, tables: [StandardChords.previousKeys]),
-    .jumpToNext: AgentVerbKeys(scope: .transcript, tables: [StandardChords.nextKeys]),
-    .scrollToBottom: AgentVerbKeys(scope: .transcript, tables: [StandardChords.lastKeys]),
+    .jumpToPrevious: AgentVerbKeys(scope: .transcript, tables: [StandardChords.previousGroupKeys]),
+    .jumpToNext: AgentVerbKeys(scope: .transcript, tables: [StandardChords.nextGroupKeys]),
     .previousRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.backKeys]),
     .nextRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.forwardKeys]),
     .goToParent: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.backKeys]),
@@ -175,9 +178,10 @@ public nonisolated enum AgentKeymap {
     .copyThread: .thread, .copyMessage: .transcript,
   ]
 
-  /// The verbs whose keys keep their text meaning: a verb of the set is not
-  /// available while a text input in its scope has the focus
-  /// (``TextInputFocus/availability(in:editingPath:)``).
+  /// The verbs whose keys keep their text meaning: the definition of a verb
+  /// of the set yields its keys to an editable text view that has the focus
+  /// (`CommandDefinition.keysYieldToTextInput`). The verb stays available, so
+  /// a menu click and the palette run it.
   static let textInputVerbs: Set<AgentCommandVerb> = [.jumpToSession, .toggleExpandAll]
 
   /// The key that the definition of `verb` carries, so that a menu shows it:

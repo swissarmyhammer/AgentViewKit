@@ -10,8 +10,8 @@ import Testing
 /// through the EditorKit translator.
 ///
 /// The translator spells the chord from `charactersIgnoringModifiers`. An
-/// arrow key and End report their function-key characters, so each event
-/// spells the `StandardChords` chord of its verb.
+/// arrow key reports its function-key characters, so each event spells the
+/// `StandardChords` chord of its verb.
 @MainActor struct AgentKeymapKeyEventTests {
   /// One key of the test: the characters that AppKit reports for it, its
   /// virtual key code and its modifier flags.
@@ -42,9 +42,6 @@ import Testing
   /// The virtual key code of the Right Arrow key.
   nonisolated static let rightArrowKeyCode: UInt16 = 0x7C
 
-  /// The virtual key code of the End key.
-  nonisolated static let endKeyCode: UInt16 = 0x77
-
   /// The characters of the Up Arrow key.
   nonisolated static let upArrow = "\u{F700}"
 
@@ -57,18 +54,15 @@ import Testing
   /// The characters of the Right Arrow key.
   nonisolated static let rightArrow = "\u{F703}"
 
-  /// The characters of the End key.
-  nonisolated static let end = "\u{F72B}"
-
   /// The flags that AppKit sets on an arrow key event.
   nonisolated static let arrowFlags: NSEvent.ModifierFlags = [.function, .numericPad]
 
-  /// One key event for each kind of key of the agent verbs: the arrows of
-  /// the lists, End of Scroll to Bottom, and the Expand All key.
+  /// One key event for each kind of key of the agent verbs: the Option
+  /// arrows of the prompts, the arrows of the request deck, and the Expand
+  /// All key.
   nonisolated static let keys: [Key] = [
-    Key(characters: upArrow, keyCode: upArrowKeyCode, flags: arrowFlags, verb: .jumpToPrevious),
-    Key(characters: downArrow, keyCode: downArrowKeyCode, flags: arrowFlags, verb: .jumpToNext),
-    Key(characters: end, keyCode: endKeyCode, flags: .function, verb: .scrollToBottom),
+    Key(characters: upArrow, keyCode: upArrowKeyCode, flags: arrowFlags.union(.option), verb: .jumpToPrevious),
+    Key(characters: downArrow, keyCode: downArrowKeyCode, flags: arrowFlags.union(.option), verb: .jumpToNext),
     Key(characters: leftArrow, keyCode: leftArrowKeyCode, flags: arrowFlags, verb: .previousRequest),
     Key(characters: rightArrow, keyCode: rightArrowKeyCode, flags: arrowFlags, verb: .nextRequest),
     Key(

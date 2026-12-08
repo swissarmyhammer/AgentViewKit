@@ -347,11 +347,14 @@ nonisolated extension AgentCommandVerb {
   /// title, the icon, the menu and the context menu of the verb, and the
   /// key of its definition (``AgentKeymap/definitionKey(of:)``), so that a
   /// menu shows the key. A verb whose keys bind at the scope of a list has no
-  /// key in its definition.
+  /// key in its definition. The keys of a verb of
+  /// ``AgentKeymap/textInputVerbs`` yield to an editable text view that has
+  /// the focus.
   var presentation: AgentCommandPresentation {
     AgentCommandPresentation(
       id: id, title: title, icon: icon, menu: menu, contextMenu: contextMenu,
-      key: AgentKeymap.definitionKey(of: self))
+      key: AgentKeymap.definitionKey(of: self),
+      keysYieldToTextInput: AgentKeymap.textInputVerbs.contains(self))
   }
 
   /// The kind of the item scope whose context menu shows the verb, or `nil`

@@ -157,12 +157,12 @@ import Testing
     let bed = try await RenameBed()
     defer { bed.harness.close() }
     try bed.startRename()
-    bed.route(AgentKeymap.openWithDownArrow)
+    bed.route(StandardChords.open)
     try #require(bed.opened.values.isEmpty)
     try #require(bed.harness.window.makeFirstResponder(nil))
     bed.harness.render()
 
-    bed.route(AgentKeymap.openWithDownArrow)
+    bed.route(StandardChords.open)
 
     #expect(bed.opened.values == [RenameBed.ids[1]])
   }

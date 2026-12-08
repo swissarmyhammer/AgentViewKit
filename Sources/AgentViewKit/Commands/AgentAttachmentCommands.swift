@@ -104,7 +104,7 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
   /// The keys of the verb after ``key``, which no menu shows: Command-Down
   /// Arrow for Open, as the Finder opens the selected item.
   var secondaryKeys: [KeyChord] {
-    self == .openAttachment ? [AgentKeymap.openWithDownArrow] : []
+    self == .openAttachment ? [StandardChords.open] : []
   }
 
   /// The group of the verb: ``AgentCommandGroup/attachment``.

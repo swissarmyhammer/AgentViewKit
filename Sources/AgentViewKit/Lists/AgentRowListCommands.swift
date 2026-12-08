@@ -160,7 +160,7 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
 
   /// The keys of the command after Return: Command-O and Command-Down
   /// Arrow, the Open keys of the Finder (decision of the user, 2026-12-07).
-  static let secondaryKeys = [AgentKeymap.open, AgentKeymap.openWithDownArrow]
+  static let secondaryKeys = [AgentKeymap.open, StandardChords.open]
 
   /// The EditorKit definition of the command for `target`, bound to Return
   /// in the CUA and the Vim keymap, as `nav.drillIn` is.

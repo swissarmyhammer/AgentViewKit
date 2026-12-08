@@ -12,7 +12,10 @@ import Testing
 /// the list that has the focus (decision of the user, 2026-12-07).
 ///
 /// A navigation key is the EditorKit key of the keymap in use: an arrow in
-/// CUA, a letter in Vim, an Emacs motion key in Emacs. The transcript, the
+/// CUA, a letter in Vim, an Emacs motion key in Emacs. Each comes from a
+/// role table of `StandardChords` (decision of the user, 2026-12-08). The
+/// transcript is a vertical list: its item keys stay the item moves of
+/// EditorKit, and Previous and Next Prompt are the group keys. The
 /// request deck and the session path are scopes in the thread scope, so the
 /// same key moves in each list, and no scope chain binds one key to two
 /// verbs. The tests register the thread scope in a registry whose tree has
@@ -33,9 +36,8 @@ import Testing
 
   /// The navigation keys that the user decided, by scope.
   nonisolated static let navigationKeys: [NavigationKey] = [
-    NavigationKey(verb: .jumpToPrevious, keys: StandardChords.previousKeys, scope: .transcript),
-    NavigationKey(verb: .jumpToNext, keys: StandardChords.nextKeys, scope: .transcript),
-    NavigationKey(verb: .scrollToBottom, keys: StandardChords.lastKeys, scope: .transcript),
+    NavigationKey(verb: .jumpToPrevious, keys: StandardChords.previousGroupKeys, scope: .transcript),
+    NavigationKey(verb: .jumpToNext, keys: StandardChords.nextGroupKeys, scope: .transcript),
     NavigationKey(verb: .previousRequest, keys: StandardChords.backKeys, scope: .requestDeck),
     NavigationKey(verb: .nextRequest, keys: StandardChords.forwardKeys, scope: .requestDeck),
     NavigationKey(verb: .goToParent, keys: StandardChords.backKeys, scope: .sessionPath),
@@ -44,9 +46,9 @@ import Testing
     NavigationKey(verb: .nextSibling, keys: StandardChords.nextKeys, scope: .sessionPath),
   ]
 
-  /// The id of the command that stands for `nav.up` of the window in the
-  /// fall-through test.
-  static let navUpID: CommandID = "nav.up"
+  /// The id of the command that stands for `nav.previousGroup` of the
+  /// window in the fall-through test.
+  static let navPreviousGroupID: CommandID = "nav.previousGroup"
 
   /// The registry and the paths of one test.
   struct Fixture {
@@ -153,38 +155,67 @@ import Testing
     #expect(fixture.registry.resolveKey(chord.asSequence, mode: .cua, at: fixture.thread) == .unbound)
   }
 
-  /// A production change that fails this test: the key of Scroll to Bottom
-  /// in a message of the transcript does not run the verb, which binds at
-  /// the transcript scope around the message.
-  @Test func theScrollToBottomKeyInAMessageRunsTheVerb() throws {
+  /// The key tables of the item moves of a vertical list: the previous and
+  /// the next item, and the first and the last item (`nav.up`, `nav.down`,
+  /// `nav.firstSibling` and `nav.lastSibling` of EditorKit).
+  nonisolated static let itemKeys: [[KeymapMode: KeyChord]] = [
+    StandardChords.previousKeys, StandardChords.nextKeys, StandardChords.firstKeys, StandardChords.lastKeys,
+  ]
+
+  /// A production change that fails this test: a verb of the transcript
+  /// takes an item key, such as the Up Arrow for Previous Prompt or End for
+  /// Scroll to Bottom. In a vertical list, the Up and Down Arrows and Home
+  /// and End always move to the previous, the next, the first and the last
+  /// item (decision of the user, 2026-12-08).
+  @Test func noVerbTakesAnItemKeyInTheTranscript() throws {
     let fixture = Self.makeFixture()
-    let anchors = ScrollAnchorManager { _ in }
-    let transcript = try #require(fixture.target.session?.transcript)
-    anchors.noteLastItemChanged(to: transcript.last?.rowKey)
-    anchors.noteVisible(ids: [try #require(transcript.first).rowKey], distanceFromBottom: .greatestFiniteMagnitude)
-    try #require(!anchors.isPinnedToBottom)
-    fixture.target.anchors = anchors
-    let end = try #require(StandardChords.lastKeys[.cua])
 
-    try #require(fixture.registry.performKey(end.asSequence, mode: .cua, at: fixture.message))
+    for table in Self.itemKeys {
+      for mode in AgentKeymap.modes {
+        let chord = try #require(table[mode])
+        #expect(
+          fixture.registry.resolveKey(chord.asSequence, mode: mode, at: fixture.message) == .unbound,
+          "\(chord.rawValue) in \(mode)")
+      }
+    }
+  }
 
-    #expect(anchors.isPinnedToBottom)
+  /// A production change that fails this test: a kit verb takes
+  /// Command-Down Arrow or Command-Up Arrow in the transcript. These keys are
+  /// Open and Enclosing of `nav.drillIn` and `nav.drillOut` of EditorKit:
+  /// drill wins, panes otherwise (decision of the user, 2026-12-08).
+  @Test func theDrillKeysGoOnToNavInTheTranscript() {
+    let fixture = Self.makeFixture()
+
+    for chord in [StandardChords.open, StandardChords.enclosing] {
+      #expect(
+        fixture.registry.resolveKey(chord.asSequence, mode: .cua, at: fixture.message) == .unbound,
+        "\(chord.rawValue)")
+    }
+  }
+
+  /// A production change that fails this test: Scroll to Bottom gets a key.
+  /// EditorKit has no role for the last group of a list, and End is the last
+  /// item, so the verb has its pill and its menu item and no key.
+  @Test func scrollToBottomHasNoKey() {
+    #expect(AgentKeymap.defaultKeys[.scrollToBottom] == nil)
   }
 
   /// A production change that fails this test: a key of a list verb that is
   /// not available stops at the list, so `nav.*` of the window does not get
-  /// it. With no scroll anchors, Previous Prompt is not available, and the
-  /// Up Arrow goes on to the command of `nav.up` at the thread.
+  /// it. With no scroll anchors, Previous Prompt is not available, and
+  /// Option-Up Arrow goes on to the command of `nav.previousGroup` at the
+  /// thread.
   @Test func theKeyOfAVerbThatIsNotAvailableGoesOnToNav() throws {
     var fixture = Self.makeFixture()
     let log = CommandRunLog()
-    let up = try #require(StandardChords.previousKeys[.cua])
+    let previousGroup = try #require(StandardChords.previousGroupKeys[.cua])
     fixture.registry.register(
-      .makeRecording(id: Self.navUpID, keys: [.cua: up], log: log), at: fixture.thread)
+      .makeRecording(id: Self.navPreviousGroupID, keys: [.cua: previousGroup], log: log), at: fixture.thread)
 
-    try #require(fixture.registry.performKey(up.asSequence, mode: .cua, at: fixture.message))
+    try #require(fixture.registry.performKey(previousGroup.asSequence, mode: .cua, at: fixture.message))
 
-    #expect(log.runs.map(\.id) == [Self.navUpID])
+    #expect(log.runs.map(\.id) == [Self.navPreviousGroupID])
   }
 
   /// A production change that fails this test: a group that the host turns
@@ -192,11 +223,11 @@ import Testing
   /// a list.
   @Test func aGroupThatGoesOffLosesItsKeysAtTheScopeOfAList() throws {
     var fixture = Self.makeFixture()
-    let up = try #require(StandardChords.previousKeys[.cua])
+    let previousGroup = try #require(StandardChords.previousGroupKeys[.cua])
 
     fixture.register(groupsOff: [.navigate])
 
-    #expect(fixture.actions(of: up, at: fixture.path(of: .transcript)).isEmpty)
+    #expect(fixture.actions(of: previousGroup, at: fixture.path(of: .transcript)).isEmpty)
   }
 
   /// A production change that fails this test: the deregistration of the

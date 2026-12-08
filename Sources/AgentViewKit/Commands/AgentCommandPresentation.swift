@@ -29,6 +29,11 @@ nonisolated struct AgentCommandPresentation: Sendable {
 
   /// The CUA key of the verb, or `nil` for no key.
   var key: KeyChord?
+
+  /// Tells if each key of the verb keeps its text meaning while an editable
+  /// text view has the focus (`CommandDefinition.keysYieldToTextInput`). The
+  /// verb stays available, so a menu click and the palette run it.
+  var keysYieldToTextInput = false
 }
 
 /// The definition of a kit verb from its presentation.
@@ -61,6 +66,7 @@ extension CommandDefinition {
       menu: presentation.menu,
       contextMenu: presentation.contextMenu,
       keys: keys,
+      keysYieldToTextInput: presentation.keysYieldToTextInput,
       isVisible: isVisible,
       make: { [weak target] payload in make(target, payload) })
   }
