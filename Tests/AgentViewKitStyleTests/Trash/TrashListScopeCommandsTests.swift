@@ -274,4 +274,22 @@ import Testing
 
     #expect(bed.registry.definition(for: TrashCommandVerb.showTrash.id, at: ListBed.listPath)?.contextMenu == nil)
   }
+
+  // MARK: - A process with no application
+
+  /// A production change that fails this test: the default first responder
+  /// reads `NSApp` with no check, and a process with no `NSApplication`,
+  /// such as this unit test process, stops at a nil value.
+  @Test func theDefaultFirstResponderWorksWithNoApplication() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    var runs = 0
+    TrashCommands.registerMoveToTrash(noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { true }) {
+      runs += 1
+    }
+
+    #expect(registry.perform(TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath))
+    #expect(runs == 1)
+  }
 }

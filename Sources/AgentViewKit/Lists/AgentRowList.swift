@@ -1025,7 +1025,7 @@ struct AgentRowClicks: ViewModifier {
   /// count of the event tells them apart with no wait, so the first click
   /// opens at once. An action with no event counts as a first click.
   private func openOnFirstClick() {
-    let clickCount = NSApp.currentEvent?.clickCount ?? AgentRowListLayout.firstClickCount
+    let clickCount = NSApp?.currentEvent?.clickCount ?? AgentRowListLayout.firstClickCount
     guard clickCount == AgentRowListLayout.firstClickCount else { return }
     activate()
   }

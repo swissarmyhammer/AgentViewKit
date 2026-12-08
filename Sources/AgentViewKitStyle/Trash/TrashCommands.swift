@@ -37,7 +37,7 @@ public enum TrashCommands {
     noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
     contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
     isAvailable: @escaping @MainActor @Sendable () -> Bool,
-    firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp.keyWindow?.firstResponder },
+    firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp?.keyWindow?.firstResponder },
     perform: @escaping @MainActor @Sendable () -> Void
   ) {
     register(
@@ -71,7 +71,7 @@ public enum TrashCommands {
     noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
     contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
     isAvailable: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Bool,
-    firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp.keyWindow?.firstResponder },
+    firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp?.keyWindow?.firstResponder },
     perform: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Void
   ) {
     register(

@@ -59,7 +59,7 @@ import SwiftUI
   ///     of the current event by default.
   public init(
     items: [Item], selection: Binding<Set<String>>, actions: TrashListActions,
-    firstResponder: @escaping @MainActor () -> NSResponder? = { NSApp.keyWindow?.firstResponder },
+    firstResponder: @escaping @MainActor () -> NSResponder? = { NSApp?.keyWindow?.firstResponder },
     isOptionKeyDown: @escaping @MainActor () -> Bool = { NSEvent.modifierFlags.contains(.option) }
   ) {
     orderedItems = items.newestFirst
