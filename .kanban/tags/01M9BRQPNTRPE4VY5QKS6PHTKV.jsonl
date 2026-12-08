@@ -1,0 +1,1 @@
+{"id":"01M9BRQPNTP9AXSK5BQDGNG3JM","timestamp":"2026-12-08T21:25:13.018974Z","op":"create","item_id":"01M9BRQPNTRPE4VY5QKS6PHTKV","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: '008672'\n+tag_name: security\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: '008672'\n-tag_name: security\n","transaction_id":null}

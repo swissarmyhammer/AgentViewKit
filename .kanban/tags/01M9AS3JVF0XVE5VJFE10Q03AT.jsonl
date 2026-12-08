@@ -1,0 +1,1 @@
+{"id":"01M9AS3JXH7B16B9RTVHWPC2K9","timestamp":"2026-12-08T12:12:27.953057Z","op":"create","item_id":"01M9AS3JVF0XVE5VJFE10Q03AT","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: fbca04\n+tag_name: design\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: fbca04\n-tag_name: design\n","transaction_id":null}
