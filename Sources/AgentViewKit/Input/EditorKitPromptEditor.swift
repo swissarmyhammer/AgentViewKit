@@ -25,13 +25,14 @@ import os
 /// height bound and no scroll of its own (EditorKit `style.md`, "A multiline
 /// field fits its content"): its host bounds it and scrolls a longer text, as
 /// ``PromptInputView`` does. The editor reads the EditorKit theme of the
-/// environment. Return calls
-/// ``PromptEditorContext/onSubmit``.
-/// Command-Return calls ``PromptEditorContext/onSendNow``. Shift-Return
-/// inserts a newline. Esc is Cancel (`edit.cancel`) of the keymap: it calls
-/// ``PromptEditorContext/onCancel`` while the user can cancel the work of the
-/// session. Otherwise Esc only moves the focus out of the editor, and the
-/// draft stays.
+/// environment. Return, Command-Return and Shift-Return are keys of the
+/// keymap. Return is Commit Edit (`edit.commit`): it calls
+/// ``PromptEditorContext/onSubmit``. Command-Return is Submit Now
+/// (`edit.submitNow`): it calls ``PromptEditorContext/onSendNow``.
+/// Shift-Return is Insert New Line (`edit.insertNewline`). Esc is Cancel
+/// (`edit.cancel`) of the keymap: it calls ``PromptEditorContext/onCancel``
+/// while the user can cancel the work of the session. Otherwise Esc only
+/// moves the focus out of the editor, and the draft stays.
 ///
 /// The completion sources feed a completion list. ``PromptInputView`` shows
 /// the list above its field, on its own glass, because the editor is in the
@@ -149,11 +150,16 @@ public struct EditorKitPromptEditor: View {
     // The session calls the newest view value, so that each commit reads the
     // newest context and file root.
     let _ = session.follow(onCommit: { transaction in didCommit(transaction, in: model) })
-    EditorView(
-      model: model,
-      onReturnKey: { modifiers in submit(model: model, modifiers: modifiers) }
-    )
+    EditorView(model: model)
     .sizedToContent()
+    // Return and Command-Return are keys of the keymap: Commit Edit
+    // (`edit.commit`) and Submit Now (`edit.submitNow`). Each one commits
+    // the edit with its reason. Shift-Return is Insert New Line. An open
+    // completion list takes Return first (`edit.completion.accept`).
+    .onEditorCommit { commit in
+      guard let action = Self.submitAction(for: commit.reason, in: context) else { return }
+      submit(model: model, action: action)
+    }
     .editorPlaceholder(context.placeholder)
     .editorInlineDecorations([
       EditorSwiftUI.SmartTag(.token, detect: FileReferenceDetector(paths: references)),
@@ -360,27 +366,23 @@ public struct EditorKitPromptEditor: View {
 
   // MARK: - Keys
 
-  /// Submits the prompt for a Return press.
+  /// Submits the prompt with `action`, for a commit of Return or
+  /// Command-Return.
   ///
-  /// The Return hook of the editor calls this function. An open completion
-  /// list gets the press before the hook.
+  /// The prompt first gets the text of the editor, so that `action` sends
+  /// the newest text.
   ///
   /// - Parameters:
   ///   - model: The model of the editor.
-  ///   - modifiers: The modifier keys of the press.
-  /// - Returns: `false` for Shift-Return, so that the editor inserts a
-  ///   newline. `true` otherwise.
-  private func submit(model: EditorModel, modifiers: ReturnKeyModifiers) -> Bool {
-    guard let action = Self.returnAction(for: Self.eventModifiers(of: modifiers), in: context) else {
-      return false
-    }
+  ///   - action: The closure that submits the prompt
+  ///     (``submitAction(for:in:)``).
+  private func submit(model: EditorModel, action: PromptEditorContext.Submit) {
     push(model.text, references: references, mentions: mentions)
     action()
     // A submit clears the text of the prompt. The editor takes the change at
     // once, so that a commit that the stream still holds cannot give the old
     // text back to the prompt.
     pull(context.text.wrappedValue, into: model)
-    return true
   }
 
   /// Tells if Cancel (`edit.cancel`, Esc) of the composer has work to
@@ -404,30 +406,23 @@ public struct EditorKitPromptEditor: View {
     context.onCancel?()
   }
 
-  /// The closure that a Return press calls.
+  /// The closure that a commit of the editor calls.
   ///
   /// - Parameters:
-  ///   - modifiers: The modifier keys of the press.
+  ///   - reason: The reason of the commit.
   ///   - context: The values that the composer gives.
-  /// - Returns: `nil` when the press holds Shift, so that the editor inserts a
-  ///   newline. ``PromptEditorContext/onSendNow`` when the press holds
-  ///   Command. ``PromptEditorContext/onSubmit`` otherwise.
-  static func returnAction(
-    for modifiers: EventModifiers, in context: PromptEditorContext
+  /// - Returns: ``PromptEditorContext/onSubmit`` for Return (`.submit`).
+  ///   ``PromptEditorContext/onSendNow`` for Command-Return (`.submitNow`).
+  ///   `nil` for each other reason: a focus loss, a cancel and a restore
+  ///   submit nothing.
+  static func submitAction(
+    for reason: EditorCommitReason, in context: PromptEditorContext
   ) -> PromptEditorContext.Submit? {
-    if modifiers.contains(.shift) { return nil }
-    return modifiers.contains(.command) ? context.onSendNow : context.onSubmit
-  }
-
-  /// The SwiftUI modifiers of the modifier keys of a Return press.
-  ///
-  /// - Parameter modifiers: The modifier keys that the editor gives.
-  /// - Returns: The same modifier keys as SwiftUI modifiers.
-  static func eventModifiers(of modifiers: ReturnKeyModifiers) -> EventModifiers {
-    let pairs: [(ReturnKeyModifiers, EventModifiers)] = [
-      (.shift, .shift), (.control, .control), (.option, .option), (.command, .command),
-    ]
-    return EventModifiers(pairs.filter { modifiers.contains($0.0) }.map(\.1))
+    switch reason {
+    case .submit: context.onSubmit
+    case .submitNow: context.onSendNow
+    case .cancel, .restore, .focusLoss: nil
+    }
   }
 
   // MARK: - Commits
