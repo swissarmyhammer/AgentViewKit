@@ -122,9 +122,17 @@ nonisolated public struct StatusLineDefinition: Codable, Hashable, Sendable {
 nonisolated public protocol StatusLinePresets {
   /// The builtin presets. The first preset is the default preset.
   static var builtin: [StatusLineDefinition] { get }
+
+  /// `true` when a preset name that is not known selects the default
+  /// preset with no problem. `false` when it is a ``StatusLineProblem``.
+  static var unknownPresetIsDefault: Bool { get }
 }
 
 nonisolated extension StatusLinePresets {
+  /// A preset name that is not known is a problem, unless the presets say
+  /// otherwise.
+  public static var unknownPresetIsDefault: Bool { false }
+
   /// The default preset: the first builtin preset.
   public static var defaultDefinition: StatusLineDefinition {
     builtin[0]

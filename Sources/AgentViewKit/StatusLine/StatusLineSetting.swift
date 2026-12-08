@@ -42,7 +42,10 @@ nonisolated public struct StatusLineResolution: Hashable, Sendable {
 /// the decode of the `statusbar` setting (``StatusBarSetting``).
 ///
 /// - `preset` selects a builtin preset by name (``StatusLines``). With no
-///   preset, the setting changes the default preset.
+///   preset, the setting changes the default preset. A name that is not
+///   known is a problem, and the default preset applies. For the
+///   `statusbar` setting, such a name gives the default preset with no
+///   problem (``StatusLinePresets/unknownPresetIsDefault``).
 /// - Each other key changes the preset key by key: an object changes the
 ///   keys that it has, and a list or a value replaces.
 /// - An unknown key, or a wrong value, is a ``StatusLineProblem`` with its
@@ -107,6 +110,9 @@ nonisolated public enum StatusLineSetting {
       if let preset = members[presetKey] {
         if case .string(let name) = preset, let named = Presets.named(name) {
           definition = named
+        } else if case .string = preset, Presets.unknownPresetIsDefault {
+          // A name that is not known keeps the default preset, with no
+          // problem (``StatusLinePresets/unknownPresetIsDefault``).
         } else {
           let names = Presets.builtin.map(\.name).joined(separator: ", ")
           problem([settingKey, presetKey], "The preset must be one of \(names).")
@@ -260,7 +266,9 @@ nonisolated public enum StatusLineSetting {
 ///
 /// The setting has the keys, the merge and the problems of the `statusline`
 /// setting (``StatusLineSetting``), with the presets of ``StatusBars``. The
-/// key path of each problem starts with `statusbar`.
+/// key path of each problem starts with `statusbar`. A preset name that is
+/// not known, such as the old `minimal`, gives the default bar with no
+/// problem (the user, 2026-12-08).
 nonisolated public enum StatusBarSetting {
   /// The key of the setting.
   public static let key = "statusbar"

@@ -59,9 +59,12 @@
       get throws { try #require(StatusLines.named("minimal")) }
     }
 
-    /// The `minimal` status bar preset.
-    static var minimalBar: StatusLineDefinition {
-      get throws { try #require(StatusBars.named("minimal")) }
+    /// A status bar that is not the default bar: the default bar with the
+    /// model before the context.
+    static var otherBar: StatusLineDefinition {
+      var bar = StatusBars.defaultDefinition
+      bar.format = "$model $context"
+      return bar
     }
 
     /// A production change that fails this test: the status bar is off
@@ -73,16 +76,16 @@
 
     /// A production change that fails this test: `.statusBar(_:)` does not
     /// set the bar of the environment.
-    @Test func statusBarSetsTheBar() throws {
-      let bar = try Self.minimalBar
+    @Test func statusBarSetsTheBar() {
+      let bar = Self.otherBar
       let record = Self.read { $0.statusBar(bar) }
       #expect(record.bar == bar)
     }
 
     /// A production change that fails this test: `.statusBar(_:)` also
     /// changes the status line.
-    @Test func statusBarDoesNotChangeTheStatusLine() throws {
-      let bar = try Self.minimalBar
+    @Test func statusBarDoesNotChangeTheStatusLine() {
+      let bar = Self.otherBar
       let record = Self.read { $0.statusBar(bar) }
       #expect(record.line == StatusLines.defaultDefinition)
     }

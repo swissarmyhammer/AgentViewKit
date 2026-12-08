@@ -11,9 +11,18 @@ import Testing
   // MARK: - Presets
 
   /// A production change that fails this test: the bar has the presets of
-  /// the status line, or no `minimal` preset.
-  @Test func builtinBarPresetsAreDefaultAndMinimal() {
-    #expect(StatusBars.builtin.map(\.name) == ["default", "minimal"])
+  /// the status line, or a `minimal` preset again (the user, 2026-12-08:
+  /// the gauge always shows its percentage, so `minimal` goes).
+  @Test func theOnlyBarPresetIsTheDefault() {
+    #expect(StatusBars.builtin.map(\.name) == ["default"])
+    #expect(StatusBars.named("minimal") == nil)
+  }
+
+  /// A production change that fails this test: removing the bar preset
+  /// `minimal` also removes the status line preset `minimal`, or changes
+  /// the status line presets.
+  @Test func theStatusLinePresetsDoNotChange() {
+    #expect(StatusLines.builtin.map(\.name) == ["default", "minimal", "full"])
   }
 
   /// A production change that fails this test: the default bar preset
@@ -29,13 +38,6 @@ import Testing
     #expect(StatusBars.defaultDefinition.context.format.text == "$gauge")
   }
 
-  /// A production change that fails this test: the `minimal` bar preset
-  /// shows more than the context gauge.
-  @Test func minimalBarPresetShowsOnlyTheContextGauge() throws {
-    let preset = try #require(StatusBars.named("minimal"))
-    #expect(preset.context.format.text == "$gauge")
-  }
-
   // MARK: - Resolve
 
   /// A production change that fails this test: with no `statusbar` key,
@@ -48,29 +50,51 @@ import Testing
   /// A production change that fails this test: the preset name selects a
   /// preset of the status line.
   @Test func presetSelectsTheBuiltinBarPreset() {
-    let resolution = StatusBarSetting.resolve(.object(["preset": .string("minimal")]))
-    #expect(resolution.definition == StatusBars.named("minimal"))
+    let resolution = StatusBarSetting.resolve(.object(["preset": .string("default")]))
+    #expect(resolution.definition == StatusBars.defaultDefinition)
     #expect(resolution.problems.isEmpty)
   }
 
-  /// A production change that fails this test: the bar accepts the name of
-  /// a preset that only the status line has.
-  @Test func presetOfTheStatusLineOnlyIsAProblemAndKeepsTheDefaultBar() {
-    let resolution = StatusBarSetting.resolve(.object(["preset": .string("full")]))
+  /// The bar preset names that the bar does not know: the old `minimal`, a
+  /// preset that only the status line has, and a name that no preset has.
+  nonisolated static let unknownBarPresets = ["minimal", "full", "fancy"]
+
+  /// A production change that fails this test: a bar setting that names a
+  /// preset that is not known, such as the old `minimal`, shows an error to
+  /// the person, or does not show the default bar (the user, 2026-12-08).
+  @Test(arguments: unknownBarPresets) func anUnknownBarPresetGivesTheDefaultBarWithNoProblem(name: String) {
+    let resolution = StatusBarSetting.resolve(.object(["preset": .string(name)]))
+    #expect(resolution.definition == StatusBars.defaultDefinition)
+    #expect(resolution.problems.isEmpty)
+  }
+
+  /// A production change that fails this test: a preset value that is not
+  /// a name is no longer a problem of the bar.
+  @Test func aBarPresetThatIsNotANameIsAProblem() {
+    let resolution = StatusBarSetting.resolve(.object(["preset": .number(2)]))
     #expect(resolution.definition == StatusBars.defaultDefinition)
     #expect(resolution.problems.map(\.keyPath) == [["statusbar", "preset"]])
   }
 
+  /// A production change that fails this test: the rule of the bar for an
+  /// unknown preset name also applies to the status line, so a wrong
+  /// `statusline` preset name shows no problem.
+  @Test func anUnknownStatusLinePresetIsStillAProblem() {
+    let resolution = StatusLineSetting.resolve(.object(["preset": .string("fancy")]))
+    #expect(resolution.definition == StatusLines.defaultDefinition)
+    #expect(resolution.problems.map(\.keyPath) == [["statusline", "preset"]])
+  }
+
   /// A production change that fails this test: the format or the options of
   /// a module do not change the bar preset.
-  @Test func goodKeysChangeTheBarPresetKeyByKey() throws {
+  @Test func goodKeysChangeTheBarPresetKeyByKey() {
     let value: JSONValue = .object([
-      "preset": .string("minimal"),
+      "preset": .string("default"),
       "format": .string("$model $context"),
       "context": .object(["format": .string("$used of $size")]),
     ])
     let resolution = StatusBarSetting.resolve(value)
-    var expected = try #require(StatusBars.named("minimal"))
+    var expected = StatusBars.defaultDefinition
     expected.format = "$model $context"
     expected.context.format = "$used of $size"
     #expect(resolution.definition == expected)

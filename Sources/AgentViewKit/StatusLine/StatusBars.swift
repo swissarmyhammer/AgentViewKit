@@ -20,47 +20,33 @@ import Foundation
 /// They change only the style of the text references of the module, such
 /// as `$percentage`.
 nonisolated public enum StatusBars: StatusLinePresets {
-  /// The context format of both bars: the gauge of the context window that
-  /// the session uses. The gauge of a bar shows the percentage in its
+  /// The context format of the bar: the gauge of the context window that
+  /// the session uses. The gauge of the bar shows the percentage in its
   /// center (``SwiftUI/EnvironmentValues/statusLineGaugeShowsValue``), so
   /// the format has no `$percentage` (the user, 2026-12-02).
   static let gaugeFormat: StatusLineFormat = "$gauge"
 
-  /// The builtin presets: `default` and `minimal`.
-  public static let builtin: [StatusLineDefinition] = [
-    contextBar(
+  /// The builtin presets: `default` only. The gauge always shows the
+  /// percentage in its center, so the bar has no `minimal` preset (the
+  /// user, 2026-12-08, Testudo D228 (c)). A `statusbar` setting that names
+  /// another preset, such as `minimal`, gets the default preset with no
+  /// problem (``unknownPresetIsDefault``).
+  public static let builtin: [StatusLineDefinition] = [defaultBar]
+
+  /// A bar preset name that is not known selects the default preset, with
+  /// no problem. Thus a setting that names the old `minimal` preset shows
+  /// the default bar, and the person sees no error.
+  public static let unknownPresetIsDefault = true
+
+  /// The default bar: only the `context` module, with the format `$gauge`.
+  private static var defaultBar: StatusLineDefinition {
+    var definition = StatusLineDefinition(
       name: StatusLines.defaultName,
       description:
         "The gauge of the context window that the session uses, with the percentage in its center. Its arc is a "
         + "gradient of the theme color of the gauge, the style color of the module.",
-      format: gaugeFormat,
-      thresholds: ContextModule().thresholds),
-    contextBar(
-      name: "minimal",
-      description:
-        "The gauge of the context window that the session uses, with the percentage in its center. Its arc is a "
-        + "gradient of the theme color of the gauge, the style color of the module.",
-      format: gaugeFormat,
-      thresholds: []),
-  ]
-
-  /// A bar that shows only the `context` module.
-  ///
-  /// - Parameters:
-  ///   - name: The name of the preset.
-  ///   - description: What the preset shows.
-  ///   - format: The format of the `context` module.
-  ///   - thresholds: The styles of the text references of the module,
-  ///     such as `$percentage`, in order. They do not change `$gauge`, so
-  ///     with the format `$gauge` the two presets look the same (a
-  ///     question to the user is open, card ^c2fv6z5).
-  /// - Returns: The preset.
-  private static func contextBar(
-    name: String, description: String, format: StatusLineFormat, thresholds: [ContextModule.Threshold]
-  ) -> StatusLineDefinition {
-    var definition = StatusLineDefinition(name: name, description: description, format: "$context")
-    definition.context.format = format
-    definition.context.thresholds = thresholds
+      format: "$context")
+    definition.context.format = gaugeFormat
     return definition
   }
 }
