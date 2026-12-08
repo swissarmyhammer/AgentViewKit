@@ -24,6 +24,17 @@ import Testing
   /// flick trace harness.
   static let flickStep: CGFloat = 40
 
+  /// Whether the host puts the agent command scope of the session around
+  /// the list, as each ``AgentThreadView`` does (card ^ncd6pyn): each test
+  /// runs with no scope and in a scope.
+  ///
+  /// In a scope, each EditorKit button and each item scope in the list
+  /// publishes the focused path of EditorKit (`FocusedValues.commandPath`).
+  /// SwiftUI evaluates each view that reads that value again when such a
+  /// view comes into the list, so a test with no scope does not see the
+  /// work that a row which reads the focused path in its body adds.
+  nonisolated static let scopes = [false, true]
+
   /// The ``BodyEvaluationCounter`` keys whose count grows when the stack
   /// makes the row of a row key: the body of its real row (``ItemRow``) and
   /// the body of its flat form (``TranscriptFlatRow``). Each one evaluates
@@ -40,10 +51,12 @@ import Testing
   /// the scroll position in its body. SwiftUI writes the position each time
   /// a new row comes to the top edge of the list, so each such write in the
   /// flick evaluates the list again.
-  @Test func aFlickEvaluatesNoListOfTheRows() async throws {
-    let name = "flickListWork"
+  @Test(arguments: Self.scopes)
+  func aFlickEvaluatesNoListOfTheRows(isInCommandScope: Bool) async throws {
+    let name = "flickListWork\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
     thread.startMoving()
     let key = ConversationLayout.counterKey(prefix: ConversationLayout.listCounterKeyPrefix, for: thread.anchors)
     BodyEvaluationCounter.reset(key)
@@ -59,10 +72,12 @@ import Testing
   /// rows computes its geometry in each body, so each change of the rows in
   /// view reads the height of each shown row again, also when no height
   /// changes (card ^kr7cx7b).
-  @Test func aFlickReadsNoRowHeightWhenNoHeightChanges() async throws {
-    let name = "flickHeightReads"
+  @Test(arguments: Self.scopes)
+  func aFlickReadsNoRowHeightWhenNoHeightChanges(isInCommandScope: Bool) async throws {
+    let name = "flickHeightReads\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
     thread.startMoving()
     let key = TranscriptRowStack.heightReadCounterKey(for: session)
     BodyEvaluationCounter.reset(key)
@@ -81,10 +96,12 @@ import Testing
   /// again. In a flick, a row leaves the view at one edge for each row that
   /// comes into it at the other edge, so that window evaluates its body
   /// about two times for each row that it makes.
-  @Test func aFlickEvaluatesTheWindowOnlyToMountARow() async throws {
-    let name = "flickWindowWork"
+  @Test(arguments: Self.scopes)
+  func aFlickEvaluatesTheWindowOnlyToMountARow(isInCommandScope: Bool) async throws {
+    let name = "flickWindowWork\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
     thread.startMoving()
     let windowKey = TranscriptRowWindow.counterKey(for: session)
     let rowKeys = session.transcript.flatMap { Self.makeKeys(of: $0.rowKey) }
@@ -102,10 +119,12 @@ import Testing
   /// in a live flick builds the views of its real row (the item view, its
   /// content, its responses and its buttons), and not one flat view of its
   /// pictures (``TranscriptFlatRow``).
-  @Test func aFlickBuildsNoRealRowForARowThatComesIn() async throws {
-    let name = "flickFlatRows"
+  @Test(arguments: Self.scopes)
+  func aFlickBuildsNoRealRowForARowThatComesIn(isInCommandScope: Bool) async throws {
+    let name = "flickFlatRows\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
 
     let (made, real) = Self.flickBodies(of: thread)
 
@@ -117,11 +136,13 @@ import Testing
   /// footer of ``MessageActions`` that the stack makes in a live flick
   /// builds the views of its real row, and not one flat view whose footer
   /// is a chrome line (card ^grwk69d).
-  @Test func aFlickBuildsNoRealRowForAMessageWithActionsThatComesIn() async throws {
-    let name = "flickFlatActions"
+  @Test(arguments: Self.scopes)
+  func aFlickBuildsNoRealRowForAMessageWithActionsThatComesIn(isInCommandScope: Bool) async throws {
+    let name = "flickFlatActions\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
     let thread = try await MovingThread.makeCached(
-      session: session, frames: ManualFrames(), messageFooter: TranscriptRowFixtures.messageActions)
+      session: session, frames: ManualFrames(), messageFooter: TranscriptRowFixtures.messageActions,
+      isInCommandScope: isInCommandScope)
 
     let (made, real) = Self.flickBodies(of: thread)
 
@@ -165,10 +186,12 @@ import Testing
   /// The test lays the host out and runs one pass of the main run loop
   /// after each step, so the list reports its rows in view. A row counts
   /// when the step that first shows it also made it (``makeKeys(of:)``).
-  @Test func aSteadyFlickMountsNoRowInTheStepThatShowsIt() async throws {
-    let name = "flickLeadRow"
+  @Test(arguments: Self.scopes)
+  func aSteadyFlickMountsNoRowInTheStepThatShowsIt(isInCommandScope: Bool) async throws {
+    let name = "flickLeadRow\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
     thread.startMoving()
     let rowKeys = session.transcript.map(\.rowKey)
     let makes = { (key: String) in Self.makeKeys(of: key).map(BodyEvaluationCounter.count).reduce(0, +) }
@@ -198,10 +221,12 @@ import Testing
   /// (a transaction of SwiftUI on each frame), or a body, such as the body
   /// of the binding of the scroll position when SwiftUI writes the
   /// position as a new row comes to the top edge.
-  @Test func aStepThatMountsNoRowRunsNoWorkOfTheList() async throws {
-    let name = "flickIdleSteps"
+  @Test(arguments: Self.scopes)
+  func aStepThatMountsNoRowRunsNoWorkOfTheList(isInCommandScope: Bool) async throws {
+    let name = "flickIdleSteps\(isInCommandScope)"
     let session = SessionModel.preview(transcript: FlickTranscript.items(turns: Self.flickTurns, in: name))
-    let thread = try await MovingThread.makeCached(session: session, frames: ManualFrames())
+    let thread = try await MovingThread.makeCached(
+      session: session, frames: ManualFrames(), isInCommandScope: isInCommandScope)
     thread.startMoving()
     let mountKeys = [TranscriptRowWindow.counterKey(for: session)]
       + session.transcript.flatMap { Self.makeKeys(of: $0.rowKey) }

@@ -131,7 +131,11 @@ struct TranscriptRowElement: View, Equatable {
   @Environment(\.expandedBlocksStore) private var expandedBlocks
   @Environment(\.transcriptSearch) private var search
   @Environment(\.textSelectionRegion) private var threadSelection
-  @FocusedValue(\.commandPath) private var focusedPath
+
+  /// Whether the keyboard focus is in the item scope of the row. The focus
+  /// modifier of the row writes it (``TranscriptRowFocus``), so the body
+  /// of the row does not read the focused values of the window.
+  @State private var hasFocus = false
 
   /// The text selection region of the row.
   @State private var selection = TranscriptRowSelection()
@@ -213,6 +217,7 @@ struct TranscriptRowElement: View, Equatable {
     .onChange(of: formChange, initial: true) { _, change in
       noteForm(change)
     }
+    .modifier(TranscriptRowFocus(itemScope: slot.entry.itemScopeSegment, hasFocus: $hasFocus))
   }
 
   /// Tells whether two elements show the same row: the same entry object at
@@ -357,7 +362,7 @@ struct TranscriptRowElement: View, Equatable {
   private var holds: TranscriptRowHolds {
     TranscriptRowHolds(
       wasRealAtRest: wasShownAtRest,
-      hasFocus: TranscriptRowHolds.hasFocus(itemScope: slot.entry.itemScopeSegment, focusedPath: focusedPath),
+      hasFocus: hasFocus,
       isHovered: hover.isHovered,
       hasSelection: selection.holdsSelection,
       streams: isLast && session?.isRunning == true,
@@ -378,6 +383,43 @@ struct TranscriptRowFormChange: Equatable {
   /// in the frame of its end
   /// (``SwiftUI/EnvironmentValues/transcriptRowsMoveLive``).
   let rowsMoveLive: Bool
+}
+
+/// Writes whether the keyboard focus is in the item scope of a row of a
+/// thread, for the focus hold of the row (``TranscriptRowHolds/hasFocus``,
+/// card ^ncd6pyn).
+///
+/// SwiftUI evaluates each view that reads a focused value again when a view
+/// that publishes that value comes into the window or goes out of it. In a
+/// command scope, each EditorKit button and each item scope publishes the
+/// focused path (`FocusedValues.commandPath`). Thus each row that the list
+/// makes in a flick evaluated each other row of the list, when the row
+/// element read the focused path in its body: a row that the list mounted
+/// before it came into view evaluated its body again in the step that
+/// showed it.
+///
+/// Only this modifier reads the focused path. Its body does not evaluate
+/// its content, and it writes the binding only when the focus of the row
+/// changes, so the row evaluates its body only for a change of its own
+/// focus.
+struct TranscriptRowFocus: ViewModifier {
+  /// The segment of the item scope of the row
+  /// (``FoundationModelsACPClient/TranscriptEntry/itemScopeSegment``).
+  let itemScope: FocusSegment
+
+  /// Whether the keyboard focus is in the item scope of the row.
+  @Binding var hasFocus: Bool
+
+  /// The path of the focused command scope of the window, or `nil`.
+  @FocusedValue(\.commandPath) private var focusedPath
+
+  func body(content: Content) -> some View {
+    content.onChange(
+      of: TranscriptRowHolds.hasFocus(itemScope: itemScope, focusedPath: focusedPath), initial: true
+    ) { _, isFocused in
+      hasFocus = isFocused
+    }
+  }
 }
 
 /// Whether the mouse is on a row of a thread, as the row records it for its
