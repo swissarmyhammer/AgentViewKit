@@ -42,7 +42,7 @@ public enum TrashCommands {
   ) {
     register(
       .moveToTrash, noun: noun, at: path, into: &registry, contextMenuGroup: contextMenuGroup,
-      isAvailable: { _ in isAvailable() }, firstResponder: firstResponder, perform: { _ in perform() })
+      availability: { _ in selection(isAvailable()) }, firstResponder: firstResponder, perform: { _ in perform() })
   }
 
   /// Registers Move to Trash at `path`, with Command-Delete and Delete, and
@@ -76,7 +76,40 @@ public enum TrashCommands {
   ) {
     register(
       .moveToTrash, noun: noun, at: path, into: &registry, contextMenuGroup: contextMenuGroup,
-      isAvailable: isAvailable, firstResponder: firstResponder, perform: perform)
+      availability: { selection(isAvailable($0)) }, firstResponder: firstResponder, perform: perform)
+  }
+
+  /// Registers Move to Trash at `path`, as the form with the invocation does,
+  /// with an availability that the caller gives with its own reason.
+  ///
+  /// Use this form when Move to Trash can be unavailable for a reason other
+  /// than no selection, for example while the host gives no actions. The
+  /// rules of the other forms apply first: the command is unavailable while
+  /// a text input edits, and in a Trash.
+  ///
+  /// - Parameters:
+  ///   - noun: The noun of the items of the list, or `nil` for the Finder
+  ///     title "Move to Trash".
+  ///   - path: The command scope path of the list.
+  ///   - registry: The registry to register into.
+  ///   - contextMenuGroup: The context menu group of the command in the
+  ///     menus of the caller. ``TrashCommandVerb/defaultContextMenuGroup``
+  ///     by default.
+  ///   - availability: Gives the availability of the invocation, with the
+  ///     reason of the caller when it is `.unavailable(reason:)`.
+  ///   - firstResponder: Gives the first responder of the window of the
+  ///     list. The first responder of the key window by default.
+  ///   - perform: Moves the items of the invocation to the Trash.
+  public static func registerMoveToTrash(
+    noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
+    contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
+    availability: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Availability,
+    firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp?.keyWindow?.firstResponder },
+    perform: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Void
+  ) {
+    register(
+      .moveToTrash, noun: noun, at: path, into: &registry, contextMenuGroup: contextMenuGroup,
+      availability: availability, firstResponder: firstResponder, perform: perform)
   }
 
   /// Registers Show Trash at `path`. It has no default key.
@@ -84,15 +117,27 @@ public enum TrashCommands {
   /// - Parameters:
   ///   - path: The command scope path of the caller.
   ///   - registry: The registry to register into.
+  ///   - availability: Gives the availability of Show Trash, with the reason
+  ///     of the caller when it is `.unavailable(reason:)`, for example while
+  ///     the host gives no view actions. Always available by default.
   ///   - perform: Shows the Trash of the caller.
   public static func registerShowTrash(
-    at path: FocusPath, into registry: inout CommandRegistry, perform: @escaping @MainActor @Sendable () -> Void
+    at path: FocusPath, into registry: inout CommandRegistry,
+    availability: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Availability = { _ in .available },
+    perform: @escaping @MainActor @Sendable () -> Void
   ) {
     register(
       .showTrash, noun: nil, at: path, into: &registry, contextMenuGroup: TrashCommandVerb.defaultContextMenuGroup,
-      isAvailable: { _ in true },
-      firstResponder: { nil },
-      perform: { _ in perform() })
+      availability: availability, firstResponder: { nil }, perform: { _ in perform() })
+  }
+
+  /// The availability of a command that acts on the selection.
+  ///
+  /// - Parameter hasSelection: Whether the caller has items to act on.
+  /// - Returns: Available, or unavailable with the reason "No item is
+  ///   selected.".
+  private static func selection(_ hasSelection: Bool) -> Availability {
+    hasSelection ? .available : .unavailable(reason: String(localized: "No item is selected.", bundle: .module))
   }
 
   /// Registers a command of the caller at `path`, with the keys of its verb.
@@ -103,13 +148,14 @@ public enum TrashCommands {
   ///   - path: The command scope path of the caller.
   ///   - registry: The registry to register into.
   ///   - contextMenuGroup: The context menu group of the command.
-  ///   - isAvailable: Tells if the caller can run the command now.
+  ///   - availability: Gives the availability of the invocation, with the
+  ///     reason of the caller.
   ///   - firstResponder: Gives the first responder of the window.
   ///   - perform: Runs the command.
   private static func register(
     _ verb: TrashCommandVerb, noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
     contextMenuGroup: Int,
-    isAvailable: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Bool,
+    availability: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Availability,
     firstResponder: @escaping @MainActor @Sendable () -> NSResponder?,
     perform: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Void
   ) {
@@ -120,7 +166,7 @@ public enum TrashCommands {
     let definition = verb.definition(noun: noun, contextMenuGroup: contextMenuGroup, isVisible: isVisible) {
       payload in
       TrashCallerCommand(
-        verb: verb, title: title, isAvailable: isAvailable, firstResponder: firstResponder, perform: perform,
+        verb: verb, title: title, availability: availability, firstResponder: firstResponder, perform: perform,
         payload: payload)
     }
     verb.register(definition, at: path, into: &registry)

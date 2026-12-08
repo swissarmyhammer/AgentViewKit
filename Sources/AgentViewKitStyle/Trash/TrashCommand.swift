@@ -59,8 +59,9 @@ nonisolated struct TrashCallerCommand: EditorCommands.Command {
   /// The title of the command.
   let title: String
 
-  /// Tells if the caller can run the command now, from the invocation.
-  let isAvailable: @MainActor @Sendable (TrashCommandInvocation) -> Bool
+  /// Tells if the caller can run the command now, from the invocation, with
+  /// the reason of the caller when it cannot.
+  let availability: @MainActor @Sendable (TrashCommandInvocation) -> Availability
 
   /// Gives the first responder of the window, or `nil`.
   let firstResponder: @MainActor @Sendable () -> NSResponder?
@@ -81,10 +82,7 @@ nonisolated struct TrashCallerCommand: EditorCommands.Command {
       if verb == .moveToTrash, TrashListScope.contains(context.path) {
         return .unavailable(reason: String(localized: "The focus is in the Trash.", bundle: .module))
       }
-      guard isAvailable(TrashCommandInvocation(context: context, payload: payload)) else {
-        return .unavailable(reason: String(localized: "No item is selected.", bundle: .module))
-      }
-      return .available
+      return availability(TrashCommandInvocation(context: context, payload: payload))
     }
   }
 

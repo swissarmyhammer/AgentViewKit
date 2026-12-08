@@ -312,4 +312,54 @@ import Testing
     target.register(at: TrashBed.callerPath, into: &trash)
     #expect(trash.availability(of: TrashCommandVerb.putBack.id, at: TrashBed.rowPath("new")).isAvailable)
   }
+
+  // MARK: - The availability of the caller
+
+  /// A production change that fails this test: Show Trash is always
+  /// available, or loses the reason of the caller.
+  @Test func showTrashTakesTheAvailabilityOfTheCaller() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    var shows = 0
+    TrashCommands.registerShowTrash(
+      at: ListBed.listPath, into: &registry, availability: { _ in .unavailable(reason: "The host gives no actions.") }
+    ) { shows += 1 }
+
+    let availability = registry.availability(of: TrashCommandVerb.showTrash.id, at: ListBed.listPath)
+    #expect(availability == .unavailable(reason: "The host gives no actions."))
+    #expect(!registry.perform(TrashCommandVerb.showTrash.id, at: ListBed.listPath))
+    #expect(shows == 0)
+  }
+
+  /// A production change that fails this test: the form with the
+  /// availability of the caller gives the reason "No item is selected." in
+  /// place of the reason of the caller.
+  @Test func moveToTrashTakesTheReasonOfTheCaller() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry,
+      availability: { _ in .unavailable(reason: "The board is read only.") }, firstResponder: { nil },
+      perform: { _ in })
+
+    let availability = registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
+    #expect(availability == .unavailable(reason: "The board is read only."))
+  }
+
+  /// A production change that fails this test: the availability of the
+  /// caller wins over the rule of a text input, so Delete in a text field
+  /// moves items to the Trash.
+  @Test func theTextInputRuleComesBeforeTheAvailabilityOfTheCaller() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    let field = TrashBed.editingTextView()
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, availability: { _ in .available }, firstResponder: { field },
+      perform: { _ in })
+
+    // The caller says available, so only the rule of a text input can make it unavailable.
+    #expect(!registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath).isAvailable)
+  }
 }
