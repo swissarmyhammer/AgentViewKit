@@ -86,12 +86,80 @@ import Testing
     #expect(StatusLineGauge.centerText(percentage: nil, locale: Locale(identifier: "en_US")) == nil)
   }
 
-  /// A production change that fails this test: the arc of the gauge is
-  /// not the green, yellow and red scale of the default thresholds, with
-  /// the yellow at 50% and the red at 80% (the user, 2026-12-02).
-  @Test func theArcIsTheScaleOfTheDefaultThresholds() {
-    #expect(StatusLineGauge.arcStops.map(\.entry) == [.green, .yellow, .red])
-    #expect(StatusLineGauge.arcStops.map(\.location) == [0, 0.5, 0.8])
+  /// The styles of a gauge run, each with the color that its arc must
+  /// have: no color for the primary color of the theme, a role, and each
+  /// kind of terminal color.
+  nonisolated static let arcStyles: [(StatusLineStyle, StatusLineStyle.Color?)] = [
+    (.plain, nil), ("secondary", .role(.secondary)), ("accent", .role(.accent)), ("blue", .ansi(.blue)),
+    ("bright_purple", .ansi(.brightPurple)), ("green", .ansi(.green)), ("red", .ansi(.red)),
+  ]
+
+  /// A production change that fails this test: the arc ignores the style
+  /// of the gauge run, or has a fixed color, such as the green, yellow and
+  /// red scale of before (the user, 2026-12-08: "let's use the theme color
+  /// gradient and not r y g").
+  @Test(arguments: arcStyles) func theArcIsAGradientOfTheColorOfTheStyle(
+    style: StatusLineStyle, color: StatusLineStyle.Color?
+  ) {
+    let stops = StatusLineGauge.arcStops(for: style)
+
+    #expect(stops.map(\.color) == [color, color])
+    #expect(stops.map(\.location) == [0, 1])
+    #expect(stops.map(\.opacity) == [StatusLineText.dimmedOpacity, 1])
+  }
+
+  /// A production change that fails this test: a style that is not red,
+  /// yellow or green gives an arc with a red, yellow or green stop.
+  @Test(arguments: ["secondary", "accent", "blue", StatusLineStyle.plain] as [StatusLineStyle])
+  func theArcOfAThemeColorHasNoRedYellowOrGreenStop(style: StatusLineStyle) {
+    let traffic: Set<StatusLineStyle.Color?> = [
+      .ansi(.red), .ansi(.yellow), .ansi(.green), .ansi(.brightRed), .ansi(.brightYellow), .ansi(.brightGreen),
+    ]
+
+    #expect(StatusLineGauge.arcStops(for: style).allSatisfy { !traffic.contains($0.color) })
+  }
+
+  /// A production change that fails this test: a dimmed gauge run has an
+  /// arc at the full opacity, and not dimmed as a dimmed text run is.
+  @Test func theArcOfADimmedStyleIsDimmed() {
+    let dimmed = StatusLineText.dimmedOpacity
+
+    let stops = StatusLineGauge.arcStops(for: "dimmed blue")
+
+    #expect(stops.map(\.color) == [.ansi(.blue), .ansi(.blue)])
+    #expect(stops.map(\.opacity) == [dimmed * dimmed, dimmed])
+  }
+
+  /// The bytes of a picture of a full gauge run in a style, in sRGB with
+  /// 4 bytes for each pixel. `ImageRenderer` draws the picture with no
+  /// window.
+  ///
+  /// - Parameter style: The style of the gauge run.
+  /// - Returns: The bytes of the picture.
+  static func gaugePicture(style: StatusLineStyle) throws -> [UInt8] {
+    let renderer = ImageRenderer(content: StatusLineText(spans: [.gauge(fraction: StatusLineSpan.fullGauge, style)]))
+    renderer.scale = 2
+    let image = try #require(renderer.cgImage)
+    var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+    bytes.withUnsafeMutableBytes { buffer in
+      let context = CGContext(
+        data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+        bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    }
+    return bytes
+  }
+
+  /// A production change that fails this test: the gauge row does not give
+  /// the color of the style of the gauge run to the arc, so a blue gauge
+  /// and a red gauge have the same picture.
+  @Test func theGaugeRowDrawsTheArcInTheColorOfTheStyle() throws {
+    let blue = try Self.gaugePicture(style: "blue")
+    let red = try Self.gaugePicture(style: "red")
+
+    #expect(blue.count == red.count)
+    #expect(blue != red)
   }
 
   /// A production change that fails this test: the gauge row puts the text

@@ -128,28 +128,42 @@ import Testing
     #expect(spans == nil)
   }
 
-  /// The tokens of a context of ``size`` and the style of the gauge at that
-  /// use, with the default thresholds: below 50% green, below 80% yellow,
-  /// below 101% red, and the module style above.
+  /// The tokens of a context of ``size`` and the style of the threshold
+  /// of the text at that use, with the default thresholds: below 50% green,
+  /// below 80% yellow, below 101% red, and the module style above.
   nonisolated static let tints: [(Int, StatusLineStyle)] = [
     (0, "green"), (98, "green"), (100, "yellow"), (158, "yellow"), (160, "red"), (200, "red"), (204, "secondary"),
   ]
 
-  /// A production change that fails this test: the gauge keeps the style
-  /// of the module, and not the style of the threshold of its percentage.
-  @Test(arguments: tints) func theGaugeTakesTheStyleOfItsThreshold(used: Int, style: StatusLineStyle) throws {
+  /// A production change that fails this test: the gauge takes the style
+  /// of the threshold of its percentage, so its arc is green, yellow or red
+  /// again (the user, 2026-12-08: "let's use the theme color gradient and
+  /// not r y g").
+  @Test(arguments: tints) func theGaugeKeepsTheStyleOfTheModuleAtEachUse(used: Int, threshold: StatusLineStyle) throws {
     let spans = try Self.gaugeSpans(used: used)
 
-    #expect(spans?.map(\.style) == [style])
+    #expect(spans?.map(\.style) == [ContextModule().style])
+  }
+
+  /// A production change that fails this test: the thresholds no longer
+  /// give their style to the text of the module, such as `$percentage`.
+  @Test(arguments: tints) func thePercentageTakesTheStyleOfItsThreshold(used: Int, threshold: StatusLineStyle) throws {
+    var definition = StatusLines.defaultDefinition
+    definition.context.format = try StatusLineFormat(parsing: "$gauge$percentage")
+    let input = StatusLineInput(contextUsed: used, contextSize: Self.size)
+
+    let spans = StatusLineRenderer.moduleSpans(.context, definition: definition, input: input)
+
+    #expect(spans?.map(\.style) == [ContextModule().style, threshold])
   }
 
   /// A production change that fails this test: the gauge with no usage
-  /// keeps the style of the module, and not the style of the threshold of
-  /// 0%.
-  @Test func theGaugeWithNoUsageTakesTheStyleOfTheFirstThreshold() throws {
+  /// takes the style of the threshold of 0%, and not the style of the
+  /// module.
+  @Test func theGaugeWithNoUsageKeepsTheStyleOfTheModule() throws {
     let spans = try Self.gaugeSpans(used: nil, size: nil)
 
-    #expect(spans?.map(\.style) == ["green"])
+    #expect(spans?.map(\.style) == [ContextModule().style])
   }
 
   /// A production change that fails this test: the plain text of a gauge

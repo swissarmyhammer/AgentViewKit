@@ -528,9 +528,11 @@ nonisolated public struct ModelModule: StatusLineModuleOptions {
 /// The options of the `context` module: the use of the context window, from
 /// the `usage` update of the session.
 ///
-/// The style of the module is the style of the first threshold whose
-/// `below` is more than the percentage, or ``style`` when no threshold
-/// applies.
+/// The style of the text of the module is the style of the first threshold
+/// whose `below` is more than the percentage, or ``style`` when no
+/// threshold applies. The `$gauge` has ``style`` at each percentage: its
+/// arc is a gradient of the theme color of ``style``, and the thresholds do
+/// not change it (the user, 2026-12-08).
 nonisolated public struct ContextModule: StatusLineModuleOptions {
   /// A style for a percentage below a limit.
   public struct Threshold: Codable, Hashable, Sendable {

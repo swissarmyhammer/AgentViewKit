@@ -47,7 +47,9 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   /// - Parameters:
   ///   - fraction: The used part of the context window. A value below 0,
   ///     and a value that is not a number, give 0. A value above 1 gives 1.
-  ///   - style: The style of the run. Its color is the tint of the gauge.
+  ///   - style: The style of the run. The arc of the gauge is a gradient
+  ///     of the theme color of the gauge, the style color of the module
+  ///     (``StatusLineGauge/arcStops(for:)``, Testudo D228 (b)).
   /// - Returns: The run, with the fraction clamped to 0...1, and the
   ///   rounded percentage of the clamped fraction.
   public static func gauge(fraction: Double, _ style: StatusLineStyle) -> StatusLineSpan {
@@ -63,7 +65,9 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   /// - Parameters:
   ///   - used: The tokens in the context window.
   ///   - size: The size of the context window, more than 0.
-  ///   - style: The style of the run. Its color is the tint of the gauge.
+  ///   - style: The style of the run. The arc of the gauge is a gradient
+  ///     of the theme color of the gauge, the style color of the module
+  ///     (``StatusLineGauge/arcStops(for:)``, Testudo D228 (b)).
   /// - Returns: The run, with the fraction clamped to 0...1.
   static func gauge(used: Int, size: Int, _ style: StatusLineStyle) -> StatusLineSpan {
     let fraction = clamped(Double(used) / Double(size))
@@ -537,7 +541,9 @@ nonisolated public enum StatusLineRenderer {
   /// - Parameters:
   ///   - module: The options of the module.
   ///   - percentage: The used percentage of the context window.
-  /// - Returns: The style of the text and of the gauge of the module.
+  /// - Returns: The style of the text of the module. The gauge has the
+  ///   style of the module (``ContextModule/style``), so the thresholds do
+  ///   not change its arc (the user, 2026-12-08).
   static func contextStyle(_ module: ContextModule, percentage: Int) -> StatusLineStyle {
     module.thresholds.first { percentage < $0.below }?.style ?? module.style
   }
@@ -555,7 +561,7 @@ nonisolated public enum StatusLineRenderer {
       return render(
         module.format, style: style,
         references: [
-          "gauge": [.unknownUseGauge(style)], "percentage": [],
+          "gauge": [.unknownUseGauge(module.style)], "percentage": [],
         ])
     }
     let percentage = percentage(used: used, size: size)
@@ -571,7 +577,7 @@ nonisolated public enum StatusLineRenderer {
         "used": [.text(String(used), style)],
         "size": [.text(String(size), style)],
         "bar": [.text(bar, style)],
-        "gauge": [.gauge(used: used, size: size, style)],
+        "gauge": [.gauge(used: used, size: size, module.style)],
       ])
   }
 

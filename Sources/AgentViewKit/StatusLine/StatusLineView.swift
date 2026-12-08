@@ -505,10 +505,24 @@ struct StatusLineText: View {
         case .gauge(let fraction, let percentage, let style):
           StatusLineGauge(
             fraction: fraction, percentage: percentage,
-            accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage))
+            accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage),
+            arc: arc(of: style))
         }
       }
     }
+  }
+
+  /// The gradient of the arc of a gauge: the stops of
+  /// ``StatusLineGauge/arcStops(for:)``, in the theme color of the style of
+  /// the gauge.
+  ///
+  /// - Parameter style: The style of the gauge run.
+  /// - Returns: The gradient.
+  private func arc(of style: StatusLineStyle) -> Gradient {
+    Gradient(
+      stops: StatusLineGauge.arcStops(for: style).map {
+        .init(color: color(of: $0.color).opacity($0.opacity), location: $0.location)
+      })
   }
 
   /// The text of a set of runs.
@@ -690,9 +704,11 @@ enum StatusLineGaugeSegment: Equatable {
 /// `Gauge` with the circular style, an open arc with a marker at the value
 /// (the user, 2026-12-02).
 ///
-/// The arc has the green, yellow and red scale of the default thresholds of
-/// the `context` module (``arcStops``), in the terminal palette of the
-/// theme, so the marker shows where the use sits on that scale.
+/// The arc is a gradient of the theme color of the gauge run: the color of
+/// the style of the run, from a lighter form at the start of the arc to the
+/// full color at the end (``arcStops(for:)``). The arc has no fixed green,
+/// yellow and red scale (the user, 2026-12-08: "let's use the theme color
+/// gradient and not r y g").
 ///
 /// The circular style of macOS has a fixed size (``styleSide``), and a
 /// smaller frame or control size does not make it smaller. The view scales
@@ -704,8 +720,11 @@ enum StatusLineGaugeSegment: Equatable {
 struct StatusLineGauge: View {
   /// One color stop of the arc.
   struct ArcStop: Hashable {
-    /// The terminal palette entry of the color.
-    let entry: TerminalPalette.Entry
+    /// The style color of the stop: the color of the style of the gauge
+    /// run, or `nil` for the primary color of the theme.
+    let color: StatusLineStyle.Color?
+    /// The opacity of the color, from 0 to 1.
+    let opacity: Double
     /// The location of the stop on the arc, from 0 to 1.
     let location: Double
   }
@@ -719,6 +738,10 @@ struct StatusLineGauge: View {
 
   /// The accessibility value, such as "42% of context used".
   let accessibilityValue: String
+
+  /// The gradient of the arc, in the theme color of the gauge run
+  /// (``arcStops(for:)``).
+  let arc: Gradient
 
   /// The side of a `Gauge` with the `accessoryCircular` style on macOS, in
   /// points.
@@ -751,13 +774,27 @@ struct StatusLineGauge: View {
     percentage.map { (Double($0) / 100).formatted(.percent.locale(locale)) }
   }
 
-  /// The color stops of the arc: the colors of the default thresholds of
-  /// the `context` module, each at the limit of the threshold before it.
-  static let arcStops = [
-    ArcStop(entry: .green, location: 0), ArcStop(entry: .yellow, location: 0.5), ArcStop(entry: .red, location: 0.8),
-  ]
+  /// The opacity of the start of the arc, as a part of the opacity of its
+  /// end: the opacity of a dimmed run of the line
+  /// (``StatusLineText/dimmedOpacity``), so the start is the color of the
+  /// style in its dimmed form.
+  static let arcStartOpacity = StatusLineText.dimmedOpacity
 
-  @Environment(\.editorTheme) private var editorTheme
+  /// The color stops of the arc of a gauge run: the color of its style at
+  /// ``arcStartOpacity`` at the start of the arc, and the full color of its
+  /// style at the end. A dimmed style dims the two stops, as it dims a text
+  /// run. The thresholds of the `context` module do not change the arc.
+  ///
+  /// - Parameter style: The style of the gauge run.
+  /// - Returns: Two stops, at 0 and at 1, in the color of the style.
+  static func arcStops(for style: StatusLineStyle) -> [ArcStop] {
+    let full = style.modifiers.contains(.dimmed) ? StatusLineText.dimmedOpacity : 1
+    return [
+      ArcStop(color: style.color, opacity: full * arcStartOpacity, location: 0),
+      ArcStop(color: style.color, opacity: full, location: 1),
+    ]
+  }
+
   @Environment(\.statusLineGaugeShowsValue) private var showsValue
 
   var body: some View {
@@ -784,10 +821,5 @@ struct StatusLineGauge: View {
       // The gauge gives its use as text, and not its raw fraction.
       .accessibilityElement(children: .ignore)
       .accessibilityValue(Text(verbatim: accessibilityValue))
-  }
-
-  /// The gradient of the arc, in the terminal palette of the theme.
-  private var arc: Gradient {
-    Gradient(stops: Self.arcStops.map { .init(color: editorTheme.terminalPalette[$0.entry], location: $0.location) })
   }
 }

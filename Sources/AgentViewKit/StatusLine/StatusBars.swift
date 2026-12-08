@@ -11,7 +11,14 @@ import Foundation
 ///
 /// With no `statusbar` key, the `default` preset applies, so the context
 /// gauge shows in the composer of each session. Before the first `usage`
-/// update, the gauge is empty and shows 0 in its center.
+/// update, the gauge is empty and shows no text in its center.
+///
+/// The arc of the gauge is a gradient of the theme color of the gauge, the
+/// style color of the `context` module, not a red-yellow-green gradient
+/// (``StatusLineGauge/arcStops(for:)``, Testudo D228 (b) and (g)). The
+/// thresholds of the module do not change the arc (the user, 2026-12-08).
+/// They change only the style of the text references of the module, such
+/// as `$percentage`.
 nonisolated public enum StatusBars: StatusLinePresets {
   /// The context format of both bars: the gauge of the context window that
   /// the session uses. The gauge of a bar shows the percentage in its
@@ -24,12 +31,15 @@ nonisolated public enum StatusBars: StatusLinePresets {
     contextBar(
       name: StatusLines.defaultName,
       description:
-        "The gauge and the percentage of the context window that the session uses, with the color of its threshold.",
+        "The gauge of the context window that the session uses, with the percentage in its center. Its arc is a "
+        + "gradient of the theme color of the gauge, the style color of the module.",
       format: gaugeFormat,
       thresholds: ContextModule().thresholds),
     contextBar(
       name: "minimal",
-      description: "The gauge of the context window that the session uses, with no threshold color.",
+      description:
+        "The gauge of the context window that the session uses. Its arc is a gradient of the theme color of the "
+        + "gauge, the style color of the module.",
       format: gaugeFormat,
       thresholds: []),
   ]
@@ -40,8 +50,8 @@ nonisolated public enum StatusBars: StatusLinePresets {
   ///   - name: The name of the preset.
   ///   - description: What the preset shows.
   ///   - format: The format of the `context` module.
-  ///   - thresholds: The styles of the gauge and of the percentage, in
-  ///     order.
+  ///   - thresholds: The styles of the text references of the module,
+  ///     such as `$percentage`, in order. They do not change the gauge.
   /// - Returns: The preset.
   private static func contextBar(
     name: String, description: String, format: StatusLineFormat, thresholds: [ContextModule.Threshold]

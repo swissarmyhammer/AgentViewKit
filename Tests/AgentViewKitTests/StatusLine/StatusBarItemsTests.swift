@@ -26,24 +26,28 @@ import Testing
   }
 
   /// A production change that fails this test: the default bar does not
-  /// show the gauge of the context window. The gauge of the bar shows the
-  /// percentage in its center.
+  /// show the gauge of the context window, or the gauge takes the style of
+  /// a threshold and not the style of the module (Testudo D228 (b)). The
+  /// gauge of the bar shows the percentage in its center.
   @Test func theDefaultBarShowsTheGaugeAndThePercentageOfTheContextWindow() {
     let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
 
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: input))
 
-    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green")]])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, ContextModule().style)]])
   }
 
   /// A production change that fails this test: before the first `usage`
   /// update, the default bar shows no item, or no empty gauge, or the
   /// gauge shows a percentage such as "0%" (the user, 2026-12-03: "clearly
-  /// wrong" on a forked session whose real use is 8%).
+  /// wrong" on a forked session whose real use is 8%), or the gauge takes
+  /// the style of a threshold and not the style of the module.
   @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeWithNoPercentage() {
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
 
-    #expect(items.map(\.spans) == [[StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: "green")]])
+    let gauge = StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: ContextModule().style)
+
+    #expect(items.map(\.spans) == [[gauge]])
   }
 
   /// A production change that fails this test: a bar with no value shows
