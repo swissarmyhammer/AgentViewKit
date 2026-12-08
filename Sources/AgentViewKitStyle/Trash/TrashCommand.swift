@@ -103,7 +103,7 @@ nonisolated struct TrashCallerCommand: EditorCommands.Command {
 /// So a caller can act on the item at that path, not on the selection of the
 /// list. `context.handlingScope` is the path of the registration, the list.
 /// Read `context.path`: `context.suppliedPath` is set only for `perform`, not
-/// for `isAvailable`.
+/// for `isAvailable` or `availability`.
 ///
 /// The payload can name the items. Then the caller can act on those items,
 /// not on the selection. The kit only gives the payload to the caller; it

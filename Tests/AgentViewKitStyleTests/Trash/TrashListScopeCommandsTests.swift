@@ -361,5 +361,49 @@ import Testing
 
     // The caller says available, so only the rule of a text input can make it unavailable.
     #expect(!registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath).isAvailable)
+
+    // A caller that says unavailable does not hide the rule of a text input: the rule comes first.
+    var unavailable = CommandRegistry()
+    unavailable.tree = unavailable.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    unavailable.tree = unavailable.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &unavailable, availability: { _ in .unavailable(reason: "X") },
+      firstResponder: { field }, perform: { _ in })
+    let availability = unavailable.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
+    #expect(!availability.isAvailable)
+    #expect(availability != .unavailable(reason: "X"))
+  }
+
+  /// A production change that fails this test: the availability of the
+  /// caller comes before the rule of a Trash, so a row of a Trash shows the
+  /// reason of the caller.
+  @Test func theTrashRuleComesBeforeTheAvailabilityOfTheCaller() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    let trashRow = TrashListScope.rowPath(for: "t9", under: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: trashRow)
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, availability: { _ in .unavailable(reason: "X") },
+      firstResponder: { nil }, perform: { _ in })
+
+    let availability = registry.availability(of: TrashCommandVerb.moveToTrash.id, at: trashRow)
+    #expect(availability == .unavailable(reason: "The focus is in the Trash."))
+  }
+
+  /// A production change that fails this test: a form with `isAvailable:`
+  /// gives a reason other than "No item is selected." when the caller says
+  /// false.
+  @Test func theIsAvailableFormsGiveTheReasonOfNoSelection() {
+    let expected = Availability.unavailable(reason: "No item is selected.")
+    let bed = ListBed(hasSelection: false)
+    #expect(bed.registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath) == expected)
+
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { _ in false }, firstResponder: { nil },
+      perform: { _ in })
+    #expect(registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath) == expected)
   }
 }
