@@ -225,4 +225,33 @@ import Testing
 
     #expect(runs == 0)
   }
+
+  // MARK: - The context menu group
+
+  /// A production change that fails this test: Move to Trash ignores the
+  /// context menu group of the caller, so it shows in the group of other
+  /// commands (KanbanViewKit puts it in its own last group, as Finder does).
+  @Test func moveToTrashTakesTheContextMenuGroupOfTheCaller() {
+    var withInvocation = CommandRegistry()
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &withInvocation, contextMenuGroup: 9, isAvailable: { _ in true },
+      firstResponder: { nil }, perform: { _ in })
+    var withNone = CommandRegistry()
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &withNone, contextMenuGroup: 7, isAvailable: { true },
+      firstResponder: { nil }, perform: {})
+
+    let id = TrashCommandVerb.moveToTrash.id
+    #expect(withInvocation.definition(for: id, at: ListBed.listPath)?.contextMenu?.group == 9)
+    #expect(withNone.definition(for: id, at: ListBed.listPath)?.contextMenu?.group == 7)
+  }
+
+  /// A production change that fails this test: a caller that gives no group
+  /// gets a group other than 0, so its menus move.
+  @Test func moveToTrashHasGroupZeroByDefault() {
+    let bed = ListBed()
+
+    let definition = bed.registry.definition(for: TrashCommandVerb.moveToTrash.id, at: ListBed.listPath)
+    #expect(definition?.contextMenu?.group == 0)
+  }
 }

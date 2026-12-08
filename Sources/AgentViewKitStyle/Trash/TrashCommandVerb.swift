@@ -31,8 +31,9 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   /// The name of the menu group of the trash commands.
   private static let menuGroup = "trash"
 
-  /// The context menu group of the trash commands.
-  private static let contextMenuGroup = 0
+  /// The context menu group of the trash commands when the caller gives
+  /// none.
+  static let defaultContextMenuGroup = 0
 
   /// The command id of the verb.
   public var id: CommandID { CommandID(rawValue) }
@@ -99,9 +100,19 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   /// selection show there, with the Finder title (``buttonTitle``). Empty
   /// Trash and Show Trash do not.
   var contextMenuPlacement: ContextMenuPlacement? {
+    contextMenuPlacement(group: Self.defaultContextMenuGroup)
+  }
+
+  /// The place of the verb in a context menu, in a group of the caller.
+  ///
+  /// - Parameter group: The context menu group, for example the last group of
+  ///   the caller, as Finder puts Move to Trash in its own last group.
+  /// - Returns: The place, or `nil` for a verb that a context menu does not
+  ///   show.
+  func contextMenuPlacement(group: Int) -> ContextMenuPlacement? {
     switch self {
     case .moveToTrash, .putBack, .deleteImmediately:
-      ContextMenuPlacement(group: Self.contextMenuGroup, order: menuPlacement.order, title: buttonTitle)
+      ContextMenuPlacement(group: group, order: menuPlacement.order, title: buttonTitle)
     case .emptyTrash, .showTrash:
       nil
     }
@@ -111,19 +122,23 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   ///
   /// - Parameters:
   ///   - noun: The noun of the items of the caller, or `nil`.
+  ///   - contextMenuGroup: The context menu group of the caller.
+  ///     ``defaultContextMenuGroup`` by default.
   ///   - isVisible: Tells if the menus and the palette show the command in a
   ///     context. Always by default.
   ///   - make: The value factory of the command.
   /// - Returns: The definition, with the first chord of the verb as its CUA
   ///   key.
   func definition(
-    noun: String? = nil, isVisible: @escaping @Sendable (CommandContext) -> Bool = { _ in true },
+    noun: String? = nil, contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
+    isVisible: @escaping @Sendable (CommandContext) -> Bool = { _ in true },
     make: @escaping @Sendable (CommandPayload?) -> any Command
   ) -> CommandDefinition {
     CommandDefinition(
       id: id, title: .static(title(noun: noun)), buttonTitle: .static(buttonTitle),
       icon: self == .moveToTrash ? EditorSymbol.tool(.delete).systemImage : nil, menu: menuPlacement,
-      contextMenu: contextMenuPlacement, keys: chords.first.map { [.cua: $0] } ?? [:], isVisible: isVisible,
+      contextMenu: contextMenuPlacement(group: contextMenuGroup), keys: chords.first.map { [.cua: $0] } ?? [:],
+      isVisible: isVisible,
       make: make)
   }
 
