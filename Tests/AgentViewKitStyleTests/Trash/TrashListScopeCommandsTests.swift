@@ -145,4 +145,48 @@ import Testing
 
     #expect(!bed.registry.performKey(KeyChord.delete.asSequence, at: ListBed.rowPath))
   }
+
+  // MARK: - The invocation
+
+  /// A production change that fails this test: Move to Trash gives the
+  /// caller no path or no payload, so an inspector pane cannot act on its own
+  /// item, and a payload cannot name the items.
+  @Test func moveToTrashGivesThePathAndThePayloadOfTheRun() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    var asked: [TrashCommandInvocation] = []
+    var runs: [TrashCommandInvocation] = []
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { asked.append($0); return true },
+      firstResponder: { nil }, perform: { runs.append($0) })
+    let payload = CommandPayload(values: ["tasks": ["t1", "t2"]])
+
+    #expect(registry.perform(TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath, payload: payload))
+
+    #expect(runs.count == 1)
+    #expect(runs.first?.context.path == ListBed.rowPath)
+    #expect(runs.first?.payload?.value(for: "tasks") as? [String] == ["t1", "t2"])
+    #expect(asked.last?.payload?.value(for: "tasks") as? [String] == ["t1", "t2"])
+  }
+
+  /// A production change that fails this test: the answer of the caller
+  /// for one invocation does not decide the availability, so a payload with
+  /// no items can still run Move to Trash.
+  @Test func moveToTrashAsksTheCallerForEachInvocation() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    var runs = 0
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry,
+      isAvailable: { ($0.payload?.value(for: "tasks") as? [String])?.isEmpty == false },
+      firstResponder: { nil }, perform: { _ in runs += 1 })
+
+    #expect(!registry.perform(
+      TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath, payload: CommandPayload(values: ["tasks": [String]()])))
+    #expect(registry.perform(
+      TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath, payload: CommandPayload(values: ["tasks": ["t1"]])))
+    #expect(runs == 1)
+  }
 }
