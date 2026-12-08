@@ -73,6 +73,17 @@ of the environment, in the shape of `ButtonStyle`. AgentViewKit gives the
 button of a ``StatusBar`` the focus scope of a bar control with
 ``SwiftUI/View/statusBarActionStyle(_:)``.
 
+The Trash of each view of a kit is one shared view, ``TrashList``. The
+session list of AgentViewKit, the boards of KanbanViewKit and each list of
+TestudoApp show it, one Trash for each view. The store of the caller keeps
+the items, the selection and the pages, and the closures of the caller
+(``TrashListActions``) change them. The trash commands have shared ids
+(``TrashCommandVerb``): the Trash registers Put Back, Empty Trash and Delete
+Immediately at the command scope path of its caller, and a list scope of the
+caller registers Move to Trash and Show Trash with its own closures
+(``TrashCommands``). The keys are the keys of Finder and Mail, and the alerts
+have the text of Finder (``TrashConfirmation``).
+
 ## Topics
 
 ### Tiles and surfaces
@@ -107,6 +118,18 @@ button of a ``StatusBar`` the focus scope of a bar control with
 ### Diffs
 
 - ``DiffSummary``
+
+### The Trash
+
+- ``TrashList``
+- ``TrashListItem``
+- ``TrashListActions``
+- ``TrashListScope``
+- ``TrashCommandVerb``
+- ``TrashCommands``
+- ``TrashCommandTarget``
+- ``TrashConfirmation``
+- ``TrashRemovalText``
 
 ### Command scopes
 

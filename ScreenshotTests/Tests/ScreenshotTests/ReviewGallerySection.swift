@@ -123,7 +123,7 @@ nonisolated enum ReviewGallerySection: Int, CaseIterable, Sendable {
     case .listsAndRows:
       [
         "row-list-mixed", "row-sections", "row-sections-narrow", "row-source-icons", "session-jump-list",
-        "session-jump-list-narrow", "chip-rows-narrow", "file-icons",
+        "session-jump-list-narrow", "chip-rows-narrow", "file-icons", "trash-list", "trash-list-empty",
       ]
     case .buttonsAndControls: ["buttons-wide", "buttons-narrow", "config-controls"]
     case .states: Self.stateSubjects.flatMap { ["states-\($0)", "states-\($0)-not-key"] }

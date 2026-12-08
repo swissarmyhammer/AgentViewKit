@@ -1,3 +1,4 @@
+import AgentViewKitStyle
 import AppKit
 import EditorCommands
 import EditorCommandsUI
@@ -242,7 +243,7 @@ enum AgentRowListRegistration {
 ///
 /// SwiftUI calls `updateNSView` after each change of the values, so the
 /// target has the current rows and the current open action. The mount
-/// registers through an ``AgentScopeMount``, so the newest mount of a path
+/// registers through an `AgentScopeMount` (`AgentViewKitStyle`), so the newest mount of a path
 /// registers, and the teardown of an older mount does not remove the
 /// commands of a newer one.
 struct AgentRowListMount: NSViewRepresentable {
@@ -429,7 +430,7 @@ struct AgentRowListKeys: ViewModifier {
   ///
   /// A text field in edit, such as a rename field in a row, must get Return,
   /// Esc, the arrow keys and the typed characters, so the list does not take
-  /// them (``TextInputFocus``). A text view that does not edit, such as a
+  /// them (`TextInputFocus` (`AgentViewKitStyle`)). A text view that does not edit, such as a
   /// selectable label, leaves the keys to the list.
   ///
   /// - Parameter responder: The first responder of the window of the list,

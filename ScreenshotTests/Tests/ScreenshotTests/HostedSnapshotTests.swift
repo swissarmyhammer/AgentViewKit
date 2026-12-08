@@ -305,6 +305,17 @@ import Testing
       RowListMixedGalleryFixtures.gallery, named: "row-list-mixed", size: RowListMixedGalleryFixtures.size)
   }
 
+  /// The Trash of a board with three removed tasks and one selected row
+  /// (``TrashGalleryFixtures``).
+  @Test func theTrashList() async throws {
+    try await Self.generate(TrashGalleryFixtures.gallery, named: "trash-list", size: TrashGalleryFixtures.size)
+  }
+
+  /// The empty Trash (``TrashGalleryFixtures``).
+  @Test func theEmptyTrash() async throws {
+    try await Self.generate(TrashGalleryFixtures.empty, named: "trash-list-empty", size: TrashGalleryFixtures.size)
+  }
+
   /// The list of Jump to Session with eight sessions with long paths
   /// (``SessionJumpListGalleryFixtures``), in EditorKit's
   /// `EditorSelectionList`. At the narrow width each path is wider than its

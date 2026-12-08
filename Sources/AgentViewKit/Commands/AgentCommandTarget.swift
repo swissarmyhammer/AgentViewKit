@@ -203,7 +203,7 @@ final class AgentCommandTarget {
 
   /// Gives the first responder of the window of the scope, or `nil`. The
   /// mount of the scope gives it, and a test gives its own. The find verbs
-  /// read it to learn if a text input has the focus (``TextInputFocus``).
+  /// read it to learn if a text input has the focus (`TextInputFocus` (`AgentViewKitStyle`)).
   var firstResponder: @MainActor () -> NSResponder? = { nil }
 
   /// Gives the path of the scope of the text input that has the focus of the

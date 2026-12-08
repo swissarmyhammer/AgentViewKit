@@ -62,6 +62,8 @@
       try await hosted.theConfigAndToolControls()
       try await hosted.theChipRowsInANarrowColumn()
       try await hosted.theMixedRowsOfARowList()
+      try await hosted.theTrashList()
+      try await hosted.theEmptyTrash()
       for (name, size) in HostedSnapshotTests.rowSections {
         try await hosted.theSectionHeadersOfARowList(named: name, size: size)
       }

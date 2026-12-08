@@ -1,3 +1,4 @@
+import AgentViewKitStyle
 import AppKit
 import EditorCommands
 import EditorCommandsUI
@@ -345,7 +346,7 @@ enum AgentCommandRegistration {
   ///
   /// EditorKit runs this only for the mount that holds the path, so the
   /// teardown of an older mount does not remove the registration of a newer
-  /// mount at the same path (see ``AgentScopeMount``).
+  /// mount at the same path (see `AgentScopeMount` (`AgentViewKitStyle`)).
   ///
   /// - Parameters:
   ///   - path: The path of the scope.
@@ -383,7 +384,7 @@ enum AgentCommandRegistration {
 /// SwiftUI can make a newer mount at the same path before it dismantles this
 /// one, for example when it rebuilds a chat, and two windows that show one
 /// session have the same path. The owned scope registers through the
-/// ``AgentScopeMount`` of the coordinator. The newest mount of a path
+/// `AgentScopeMount` (`AgentViewKitStyle`) of the coordinator. The newest mount of a path
 /// registers, so the definitions at the path act on the target of the newer
 /// mount, and the teardown of an older mount does not remove them. When the
 /// newer mount goes away first, the path goes back to the older mount on the
@@ -519,7 +520,7 @@ struct AgentCommandMount: NSViewRepresentable {
     }
   }
 
-  /// Registers the owned scope through the ``AgentScopeMount`` of
+  /// Registers the owned scope through the `AgentScopeMount` (`AgentViewKitStyle`) of
   /// `coordinator`. With no owned scope, the call does nothing.
   ///
   /// - Parameter coordinator: The coordinator of this mount, whose scope

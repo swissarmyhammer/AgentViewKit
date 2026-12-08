@@ -1,0 +1,148 @@
+import AgentViewKitStyle
+import AppKit
+import EditorCommands
+import Testing
+
+/// The list of one test: a list scope with Move to Trash and Show Trash, and
+/// a count of the runs of each one.
+@MainActor private final class ListBed {
+  /// The path of the scope of the list of the caller.
+  static let listPath = FocusPath.root(FocusSegment(kind: "taskList"))
+
+  /// The path of a row of the list.
+  static let rowPath = listPath.appending(FocusSegment(kind: "task", id: "t1"))
+
+  /// The registry.
+  var registry = CommandRegistry()
+
+  /// The number of runs of Move to Trash.
+  var moves = 0
+
+  /// The number of runs of Show Trash.
+  var shows = 0
+
+  /// The first responder of the window of the list.
+  let responder: NSResponder?
+
+  /// Registers the two commands of a list.
+  ///
+  /// - Parameters:
+  ///   - hasSelection: Whether the list has a selection.
+  ///   - responder: The first responder of the window.
+  init(hasSelection: Bool = true, responder: NSResponder? = nil) {
+    self.responder = responder
+    registry.tree = registry.tree.merging(nil, by: .scope, at: Self.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: Self.rowPath)
+    TrashCommands.registerMoveToTrash(
+      noun: "Task", at: Self.listPath, into: &registry, isAvailable: { hasSelection },
+      firstResponder: { [unowned self] in self.responder }, perform: { [unowned self] in moves += 1 })
+    TrashCommands.registerShowTrash(at: Self.listPath, into: &registry) { [unowned self] in shows += 1 }
+  }
+
+  /// Registers the commands of a Trash at a scope below the list, as a
+  /// caller does that shows its Trash in its list.
+  ///
+  /// - Parameters:
+  ///   - target: The target of the Trash.
+  ///   - id: The id of a row of the Trash.
+  /// - Returns: The path of that row.
+  func mountTrash(_ target: TrashCommandTarget<TrashFixtureItem>, row id: String) -> FocusPath {
+    let trashPath = Self.listPath.appending(FocusSegment(kind: "taskTrash"))
+    let row = TrashListScope.rowPath(for: id, under: trashPath)
+    for path in [trashPath, trashPath.appending(TrashListScope.listSegment), row] {
+      registry.tree = registry.tree.merging(nil, by: .scope, at: path)
+    }
+    target.register(at: trashPath, into: &registry)
+    return row
+  }
+}
+
+/// Checks the commands that a list scope of the caller registers: Move to
+/// Trash with its noun and its two keys, and Show Trash.
+@Suite @MainActor struct TrashListScopeCommandsTests {
+  @Test(arguments: TrashCommandVerb.moveToTrash.chords) func eachKeyOfMoveToTrashRunsIt(chord: KeyChord) {
+    let bed = ListBed()
+
+    bed.registry.performKey(chord.asSequence, at: ListBed.rowPath)
+
+    #expect(bed.moves == 1)
+  }
+
+  @Test func moveToTrashHasTwoKeys() {
+    #expect(TrashCommandVerb.moveToTrash.chords.count == 2)
+  }
+
+  @Test func moveToTrashHasTheNounInItsTitle() {
+    let bed = ListBed()
+
+    let row = bed.registry.row(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
+
+    #expect(row?.title == "Move Task to Trash")
+  }
+
+  @Test func moveToTrashNeedsTheAnswerOfTheCaller() {
+    let bed = ListBed(hasSelection: false)
+
+    #expect(!bed.registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath).isAvailable)
+  }
+
+  @Test func moveToTrashDoesNotRunInATextInput() {
+    let bed = ListBed(responder: TrashBed.editingTextView())
+
+    #expect(!bed.registry.availability(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath).isAvailable)
+  }
+
+  @Test func showTrashRunsTheClosureOfTheCaller() {
+    let bed = ListBed()
+
+    _ = bed.registry.perform(TrashCommandVerb.showTrash.id, at: ListBed.rowPath)
+
+    #expect(bed.shows == 1)
+  }
+
+  @Test func deleteInATrashBelowTheListMovesNothing() {
+    let bed = ListBed()
+    let trashRow = TrashListScope.rowPath(for: "t9", under: ListBed.listPath)
+    bed.registry.tree = bed.registry.tree.merging(nil, by: .scope, at: trashRow)
+
+    bed.registry.performKey(KeyChord.delete.asSequence, at: trashRow)
+
+    #expect(bed.moves == 0)
+  }
+
+  @Test func moveToTrashDoesNotShowInATrashBelowTheList() {
+    let bed = ListBed()
+    let trashRow = TrashListScope.rowPath(for: "t9", under: ListBed.listPath)
+    bed.registry.tree = bed.registry.tree.merging(nil, by: .scope, at: trashRow)
+
+    #expect(bed.registry.row(of: TrashCommandVerb.moveToTrash.id, at: trashRow)?.isVisible == false)
+  }
+
+  @Test func commandDeleteInATrashBelowTheListPutsBack() async {
+    let list = ListBed()
+    let trash = TrashBed(selected: ["old"])
+    let row = list.mountTrash(trash.target, row: "old")
+
+    list.registry.performKey(TrashCommandVerb.putBack.chords[0].asSequence, at: row)
+
+    #expect(await trash.log.next() == .putBack(["old"]))
+  }
+
+  @Test func commandDeleteInATrashWithNoSelectionMovesNothing() {
+    let list = ListBed()
+    let trash = TrashBed()
+    let row = list.mountTrash(trash.target, row: "old")
+
+    list.registry.performKey(TrashCommandVerb.putBack.chords[0].asSequence, at: row)
+
+    #expect(list.moves == 0)
+  }
+
+  @Test func unregisterRemovesTheKeysOfMoveToTrash() {
+    let bed = ListBed()
+
+    bed.registry.unregister(TrashCommandVerb.moveToTrash.id, at: ListBed.listPath)
+
+    #expect(!bed.registry.performKey(KeyChord.delete.asSequence, at: ListBed.rowPath))
+  }
+}
