@@ -17,11 +17,10 @@ import Testing
 /// Typing edits the comment, and Return or Command-Return sends the reject
 /// option with the comment. Esc and a focus loss end the edit, keep the
 /// comment and answer nothing (EditorKit commits the edit with `.leave` or
-/// `.focusLoss`). Revert Field (⌃⌘Z) takes back the typing since the field
-/// got the focus, and `edit.undo` of the window takes the typing out. The
-/// field reads its placeholder as its label and as its hint. The field has
-/// its own `editor:` scope inside the scope of the card, so a jump that lands
-/// on the card focuses the card and not the field.
+/// `.focusLoss`). `edit.undo` of the window takes the typing out. The field
+/// reads its placeholder as its label and as its hint. The field has its own
+/// `editor:` scope inside the scope of the card, so a jump that lands on the
+/// card focuses the card and not the field.
 @Suite(.serialized, .hostedSerially) @MainActor struct PermissionCommentFieldHostedTests {
   /// The JSON-RPC id of the permission request of the tests.
   static let requestID = 100
@@ -178,25 +177,6 @@ import Testing
       Self.comment, intoFieldWith: PermissionView.commentIdentifier, in: open.window.harness)
 
     #expect(textView.string == Self.comment)
-    #expect(answers.isEmpty)
-    #expect(session.model.pendingPermissions.map(\.id) == [open.request])
-  }
-
-  /// Revert Field (⌃⌘Z) takes back the typing since the field got the
-  /// focus, keeps the focus in the field, and answers nothing.
-  @Test func revertFieldInTheCommentFieldTakesBackTheTypingAndKeepsTheRequest() async throws {
-    let session = try await ScriptedSession.open()
-    defer { session.close() }
-    var answers: [PermissionAnswer] = []
-    let open = try await Self.openComment(
-      in: session, answers: ObservationReport { answers.append($0) })
-    defer { open.window.harness.close() }
-
-    let textView = try SingleLineFieldChecks.typeAndRevertField(
-      Self.comment, intoFieldWith: PermissionView.commentIdentifier, in: open.window)
-
-    SingleLineFieldChecks.expectRevertFieldEmptied(textView, harness: open.window.harness)
-    #expect((Self.commentValue(in: open.window.harness) ?? "").isEmpty)
     #expect(answers.isEmpty)
     #expect(session.model.pendingPermissions.map(\.id) == [open.request])
   }

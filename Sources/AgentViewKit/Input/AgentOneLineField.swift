@@ -10,10 +10,8 @@ import SwiftUI
 /// Command-Return commit the edit and call `onSubmit` with the text of the
 /// field, and insert no line. Esc commits the edit, keeps the text, and then
 /// runs the `nav.drillOut` of the host. A focus loss commits the edit and
-/// keeps the text. Esc and a focus loss call no `onSubmit`. Revert Field
-/// (`editor.revertField`, ⌃⌘Z) puts back the text that the edit started
-/// from: the text when the field got the focus, or at the last commit. A
-/// paste puts its lines on one line.
+/// keeps the text. Esc and a focus loss call no `onSubmit`. A paste puts its
+/// lines on one line.
 ///
 /// The field has its own `editor:` command scope, whose id is the
 /// accessibility identifier. A focus that lands on a scope around the field

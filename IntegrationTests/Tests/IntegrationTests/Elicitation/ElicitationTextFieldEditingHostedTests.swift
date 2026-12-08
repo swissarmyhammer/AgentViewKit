@@ -15,10 +15,9 @@ import Testing
 /// Typing writes the answer, and Return or Command-Return presses Submit as
 /// the footer says. Esc and a focus loss end the edit, keep the answer and
 /// leave the request open (EditorKit commits the edit with `.leave` or
-/// `.focusLoss`). Revert Field (⌃⌘Z) takes back the typing since the field
-/// got the focus, and `edit.undo` of the window takes the typing out. The
-/// field reads the title of the field as its label, and has no placeholder,
-/// so it has no hint.
+/// `.focusLoss`). `edit.undo` of the window takes the typing out. The field
+/// reads the title of the field as its label, and has no placeholder, so it
+/// has no hint.
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationTextFieldEditingHostedTests {
   /// The answer that the tests type into the `name` field.
   static let name = "Ada"
@@ -119,20 +118,6 @@ import Testing
       Self.name, intoFieldWith: Self.control, in: mounted.form.harness)
 
     #expect(textView.string == Self.name)
-    #expect(mounted.form.session.model.pendingElicitations.count == 1)
-  }
-
-  /// Revert Field (⌃⌘Z) takes back the typing since the field got the
-  /// focus, keeps the focus in the field, and leaves the request open.
-  @Test func revertFieldInTheFieldTakesBackTheTypingAndKeepsTheRequest() async throws {
-    let mounted = try await Self.mount()
-    defer { mounted.form.close() }
-
-    let textView = try SingleLineFieldChecks.typeAndRevertField(
-      Self.name, intoFieldWith: Self.control, in: mounted.window)
-
-    SingleLineFieldChecks.expectRevertFieldEmptied(textView, harness: mounted.form.harness)
-    #expect(mounted.form.harness.element(identifier: ElicitationView.submitIdentifier)?.isEnabled == false)
     #expect(mounted.form.session.model.pendingElicitations.count == 1)
   }
 

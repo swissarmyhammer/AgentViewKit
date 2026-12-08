@@ -16,10 +16,9 @@ import Testing
 /// The field carries ``SessionListView/searchIdentifier`` on its text view.
 /// Typing filters the rows, and Return submits nothing and keeps the query.
 /// Esc ends the edit and keeps the query (EditorKit commits the edit with
-/// `.leave`, then runs the `nav.drillOut` of the host). Revert Field
-/// (⌃⌘Z) takes back the typing since the field got the focus, and
-/// `edit.undo` of the window takes the typing out. The field reads its
-/// placeholder as its label and as its hint.
+/// `.leave`, then runs the `nav.drillOut` of the host). `edit.undo` of the
+/// window takes the typing out. The field reads its placeholder as its label
+/// and as its hint.
 @Suite(.serialized, .hostedSerially) @MainActor struct SessionListSearchFieldHostedTests {
   /// The query that the tests type. It matches the working directory of
   /// the closed session alone.
@@ -135,21 +134,6 @@ import Testing
     #expect(textView.string == Self.query)
     #expect(Self.rows(in: window) == Self.matchingRows)
     #expect(presses.values.isEmpty)
-  }
-
-  /// Revert Field (⌃⌘Z) takes back the typing since the field got the
-  /// focus and keeps the focus in the field, so each row shows again.
-  @Test func revertFieldInTheSearchFieldTakesBackTheTypingAndShowsEachRow() async throws {
-    let session = try await SessionPickerConnectionModelHostedTests.openSession()
-    defer { session.close() }
-    let window = try await Self.mount(session)
-    defer { window.harness.close() }
-
-    let textView = try SingleLineFieldChecks.typeAndRevertField(
-      Self.query, intoFieldWith: SessionListView.searchIdentifier, in: window)
-
-    SingleLineFieldChecks.expectRevertFieldEmptied(textView, harness: window.harness)
-    #expect(Self.rows(in: window) == Self.allRows)
   }
 
   @Test func theWindowUndoTakesTheTypingOutOfTheSearchField() async throws {
