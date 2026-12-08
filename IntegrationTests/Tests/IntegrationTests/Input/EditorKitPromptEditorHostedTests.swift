@@ -11,12 +11,35 @@ import Testing
 
 @testable import AgentViewKit
 
+/// A thread view of a scripted session with a composer whose host sends each
+/// prompt through a submit hook, as Testudo does.
+struct ComposerHookThreadHost: View {
+  /// The scripted session of the thread.
+  let session: ScriptedSession
+
+  /// The text of the composer.
+  let composer: PromptInputHostedTestModel
+
+  var body: some View {
+    AgentThreadView(session: session.model, connection: session.connection) {
+      PromptInputHost(model: composer)
+        .onComposerSubmit { _ in .send }
+    }
+  }
+}
+
 @Suite(.serialized, .hostedSerially) @MainActor struct EditorKitPromptEditorHostedTests {
   /// The text that the tests type.
   static let message = "Hello"
 
   /// The id of `nav.drillOut` of EditorKit, for the stand-in of a test.
   static let drillOutID: CommandID = "nav.drillOut"
+
+  /// The first prompt of the hooked send test, which the test sends.
+  static let firstDraft = "first"
+
+  /// The second prompt of the hooked send test, which the test cancels.
+  static let secondDraft = "second"
 
   /// The size of a window that shows the composer and the completion list
   /// above it.
@@ -194,6 +217,8 @@ import Testing
     defer { thread.harness.close() }
     try await Self.startRunning(session, in: thread.harness)
     try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    try #require(thread.harness.window.firstResponder === editor)
 
     try thread.harness.sendKey(.escape)
     await ObservationWait.until(within: BoundedWait.defaultBound) {
@@ -202,6 +227,7 @@ import Testing
 
     #expect(session.agent.messages(method: ScriptedSession.cancelMethod).count == 1)
     #expect(composer.plainText == Self.message)
+    #expect(editor.string == Self.message)
   }
 
   /// With no work to cancel, Cancel does not take Esc: Esc goes on to
@@ -220,12 +246,43 @@ import Testing
       .makeRecording(id: Self.drillOutID, keys: [.cua: KeyChord.escape], log: drillOuts),
       at: thread.path)
     try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    try #require(thread.harness.window.firstResponder === editor)
 
     try thread.harness.sendKey(.escape)
 
     #expect(drillOuts.runs.map(\.id) == [Self.drillOutID])
     #expect(composer.plainText == Self.message)
+    #expect(editor.string == Self.message)
     #expect(session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty)
+  }
+
+  /// A send through the submit hook of a host, as Testudo sends, ends an
+  /// edit of the editor with Return. Esc after the next typing keeps the
+  /// new draft: it never puts back the sent prompt.
+  @Test func escapeAfterAHookedSendKeepsTheNewDraftAndNeverTheSentPrompt() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let thread = try ComposerHarness.mountThread(of: session.model) {
+      ComposerHookThreadHost(session: session, composer: composer)
+        .environment(\.sessionModel, session.model)
+    }
+    defer { thread.harness.close() }
+    try await ComposerHarness.typePrompt(Self.firstDraft, in: thread.harness) { composer.plainText }
+    try Self.pressReturn(in: thread.harness)
+    await thread.harness.renderAfter { composer.plainText.isEmpty && !session.promptTexts.isEmpty }
+    try #require(session.promptTexts == [Self.firstDraft])
+    try #require(composer.plainText.isEmpty)
+    try await ComposerHarness.typePrompt(Self.secondDraft, in: thread.harness) { composer.plainText }
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    try #require(thread.harness.window.firstResponder === editor)
+
+    try thread.harness.sendKey(.escape)
+
+    #expect(composer.plainText == Self.secondDraft)
+    #expect(editor.string == Self.secondDraft)
+    #expect(session.promptTexts == [Self.firstDraft])
   }
 
   // MARK: - Slash commands
