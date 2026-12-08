@@ -3,6 +3,7 @@
   import AgentViewKitTestSupport
   import EditorDiff
   import EditorInspectorTestSupport
+  import EditorSwiftUI
   import EditorTestSupport
   import Foundation
   import SwiftUI
@@ -95,11 +96,17 @@
     }
 
     @Test func anUnreadablePatchShowsTheLineOfTheParseError() async {
-      let harness = Self.mount(DiffView(patch: Self.unreadablePatch))
+      let log = PreviewLoadLog()
+      let harness = Self.mount(DiffView(patch: Self.unreadablePatch).environment(\.previewLoadLog, log))
       defer { harness.close() }
       let driver = harness.inspectorDriver
 
-      #expect(await settle(until: { driver.previewFailure(of: DiffView.previewIdentifier) == Self.unreadableMessage }))
+      // The preview of a patch that EditorKit cannot read is a load under the
+      // patch text that throws. The log of the preview records the end of
+      // that load, and the row shows the failure after the update of it.
+      await harness.renderAfter { log.end(of: Self.unreadablePatch) != nil }
+
+      #expect(driver.previewFailure(of: DiffView.previewIdentifier) == Self.unreadableMessage)
       #expect(views(withAccessibilityIdentifier: EditorDiffIdentifier.root, in: harness.hostingView).isEmpty)
     }
   }

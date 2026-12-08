@@ -70,7 +70,8 @@
       harness = HostedViewHarness(
         AnyView(ScrollView { block.recordFrame(into: recorder) }),
         size: CGSize(width: Self.width, height: windowHeight))
-      await settle(until: { (recorder.frame?.height ?? 0) > 0 })
+      // The recorder takes the frame in a layout pass, and is not observable.
+      #expect(await harness.renderUntil { (recorder.frame?.height ?? 0) > 0 }, "the block has no first layout")
     }
 
     /// The height of the block, or zero before its first layout.
@@ -84,7 +85,7 @@
       let recorder = recorder
       let windowHeight = windowHeight
       let hosting = harness.hostingView
-      return await settle(until: { (recorder.frame?.height ?? 0) > windowHeight && hosting.scrollsAsOne })
+      return await harness.renderUntil { (recorder.frame?.height ?? 0) > windowHeight && hosting.scrollsAsOne }
     }
 
     /// The height of `block` when it shows alone in a bed, once its layout
@@ -95,7 +96,8 @@
     static func settledHeight(of block: some View) async -> CGFloat {
       let bed = await ContentSizedBed(block)
       defer { bed.harness.close() }
-      await settle()
+      // The layout passes that the first layout queues.
+      await bed.harness.settle(passes: RunLoopBlockFence.mountPasses)
       return bed.height
     }
 
@@ -110,7 +112,7 @@
       let bed = await ContentSizedBed(block)
       defer { bed.harness.close() }
       let recorder = bed.recorder
-      return await settle(until: { (recorder.frame?.height ?? 0) > reference })
+      return await bed.harness.renderUntil { (recorder.frame?.height ?? 0) > reference }
     }
 
     /// Mounts `block`, runs `grow`, which gives the block ``tallText``, and

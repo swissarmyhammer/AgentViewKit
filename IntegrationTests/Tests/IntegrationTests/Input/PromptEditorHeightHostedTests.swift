@@ -59,7 +59,9 @@
       defer { harness.close() }
       let hosting = harness.hostingView
 
-      #expect(await settle(until: { hosting.scrollsAsOne }))
+      // The scroll views take their size in the layout passes of the mount,
+      // which no observable value reports.
+      #expect(await harness.renderUntil { hosting.scrollsAsOne })
     }
 
     /// A production change that fails this test: the line of the caret leaves
@@ -76,7 +78,9 @@
 
       let textView = try #require(harness.firstEditableTextView(of: NSTextView.self))
       let hosting = harness.hostingView
-      #expect(await settle(until: { textView.isCaretVisible(inHostScrollOf: hosting) }))
+      // The host scrolls the line of the caret into view in the layout
+      // passes after the typed text, which no observable value reports.
+      #expect(await harness.renderUntil { textView.isCaretVisible(inHostScrollOf: hosting) })
     }
   }
 #endif

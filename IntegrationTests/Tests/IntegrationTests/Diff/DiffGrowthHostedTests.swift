@@ -86,14 +86,20 @@
         },
         size: Self.size)
       defer { harness.close() }
-      #expect(await settle(until: { harness.hostingView.scrollsAsOne }))
+      // The frame and the scroll views come from the layout passes of the
+      // mount, which no observable value reports.
+      #expect(await harness.renderUntil { harness.hostingView.scrollsAsOne })
       let shortHeight = try #require(recorder.frame?.height)
+      let shortContent = call.content
 
       try await session.sendUpdate(
         WireBlockJSON.makeToolCallUpdate(
           id: Self.toolCallID, fields: try Self.editFields(patch: Self.patch(adding: Self.longLineCount))))
 
-      #expect(await settle(until: { (recorder.frame?.height ?? 0) > shortHeight }))
+      // The model of the call takes the long patch, then the diff grows in
+      // the layout passes after that change.
+      await harness.renderAfter { call.content != shortContent }
+      #expect(await harness.renderUntil { (recorder.frame?.height ?? 0) > shortHeight })
       #expect(harness.hostingView.scrollsAsOne)
     }
 
@@ -140,12 +146,15 @@
         size: Self.size)
       defer { harness.close() }
       let row = InspectorRowID.field(view: Self.inspectionID, object: object, group: Self.fieldID, field: Self.fieldID)
-      #expect(await settle(until: { harness.hostingView.scrollsAsOne }))
+      // The scroll views and the frame of the row come from the layout
+      // passes of the mount, which no observable value reports.
+      #expect(await harness.renderUntil { harness.hostingView.scrollsAsOne })
       let shortHeight = try #require(harness.inspectorDriver.frame(of: row)?.height)
 
       object.patch = Self.patch(adding: Self.longLineCount)
 
-      #expect(await settle(until: { (harness.inspectorDriver.frame(of: row)?.height ?? 0) > shortHeight }))
+      // The row grows in the layout passes after the change of the patch.
+      #expect(await harness.renderUntil { (harness.inspectorDriver.frame(of: row)?.height ?? 0) > shortHeight })
       #expect(harness.hostingView.scrollsAsOne)
     }
   }

@@ -460,15 +460,17 @@ import Testing
     defer { harness.close() }
     let row = Self.row(of: entry, group: "message", field: "text")
     // The text row is a Markdown preview, which loads its rendered text after
-    // the first draw.
-    #expect(await settle(until: { harness.rowValue(row) == "Hello" }))
+    // the first draw: a parse off the main actor, which no observable value
+    // of the kit reports. The row speaks the text in a turn of the main run
+    // loop after that parse.
+    #expect(await harness.renderUntil { harness.rowValue(row) == "Hello" })
 
     try await session.sendUpdate(
       WireBlockJSON.makeChunk(
         "agent_message_chunk", messageID: Self.messageID, block: WireBlockJSON.makeText(" there")))
     await harness.renderAfter { InspectionText.text(of: entry.content) == "Hello there" }
 
-    #expect(await settle(until: { harness.rowValue(row) == "Hello there" }))
+    #expect(await harness.renderUntil { harness.rowValue(row) == "Hello there" })
   }
 
   @Test func theTextRowOfAThoughtFollowsItsChunks() async throws {
@@ -487,7 +489,7 @@ import Testing
     await harness.renderAfter { InspectionText.text(of: entry.content) == "Thinking" }
 
     let row = Self.row(of: entry, group: "message", field: "text")
-    #expect(await settle(until: { harness.rowValue(row) == "Thinking" }))
+    #expect(await harness.renderUntil { harness.rowValue(row) == "Thinking" })
   }
 
   @Test func theStepsRowOfAPlanFollowsItsSteps() async throws {
