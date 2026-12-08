@@ -69,8 +69,9 @@ import os
   /// watch, and that ends the task that reads its changes.
   @ObservationIgnored private var watches: [String: WatchedFolder] = [:]
 
-  /// The paths whose watch FSEvents could not start at the last try.
-  @ObservationIgnored private var failedPaths: Set<String> = []
+  /// The paths whose watch FSEvents could not start at the last try, with
+  /// the error of each.
+  @ObservationIgnored private var failedPaths: [String: FolderWatchError] = [:]
 
   /// The count of the changes of the followed folder: a watch that a
   /// different folder started is not kept.
@@ -227,7 +228,7 @@ import os
   /// Watches some paths, and stops the watch of each other path. A new
   /// path needs a new proof, and its proof reads the folder again (gap (c)).
   /// A path whose watch FSEvents cannot start makes the state
-  /// ``StatusLineWatchState/failed``, and the next read tries again.
+  /// ``StatusLineWatchState/failed(_:)``, and the next read tries again.
   ///
   /// - Parameter paths: The paths to watch.
   private func watch(paths: [String]) async {
@@ -236,7 +237,7 @@ import os
     for path in watches.keys where !wanted.contains(path) {
       watches[path] = nil
     }
-    failedPaths.formIntersection(wanted)
+    failedPaths = failedPaths.filter { wanted.contains($0.key) }
     let follow = followCount
     for path in paths where watches[path] == nil {
       do {
@@ -244,7 +245,7 @@ import os
         // A different folder, or a concurrent call, can come during the
         // wait. Then the release of `watched` stops it.
         guard follow == followCount, watches[path] == nil else { continue }
-        failedPaths.remove(path)
+        failedPaths[path] = nil
         watches[path] = watched
         readChanges(of: watched)
         // A path that another watch proved on this stream is live at once,
@@ -254,7 +255,7 @@ import os
         if watched.state == .live { requestRead() }
       } catch {
         guard follow == followCount else { continue }
-        failedPaths.insert(path)
+        failedPaths[path] = error
         Self.logger.error("The status line cannot watch a folder for changes: \(String(describing: error))")
       }
     }
@@ -315,7 +316,7 @@ import os
   /// Stops each watch.
   private func stopWatches() {
     watches = [:]
-    failedPaths = []
+    failedPaths = [:]
     stateTask?.cancel()
     stateTask = nil
     updateWatchState()
@@ -323,7 +324,9 @@ import os
 
   /// Sets ``watchState`` from the states of the watches.
   private func updateWatchState() {
-    let state = Self.watchState(of: watches.values.map(\.state), failed: !failedPaths.isEmpty)
+    // The lowest path gives one error in each order of the paths.
+    let failure = failedPaths.min { $0.key < $1.key }?.value
+    let state = Self.watchState(of: watches.values.map(\.state), failure: failure)
     if state != watchState { watchState = state }
   }
 
@@ -331,10 +334,11 @@ import os
   ///
   /// - Parameters:
   ///   - states: The state of each watch.
-  ///   - failed: Whether FSEvents could not start a watch.
+  ///   - failure: The error of a watch that FSEvents could not start, or
+  ///     `nil`.
   /// - Returns: The state of the line.
-  static func watchState(of states: [FolderWatchState], failed: Bool) -> StatusLineWatchState {
-    if failed { return .failed }
+  static func watchState(of states: [FolderWatchState], failure: FolderWatchError?) -> StatusLineWatchState {
+    if let failure { return .failed(failure) }
     guard !states.isEmpty else { return .off }
     // A refused marker can stay for the whole session, so it shows before a
     // start that waits for its proof; the lowest error number gives one
@@ -375,7 +379,7 @@ import os
 
 /// Whether a ``StatusLineModel`` gets the changes of its folder from
 /// FSEvents.
-public enum StatusLineWatchState: Hashable, Sendable {
+nonisolated public enum StatusLineWatchState: Hashable, Sendable {
   /// The model watches no folder: it follows no folder, or it has no
   /// watcher.
   case off
@@ -391,8 +395,8 @@ public enum StatusLineWatchState: Hashable, Sendable {
 
   /// FSEvents could not start the watch of a folder. The line reads the
   /// folder only when the view asks, such as at the end of each turn, and
-  /// each read tries the watch again.
-  case failed
+  /// each read tries the watch again. The value is the error of the start.
+  case failed(FolderWatchError)
 }
 
 /// A probe that gives fixed data, for a preview or a gallery image.

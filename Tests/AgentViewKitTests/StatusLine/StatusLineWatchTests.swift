@@ -145,7 +145,13 @@ import Testing
 
     await model.follow(folder.path, ignoreSubmodules: false)
 
-    #expect(model.watchState == .failed)
+    // The state gives the cause of the failure: the path that FSEvents
+    // could not watch.
+    if case .failed(.streamNotStarted(let path)) = model.watchState {
+      #expect(path.hasPrefix(folder.path))
+    } else {
+      Issue.record("state \(model.watchState)")
+    }
     #expect(model.git == snapshot)
     let starts = events.startCount
     await model.refresh()
@@ -176,20 +182,23 @@ import Testing
   }
 
   @Test func theStateOfTheLineJoinsTheStatesOfTheWatches() {
-    #expect(StatusLineModel.watchState(of: [], failed: false) == .off)
-    #expect(StatusLineModel.watchState(of: [.live, .live], failed: false) == .live)
-    #expect(StatusLineModel.watchState(of: [.live, .notWatched(nil)], failed: false) == .notWatched(markerError: nil))
+    #expect(StatusLineModel.watchState(of: [], failure: nil) == .off)
+    #expect(StatusLineModel.watchState(of: [.live, .live], failure: nil) == .live)
+    #expect(StatusLineModel.watchState(of: [.live, .notWatched(nil)], failure: nil) == .notWatched(markerError: nil))
     let refused = FolderMarkerFailure(code: EPERM)
-    #expect(StatusLineModel.watchState(of: [.notWatched(refused)], failed: false) == .notWatched(markerError: EPERM))
-    #expect(StatusLineModel.watchState(of: [.live], failed: true) == .failed)
+    #expect(StatusLineModel.watchState(of: [.notWatched(refused)], failure: nil) == .notWatched(markerError: EPERM))
+    let failure = FolderWatchError.streamNotStarted(path: "/f")
+    #expect(StatusLineModel.watchState(of: [.live], failure: failure) == .failed(failure))
     // A folder that does not exist yet is not live.
-    #expect(StatusLineModel.watchState(of: [.live, .waitingForFolder(nil)], failed: false) == .notWatched(markerError: nil))
-    #expect(StatusLineModel.watchState(of: [.waitingForFolder(refused)], failed: false) == .notWatched(markerError: EPERM))
+    #expect(
+      StatusLineModel.watchState(of: [.live, .waitingForFolder(nil)], failure: nil) == .notWatched(markerError: nil))
+    #expect(
+      StatusLineModel.watchState(of: [.waitingForFolder(refused)], failure: nil) == .notWatched(markerError: EPERM))
     // A refused marker shows before a start that waits, in each order.
     let other = FolderMarkerFailure(code: EROFS)
     for states in [[FolderWatchState.notWatched(nil), .notWatched(refused), .notWatched(other)],
                    [.notWatched(other), .notWatched(refused), .notWatched(nil)]] {
-      #expect(StatusLineModel.watchState(of: states, failed: false) == .notWatched(markerError: min(EPERM, EROFS)))
+      #expect(StatusLineModel.watchState(of: states, failure: nil) == .notWatched(markerError: min(EPERM, EROFS)))
     }
   }
 

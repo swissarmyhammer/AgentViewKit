@@ -302,4 +302,10 @@ nonisolated enum AgentSymbol {
   /// The symbol of a whole that is full: the usage ring at one hundred
   /// percent.
   static let usageFull = "gauge.open.with.lines.needle.84percent.exclamation"
+
+  // MARK: - Status line
+
+  /// The symbol of a folder that the status line does not watch for
+  /// changes (``StatusLineWatchSign``).
+  static let folderNotWatched = "exclamationmark.arrow.triangle.2.circlepath"
 }

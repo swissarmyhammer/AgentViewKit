@@ -1017,6 +1017,17 @@
         }
       }
     },
+    "Folder not watched" : {
+      "comment" : "The VoiceOver label of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder not watched"
+          }
+        }
+      }
+    },
     "Fork from Here" : {
       "localizations" : {
         "en" : {
@@ -3094,6 +3105,39 @@
         }
       }
     },
+    "The folder has a different owner." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder has a different owner."
+          }
+        }
+      }
+    },
+    "The folder is not there." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is not there."
+          }
+        }
+      }
+    },
+    "The folder is on a read-only volume." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is on a read-only volume."
+          }
+        }
+      }
+    },
     "The form does not have this field." : {
       "localizations" : {
         "en" : {
@@ -3414,6 +3458,28 @@
         }
       }
     },
+    "The status line reads the folder again at the end of each turn." : {
+      "comment" : "The last sentence of the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The status line reads the folder again at the end of each turn."
+          }
+        }
+      }
+    },
+    "The system refused the watch: %@." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line: the message of the system.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The system refused the watch: %@."
+          }
+        }
+      }
+    },
     "The text does not match the necessary pattern." : {
       "localizations" : {
         "en" : {
@@ -3640,6 +3706,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This field is necessary."
+          }
+        }
+      }
+    },
+    "This folder is not watched for changes." : {
+      "comment" : "The first sentence of the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder is not watched for changes."
           }
         }
       }
@@ -4100,6 +4177,17 @@
         }
       }
     },
+    "You do not have permission to change the folder." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do not have permission to change the folder."
+          }
+        }
+      }
+    },
     "You said" : {
       "localizations" : {
         "en" : {
@@ -4281,6 +4369,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "macOS could not start the watch of %@ and gave no reason. The likely cause is too many folder watches." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line: the path of the folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS could not start the watch of %@ and gave no reason. The likely cause is too many folder watches."
           }
         }
       }

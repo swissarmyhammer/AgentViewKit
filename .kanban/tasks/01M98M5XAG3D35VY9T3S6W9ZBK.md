@@ -13,3 +13,9 @@ Forms to show the user:
 3. A symbol for `failed` only. One small SF Symbol after the git status (for example `exclamationmark.arrow.triangle.2.circlepath`), with the help text and an accessibility value. `notWatched` shows nothing, because it is normal for some seconds after each start.
 
 Open point for each form: `notWatched(markerError:)` with an error (a folder of a different owner, a read-only volume) can stay for the whole session, so it is closer to `failed` than to the normal start. #feature
+
+## Decision (2026-12-08)
+
+The user chose: "Yes, a small warning icon". The tooltip tells that the folder is not watched AND why: the reason comes from the state (the marker error, such as a different owner or a read-only volume, or the cause of `failed`), not one fixed text.
+
+Implementation: `StatusLineWatchSign.sign(for:)` (`Sources/AgentViewKit/StatusLine/StatusLineWatchSign.swift`) is the one function that decides the sign. `failed` now carries its `FolderWatchError`. A sign shows for `failed` and for `notWatched` with a marker error. No sign shows for `notWatched(nil)`, `off` and `live`. The symbol `exclamationmark.arrow.triangle.2.circlepath` (`AgentSymbol.folderNotWatched`) shows after the folder and git modules, in the secondary color, with the help as its tooltip and accessibility value.

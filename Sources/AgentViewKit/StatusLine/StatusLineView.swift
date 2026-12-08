@@ -28,7 +28,9 @@ import SwiftUI
 /// each crumb is an element. The `directory` module shows the widest form of
 /// its path that fits the width of the line, with whole names only, and the
 /// full path of the working folder as its tooltip and its accessibility
-/// value.
+/// value. When the folder is not watched for a reason that stays, a warning
+/// sign shows after the folder and git modules (``StatusLineWatchSign``),
+/// with the identifier ``StatusLineWatchSign/identifier``.
 public struct StatusLineView: View {
   /// The accessibility identifier of the line.
   public static let identifier = "agent-status-line"
@@ -105,7 +107,8 @@ public struct StatusLineView: View {
       cwd: folder(of: session), displayNames: model.displayNames, git: model.git, files: model.files,
       sessionTitle: title,
       agentName: info?.displayName, agentVersion: info?.version,
-      modelName: modelName(of: session.configOptions), contextUsed: usage?.used, contextSize: usage?.size)
+      modelName: modelName(of: session.configOptions), contextUsed: usage?.used, contextSize: usage?.size,
+      watchState: model.watchState)
     if let homeFolder {
       input.homeFolder = homeFolder.path(percentEncoded: false)
     }
@@ -146,6 +149,7 @@ package struct StatusLineContent: View {
   @Environment(\.statusLineActions) private var actions
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.themeSecondary) private var themeSecondary
 
   package var body: some View {
     StatusLineClock(definition: definition, date: input.date, content: line(at:))
@@ -153,10 +157,14 @@ package struct StatusLineContent: View {
 
   private func line(at date: Date) -> some View {
     let rendering = StatusLineRenderer.render(definition, input: input, at: date)
+    let sign = StatusLineWatchSign.sign(for: input.watchState)
+    let signPosition = StatusLineWatchSign.position(in: rendering.pieces)
     return HStack(alignment: .firstTextBaseline, spacing: 0) {
-      ForEach(Array(rendering.pieces.enumerated()), id: \.offset) { _, piece in
+      ForEach(Array(rendering.pieces.enumerated()), id: \.offset) { index, piece in
+        if index == signPosition, let sign { signView(sign) }
         pieceView(piece)
       }
+      if signPosition == rendering.pieces.count, let sign { signView(sign) }
     }
     .font(editorTheme.font(for: .ui, style: Self.textStyle))
     .lineLimit(1)
@@ -197,6 +205,22 @@ package struct StatusLineContent: View {
   /// - Parameter module: The module.
   private func run(_ module: StatusLineModuleID) {
     actions?(module, folder: input.cwd.map { AbsolutePath(rawValue: $0) })
+  }
+
+  /// The warning sign of a folder that is not watched: a symbol in the
+  /// secondary color, with the help of the sign as its tooltip and its
+  /// accessibility value.
+  ///
+  /// - Parameter sign: The sign.
+  /// - Returns: The view of the sign.
+  private func signView(_ sign: StatusLineWatchSign) -> some View {
+    Text(Image(systemName: sign.symbolName))
+      .foregroundStyle(themeSecondary)
+      .padding(.leading, editorStyle.spacing.xs)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: sign.label))
+      .statusLineHelp(sign.help)
+      .accessibilityIdentifier(StatusLineWatchSign.identifier)
   }
 
   @ViewBuilder

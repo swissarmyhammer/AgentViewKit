@@ -252,13 +252,16 @@ nonisolated public struct StatusLineInput: Hashable, Sendable {
   public var date: Date
   /// The time zone of the `time` module.
   public var timeZone: TimeZone
+  /// Whether the model gets the changes of the folder: the line shows the
+  /// sign of ``StatusLineWatchSign/sign(for:)``.
+  public var watchState: StatusLineWatchState
 
   public init(
     cwd: String? = nil, homeFolder: String = UserHomeFolder.path, displayNames: [String: String] = [:],
     git: StatusLineGitSnapshot? = nil,
     files: [String]? = nil, sessionTitle: String? = nil, agentName: String? = nil, agentVersion: String? = nil,
     modelName: String? = nil, contextUsed: Int? = nil, contextSize: Int? = nil, date: Date = Date(),
-    timeZone: TimeZone = .current
+    timeZone: TimeZone = .current, watchState: StatusLineWatchState = .off
   ) {
     self.cwd = cwd
     self.homeFolder = homeFolder
@@ -273,6 +276,7 @@ nonisolated public struct StatusLineInput: Hashable, Sendable {
     self.contextSize = contextSize
     self.date = date
     self.timeZone = timeZone
+    self.watchState = watchState
   }
 }
 
