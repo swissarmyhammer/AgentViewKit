@@ -131,7 +131,7 @@ import Testing
   /// The tokens of a context of ``size`` and the style of the threshold
   /// of the text at that use, with the default thresholds: below 50% green,
   /// below 80% yellow, below 101% red, and the module style above.
-  nonisolated static let tints: [(Int, StatusLineStyle)] = [
+  nonisolated static let thresholdStyles: [(Int, StatusLineStyle)] = [
     (0, "green"), (98, "green"), (100, "yellow"), (158, "yellow"), (160, "red"), (200, "red"), (204, "secondary"),
   ]
 
@@ -139,7 +139,8 @@ import Testing
   /// of the threshold of its percentage, so its arc is green, yellow or red
   /// again (the user, 2026-12-08: "let's use the theme color gradient and
   /// not r y g").
-  @Test(arguments: tints) func theGaugeKeepsTheStyleOfTheModuleAtEachUse(used: Int, threshold: StatusLineStyle) throws {
+  @Test(arguments: thresholdStyles)
+  func theGaugeKeepsTheStyleOfTheModuleAtEachUse(used: Int, _ threshold: StatusLineStyle) throws {
     let spans = try Self.gaugeSpans(used: used)
 
     #expect(spans?.map(\.style) == [ContextModule().style])
@@ -147,7 +148,8 @@ import Testing
 
   /// A production change that fails this test: the thresholds no longer
   /// give their style to the text of the module, such as `$percentage`.
-  @Test(arguments: tints) func thePercentageTakesTheStyleOfItsThreshold(used: Int, threshold: StatusLineStyle) throws {
+  @Test(arguments: thresholdStyles)
+  func thePercentageTakesTheStyleOfItsThreshold(used: Int, threshold: StatusLineStyle) throws {
     var definition = StatusLines.defaultDefinition
     definition.context.format = try StatusLineFormat(parsing: "$gauge$percentage")
     let input = StatusLineInput(contextUsed: used, contextSize: Self.size)

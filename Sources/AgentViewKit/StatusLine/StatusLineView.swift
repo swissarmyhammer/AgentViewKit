@@ -506,23 +506,10 @@ struct StatusLineText: View {
           StatusLineGauge(
             fraction: fraction, percentage: percentage,
             accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage),
-            arc: arc(of: style))
+            color: styleColor(of: style))
         }
       }
     }
-  }
-
-  /// The gradient of the arc of a gauge: the stops of
-  /// ``StatusLineGauge/arcStops(for:)``, in the theme color of the style of
-  /// the gauge.
-  ///
-  /// - Parameter style: The style of the gauge run.
-  /// - Returns: The gradient.
-  private func arc(of style: StatusLineStyle) -> Gradient {
-    Gradient(
-      stops: StatusLineGauge.arcStops(for: style).map {
-        .init(color: color(of: $0.color).opacity($0.opacity), location: $0.location)
-      })
   }
 
   /// The text of a set of runs.
@@ -704,11 +691,12 @@ enum StatusLineGaugeSegment: Equatable {
 /// `Gauge` with the circular style, an open arc with a marker at the value
 /// (the user, 2026-12-02).
 ///
-/// The arc is a gradient of the theme color of the gauge run: the color of
-/// the style of the run, from a lighter form at the start of the arc to the
-/// full color at the end (``arcStops(for:)``). The arc has no fixed green,
-/// yellow and red scale (the user, 2026-12-08: "let's use the theme color
-/// gradient and not r y g").
+/// The arc is a gradient of the theme color of the gauge run, the color of
+/// the style of the run (``arcStops(of:scheme:)``). The start of the arc is
+/// a form of that color with a contrast of 3:1 or more against the
+/// background of the color scheme (WCAG 1.4.11). The end of the arc is the
+/// full color. The arc has no fixed green, yellow and red scale (the user,
+/// 2026-12-08: "let's use the theme color gradient and not r y g").
 ///
 /// The circular style of macOS has a fixed size (``styleSide``), and a
 /// smaller frame or control size does not make it smaller. The view scales
@@ -720,11 +708,8 @@ enum StatusLineGaugeSegment: Equatable {
 struct StatusLineGauge: View {
   /// One color stop of the arc.
   struct ArcStop: Hashable {
-    /// The style color of the stop: the color of the style of the gauge
-    /// run, or `nil` for the primary color of the theme.
-    let color: StatusLineStyle.Color?
-    /// The opacity of the color, from 0 to 1.
-    let opacity: Double
+    /// The color of the stop.
+    let color: Color.Resolved
     /// The location of the stop on the arc, from 0 to 1.
     let location: Double
   }
@@ -739,9 +724,10 @@ struct StatusLineGauge: View {
   /// The accessibility value, such as "42% of context used".
   let accessibilityValue: String
 
-  /// The gradient of the arc, in the theme color of the gauge run
-  /// (``arcStops(for:)``).
-  let arc: Gradient
+  /// The theme color of the gauge run: the color of its style, with the
+  /// dimmed opacity for a dimmed style. The arc is a gradient of this color
+  /// (``arcStops(of:scheme:)``).
+  let color: Color
 
   /// The side of a `Gauge` with the `accessoryCircular` style on macOS, in
   /// points.
@@ -774,27 +760,32 @@ struct StatusLineGauge: View {
     percentage.map { (Double($0) / 100).formatted(.percent.locale(locale)) }
   }
 
-  /// The opacity of the start of the arc, as a part of the opacity of its
-  /// end: the opacity of a dimmed run of the line
-  /// (``StatusLineText/dimmedOpacity``), so the start is the color of the
-  /// style in its dimmed form.
-  static let arcStartOpacity = StatusLineText.dimmedOpacity
-
-  /// The color stops of the arc of a gauge run: the color of its style at
-  /// ``arcStartOpacity`` at the start of the arc, and the full color of its
-  /// style at the end. A dimmed style dims the two stops, as it dims a text
-  /// run. The thresholds of the `context` module do not change the arc.
+  /// The color stops of the arc of a gauge.
   ///
-  /// - Parameter style: The style of the gauge run.
-  /// - Returns: Two stops, at 0 and at 1, in the color of the style.
-  static func arcStops(for style: StatusLineStyle) -> [ArcStop] {
-    let full = style.modifiers.contains(.dimmed) ? StatusLineText.dimmedOpacity : 1
+  /// The start is the color with the same hue and the WCAG relative
+  /// luminance that has a contrast of 3:1, with a margin, against the
+  /// background of the color scheme (``ContextUsageRamp/color(of:luminance:)``,
+  /// the method of the donut of the context use popover). In the light
+  /// scheme it is the lightest such luminance, and in the dark scheme the
+  /// darkest, so the start is the form of the color nearest to the
+  /// background that still shows. The thresholds of the `context` module do
+  /// not change the arc.
+  ///
+  /// - Parameters:
+  ///   - color: The theme color of the gauge run, resolved in the
+  ///     environment of the gauge.
+  ///   - scheme: The color scheme of the gauge.
+  /// - Returns: Two stops: the start form at 0, and the color at 1.
+  static func arcStops(of color: Color.Resolved, scheme: ColorScheme) -> [ArcStop] {
+    let range = ContextUsageRamp.luminanceRange(of: scheme)
+    let start = scheme == .dark ? range.lowerBound : range.upperBound
     return [
-      ArcStop(color: style.color, opacity: full * arcStartOpacity, location: 0),
-      ArcStop(color: style.color, opacity: full, location: 1),
+      ArcStop(color: ContextUsageRamp.color(of: color, luminance: start), location: 0),
+      ArcStop(color: color, location: 1),
     ]
   }
 
+  @Environment(\.self) private var environment
   @Environment(\.statusLineGaugeShowsValue) private var showsValue
 
   var body: some View {
@@ -821,5 +812,11 @@ struct StatusLineGauge: View {
       // The gauge gives its use as text, and not its raw fraction.
       .accessibilityElement(children: .ignore)
       .accessibilityValue(Text(verbatim: accessibilityValue))
+  }
+
+  /// The gradient of the arc (``arcStops(of:scheme:)``).
+  private var arc: Gradient {
+    let stops = Self.arcStops(of: color.resolve(in: environment), scheme: environment.colorScheme)
+    return Gradient(stops: stops.map { .init(color: Color($0.color), location: $0.location) })
   }
 }

@@ -48,8 +48,7 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   ///   - fraction: The used part of the context window. A value below 0,
   ///     and a value that is not a number, give 0. A value above 1 gives 1.
   ///   - style: The style of the run. The arc of the gauge is a gradient
-  ///     of the theme color of the gauge, the style color of the module
-  ///     (``StatusLineGauge/arcStops(for:)``, Testudo D228 (b)).
+  ///     of the color of this style (``StatusLineGauge/arcStops(of:scheme:)``).
   /// - Returns: The run, with the fraction clamped to 0...1, and the
   ///   rounded percentage of the clamped fraction.
   public static func gauge(fraction: Double, _ style: StatusLineStyle) -> StatusLineSpan {
@@ -66,8 +65,7 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   ///   - used: The tokens in the context window.
   ///   - size: The size of the context window, more than 0.
   ///   - style: The style of the run. The arc of the gauge is a gradient
-  ///     of the theme color of the gauge, the style color of the module
-  ///     (``StatusLineGauge/arcStops(for:)``, Testudo D228 (b)).
+  ///     of the color of this style (``StatusLineGauge/arcStops(of:scheme:)``).
   /// - Returns: The run, with the fraction clamped to 0...1.
   static func gauge(used: Int, size: Int, _ style: StatusLineStyle) -> StatusLineSpan {
     let fraction = clamped(Double(used) / Double(size))

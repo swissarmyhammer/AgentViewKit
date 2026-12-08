@@ -564,7 +564,8 @@ nonisolated public struct ContextModule: StatusLineModuleOptions {
   public var symbol: StatusLineSymbol = "sf:gauge.with.needle"
   /// The characters of `$bar`.
   public var barWidth = 10
-  /// The styles of the percentage, in order.
+  /// The styles of the text references of the module, in order. They do
+  /// not change `$gauge`.
   public var thresholds: [Threshold] = [
     Threshold(below: 50, style: "green"),
     Threshold(below: 80, style: "yellow"),

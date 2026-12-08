@@ -86,48 +86,74 @@ import Testing
     #expect(StatusLineGauge.centerText(percentage: nil, locale: Locale(identifier: "en_US")) == nil)
   }
 
-  /// The styles of a gauge run, each with the color that its arc must
-  /// have: no color for the primary color of the theme, a role, and each
-  /// kind of terminal color.
-  nonisolated static let arcStyles: [(StatusLineStyle, StatusLineStyle.Color?)] = [
-    (.plain, nil), ("secondary", .role(.secondary)), ("accent", .role(.accent)), ("blue", .ansi(.blue)),
-    ("bright_purple", .ansi(.brightPurple)), ("green", .ansi(.green)), ("red", .ansi(.red)),
+  /// The WCAG contrast ratio of two relative luminances.
+  ///
+  /// - Parameters:
+  ///   - first: One luminance.
+  ///   - second: The other luminance.
+  /// - Returns: The ratio, 1 or more.
+  static func contrast(_ first: Double, _ second: Double) -> Double {
+    (max(first, second) + ContextUsageRamp.flare) / (min(first, second) + ContextUsageRamp.flare)
+  }
+
+  /// The theme color of a role, as a gauge run of that role has it,
+  /// resolved in a color scheme.
+  ///
+  /// - Parameters:
+  ///   - role: The role: secondary or tertiary.
+  ///   - scheme: The color scheme.
+  /// - Returns: The resolved color.
+  static func roleColor(_ role: StatusLineStyle.Role, scheme: ColorScheme) -> Color.Resolved {
+    var environment = EnvironmentValues()
+    environment.colorScheme = scheme
+    let secondary = environment.themeSecondary
+    let color = role == .tertiary ? secondary.opacity(StatusLineText.dimmedOpacity) : secondary
+    return color.resolve(in: environment)
+  }
+
+  /// The roles of the tests of the start of the arc, in each color scheme.
+  nonisolated static let roleSchemes: [(StatusLineStyle.Role, ColorScheme)] = [
+    (.secondary, .light), (.secondary, .dark), (.tertiary, .light), (.tertiary, .dark),
   ]
 
-  /// A production change that fails this test: the arc ignores the style
-  /// of the gauge run, or has a fixed color, such as the green, yellow and
-  /// red scale of before (the user, 2026-12-08: "let's use the theme color
-  /// gradient and not r y g").
-  @Test(arguments: arcStyles) func theArcIsAGradientOfTheColorOfTheStyle(
-    style: StatusLineStyle, color: StatusLineStyle.Color?
-  ) {
-    let stops = StatusLineGauge.arcStops(for: style)
+  /// A production change that fails this test: the start of the arc is the
+  /// theme color at a fixed opacity, with a contrast under the 3:1 of WCAG
+  /// 1.4.11 against the background (the review of c873bbcc).
+  @Test(arguments: roleSchemes) func theStartOfTheArcHasAContrastOfThreeToOne(
+    role: StatusLineStyle.Role, scheme: ColorScheme
+  ) throws {
+    let background =
+      scheme == .dark ? ContextUsageRamp.darkBackgroundLuminance : ContextUsageRamp.lightBackgroundLuminance
 
-    #expect(stops.map(\.color) == [color, color])
+    let start = try #require(StatusLineGauge.arcStops(of: Self.roleColor(role, scheme: scheme), scheme: scheme).first)
+
+    #expect(start.location == 0)
+    #expect(Self.contrast(ContextUsageRamp.luminance(of: start.color), background) >= 3)
+  }
+
+  /// A production change that fails this test: the end of the arc is not
+  /// the full theme color of the gauge run, such as a fixed color.
+  @Test(arguments: [ColorScheme.light, .dark]) func theEndOfTheArcIsTheColorOfTheGauge(scheme: ColorScheme) {
+    let blue = Color.Resolved(red: 0.1, green: 0.3, blue: 0.9)
+
+    let stops = StatusLineGauge.arcStops(of: blue, scheme: scheme)
+
     #expect(stops.map(\.location) == [0, 1])
-    #expect(stops.map(\.opacity) == [StatusLineText.dimmedOpacity, 1])
+    #expect(stops.last?.color == blue)
   }
 
-  /// A production change that fails this test: a style that is not red,
-  /// yellow or green gives an arc with a red, yellow or green stop.
-  @Test(arguments: ["secondary", "accent", "blue", StatusLineStyle.plain] as [StatusLineStyle])
-  func theArcOfAThemeColorHasNoRedYellowOrGreenStop(style: StatusLineStyle) {
-    let traffic: Set<StatusLineStyle.Color?> = [
-      .ansi(.red), .ansi(.yellow), .ansi(.green), .ansi(.brightRed), .ansi(.brightYellow), .ansi(.brightGreen),
-    ]
+  /// A production change that fails this test: the start of the arc is not
+  /// a form of the theme color of the gauge run, such as the green of the
+  /// red-yellow-green scale of before (the user, 2026-12-08: "let's use
+  /// the theme color gradient and not r y g"). A mix with black or white
+  /// keeps the order of the red, the green and the blue component.
+  @Test(arguments: [ColorScheme.light, .dark]) func theStartOfTheArcKeepsTheHueOfTheColor(scheme: ColorScheme) throws {
+    let blue = Color.Resolved(red: 0.1, green: 0.3, blue: 0.9)
 
-    #expect(StatusLineGauge.arcStops(for: style).allSatisfy { !traffic.contains($0.color) })
-  }
+    let start = try #require(StatusLineGauge.arcStops(of: blue, scheme: scheme).first).color
 
-  /// A production change that fails this test: a dimmed gauge run has an
-  /// arc at the full opacity, and not dimmed as a dimmed text run is.
-  @Test func theArcOfADimmedStyleIsDimmed() {
-    let dimmed = StatusLineText.dimmedOpacity
-
-    let stops = StatusLineGauge.arcStops(for: "dimmed blue")
-
-    #expect(stops.map(\.color) == [.ansi(.blue), .ansi(.blue)])
-    #expect(stops.map(\.opacity) == [dimmed * dimmed, dimmed])
+    #expect(start.red < start.green)
+    #expect(start.green < start.blue)
   }
 
   /// The bytes of a picture of a full gauge run in a style, in sRGB with
@@ -160,6 +186,17 @@ import Testing
 
     #expect(blue.count == red.count)
     #expect(blue != red)
+  }
+
+  /// A production change that fails this test: the gauge loses the
+  /// opacity of a dimmed style, so a dimmed gauge and a gauge with all its
+  /// color have the same picture.
+  @Test func aDimmedGaugeHasAnotherPictureThanAFullGauge() throws {
+    let full = try Self.gaugePicture(style: "blue")
+    let dimmed = try Self.gaugePicture(style: "dimmed blue")
+
+    #expect(full.count == dimmed.count)
+    #expect(full != dimmed)
   }
 
   /// A production change that fails this test: the gauge row puts the text
