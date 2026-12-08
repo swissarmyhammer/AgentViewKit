@@ -73,7 +73,8 @@ import Testing
   /// can show late, and does not tell that the folder is not watched.
   @Test func aRefusedMarkerTellsThatAChangeCanShowLateAndWhy() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: EPERM)))
-    let reason = Self.catalogText("You are not the owner of the folder, or the system does not permit the change.")
+    let reason = Self.catalogText(
+      "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder.")
 
     #expect(sign.reason == reason)
     #expect(sign.help == "\(Self.markerLead) \(reason)")
@@ -125,7 +126,7 @@ import Testing
       "Folder not watched", "Folder watch not proved", "This folder is not watched for changes.",
       "The status line cannot prove that this folder is watched, so a change can show late.",
       "The status line reads the folder again at the end of each turn.",
-      "You are not the owner of the folder, or the system does not permit the change.",
+      "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder.",
       "You do not have permission to open a folder above this folder.", "The folder is on a read-only volume.",
       "The folder is not there.", "The system gave this error: %@.",
       "macOS could not start the watch of %@ and gave no reason. "

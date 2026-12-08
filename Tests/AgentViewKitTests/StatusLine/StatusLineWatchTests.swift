@@ -243,11 +243,35 @@ import Testing
   }
 
   @Test func aPathThatIsNotWatchedLosesItsKeptMarkerError() {
-    let refused = FolderWatchState.waitingForFolder(FolderMarkerFailure(code: EROFS))
+    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EROFS))
 
-    let states = Self.lineStates(after: [["/f": refused], [:], ["/f": .waitingForFolder(nil)]])
+    let states = Self.lineStates(after: [["/f": refused], [:], ["/f": .notWatched(nil)]])
 
     #expect(states == [.notWatched(markerError: EROFS), .off, .notWatched(markerError: nil)])
+  }
+
+  /// FolderWatch keeps the error of a folder that does not exist through a
+  /// restart, so a "waiting for folder" state with no error tells that the
+  /// error went away. A production change that fails this test: the model
+  /// keeps the error of a removed folder, so the sign tells a wrong reason.
+  @Test func aRemovedFolderLosesTheKeptMarkerError() {
+    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
+
+    let states = Self.lineStates(after: [["/f": refused], ["/f": .waitingForFolder(nil)]])
+
+    #expect(states == [.notWatched(markerError: EPERM), .notWatched(markerError: nil)])
+    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
+  }
+
+  /// A production change that fails this test: the model keeps the error of
+  /// a folder that waits, after the error went away.
+  @Test func aWaitingFolderWhoseErrorWentAwayHasNoError() {
+    let refused = FolderWatchState.waitingForFolder(FolderMarkerFailure(code: EROFS))
+
+    let states = Self.lineStates(after: [["/f": refused], ["/f": .waitingForFolder(nil)]])
+
+    #expect(states == [.notWatched(markerError: EROFS), .notWatched(markerError: nil)])
+    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
   }
 
   @Test func aRefusedMarkerGivesItsErrorNumber() async throws {

@@ -4188,13 +4188,13 @@
         }
       }
     },
-    "You are not the owner of the folder, or the system does not permit the change." : {
+    "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You are not the owner of the folder, or the system does not permit the change."
+            "value" : "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder."
           }
         }
       }

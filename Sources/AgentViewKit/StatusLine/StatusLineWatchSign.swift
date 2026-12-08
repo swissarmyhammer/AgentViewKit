@@ -121,7 +121,10 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
       // refusal of the sandbox, of System Integrity Protection, or of an
       // immutable flag.
       String(
-        localized: "You are not the owner of the folder, or the system does not permit the change.", bundle: .module,
+        localized: """
+          You are not the owner of the folder, or macOS does not let the status line write a mark to the folder.
+          """,
+        bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line.")
     case EACCES:
       // `stat` and `chmod` give EACCES when a folder above cannot be searched.
