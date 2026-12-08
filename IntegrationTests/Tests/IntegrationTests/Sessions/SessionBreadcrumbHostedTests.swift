@@ -305,43 +305,75 @@ import Testing
     #expect(harness.element(identifier: MessageRole.assistant.messageIdentifier(for: childKey)) != nil)
   }
 
-  /// The crumbs of a thread are in the scope of the session path, so the
-  /// Left Arrow (`StandardChords.backKeys`) on the crumb of a shown child
-  /// runs Go to Parent Session, which shows the parent in place.
+  /// The crumb whose window rect holds the center of the first responder of
+  /// the window.
   ///
-  /// A production change that fails this test: the crumb bar is not the
-  /// scope of the session path in the thread, or Go to Parent Session does
-  /// not take the Left Arrow there.
-  @Test func theLeftArrowOnTheCrumbOfAChildShowsTheParent() async throws {
+  /// - Parameters:
+  ///   - crumbs: The paths of the crumbs.
+  ///   - system: The command system of the window.
+  ///   - window: The window.
+  /// - Returns: The path, or `nil` when no crumb holds the first responder.
+  static func focusedCrumb(among crumbs: [FocusPath], in system: CommandSystem, window: NSWindow) -> FocusPath? {
+    guard let responder = window.firstResponder as? NSView, let frame = WindowSpace.rect(of: responder) else {
+      return nil
+    }
+    let center = CGPoint(x: frame.midX, y: frame.midY)
+    return crumbs.first { system.geometry.rect(of: $0)?.contains(center) == true }
+  }
+
+  /// The crumb bar is a horizontal list (decision of the user, 2026-12-08):
+  /// the Right Arrow and the Left Arrow move the focus to the next and the
+  /// previous crumb (`nav.right`, `nav.left` of EditorKit), and the shown
+  /// session does not change. The keys go through the key router of the
+  /// window, as key events.
+  ///
+  /// A production change that fails this test: a kit verb, such as Go to
+  /// Parent Session, takes an arrow on the crumbs and changes the shown
+  /// session, or the arrows do not move the focus between the crumbs.
+  @Test func theArrowsMoveTheFocusBetweenTheCrumbsAndKeepTheShownSession() async throws {
     let session = try await Self.openTree()
     defer { session.close() }
     let child = try #require(session.session(Self.child))
+    let childKey = try #require(child.transcript.first).rowKey
+    let childMessage = MessageRole.assistant.messageIdentifier(for: childKey)
     let system = CommandSystem()
+    // The host installs the key router of EditorKit, so each key event goes
+    // through the command system.
     let harness = HostedViewHarness(size: Self.windowSize) {
       AgentThreadView(session: session.model, connection: session.connection) { EmptyView() }
         .environment(\.expandedBlocksStore, ExpandedBlocksStore { _ in true })
+        .commandLayer()
+        .commandKeyRouting()
         .commandSystem(system)
         .transaction { $0.disablesAnimations = true }
     }
     defer { harness.close() }
     harness.render()
-    let button = try Self.buttonIdentifier(in: session)
-    // The press shows the child in place, so the crumbs of the child show.
-    try harness.press(identifier: button)
+    // The press shows the child in place, so the crumbs are the root and the child.
+    try harness.press(identifier: try Self.buttonIdentifier(in: session))
     PendingRunLoopBlocks.run()
     harness.render()
-    try #require(harness.element(identifier: button) == nil)
-    let crumb = AgentKeyScope.sessionPath
-      .path(inThreadAt: .root(AgentCommandTarget.segment(for: child)))
-      .appending(.editorBreadcrumb(id: Self.child.rawValue))
-    try #require(system.registry.tree.nodes.contains { $0.path == crumb })
-    let left = try #require(StandardChords.backKeys[.cua])
-
-    try #require(system.registry.performKey(left.asSequence, mode: .cua, at: crumb))
-    PendingRunLoopBlocks.run()
+    try #require(harness.element(identifier: childMessage) != nil)
+    let thread = FocusPath.root(AgentCommandTarget.segment(for: child))
+    registerNavCommands(controller: NavModeController(system: system), layer: thread, into: &system.registry)
+    let crumbs = [session.model.sessionId, Self.child].map {
+      thread.appending(.editorBreadcrumb(id: $0.rawValue))
+    }
+    try #require(system.geometry.requestFocus(at: crumbs[0]))
     harness.render()
+    await RunLoopBlockFence.afterPendingBlocks()
+    harness.render()
+    try #require(Self.focusedCrumb(among: crumbs, in: system, window: harness.window) == crumbs[0])
 
-    #expect(harness.element(identifier: button) != nil)
+    try harness.sendKey(.rightArrow)
+    await harness.render { Self.focusedCrumb(among: crumbs, in: system, window: harness.window) == crumbs[1] }
+    #expect(Self.focusedCrumb(among: crumbs, in: system, window: harness.window) == crumbs[1])
+    #expect(harness.element(identifier: childMessage) != nil)
+
+    try harness.sendKey(.leftArrow)
+    await harness.render { Self.focusedCrumb(among: crumbs, in: system, window: harness.window) == crumbs[0] }
+    #expect(Self.focusedCrumb(among: crumbs, in: system, window: harness.window) == crumbs[0])
+    #expect(harness.element(identifier: childMessage) != nil)
   }
 }
 

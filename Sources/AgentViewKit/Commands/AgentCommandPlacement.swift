@@ -126,11 +126,6 @@ nonisolated extension AgentScopeKind {
   /// (``RequestDeck``, ``AgentKeyScope/requestDeck``).
   public static let requestDeck = "agentRequestDeck"
 
-  /// The kind of the scope of the session path of a thread: the crumbs of
-  /// the sessions from the root to the shown session
-  /// (``AgentKeyScope/sessionPath``).
-  public static let sessionPath = "agentSessionPath"
-
   /// The kinds of the item scopes in a thread.
   ///
   /// An attachment is an item, so the context menu of an attachment in a

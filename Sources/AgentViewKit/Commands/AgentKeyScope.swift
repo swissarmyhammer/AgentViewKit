@@ -7,8 +7,8 @@ import SwiftUI
 ///
 /// A navigation key moves the focus in the list that has the focus: the
 /// arrows in the CUA keymap, the letters in Vim and the motion keys in
-/// Emacs, from `StandardChords` of EditorKit. The transcript, the request
-/// deck and the session path each use the same keys, so each list is a scope
+/// Emacs, from `StandardChords` of EditorKit. The transcript and the request
+/// deck each have keys of their own verbs, so each list is a scope
 /// of its own in the thread scope, and no chain of scopes binds one key to
 /// two verbs. The commands stay at the thread scope: the menus, the palette
 /// and a dispatch by id find them there. Only the keys bind at the scope of
@@ -16,7 +16,9 @@ import SwiftUI
 ///
 /// Each list scope is a command scope that is no jump target and no nav stop
 /// (`.targetable(.childrenOnly)`), so the rows, the cards and the crumbs in
-/// it stay the targets of the jump and of the `nav.*` commands.
+/// it stay the targets of the jump and of the `nav.*` commands. The crumb
+/// bar of the session path has no list scope: its arrows are the `nav.*`
+/// moves between the crumbs, and no kit verb binds a key there.
 public nonisolated enum AgentKeyScope: CaseIterable, Sendable {
   /// The thread scope itself: a key works at each place in the thread.
   case thread
@@ -28,10 +30,6 @@ public nonisolated enum AgentKeyScope: CaseIterable, Sendable {
   /// The request deck (``RequestDeck``).
   case requestDeck
 
-  /// The session path: the crumbs of the sessions from the root to the shown
-  /// session.
-  case sessionPath
-
   /// The segment of the scope in the thread scope, or `nil` for the thread
   /// scope itself.
   public var segment: FocusSegment? {
@@ -39,7 +37,6 @@ public nonisolated enum AgentKeyScope: CaseIterable, Sendable {
     case .thread: nil
     case .transcript: FocusSegment(kind: AgentScopeKind.transcript)
     case .requestDeck: FocusSegment(kind: AgentScopeKind.requestDeck)
-    case .sessionPath: FocusSegment(kind: AgentScopeKind.sessionPath)
     }
   }
 
@@ -59,7 +56,6 @@ public nonisolated enum AgentKeyScope: CaseIterable, Sendable {
     case .thread: nil
     case .transcript: String(localized: "Transcript", bundle: .module)
     case .requestDeck: String(localized: "Requests", bundle: .module)
-    case .sessionPath: String(localized: "Session Path", bundle: .module)
     }
   }
 }

@@ -15,10 +15,6 @@ import EditorCommands
 /// | Option-Down Arrow, }, Meta-} | `nextGroupKeys` | transcript | ``AgentCommandVerb/jumpToNext`` |
 /// | Left Arrow, h, Control-B | `backKeys` | request deck | ``AgentCommandVerb/previousRequest`` |
 /// | Right Arrow, l, Control-F | `forwardKeys` | request deck | ``AgentCommandVerb/nextRequest`` |
-/// | Left Arrow, h, Control-B | `backKeys` | session path | ``AgentCommandVerb/goToParent`` |
-/// | Right Arrow, l, Control-F | `forwardKeys` | session path | ``AgentCommandVerb/openChild`` |
-/// | Up Arrow, k, Control-P | `previousKeys` | session path | ``AgentCommandVerb/previousSibling`` |
-/// | Down Arrow, j, Control-N | `nextKeys` | session path | ``AgentCommandVerb/nextSibling`` |
 ///
 /// The kit uses the standard Mac keys of Finder, Mail, Notes and Messages
 /// (decision of the user, 2026-12-07). A key keeps its text meaning in a text
@@ -38,11 +34,15 @@ import EditorCommands
 /// previous and next group (`previousGroupKeys`, `nextGroupKeys`). Scroll to
 /// Bottom has no key, so End stays the last item; it has its pill and its
 /// menu item. The request deck is a horizontal list, so Previous and Next
-/// Request are `backKeys` and `forwardKeys`. In the session path, Go to
-/// Parent and Open Child are `backKeys` and `forwardKeys`, and Previous and
-/// Next Sibling are `previousKeys` and `nextKeys`. The keys bind at the
-/// scope of the list (``AgentKeyScope``): the transcript, the request deck
-/// or the session path, so no chain of scopes binds one key to two verbs. No navigation key
+/// Request are `backKeys` and `forwardKeys`. The crumb bar of the session
+/// path is a horizontal list too: the Left and Right Arrows are the
+/// previous and the next crumb (`nav.left`, `nav.right` of EditorKit), and
+/// the kit binds no key there. Go to Parent Session, Open Child Session and
+/// Previous and Next Sibling Session have no key: they change the shown
+/// session, not the focused crumb, so a key there would act on the wrong
+/// session. They keep their menu items and their palette rows. The keys
+/// bind at the scope of the list (``AgentKeyScope``): the transcript or the
+/// request deck, so no chain of scopes binds one key to two verbs. No navigation key
 /// binds at the thread scope, so the composer keeps its arrows. While a text
 /// view has the focus, the key router of EditorKit gives each navigation key
 /// to the text view first: an arrow or an Emacs key moves the caret, and a
@@ -148,10 +148,6 @@ public nonisolated enum AgentKeymap {
     .jumpToNext: AgentVerbKeys(scope: .transcript, tables: [StandardChords.nextGroupKeys]),
     .previousRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.backKeys]),
     .nextRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.forwardKeys]),
-    .goToParent: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.backKeys]),
-    .openChild: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.forwardKeys]),
-    .previousSibling: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.previousKeys]),
-    .nextSibling: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.nextKeys]),
     .jumpToSession: AgentVerbKeys(scope: .thread, tables: [mac(jumpToSession)]),
     .toggleExpandAll: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.expandAll)]),
     .findNextHit: AgentVerbKeys(scope: .thread, tables: [mac(findNextHit)]),

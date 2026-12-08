@@ -151,12 +151,16 @@ import Testing
 
   // MARK: - Keys, titles and menus
 
-  @Test func eachSessionVerbHasATitleAKeyAndAMenuPlace() {
+  /// A production change that fails this test: a session verb has no
+  /// title, no menu place or another group, or a verb of the session tree
+  /// gets a key. Only Jump to Session has a key; the arrows of the crumb bar
+  /// are the `nav.left` and `nav.right` moves between the crumbs.
+  @Test func eachSessionVerbHasATitleAMenuPlaceAndOnlyJumpToSessionHasAKey() {
     let verbs: [AgentCommandVerb] = [.goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession]
 
     for verb in verbs {
       #expect(!verb.title.isEmpty, "\(verb)")
-      #expect(AgentKeymap.defaultChords[verb]?.count == 1, "\(verb)")
+      #expect(AgentKeymap.defaultChords[verb]?.count == (verb == .jumpToSession ? 1 : nil), "\(verb)")
       #expect(verb.menu != nil, "\(verb)")
       #expect(verb.group == .navigate, "\(verb)")
     }

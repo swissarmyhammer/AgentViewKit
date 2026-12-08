@@ -16,9 +16,9 @@ import Testing
 /// role table of `StandardChords` (decision of the user, 2026-12-08). The
 /// transcript is a vertical list: its item keys stay the item moves of
 /// EditorKit, and Previous and Next Prompt are the group keys. The
-/// request deck and the session path are scopes in the thread scope, so the
-/// same key moves in each list, and no scope chain binds one key to two
-/// verbs. The tests register the thread scope in a registry whose tree has
+/// transcript and the request deck are scopes in the thread scope, so no
+/// scope chain binds one key to two verbs. The crumb bar of the session path
+/// has no list scope and no kit key. The tests register the thread scope in a registry whose tree has
 /// the scopes of the lists, as the views give them. No test shows a window.
 @MainActor struct ScopedNavigationKeysTests {
   /// One navigation verb of a list: the EditorKit key table that it uses,
@@ -40,10 +40,6 @@ import Testing
     NavigationKey(verb: .jumpToNext, keys: StandardChords.nextGroupKeys, scope: .transcript),
     NavigationKey(verb: .previousRequest, keys: StandardChords.backKeys, scope: .requestDeck),
     NavigationKey(verb: .nextRequest, keys: StandardChords.forwardKeys, scope: .requestDeck),
-    NavigationKey(verb: .goToParent, keys: StandardChords.backKeys, scope: .sessionPath),
-    NavigationKey(verb: .openChild, keys: StandardChords.forwardKeys, scope: .sessionPath),
-    NavigationKey(verb: .previousSibling, keys: StandardChords.previousKeys, scope: .sessionPath),
-    NavigationKey(verb: .nextSibling, keys: StandardChords.nextKeys, scope: .sessionPath),
   ]
 
   /// The id of the command that stands for `nav.previousGroup` of the
@@ -191,6 +187,16 @@ import Testing
       #expect(
         fixture.registry.resolveKey(chord.asSequence, mode: .cua, at: fixture.message) == .unbound,
         "\(chord.rawValue)")
+    }
+  }
+
+  /// A production change that fails this test: a verb of the session tree
+  /// gets a key. Go to Parent, Open Child and the siblings change the shown
+  /// session and not the focused crumb, so the arrows of the crumb bar stay
+  /// the `nav.left` and `nav.right` moves between the crumbs.
+  @Test func noVerbOfTheSessionTreeHasAKey() {
+    for verb in [AgentCommandVerb.goToParent, .openChild, .previousSibling, .nextSibling] {
+      #expect(AgentKeymap.defaultKeys[verb] == nil, "\(verb.rawValue)")
     }
   }
 

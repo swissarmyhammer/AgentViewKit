@@ -475,8 +475,9 @@ extension View {
 ///
 /// The view is the scope of the transcript (``AgentKeyScope/transcript``):
 /// the item scopes of the rows are in it. In an agent command scope, the
-/// keys of Previous and Next Prompt and of Scroll to Bottom bind there
-/// (``AgentKeymap``), and so does the Copy role of Copy Message. The scope
+/// keys of Previous and Next Prompt bind there (``AgentKeymap``), and so
+/// does the Copy role of Copy Message. Scroll to Bottom has no key: End
+/// stays the last item. The scope
 /// is no jump target and no nav stop, so the rows stay the targets.
 public struct ConversationView<EmptyState: View>: View {
   /// The session model whose transcript the view shows.
@@ -777,9 +778,9 @@ public struct ConversationView<EmptyState: View>: View {
     .onChange(of: search?.revealRequest, initial: true) {
       revealSearchHit()
     }
-    // The transcript is the scope of its keys: Previous and Next Prompt and
-    // Scroll to Bottom (`AgentKeymap`). It is no nav stop, so the rows stay
-    // the targets.
+    // The transcript is the scope of its keys: Previous and Next Prompt
+    // (`AgentKeymap`). Scroll to Bottom has no key. It is no nav stop, so
+    // the rows stay the targets.
     .agentKeyScope(.transcript)
   }
 

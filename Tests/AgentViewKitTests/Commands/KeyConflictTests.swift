@@ -106,7 +106,6 @@ struct KeyConflictTests {
       name: "attachment in a message",
       owners: verbOwners(at: .thread) + verbOwners(at: .transcript) + attachmentOwners),
     Chain(name: "request deck", owners: verbOwners(at: .thread) + verbOwners(at: .requestDeck)),
-    Chain(name: "session path", owners: verbOwners(at: .thread) + verbOwners(at: .sessionPath)),
     Chain(name: "side card", owners: verbOwners(at: .thread) + sideCardOwners),
     Chain(
       name: "attachment in a side card", owners: verbOwners(at: .thread) + sideCardOwners + attachmentOwners),
@@ -114,7 +113,7 @@ struct KeyConflictTests {
 
   /// A production change that fails this test: two commands in one chain
   /// of scopes share a key other than Escape in one keymap mode, such as
-  /// Previous Request and Go to Parent Session in one scope, or an
+  /// Previous Request and another verb of the request deck, or an
   /// attachment verb and a thread verb.
   @Test(arguments: chains)
   func noTwoCommandsOfAChainShareAKeyButEscape(chain: Chain) {
@@ -123,7 +122,7 @@ struct KeyConflictTests {
 
   /// A production change that fails this test: a list scope has no key, so
   /// the chains above test nothing of it.
-  @Test(arguments: [AgentKeyScope.transcript, .requestDeck, .sessionPath])
+  @Test(arguments: [AgentKeyScope.transcript, .requestDeck])
   func eachListScopeHasKeys(scope: AgentKeyScope) {
     #expect(!Self.verbOwners(at: scope).isEmpty)
   }

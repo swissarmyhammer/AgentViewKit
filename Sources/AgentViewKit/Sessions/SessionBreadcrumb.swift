@@ -24,11 +24,10 @@ import SwiftUI
 /// ancestors in a leading "…" crumb, and a last crumb that still lacks room
 /// collapses into it too, so no title is cut or wrapped. Each crumb is one accessibility
 /// element and a jump target at `FocusSegment.editorBreadcrumb(id:)`, whose
-/// id is the id of its session. The bar is the scope of the session path
-/// (``AgentKeyScope/sessionPath``), so in an agent command scope the keys of
-/// Go to Parent, Open Child and the siblings bind around the crumbs
-/// (``AgentKeymap``). The scope is no jump target and no nav stop, so the
-/// crumbs stay the targets.
+/// id is the id of its session. The bar is a horizontal list: the Left and
+/// Right Arrows move the focus to the previous and the next crumb
+/// (`nav.left`, `nav.right` of EditorKit), and Return on a crumb shows its
+/// session. The kit binds no key around the crumbs (``AgentKeymap``).
 struct SessionBreadcrumb: View {
   /// The accessibility identifier of the crumb of a session: the identifier
   /// that the bar gives the crumb whose id is the id of the session.
@@ -66,10 +65,6 @@ struct SessionBreadcrumb: View {
     separator
     EditorBreadcrumbBar(path.map(crumb))
       .accessibilityIdentifier(Self.barIdentifier)
-      // The bar is the scope of the keys of the session tree: Go to Parent,
-      // Open Child and the siblings (`AgentKeymap`). It is no nav stop, so
-      // the crumbs stay the targets.
-      .agentKeyScope(.sessionPath)
     if let shown, shown.children.contains(where: { !$0.isClosed }) {
       separator
       childrenDropdown(of: shown)

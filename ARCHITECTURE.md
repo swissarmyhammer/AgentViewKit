@@ -117,7 +117,8 @@ A navigation key moves the focus in the list that has the focus. It is the Edito
 | --- | --- | --- | --- |
 | transcript | `agentTranscript` | `ConversationView` | Previous and Next Prompt `previousGroupKeys` and `nextGroupKeys` (⌥↑ ⌥↓, { }, Meta-{ Meta-}) |
 | request deck | `agentRequestDeck` | `RequestDeck` | Previous and Next Request `backKeys` and `forwardKeys` (← →, h l, ⌃B ⌃F) |
-| session path | `agentSessionPath` | the crumb bar of `SessionBreadcrumb` | Go to Parent Session `backKeys`, Open Child Session `forwardKeys` (← →, h l, ⌃B ⌃F), Previous and Next Sibling Session `previousKeys` and `nextKeys` (↑ ↓, k j, ⌃P ⌃N) |
+
+The crumb bar of `SessionBreadcrumb` has no list scope and the kit binds no key there. It is a horizontal list: ← and → are the previous and the next crumb (`nav.left`, `nav.right`), and Return on a crumb shows its session. Go to Parent Session, Open Child Session and Previous and Next Sibling Session have no key. They change the shown session and not the focused crumb, so they stay in the View menu and the palette only.
 
 Scroll to Bottom has no key: EditorKit has no role for the last group of a list, and End stays the last item. It has its pill and its menu item.
 

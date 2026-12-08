@@ -2320,16 +2320,6 @@
         }
       }
     },
-    "Session Path" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Session Path"
-          }
-        }
-      }
-    },
     "Session: Set %@ to %@" : {
       "comment" : "The title of the command that sets a config option of the session to one value: the name of the option, then the name of the value.",
       "localizations" : {
