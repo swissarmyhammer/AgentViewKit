@@ -170,7 +170,16 @@ struct ComposerHookThreadHost: View {
     #expect(editor.string.isEmpty)
   }
 
-  @Test func shiftReturnInsertsANewlineAndDoesNotSend() async throws {
+  /// The modifier keys of the Return chords that insert a new line in the
+  /// CUA keymap: Insert New Line (`edit.insertNewline`) of a multi-line
+  /// editor. It is not isolated to the main actor, because a
+  /// `@Test(arguments:)` list reads it.
+  nonisolated static let newLineModifiers: [EventModifiers] = [.shift, .option, .control]
+
+  /// Shift-Return, Option-Return and Control-Return are Insert New Line of
+  /// the keymap: each one inserts a new line and sends nothing.
+  @Test(arguments: newLineModifiers)
+  func aNewLineReturnInsertsANewlineAndDoesNotSend(modifiers: EventModifiers) async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let model = PromptInputHostedTestModel()
@@ -178,7 +187,7 @@ struct ComposerHookThreadHost: View {
     defer { harness.close() }
 
     try await ComposerHarness.typePrompt(Self.message, in: harness) { model.plainText }
-    try Self.pressReturn(modifiers: .shift, in: harness)
+    try Self.pressReturn(modifiers: modifiers, in: harness)
     try harness.requireTextViewShows(Self.message + "\n")
     await ObservationWait.until(within: BoundedWait.defaultBound) {
       model.plainText == Self.message + "\n"

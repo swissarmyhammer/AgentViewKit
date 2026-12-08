@@ -25,14 +25,15 @@ import os
 /// height bound and no scroll of its own (EditorKit `style.md`, "A multiline
 /// field fits its content"): its host bounds it and scrolls a longer text, as
 /// ``PromptInputView`` does. The editor reads the EditorKit theme of the
-/// environment. Return, Command-Return and Shift-Return are keys of the
-/// keymap. Return is Commit Edit (`edit.commit`): it calls
-/// ``PromptEditorContext/onSubmit``. Command-Return is Submit Now
-/// (`edit.submitNow`): it calls ``PromptEditorContext/onSendNow``.
-/// Shift-Return is Insert New Line (`edit.insertNewline`). Esc is Cancel
-/// (`edit.cancel`) of the keymap: it calls ``PromptEditorContext/onCancel``
-/// while the user can cancel the work of the session. Otherwise Esc only
-/// moves the focus out of the editor, and the draft stays.
+/// environment. The Return keys are keys of the keymap. Return is Commit
+/// Edit (`edit.commit`): it calls ``PromptEditorContext/onSubmit``.
+/// Command-Return is Submit Now (`edit.submitNow`): it calls
+/// ``PromptEditorContext/onSendNow``. Shift-Return, and in CUA also
+/// Option-Return and Control-Return, are Insert New Line
+/// (`edit.insertNewline`). Esc is Cancel (`edit.cancel`) of the keymap: it
+/// calls ``PromptEditorContext/onCancel`` while the user can cancel the work
+/// of the session. Otherwise Esc only moves the focus out of the editor, and
+/// the draft stays.
 ///
 /// The completion sources feed a completion list. ``PromptInputView`` shows
 /// the list above its field, on its own glass, because the editor is in the
@@ -154,8 +155,9 @@ public struct EditorKitPromptEditor: View {
     .sizedToContent()
     // Return and Command-Return are keys of the keymap: Commit Edit
     // (`edit.commit`) and Submit Now (`edit.submitNow`). Each one commits
-    // the edit with its reason. Shift-Return is Insert New Line. An open
-    // completion list takes Return first (`edit.completion.accept`).
+    // the edit with its reason. Shift-, Option- and Control-Return are
+    // Insert New Line. An open completion list takes Return first
+    // (`edit.completion.accept`).
     .onEditorCommit { commit in
       guard let action = Self.submitAction(for: commit.reason, in: context) else { return }
       submit(model: model, action: action)
