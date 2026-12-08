@@ -136,6 +136,61 @@ import Testing
     #expect(presses.values.isEmpty)
   }
 
+  /// On an agent that serves the session Trash, Delete and Command-Delete in
+  /// the search field keep their text meaning: the field text after each key
+  /// is the same as on an agent with no Trash. The keys go through the key
+  /// router of the window, as key events. Move to Trash does not run, and no
+  /// `_sah/session/trash` goes out.
+  ///
+  /// A production change that fails this test: Move to Trash takes Delete
+  /// or Command-Delete from the search field.
+  @Test func deleteAndCommandDeleteInTheSearchFieldKeepTheirTextMeaning() async throws {
+    let withNoTrash = try await Self.textsAfterTheDeleteKeys(initialize: nil)
+    let withTrash = try await Self.textsAfterTheDeleteKeys(initialize: SessionTrashFixtures.initializeResult)
+
+    #expect(withNoTrash.texts.first == "doc")
+    #expect(withTrash.texts == withNoTrash.texts)
+    #expect(withTrash.canTrash)
+    #expect(withTrash.trashRequests == 0)
+    #expect(withTrash.presses.isEmpty)
+  }
+
+  /// What one picker in a window with the key router of EditorKit does with
+  /// Delete and then Command-Delete in its search field, after ``query``.
+  ///
+  /// - Parameter initialize: The `initialize` result of the agent, or `nil`
+  ///   for the result of ``ScriptedSession``, with no Trash.
+  /// - Returns: The field text after each key, whether the agent serves the
+  ///   Trash, the count of `_sah/session/trash` requests and the presses.
+  static func textsAfterTheDeleteKeys(initialize: String?) async throws
+    -> (texts: [String], canTrash: Bool, trashRequests: Int, presses: [String])
+  {
+    let session = try await SessionPickerConnectionModelHostedTests.openSession(initialize: initialize)
+    defer { session.close() }
+    let system = CommandSystem()
+    let calls = ReportRecorder<String?>()
+    let presses = ReportRecorder<String>()
+    let picker = SessionListView(connection: session.connection) { _ in }
+      .environment(\.sessionListCallReport, calls.report)
+      .environment(\.sessionListPressReport, presses.report)
+    let harness = HostedViewHarness(
+      picker.commandScope(segment: SingleLineFieldChecks.hostSegment).commandKeyRouting().commandSystem(system),
+      size: SessionPickerConnectionModelHostedTests.listSize)
+    defer { harness.close() }
+    await harness.renderAfter { !calls.values.isEmpty }
+
+    let textView = try SingleLineFieldChecks.type(
+      Self.query, intoFieldWith: SessionListView.searchIdentifier, in: harness, thenPress: .delete)
+    harness.render()
+    let afterDelete = textView.string
+    try harness.sendKey(.delete, modifiers: .command)
+    harness.render()
+    return (
+      [afterDelete, textView.string], session.connection.canTrashSessions,
+      session.agent.messages(method: "_sah/session/trash").count, presses.values
+    )
+  }
+
   @Test func theWindowUndoTakesTheTypingOutOfTheSearchField() async throws {
     let session = try await SessionPickerConnectionModelHostedTests.openSession()
     defer { session.close() }

@@ -1,7 +1,9 @@
 import AgentViewKitStyle
 import EditorCommands
 import EditorCommandsUI
+import EditorStyle
 import EditorSwiftUI
+import EditorTheme
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -75,15 +77,25 @@ nonisolated struct SessionTrashItem: TrashListItem {
 /// again, so a session that the agent renamed on Put Back shows in the
 /// session list with its new name.
 ///
-/// A host shows the view when the user runs Show Trash (`trash.show`): give
-/// ``SessionListView`` an `onShowTrash` action, and show the view there.
+/// The Trash is a list view in place of the session list (user decision,
+/// 2026-12-08). A host shows the view when the user runs Show Trash
+/// (`trash.show`): give ``SessionListView`` an `onShowTrash` action, and show
+/// this view in place of the list. With an `onBack` action, the header of the
+/// view has a Back button with the back symbol, and the host shows the list
+/// again when the user presses it. The button has no key.
 ///
 /// ```swift
-/// SessionTrashView(connection: connection) { error in show(error) }
+/// SessionTrashView(connection: connection, onBack: { showsTrash = false }) { error in show(error) }
 /// ```
 public struct SessionTrashView: View {
   /// The segment kind of the command scope of the view.
   public static let scopeKind = "sessionTrash"
+
+  /// The accessibility identifier of the Back button.
+  public static let backIdentifier = "session-trash-back"
+
+  /// The symbol of the Back button: the back action of EditorKit.
+  static let backSymbol = EditorSymbol.action(.back)
 
   /// The connection model whose Trash the view shows.
   let connection: ConnectionModel
@@ -92,8 +104,17 @@ public struct SessionTrashView: View {
   /// each trashed session of the agent.
   let cwd: AbsolutePath?
 
+  /// Shows the session list again, or `nil` for no Back button.
+  let onBack: (() -> Void)?
+
   /// Shows the error of an action or of a load that failed.
   let onError: @MainActor (any Error) -> Void
+
+  /// The style that gives the space of the header.
+  @Environment(\.editorStyle) private var editorStyle
+
+  /// The theme that gives the font of the title.
+  @Environment(\.editorTheme) private var editorTheme
 
   /// The ids of the selected rows.
   @State private var selection: Set<String> = []
@@ -104,12 +125,15 @@ public struct SessionTrashView: View {
   ///   - connection: The connection model whose Trash the view shows.
   ///   - cwd: The absolute path of the working directory that filters the
   ///     trashed sessions, or `nil` for each trashed session of the agent.
+  ///   - onBack: Shows the session list again, or `nil` for no Back button.
   ///   - onError: Shows the error of an action or of a load that failed.
   public init(
-    connection: ConnectionModel, cwd: AbsolutePath? = nil, onError: @escaping @MainActor (any Error) -> Void
+    connection: ConnectionModel, cwd: AbsolutePath? = nil, onBack: (() -> Void)? = nil,
+    onError: @escaping @MainActor (any Error) -> Void
   ) {
     self.connection = connection
     self.cwd = cwd
+    self.onBack = onBack
     self.onError = onError
   }
 
@@ -123,12 +147,34 @@ public struct SessionTrashView: View {
   }
 
   public var body: some View {
-    TrashList(
-      items: Self.items(of: connection), selection: $selection,
-      actions: Self.actions(for: connection, onError: onError)
-    )
+    VStack(spacing: 0) {
+      header
+      TrashList(
+        items: Self.items(of: connection), selection: $selection,
+        actions: Self.actions(for: connection, onError: onError)
+      )
+    }
     .commandScope(segment: Self.segment(for: connection))
     .task(id: connection.canTrashSessions) { await refresh() }
+  }
+
+  /// The Back button and the title "Trash", as the header of the session
+  /// list. The button shows its symbol alone, on the bordered style of a
+  /// button on glass, and VoiceOver reads its title. It has no key.
+  private var header: some View {
+    ControlStack(.horizontal) {
+      if let onBack {
+        EditorButton(String(localized: "Back", bundle: .module), symbol: Self.backSymbol, look: .action, action: onBack)
+          .accessibilityIdentifier(Self.backIdentifier)
+      }
+      Text("Trash", bundle: .module)
+        .font(editorTheme.font(for: .ui, style: .headline))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits(.isHeader)
+    }
+    .editorButtonCaptions(.hidden)
+    .editorButtonSurface(.glass)
+    .padding(editorStyle.spacing.l)
   }
 
   /// The rows of the Trash of a connection model, in the order of the

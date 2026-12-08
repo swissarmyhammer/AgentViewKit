@@ -53,8 +53,14 @@ import SwiftUI
 /// command palette shows it as "Move Session to Trash". While a text input
 /// edits, such as the search field, the keys keep their text meaning. When
 /// the host gives `onShowTrash`, the list also registers Show Trash, and the
-/// host shows a ``SessionTrashView`` where it decides. Only Empty Trash and
-/// Delete Immediately of that view delete a session for ever.
+/// host shows a ``SessionTrashView`` in place of the list until the user
+/// goes back. Only Empty Trash and Delete Immediately of that view delete a
+/// session for ever.
+///
+/// The model closes an open session before it moves it to the Trash. After
+/// each move, the list calls `onSessionMovedToTrash` with the id of the
+/// session. A host that shows that session must leave it, because its model
+/// is closed and the session is in the Trash.
 public struct SessionListView: View {
   /// The accessibility identifier of the text view of the search field.
   public static let searchIdentifier = "session-list-search"
@@ -168,6 +174,10 @@ public struct SessionListView: View {
   /// Trash command.
   let onShowTrash: (() -> Void)?
 
+  /// The action that gets the id of each session that went to the Trash, or
+  /// `nil`.
+  let onSessionMovedToTrash: ((SessionId) -> Void)?
+
   /// The EditorKit theme that gives the error color of the failure message.
   @Environment(\.editorTheme) private var editorTheme
 
@@ -201,13 +211,17 @@ public struct SessionListView: View {
   ///   - onNewSession: The new session action, or `nil` for no button.
   ///   - onShowTrash: The action that shows the Trash of the host, such as a
   ///     ``SessionTrashView``, or `nil` for no Show Trash command.
+  ///   - onSessionMovedToTrash: The action that gets the id of each session
+  ///     that went to the Trash, after the agent moved it, or `nil`. A host
+  ///     that shows that session must leave it: the model closed it.
   public init(
     connection: ConnectionModel,
     cwd: AbsolutePath? = nil,
     currentSession: SessionId? = nil,
     onOpen: @escaping (SessionModel) -> Void,
     onNewSession: (() -> Void)? = nil,
-    onShowTrash: (() -> Void)? = nil
+    onShowTrash: (() -> Void)? = nil,
+    onSessionMovedToTrash: ((SessionId) -> Void)? = nil
   ) {
     self.connection = connection
     self.cwd = cwd
@@ -215,6 +229,7 @@ public struct SessionListView: View {
     self.onOpen = onOpen
     self.onNewSession = onNewSession
     self.onShowTrash = onShowTrash
+    self.onSessionMovedToTrash = onSessionMovedToTrash
   }
 
   public var body: some View {
@@ -225,7 +240,9 @@ public struct SessionListView: View {
       }
       content
     }
-    .modifier(SessionListTrashScope(connection: connection, start: startTrashCall, showTrash: onShowTrash))
+    .modifier(
+      SessionListTrashScope(
+        connection: connection, start: startTrashCall, showTrash: onShowTrash, onMoved: onSessionMovedToTrash))
     .task(id: connection.canListSessions) { await refresh() }
   }
 
@@ -370,7 +387,10 @@ public struct SessionListView: View {
       }
       if connection.canTrashSessions {
         EditorToolbarButton(TrashCommandVerb.moveToTrash.buttonTitle, symbol: Self.moveToTrashSymbol) {
-          startTrashCall(info.sessionId) { [connection] in try await connection.trashSession(info.sessionId) }
+          startTrashCall(
+            info.sessionId,
+            SessionListTrashTarget.trashCall(
+              of: info.sessionId, in: connection, onMoved: onSessionMovedToTrash))
         }
         .editorButtonCaptions(.hidden)
         .accessibilityIdentifier(Self.moveToTrashIdentifier(for: info.sessionId))

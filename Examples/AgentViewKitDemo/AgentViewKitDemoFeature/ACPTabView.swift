@@ -1,5 +1,7 @@
 import AgentViewKit
+import EditorStyle
 import EditorSwiftUI
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 
@@ -12,7 +14,9 @@ import SwiftUI
 /// the `ConnectionModel` and the selected `SessionModel` of the client with
 /// the kit session views:
 ///
-/// - a sidebar with the ``SessionListView`` of the connection model,
+/// - a sidebar with the ``SessionListView`` of the connection model, or the
+///   ``SessionTrashView`` of the connection model in its place after Show
+///   Trash, until its Back button,
 /// - the ``AgentThreadView`` of the selected session, the
 ///   ``ContextUsageView`` of the session, the ``RequestDeck`` of the
 ///   session, and a ``PromptInputView``, under the ``RequestDeck`` of the
@@ -38,8 +42,9 @@ struct ACPTabView: View, DemoStartingTab {
     /// The agent runs, and asks for a sign-in before it opens a session.
     case signingIn(DemoAgent)
 
-    /// The agent runs, and the tab shows the selected session.
-    case running(DemoAgent, SessionModel)
+    /// The agent runs, and the tab shows the selected session, or no
+    /// session after the selected session went to the Trash.
+    case running(DemoAgent, SessionModel?)
   }
 
   /// The accessibility identifier of the settings button.
@@ -54,6 +59,14 @@ struct ACPTabView: View, DemoStartingTab {
   /// The accessibility identifier of the text that shows a failed
   /// `session/new` request of the New Session button.
   static let newSessionFailureIdentifier = "demo-acp-new-session-failure"
+
+  /// The accessibility identifier of the text that shows a failed call of
+  /// the session Trash.
+  static let trashFailureIdentifier = "demo-acp-trash-failure"
+
+  /// The accessibility identifier of the empty detail after the selected
+  /// session went to the Trash.
+  static let noSessionIdentifier = "demo-acp-no-session"
 
   /// The accessibility identifier of the progress view of the start.
   static let startingIdentifier = "demo-acp-starting"
@@ -80,6 +93,13 @@ struct ACPTabView: View, DemoStartingTab {
   /// The error of the last `session/new` request of the New Session button,
   /// or `nil`. The connection model does not record this error.
   @State private var newSessionFailure: (any Error)?
+
+  /// Whether the sidebar shows the session Trash in place of the session
+  /// list.
+  @State private var showsTrash = false
+
+  /// The error of the last failed call of the session Trash, or `nil`.
+  @State private var trashFailure: (any Error)?
 
   /// The text of the composer.
   @State private var draft = AttributedString()
@@ -230,10 +250,15 @@ struct ACPTabView: View, DemoStartingTab {
 
   // MARK: - Sidebar
 
-  /// The session list of the connection model, or the state of the start.
+  /// The session list or the session Trash of the connection model, or the
+  /// state of the start.
   @ViewBuilder private var sidebar: some View {
     if case .started(.running(let agent, let session)) = phase {
-      sessionList(of: agent, showing: session)
+      if showsTrash {
+        trash(of: agent)
+      } else {
+        sessionList(of: agent, showing: session)
+      }
     } else {
       DemoStartView(phase: phase, tab: self)
     }
@@ -251,25 +276,62 @@ struct ACPTabView: View, DemoStartingTab {
   /// When the tab selects a different session, the phase changes, and the
   /// list gets the id of that session.
   ///
+  /// Show Trash shows the Trash in place of the list. When the selected
+  /// session goes to the Trash, the model closed it, so the detail shows no
+  /// session.
+  ///
   /// - Parameters:
   ///   - agent: The running agent.
-  ///   - session: The selected session, which the detail shows.
+  ///   - session: The selected session, which the detail shows, or `nil`.
   /// - Returns: The sidebar.
-  private func sessionList(of agent: DemoAgent, showing session: SessionModel) -> some View {
+  private func sessionList(of agent: DemoAgent, showing session: SessionModel?) -> some View {
     VStack(spacing: 0) {
       SessionListView(
         connection: agent.connection,
         cwd: agent.workingDirectory,
-        currentSession: session.sessionId,
+        currentSession: session?.sessionId,
         onOpen: { resumed in phase = .started(.running(agent, resumed)) },
         onNewSession: {
           Task { await openNewSession(on: agent) }
-        }
+        },
+        onShowTrash: {
+          trashFailure = nil
+          showsTrash = true
+        },
+        onSessionMovedToTrash: { id in leave(id, on: agent) }
       )
       if let newSessionFailure {
         DemoFailureLabel(error: newSessionFailure, identifier: Self.newSessionFailureIdentifier)
       }
     }
+  }
+
+  /// The session Trash of the connection model of an agent, in place of
+  /// the session list, with a Back button that shows the list again.
+  ///
+  /// - Parameter agent: The running agent.
+  /// - Returns: The sidebar.
+  private func trash(of agent: DemoAgent) -> some View {
+    VStack(spacing: 0) {
+      SessionTrashView(
+        connection: agent.connection, cwd: agent.workingDirectory,
+        onBack: { showsTrash = false },
+        onError: { trashFailure = $0 })
+      if let trashFailure {
+        DemoFailureLabel(error: trashFailure, identifier: Self.trashFailureIdentifier)
+      }
+    }
+  }
+
+  /// Leaves the selected session when it went to the Trash: the detail shows
+  /// no session.
+  ///
+  /// - Parameters:
+  ///   - id: The id of the session that went to the Trash.
+  ///   - agent: The running agent.
+  private func leave(_ id: SessionId, on agent: DemoAgent) {
+    guard case .started(.running(_, let session)) = phase, session?.sessionId == id else { return }
+    phase = .started(.running(agent, nil))
   }
 
   // MARK: - Detail
@@ -292,7 +354,15 @@ struct ACPTabView: View, DemoStartingTab {
   @ViewBuilder private var detailContent: some View {
     switch phase {
     case .started(.running(let agent, let session)):
-      thread(of: session, on: agent)
+      if let session {
+        thread(of: session, on: agent)
+      } else {
+        ThemedEmptyState(
+          title: Text("No Session"), systemImage: "bubble.left.and.bubble.right",
+          description: Text("Open a session in the list, or start a new session."))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(Self.noSessionIdentifier)
+      }
     case .started(.signingIn(let agent)):
       AgentAuthView(connection: agent.connection)
         .padding()
@@ -329,21 +399,25 @@ struct ACPTabView: View, DemoStartingTab {
   /// `.disconnected`, and the thread view shows the connection banner.
   @ViewBuilder private var toolbarItems: some View {
     if case .started(.running(let agent, let session)) = phase {
-      ConfigOptionsView(session: session)
+      if let session {
+        ConfigOptionsView(session: session)
+      }
       EditorToolbarButton("Stop Agent", systemImage: "stop.circle") {
         Task { await agent.stop() }
       }
       .accessibilityIdentifier(Self.stopAgentButtonIdentifier)
-      EditorToolbarButton("Settings", systemImage: "gearshape") {
-        showsSettings = true
+      if session != nil {
+        EditorToolbarButton("Settings", systemImage: "gearshape") {
+          showsSettings = true
+        }
+        .accessibilityIdentifier(Self.settingsButtonIdentifier)
       }
-      .accessibilityIdentifier(Self.settingsButtonIdentifier)
     }
   }
 
   /// The settings sheet, with the models of the running agent.
   @ViewBuilder private var settingsSheet: some View {
-    if case .started(.running(let agent, let session)) = phase {
+    if case .started(.running(let agent, let session?)) = phase {
       ACPSettingsSheet(connection: agent.connection, session: session)
     }
   }

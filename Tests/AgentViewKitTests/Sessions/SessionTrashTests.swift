@@ -1,6 +1,7 @@
 import AgentViewKitDemoSupport
 import AgentViewKitStyle
 import AgentViewKitTestSupport
+import AppKit
 import EditorCommands
 import Foundation
 import FoundationModelsACP
@@ -95,6 +96,51 @@ import Testing
     #expect(trash["params"]?["sessionId"] == .string(Self.movedID))
     #expect(bed.startedIDs == [SessionId(rawValue: Self.movedID)])
     #expect(session.connection.sessions.map(\.sessionId.rawValue) == [ScriptedSession.sessionID])
+  }
+
+  @Test func theListTellsTheHostTheIDOfTheMovedSessionAfterTheMove() async throws {
+    let session = try await Self.open(lists: [Self.fullList, Self.openOnlyList])
+    defer { session.close() }
+    try await session.connection.refreshSessions()
+    let bed = SessionListTrashBed(connection: session.connection)
+
+    bed.registry.performKey(TrashCommandVerb.moveToTrash.chords[0].asSequence, at: bed.rowPath(Self.movedID))
+    #expect(bed.movedIDs.isEmpty)
+    try await bed.runStartedCalls()
+
+    #expect(bed.movedIDs == [SessionId(rawValue: Self.movedID)])
+  }
+
+  @Test func aFailedMoveDoesNotTellTheHost() async throws {
+    let session = try await Self.open(lists: [Self.fullList], failing: ["_sah/session/trash"])
+    defer { session.close() }
+    try await session.connection.refreshSessions()
+    let bed = SessionListTrashBed(connection: session.connection)
+
+    bed.registry.performKey(TrashCommandVerb.moveToTrash.chords[0].asSequence, at: bed.rowPath(Self.movedID))
+    await #expect(throws: (any Error).self) { try await bed.runStartedCalls() }
+
+    #expect(bed.movedIDs.isEmpty)
+    #expect(session.connection.sessions.map(\.sessionId.rawValue).contains(Self.movedID))
+  }
+
+  /// While a text input edits, such as the search field of the list, Delete
+  /// and Command-Delete keep their text meaning: Move to Trash does not run,
+  /// and no `_sah/session/trash` goes out.
+  @Test(arguments: TrashCommandVerb.moveToTrash.chords)
+  func whileATextInputEditsTheKeysDoNotMoveTheSession(chord: KeyChord) async throws {
+    let session = try await Self.open(lists: [Self.fullList])
+    defer { session.close() }
+    try await session.connection.refreshSessions()
+    let textView = NSTextView()
+    textView.isEditable = true
+    let bed = SessionListTrashBed(connection: session.connection, responder: textView)
+
+    #expect(!bed.registry.performKey(chord.asSequence, at: bed.rowPath(Self.movedID)))
+    try await bed.runStartedCalls()
+
+    #expect(bed.startedIDs.isEmpty)
+    #expect(session.agent.messages(method: "_sah/session/trash").isEmpty)
   }
 
   @Test func moveToTrashIsUnavailableOffASessionRow() async throws {
@@ -242,12 +288,20 @@ import Testing
   /// The number of runs of Show Trash.
   private(set) var shows = 0
 
+  /// The ids that the list gave the host after a move, in order.
+  private(set) var movedIDs: [SessionId] = []
+
+  /// The first responder of the window of the list.
+  private let responder: NSResponder?
+
   /// Registers the Trash commands of the session list of `connection`.
   ///
   /// - Parameters:
   ///   - connection: The connection model of the list.
   ///   - showsTrash: Whether the host gives a Show Trash action.
-  init(connection: ConnectionModel, showsTrash: Bool = false) {
+  ///   - responder: The first responder of the window of the list.
+  init(connection: ConnectionModel, showsTrash: Bool = false, responder: NSResponder? = nil) {
+    self.responder = responder
     scopePath = .root(SessionListTrashCommands.segment(for: connection))
     listPath = scopePath.appending(SessionListView.listSegment(for: connection))
     target.connection = connection
@@ -255,6 +309,8 @@ import Testing
       startedIDs.append(id)
       pending.append(call)
     }
+    target.onMoved = { [unowned self] in movedIDs.append($0) }
+    target.firstResponder = { [unowned self] in self.responder }
     if showsTrash {
       target.showTrash = { [unowned self] in shows += 1 }
     }

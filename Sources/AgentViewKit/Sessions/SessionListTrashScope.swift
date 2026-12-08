@@ -26,6 +26,9 @@ import SwiftUI
   /// Shows the Trash of the host, or `nil` when the host shows no Trash.
   var showTrash: (() -> Void)?
 
+  /// Tells the host that a session went to the Trash, or `nil`.
+  var onMoved: ((SessionId) -> Void)?
+
   /// Gives the first responder of the window of the list, or `nil`. While it
   /// is a text input that edits, Move to Trash does not run, so Delete and
   /// Command-Delete keep their text meaning.
@@ -37,7 +40,27 @@ import SwiftUI
   /// - Parameter id: The id of the session.
   func moveToTrash(_ id: SessionId) {
     guard let connection else { return }
-    start(id) { try await connection.trashSession(id) }
+    start(id, Self.trashCall(of: id, in: connection, onMoved: onMoved))
+  }
+
+  /// The call that moves a session to the Trash, for the commands and for
+  /// the Move to Trash button of a row.
+  ///
+  /// - Parameters:
+  ///   - id: The id of the session.
+  ///   - connection: The connection model.
+  ///   - onMoved: Tells the host that the session went to the Trash, or
+  ///     `nil`.
+  /// - Returns: The call: `ConnectionModel.trashSession(_:)`, and then
+  ///   `onMoved` with the id. When the trash fails, the call throws and does
+  ///   not call `onMoved`.
+  static func trashCall(
+    of id: SessionId, in connection: ConnectionModel, onMoved: ((SessionId) -> Void)?
+  ) -> Call {
+    {
+      try await connection.trashSession(id)
+      onMoved?(id)
+    }
   }
 }
 
@@ -158,6 +181,9 @@ struct SessionListTrashScope: ViewModifier {
   /// Shows the Trash of the host, or `nil`.
   let showTrash: (() -> Void)?
 
+  /// Tells the host that a session went to the Trash, or `nil`.
+  let onMoved: ((SessionId) -> Void)?
+
   @Environment(\.commandSystem) private var ambientSystem
   @Environment(\.commandScopePath) private var parentPath
 
@@ -176,10 +202,11 @@ struct SessionListTrashScope: ViewModifier {
         AgentScopeAnchor(
           target: target, system: system, path: parentPath?.appending(segment) ?? .root(segment),
           unregister: SessionListTrashCommands.deregister(at:from:),
-          write: { [connection, start, showTrash] target, anchor in
+          write: { [connection, start, showTrash, onMoved] target, anchor in
             target.connection = connection
             target.start = start
             target.showTrash = showTrash
+            target.onMoved = onMoved
             target.firstResponder = { [weak anchor] in anchor?.window?.firstResponder }
           },
           register: { target, path, registry in
