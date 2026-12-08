@@ -35,6 +35,9 @@ import Testing
   /// The reason of each commit of a rename field, in order.
   let commits: ReportRecorder<EditorCommitReason>
 
+  /// The model of the rename field of each row, by the id of the row.
+  let models: [String: EditorModel]
+
   /// The harness that shows the window.
   let harness: HostedViewHarness<AnyView>
 
@@ -50,6 +53,7 @@ import Testing
     self.system = system
     self.opened = opened
     self.commits = commits
+    self.models = models
     harness = try await CommandWindow(system: system, beacons: [Self.rowPath(0), Self.rowPath(1)]) {
       AgentRowList(Self.ids, id: \.self, scope: Self.scope) { id in
         open(id)
@@ -113,7 +117,7 @@ import Testing
 
 /// A rename field in a row of an ``AgentRowList`` gets its own keys (D197 b):
 /// while the field is in edit, the list takes no key, so Return commits the
-/// field and Esc ends its edit, in place of `agentRowList.open` and
+/// field and Esc cancels its edit, in place of `agentRowList.open` and
 /// `nav.drillOut`. When the edit ends, the list takes its keys again.
 @Suite(.serialized, .hostedSerially) @MainActor struct AgentRowListRenameHostedTests {
   @Test func returnInTheRenameFieldCommitsTheFieldAndOpensNoRow() async throws {
@@ -126,13 +130,15 @@ import Testing
     #expect(bed.opened.values.isEmpty)
   }
 
-  @Test func escapeInTheRenameFieldEndsTheEditAndOpensNoRow() async throws {
+  /// Esc is Cancel Edit: it puts back the old name of the row.
+  @Test func escapeInTheRenameFieldPutsBackTheOldNameAndOpensNoRow() async throws {
     let bed = try await RenameBed()
     defer { bed.harness.close() }
 
     try bed.rename(thenPress: .escape)
 
-    #expect(bed.commits.values == [.leave])
+    #expect(bed.commits.values == [.cancel])
+    #expect(bed.models[RenameBed.ids[1]]?.text == RenameBed.ids[1])
     #expect(bed.opened.values.isEmpty)
   }
 

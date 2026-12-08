@@ -1,5 +1,7 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommands
+import EditorCommandsTestSupport
 import EditorCommandsUI
 import EditorTestSupport
 import Foundation
@@ -12,6 +14,9 @@ import Testing
 @Suite(.serialized, .hostedSerially) @MainActor struct EditorKitPromptEditorHostedTests {
   /// The text that the tests type.
   static let message = "Hello"
+
+  /// The id of `nav.drillOut` of EditorKit, for the stand-in of a test.
+  static let drillOutID: CommandID = "nav.drillOut"
 
   /// The size of a window that shows the composer and the completion list
   /// above it.
@@ -32,18 +37,14 @@ import Testing
   ///   - model: The text model.
   ///   - session: The scripted session.
   ///   - fileRoot: The file root, or `nil`.
-  ///   - requestStartReport: The report that gets the method of each request
-  ///     that a view starts, or `nil`.
   /// - Returns: The harness.
   /// - Throws: An error when the editor cannot get the focus.
   static func mount(
-    _ model: PromptInputHostedTestModel, session: ScriptedSession, fileRoot: URL? = nil,
-    requestStartReport: ObservationReport<String>? = nil
+    _ model: PromptInputHostedTestModel, session: ScriptedSession, fileRoot: URL? = nil
   ) throws -> HostedViewHarness<some View> {
     let harness = HostedViewHarness(size: composerSize) {
       PromptInputHost(model: model, fileRoot: fileRoot)
         .environment(\.sessionModel, session.model)
-        .environment(\.requestStartReport, requestStartReport)
     }
     harness.render()
     try #require(harness.focusFirstEditableTextView())
@@ -182,24 +183,49 @@ import Testing
     #expect(model.submitCount == 1)
   }
 
-  @Test func escapeStopsTheRunningTurn() async throws {
+  /// Esc is Cancel (`edit.cancel`) of the keymap. The composer binds it at
+  /// its scope while the session has work to cancel, so Esc in the editor
+  /// stops the running turn. The draft stays.
+  @Test func escapeStopsTheRunningTurnAndKeepsTheDraft() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
-    let model = PromptInputHostedTestModel()
-    let starts = ReportRecorder<String>()
-    let harness = try Self.mount(model, session: session, requestStartReport: starts.report)
-    defer { harness.close() }
-    try await Self.startRunning(session, in: harness)
+    let composer = PromptInputHostedTestModel()
+    let thread = try ComposerWindowUndoHostedTests.mount(session, composer: composer)
+    defer { thread.harness.close() }
+    try await Self.startRunning(session, in: thread.harness)
+    try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
 
-    try harness.sendKey(.escape)
-    // Esc starts the cancel in the same step as the key, so a key that
-    // started nothing stops the test here.
-    try #require(starts.values == [ScriptedSession.cancelMethod])
+    try thread.harness.sendKey(.escape)
     await ObservationWait.until(within: BoundedWait.defaultBound) {
       !session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty
     }
 
     #expect(session.agent.messages(method: ScriptedSession.cancelMethod).count == 1)
+    #expect(composer.plainText == Self.message)
+  }
+
+  /// With no work to cancel, Cancel does not take Esc: Esc goes on to
+  /// `nav.drillOut`, which moves the focus out of the editor. The draft
+  /// stays, and no cancel goes to the agent. The test window has no
+  /// `nav.drillOut` of a host, so the test binds a stand-in that records
+  /// its runs at the scope of the thread.
+  @Test func escapeWithNothingToCancelGoesOnToTheDrillOutAndKeepsTheDraft() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let thread = try ComposerWindowUndoHostedTests.mount(session, composer: composer)
+    defer { thread.harness.close() }
+    let drillOuts = CommandRunLog()
+    thread.system.registry.register(
+      .makeRecording(id: Self.drillOutID, keys: [.cua: KeyChord.escape], log: drillOuts),
+      at: thread.path)
+    try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
+
+    try thread.harness.sendKey(.escape)
+
+    #expect(drillOuts.runs.map(\.id) == [Self.drillOutID])
+    #expect(composer.plainText == Self.message)
+    #expect(session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty)
   }
 
   // MARK: - Slash commands

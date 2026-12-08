@@ -251,8 +251,9 @@ public struct ElicitationTextField: View {
   /// the control identifier of the field, and the title of the field as its
   /// accessibility label. Return and Command-Return in a one-line input run
   /// ``returnAction`` (`EditorSlotComposing.onFieldSubmit(_:)`): in an
-  /// ``ElicitationView``, they press Submit. Esc and a focus loss end the
-  /// edit, keep the answer, and press no action of the form.
+  /// ``ElicitationView``, they press Submit. Esc (Cancel Edit) puts back the
+  /// answer that the field had when it got the focus, and a focus loss keeps
+  /// the answer. Both end the edit and press no action of the form.
   ///
   /// EditorKit holds the commit callback of the one-line input in the
   /// mounted view, not in the model, so the callback keeps no model alive
@@ -298,7 +299,8 @@ public struct ElicitationTextField: View {
 /// with the slots of a kit one-line input, in the `ui` font role of
 /// EditorKit. Its text view carries
 /// the control identifier of the field and the title of the field as its
-/// label. Typing changes only the text. A commit (Return, Esc, a focus loss)
+/// label. Typing changes only the text. Esc (Cancel Edit) puts back the text
+/// of the focus-in. A commit (Return, a focus loss)
 /// writes the number when the whole text is one number of the format of the
 /// field in the locale of the environment, and shows the number again in
 /// that format; other text keeps the last number. An integer field reads its

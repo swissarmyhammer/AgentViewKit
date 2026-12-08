@@ -1,3 +1,4 @@
+import EditorCommandsUI
 import EditorComplete
 import EditorCore
 import EditorExtensions
@@ -27,8 +28,10 @@ import os
 /// environment. Return calls
 /// ``PromptEditorContext/onSubmit``.
 /// Command-Return calls ``PromptEditorContext/onSendNow``. Shift-Return
-/// inserts a newline. Esc calls ``PromptEditorContext/onCancel`` while the
-/// user can cancel the work of the session.
+/// inserts a newline. Esc is Cancel (`edit.cancel`) of the keymap: it calls
+/// ``PromptEditorContext/onCancel`` while the user can cancel the work of the
+/// session. Otherwise Esc only moves the focus out of the editor, and the
+/// draft stays.
 ///
 /// The completion sources feed a completion list. ``PromptInputView`` shows
 /// the list above its field, on its own glass, because the editor is in the
@@ -148,7 +151,6 @@ public struct EditorKitPromptEditor: View {
     let _ = session.follow(onCommit: { transaction in didCommit(transaction, in: model) })
     EditorView(
       model: model,
-      onEscapeKey: cancel,
       onReturnKey: { modifiers in submit(model: model, modifiers: modifiers) }
     )
     .sizedToContent()
@@ -165,6 +167,12 @@ public struct EditorKitPromptEditor: View {
     // The prompt is text that a person types, so it draws in the display
     // font of the theme and not in the code font of an `EditorView`.
     .editorFontRole(.display)
+    // Esc is a key of the keymap: Cancel (`edit.cancel`). The editor edits
+    // no value in place, so its own Cancel Edit is unavailable, and Esc
+    // comes to this binding at the scope of the composer.
+    .cancelCommand(isActive: { Self.cancelsWork(in: context) }) {
+      Self.cancelWork(in: context)
+    }
     .frame(minHeight: Self.minimumHeight * editorFontScale)
     .fixedSize(horizontal: false, vertical: true)
     // The probe finds the caret of the text view, so that the menu starts at
@@ -375,14 +383,25 @@ public struct EditorKitPromptEditor: View {
     return true
   }
 
-  /// Cancels the work of the session for an Esc press.
+  /// Tells if Cancel (`edit.cancel`, Esc) of the composer has work to
+  /// cancel.
   ///
-  /// - Returns: `false` while the context has no cancel closure, because
-  ///   the user cannot cancel now.
-  private func cancel() -> Bool {
-    guard let cancel = context.onCancel else { return false }
-    cancel()
-    return true
+  /// While this is `false`, Cancel does not take Esc. Esc then goes on to
+  /// the next binding, `nav.drillOut`, which only moves the focus out of the
+  /// editor. The draft stays.
+  ///
+  /// - Parameter context: The values that the composer gives.
+  /// - Returns: `true` while the context has a cancel closure.
+  static func cancelsWork(in context: PromptEditorContext) -> Bool {
+    context.onCancel != nil
+  }
+
+  /// Cancels the work of the session: the action of Cancel (`edit.cancel`,
+  /// Esc) of the composer. The draft stays.
+  ///
+  /// - Parameter context: The values that the composer gives.
+  static func cancelWork(in context: PromptEditorContext) {
+    context.onCancel?()
   }
 
   /// The closure that a Return press calls.

@@ -13,11 +13,11 @@ import Testing
 ///
 /// The field carries the control identifier of the field on its text view.
 /// Typing writes the answer, and Return or Command-Return presses Submit as
-/// the footer says. Esc and a focus loss end the edit, keep the answer and
-/// leave the request open (EditorKit commits the edit with `.leave` or
-/// `.focusLoss`). `edit.undo` of the window takes the typing out. The field
-/// reads the title of the field as its label, and has no placeholder, so it
-/// has no hint.
+/// the footer says. Esc (Cancel Edit) puts back the answer of the focus-in,
+/// and a focus loss keeps the answer. Both end the edit and leave the request
+/// open (EditorKit commits the edit with `.cancel` or `.focusLoss`).
+/// `edit.undo` of the window takes the typing out. The field reads the title
+/// of the field as its label, and has no placeholder, so it has no hint.
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationTextFieldEditingHostedTests {
   /// The answer that the tests type into the `name` field.
   static let name = "Ada"
@@ -94,17 +94,18 @@ import Testing
     #expect(try await mounted.form.result() == accepted)
   }
 
-  /// Esc commits the edit with `.leave` and keeps the answer. The field
-  /// takes Esc, so it presses no action of the form.
-  @Test func escapeInTheFieldKeepsTheAnswerAndTheRequest() async throws {
+  /// Esc commits the edit with `.cancel` and puts back the answer of the
+  /// focus-in: an empty answer. The field takes Esc, so it presses no action
+  /// of the form.
+  @Test func escapeInTheFieldPutsBackTheAnswerAndKeepsTheRequest() async throws {
     let mounted = try await Self.mount()
     defer { mounted.form.close() }
 
     let textView = try SingleLineFieldChecks.type(
       Self.name, intoFieldWith: Self.control, in: mounted.form.harness, thenPress: .escape)
 
-    #expect(textView.string == Self.name)
-    #expect(mounted.form.harness.element(identifier: ElicitationView.submitIdentifier)?.isEnabled == true)
+    #expect(textView.string.isEmpty)
+    #expect(mounted.form.harness.element(identifier: ElicitationView.submitIdentifier)?.isEnabled == false)
     #expect(mounted.form.session.model.pendingElicitations.count == 1)
   }
 

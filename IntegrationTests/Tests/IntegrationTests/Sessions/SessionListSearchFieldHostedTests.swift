@@ -15,8 +15,8 @@ import Testing
 ///
 /// The field carries ``SessionListView/searchIdentifier`` on its text view.
 /// Typing filters the rows, and Return submits nothing and keeps the query.
-/// Esc ends the edit and keeps the query (EditorKit commits the edit with
-/// `.leave`, then runs the `nav.drillOut` of the host). `edit.undo` of the
+/// Esc (Cancel Edit) puts back the query of the focus-in (EditorKit commits
+/// the edit with `.cancel`, then runs the `nav.drillOut` of the host). `edit.undo` of the
 /// window takes the typing out. The field reads its placeholder as its label
 /// and as its hint.
 @Suite(.serialized, .hostedSerially) @MainActor struct SessionListSearchFieldHostedTests {
@@ -119,8 +119,9 @@ import Testing
     #expect(presses.values.isEmpty)
   }
 
-  /// Esc commits the edit with `.leave`. The query and its filter stay.
-  @Test func escapeInTheSearchFieldKeepsTheQueryAndTheFilteredRows() async throws {
+  /// Esc commits the edit with `.cancel` and puts back the query of the
+  /// focus-in: an empty query, so the list shows all the rows again.
+  @Test func escapeInTheSearchFieldPutsBackTheQueryAndShowsAllTheRows() async throws {
     let session = try await SessionPickerConnectionModelHostedTests.openSession()
     defer { session.close() }
     let presses = ReportRecorder<String>()
@@ -131,8 +132,8 @@ import Testing
       Self.query, intoFieldWith: SessionListView.searchIdentifier, in: window.harness,
       thenPress: .escape)
 
-    #expect(textView.string == Self.query)
-    #expect(Self.rows(in: window) == Self.matchingRows)
+    #expect(textView.string.isEmpty)
+    #expect(Self.rows(in: window) == Self.allRows)
     #expect(presses.values.isEmpty)
   }
 

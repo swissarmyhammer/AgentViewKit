@@ -350,8 +350,9 @@ public struct PermissionView: View {
   ///
   /// The field is a kit one-line field (``AgentOneLineField``). Return and
   /// Command-Return in the field select the option, as the Send button does.
-  /// Esc and a focus loss end the edit, keep the comment, and select
-  /// nothing, so Esc in the field never answers the request.
+  /// Esc (Cancel Edit) puts back the comment that the field had when it got
+  /// the focus, and a focus loss keeps the comment. Both end the edit and
+  /// select nothing, so Esc in the field never answers the request.
   ///
   /// - Parameter option: The reject option that the user selected.
   /// - Returns: The row.

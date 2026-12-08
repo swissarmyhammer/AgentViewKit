@@ -8,10 +8,12 @@ import SwiftUI
 ///
 /// The field edits in place (EditorKit `EditSession.swift`). Return and
 /// Command-Return commit the edit and call `onSubmit` with the text of the
-/// field, and insert no line. Esc commits the edit, keeps the text, and then
-/// runs the `nav.drillOut` of the host. A focus loss commits the edit and
-/// keeps the text. Esc and a focus loss call no `onSubmit`. A paste puts its
-/// lines on one line.
+/// field, and insert no line. Esc is Cancel Edit (`edit.cancel`) of the
+/// keymap: it puts back the text that the field had when it got the focus,
+/// and then runs the `nav.drillOut` of the host. A focus loss commits the
+/// edit and keeps the text. Esc and a focus loss call no `onSubmit`. An undo
+/// or a redo of a cancel writes the text into the model of the field and
+/// calls no `onSubmit`. A paste puts its lines on one line.
 ///
 /// The field has its own `editor:` command scope, whose id is the
 /// accessibility identifier. A focus that lands on a scope around the field
@@ -78,13 +80,18 @@ extension EditorCommitReason {
   /// Whether this end of an edit submits a one-line field of the kit.
   ///
   /// Return (`.submit`) and Command-Return (`.submitNow`) submit the field.
-  /// Esc (`.leave`) and a focus loss (`.focusLoss`) end the edit and keep
-  /// the text, and submit nothing: so Esc in a field never answers a
-  /// request.
+  /// Esc (`.cancel`) puts back the text that the field had when it got the
+  /// focus, and a focus loss (`.focusLoss`) keeps the text. Both end the
+  /// edit and submit nothing: so Esc in a field never answers a request.
+  ///
+  /// An undo or a redo of a cancel (`.restore`) is a write of the value:
+  /// EditorKit writes the text into the model of the field, and the model
+  /// is the value that the host reads. A restore ends no edit, so it submits
+  /// nothing: an undo never answers a request.
   var submitsField: Bool {
     switch self {
     case .submit, .submitNow: true
-    case .leave, .focusLoss: false
+    case .cancel, .restore, .focusLoss: false
     }
   }
 }
@@ -94,7 +101,7 @@ extension EditorCommit {
   /// nothing (`EditorCommitReason.submitsField`).
   ///
   /// Return and Command-Return submit the text of the commit, also when the
-  /// edit changed nothing. Esc and a focus loss submit nothing.
+  /// edit changed nothing. Esc, a focus loss and a restore submit nothing.
   var submittedText: String? {
     reason.submitsField ? text : nil
   }
@@ -106,9 +113,11 @@ extension EditorSlotComposing {
   /// (`EditorCommit.submittedText`).
   ///
   /// Return and Command-Return call `action` with the text of the field.
-  /// Esc and a focus loss end the edit, keep the text, and call nothing, so
-  /// Esc in a field never answers a request. The mounted view holds the
-  /// callback, not the model of the field (`onEditorCommit(_:)`).
+  /// Esc puts back the text of the focus-in, a focus loss keeps the text,
+  /// and both end the edit and call nothing, so Esc in a field never answers
+  /// a request. A restore writes the text into the model and calls nothing.
+  /// The mounted view holds the callback, not the model of the field
+  /// (`onEditorCommit(_:)`).
   ///
   /// - Parameter action: The action that a submit calls with the text of the
   ///   field.

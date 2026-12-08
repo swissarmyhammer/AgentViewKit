@@ -15,10 +15,11 @@ import Testing
 ///
 /// The field carries ``PermissionView/commentIdentifier`` on its text view.
 /// Typing edits the comment, and Return or Command-Return sends the reject
-/// option with the comment. Esc and a focus loss end the edit, keep the
-/// comment and answer nothing (EditorKit commits the edit with `.leave` or
-/// `.focusLoss`). `edit.undo` of the window takes the typing out. The field
-/// reads its placeholder as its label and as its hint. The field has its own
+/// option with the comment. Esc (Cancel Edit) puts back the comment of the
+/// focus-in, and a focus loss keeps the comment. Both end the edit and answer
+/// nothing (EditorKit commits the edit with `.cancel` or `.focusLoss`).
+/// `edit.undo` of the window takes the typing out. The field reads its
+/// placeholder as its label and as its hint. The field has its own
 /// `editor:` scope inside the scope of the card, so a jump that lands on the
 /// card focuses the card and not the field.
 @Suite(.serialized, .hostedSerially) @MainActor struct PermissionCommentFieldHostedTests {
@@ -145,9 +146,11 @@ import Testing
     #expect(session.promptTexts == [Self.comment])
   }
 
-  /// Esc commits the edit with `.leave` and keeps the comment. The field
-  /// takes Esc, so it never answers or dismisses the permission request.
-  @Test func escapeInTheCommentFieldKeepsTheCommentAndTheRequest() async throws {
+  /// Esc commits the edit with `.cancel` and puts back the comment of the
+  /// focus-in: an empty comment. The field takes Esc, so it never answers or
+  /// dismisses the permission request. `edit.undo` of the window puts the
+  /// typed comment back (`.restore`), and it answers nothing either.
+  @Test func escapeInTheCommentFieldPutsBackTheCommentAndKeepsTheRequest() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     var answers: [PermissionAnswer] = []
@@ -158,6 +161,12 @@ import Testing
     let textView = try SingleLineFieldChecks.type(
       Self.comment, intoFieldWith: PermissionView.commentIdentifier, in: open.window.harness,
       thenPress: .escape)
+
+    #expect(textView.string.isEmpty)
+    #expect(answers.isEmpty)
+    #expect(session.model.pendingPermissions.map(\.id) == [open.request])
+
+    try await ComposerWindowUndoHostedTests.perform(.undo, in: open.window)
 
     #expect(textView.string == Self.comment)
     #expect(Self.commentValue(in: open.window.harness) == Self.comment)
