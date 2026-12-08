@@ -156,19 +156,28 @@ import Testing
     scheme == .dark ? ContextUsageRamp.darkBackgroundLuminance : ContextUsageRamp.lightBackgroundLuminance
   }
 
-  /// The colors of each scheme with less than 3:1 against the background:
-  /// a yellow in the light scheme, a navy in the dark scheme, and a color in
-  /// range for each scheme, for the order of the stops.
+  /// A color of each scheme with 3:1 against the background, but nearer to
+  /// the start of the arc than one ramp step: a gray of luminance 0.19 in
+  /// the light scheme, and a gray of luminance 0.25 in the dark scheme.
+  nonisolated static let colorsNearTheStart: [(ColorScheme, Color.Resolved)] = [
+    (.light, Color.Resolved(red: 0.473, green: 0.473, blue: 0.473)),
+    (.dark, Color.Resolved(red: 0.537, green: 0.537, blue: 0.537)),
+  ]
+
+  /// The colors of the tests of the stops: a yellow in the light scheme and
+  /// a navy in the dark scheme, with less than 3:1 against the background,
+  /// the colors near the start, and a color in range for each scheme.
   nonisolated static let arcColors: [(ColorScheme, Color.Resolved)] =
     [
       (.light, Color.Resolved(red: 0.9, green: 0.8, blue: 0.1)),
       (.dark, Color.Resolved(red: 0.05, green: 0.05, blue: 0.3)),
-    ] + colorsInRange
+    ] + colorsNearTheStart + colorsInRange
 
   /// A production change that fails this test: the end of the arc keeps a
-  /// color with less than 3:1 against the background, or the start is
-  /// farther from the background than the end, so the arc goes backwards
-  /// (the review of 5da6f340).
+  /// color with less than 3:1 against the background, the start is farther
+  /// from the background than the end, so the arc goes backwards (the
+  /// review of 5da6f340), or the start and the end are nearer than one ramp
+  /// step (the review of 3d9a1101).
   @Test(arguments: arcColors) func bothStopsHaveThreeToOneAndTheStartIsNearerTheBackground(
     scheme: ColorScheme, color: Color.Resolved
   ) throws {
@@ -181,12 +190,28 @@ import Testing
     let start = try #require(contrasts.first)
     let end = try #require(contrasts.last)
     #expect(start < end)
+    #expect(max(start, end) / min(start, end) >= StatusLineGauge.arcStepContrast - Self.ratioTolerance)
+  }
+
+  /// The tolerance of a test of a contrast ratio: the stops have `Float`
+  /// components, so a ratio can be a little under its exact value.
+  static let ratioTolerance = 1e-6
+
+  /// A production change that fails this test: the end of the arc keeps a
+  /// color that is nearer to the start than one ramp step, so the start and
+  /// the end are almost the same form (the review of 3d9a1101).
+  @Test(arguments: colorsNearTheStart) func anEndNearTheStartMovesOneStepAway(
+    scheme: ColorScheme, color: Color.Resolved
+  ) {
+    let stops = StatusLineGauge.arcStops(of: color, scheme: scheme)
+
+    #expect(stops.last?.color != color)
   }
 
   /// A production change that fails this test: the start of the arc of a
   /// dimmed color is opaque while its end has the dimmed opacity, or the
   /// 3:1 of the color before its opacity is lost (the review of 5da6f340).
-  @Test(arguments: colorsInRange) func theStopsOfADimmedColorHaveItsOpacity(
+  @Test(arguments: arcColors) func theStopsOfADimmedColorHaveItsOpacity(
     scheme: ColorScheme, color: Color.Resolved
   ) {
     var dimmed = color

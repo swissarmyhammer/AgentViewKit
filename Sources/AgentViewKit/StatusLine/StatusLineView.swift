@@ -695,9 +695,11 @@ enum StatusLineGaugeSegment: Equatable {
 /// the style of the run (``arcStops(of:scheme:)``). The two stops have a
 /// contrast of 3:1 or more against the background of the color scheme
 /// (WCAG 1.4.11): the start is the form of the color nearest to the
-/// background, and the end is the color, held to 3:1. The arc has no fixed
-/// green, yellow and red scale (the user, 2026-12-08: "let's use the theme
-/// color gradient and not r y g").
+/// background, and the end is the color, held to 3:1. When the end is
+/// nearer to the start than one ramp step (``arcStepContrast``), the end
+/// moves to one ramp step from the start, away from the background. The arc
+/// has no fixed green, yellow and red scale (the user, 2026-12-08: "let's
+/// use the theme color gradient and not r y g").
 ///
 /// The circular style of macOS has a fixed size (``styleSide``), and a
 /// smaller frame or control size does not make it smaller. The view scales
@@ -762,9 +764,10 @@ struct StatusLineGauge: View {
   }
 
   /// The smallest WCAG contrast ratio between the start and the end of the
-  /// arc: the contrast of two neighbor steps of ``ContextUsageRamp`` (1.15
-  /// or more), so the start and the end are two different forms.
-  static let arcStepContrast = 1.15
+  /// arc: one ramp step, the contrast of two neighbor steps of the ramp of
+  /// the context use popover (``ContextUsageRamp/neighborContrast``), so
+  /// the start and the end are two different forms.
+  static let arcStepContrast = ContextUsageRamp.neighborContrast
 
   /// The color stops of the arc of a gauge.
   ///
@@ -781,10 +784,11 @@ struct StatusLineGauge: View {
   ///   color in the dark scheme, such as a navy, gets lighter.
   /// - The start is the edge of the range nearest to the background: the
   ///   lightest luminance in the light scheme, and the darkest in the dark
-  ///   scheme. When the end is at that edge, the end moves one ramp step
-  ///   (``arcStepContrast``) away from the background. Thus the start is
-  ///   always nearer to the background than the end, and the arc goes from
-  ///   the weak form to the strong form.
+  ///   scheme. When the end is nearer to the start than one ramp step
+  ///   (``arcStepContrast``), the end moves to one ramp step from the start,
+  ///   away from the background. Thus the start is always nearer to the
+  ///   background than the end, and the arc goes from the weak form to the
+  ///   strong form.
   /// - The two stops have the opacity of the color. The 3:1 is for the
   ///   color before its opacity: a dimmed style or the `tertiary` role
   ///   lowers the contrast of the two stops alike, as it lowers the

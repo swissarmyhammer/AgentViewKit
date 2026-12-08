@@ -129,6 +129,25 @@ import Testing
     }
   }
 
+  /// A production change that fails this test: the neighbor contrast that
+  /// the arc of the gauge uses (``ContextUsageRamp/neighborContrast``) is
+  /// more than the contrast of two neighbor steps of a ramp of the largest
+  /// step count in a scheme, or the ramp has another largest step count.
+  @Test(arguments: schemes) func theNeighborContrastIsTheContrastOfTheLargestRamp(scheme: ColorScheme) {
+    let luminances = ContextUsageRamp.luminances(
+      of: Self.accents[0], count: ContextUsageRamp.largestStepCount, scheme: scheme)
+    let flare = ContextUsageRamp.flare
+
+    let ratios = zip(luminances, luminances.dropFirst()).map { ($1 + flare) / ($0 + flare) }
+
+    #expect(ContextUsageRamp.largestStepCount == Self.largestCount)
+    #expect(ratios.allSatisfy { $0 >= ContextUsageRamp.neighborContrast - Self.ratioTolerance }, "\(ratios)")
+  }
+
+  /// The tolerance of a test of a ratio of two `Double` luminances: the
+  /// rounding of `pow` and of the division of the ramp.
+  static let ratioTolerance = 1e-9
+
   /// A production change that fails this test: a step has less than the
   /// WCAG contrast of a graphical object against the popover background,
   /// in the light or the dark scheme.

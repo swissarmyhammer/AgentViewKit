@@ -15,8 +15,9 @@ import SwiftUI
 /// against the popover background of the scheme, with a small margin. Thus
 /// each step shows against the background, and two neighbor steps have the
 /// same contrast between them. The range of each scheme gives a contrast of
-/// 1.15 or more between neighbor steps up to nine steps, one for each known
-/// part and one unknown part. More steps share the same range, so their
+/// ``neighborContrast`` or more between neighbor steps up to
+/// ``largestStepCount`` steps, one for each known part and one unknown
+/// part. More steps share the same range, so their
 /// neighbor contrast is less.
 ///
 /// A ramp of one step, the used tokens of a use with no breakdown, is the
@@ -51,6 +52,30 @@ enum ContextUsageRamp {
 
   /// The constant that WCAG adds to each luminance of a contrast ratio.
   static let flare = 0.05
+
+  /// The largest step count of a ramp of the popover: one step for each
+  /// known part of a breakdown (``ContextBreakdown/knownPartNames``) and
+  /// one unknown part.
+  static let largestStepCount = ContextBreakdown.knownPartNames.count + 1
+
+  /// The WCAG contrast ratio of two neighbor steps of a ramp of
+  /// ``largestStepCount`` steps, in the color scheme with the narrower
+  /// range. The source is the ramp of the context use popover: its ranges
+  /// (``luminanceRange(of:)``) and its step count. A ramp of fewer steps
+  /// has more contrast between neighbor steps.
+  static let neighborContrast = min(
+    neighborContrast(of: .light, count: largestStepCount), neighborContrast(of: .dark, count: largestStepCount))
+
+  /// The WCAG contrast ratio of two neighbor steps of a ramp.
+  ///
+  /// - Parameters:
+  ///   - scheme: The color scheme of the ramp.
+  ///   - count: The number of steps, 2 or more.
+  /// - Returns: The contrast ratio, the same for each two neighbor steps.
+  static func neighborContrast(of scheme: ColorScheme, count: Int) -> Double {
+    let range = luminanceRange(of: scheme)
+    return pow((range.upperBound + flare) / (range.lowerBound + flare), 1 / Double(count - 1))
+  }
 
   /// The number of halvings of the search for the mix of a luminance. Each
   /// halving halves the error, so the mix is exact to the precision of the
