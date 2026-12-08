@@ -226,8 +226,9 @@ import Testing
   }
 
   /// The symbols of the action buttons that showed text only before: the
-  /// terminal link, the hunk buttons, the banner buttons, Load More, Show
-  /// All, the buttons of the auth card and the suggestion chips.
+  /// terminal link, the hunk buttons, the banner buttons, Load More, Move
+  /// to Trash, Show All, the buttons of the auth card and the suggestion
+  /// chips.
   static func actionButtonUses() -> [Use] {
     [
       Use(concept: .terminal, place: "permission terminal link", name: PermissionView.terminalLinkSymbol),
@@ -236,6 +237,7 @@ import Testing
       Use(concept: .reload, place: "banner Reload", name: StatusBar.Action.reload(identifier: "", isEnabled: true) {}.systemImage),
       Use(concept: .details, place: "banner Show Error", name: StateBanner.showErrorSymbol),
       Use(concept: .loadMore, place: "session list Load More", name: SessionListView.loadMoreSymbol),
+      Use(concept: .delete, place: "session list Move to Trash", name: SessionListView.moveToTrashSymbol.systemImage),
       Use(concept: .showAll, place: "output Show All", name: OutputCapRow.showAllSymbol),
       Use(concept: .signIn, place: "auth Sign In", name: AgentAuthView.symbol),
       Use(concept: .terminal, place: "auth Run", name: AgentAuthView.runSymbol),
@@ -308,6 +310,7 @@ import Testing
     [
       Use(concept: .conversation, place: "empty thread", name: ConversationEmptyContent.standard.systemImage ?? ""),
       Use(concept: .conversation, place: "empty session list", name: SessionListView.emptySymbol.systemImage),
+      Use(concept: .conversation, place: "session Trash row", name: SessionTrashItem.symbol.systemImage),
     ]
   }
 

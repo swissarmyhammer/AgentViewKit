@@ -1,3 +1,4 @@
+import AgentViewKitStyle
 import EditorCommands
 import EditorCommandsUI
 import EditorCore
@@ -27,7 +28,8 @@ import SwiftUI
 /// - When `canListSessions` is false, the view shows no list and no Refresh
 ///   button, and sends no `session/list`.
 /// - When `canResumeSessions` is false, a row does not open.
-/// - When `canDeleteSessions` is false, a row has no delete button.
+/// - When `canTrashSessions` is false, a row has no Move to Trash button,
+///   and the list registers no Trash command.
 ///
 /// The rows are an ``AgentRowList``, not a SwiftUI `List`: the selected row
 /// is the row whose scope has the focus, the arrow keys and Esc move the
@@ -41,9 +43,18 @@ import SwiftUI
 /// `replayFrom: .start`, and gives the model of the session to `onOpen`. ACP
 /// v2 requires the same `cwd` and the full list of additional directories
 /// again on a resume. When the row has no list or an empty list, the request
-/// has no `additionalDirectories`. A delete calls `deleteSession(_:)`, and the
-/// row goes away when the model removes the item. When a call fails, the view
-/// shows the error of the call, and the list keeps the values of the model.
+/// has no `additionalDirectories`. When a call fails, the view shows the
+/// error of the call, and the list keeps the values of the model.
+///
+/// The Trash (user decision, 2026-12-08): the list deletes no session. Move to
+/// Trash calls `trashSession(_:)`, and the row goes away when the model
+/// removes the item. The Move to Trash button of a row, Command-Delete and
+/// Delete on a row, the File menu and the context menu of a row run it. The
+/// command palette shows it as "Move Session to Trash". While a text input
+/// edits, such as the search field, the keys keep their text meaning. When
+/// the host gives `onShowTrash`, the list also registers Show Trash, and the
+/// host shows a ``SessionTrashView`` where it decides. Only Empty Trash and
+/// Delete Immediately of that view delete a session for ever.
 public struct SessionListView: View {
   /// The accessibility identifier of the text view of the search field.
   public static let searchIdentifier = "session-list-search"
@@ -76,11 +87,16 @@ public struct SessionListView: View {
   /// The text before the session id in the identifier of a row.
   public static let rowIdentifierPrefix = "session-row-"
 
-  /// The text before the session id in the identifier of a delete button.
-  public static let deleteIdentifierPrefix = "session-delete-"
+  /// The text before the session id in the identifier of a Move to Trash
+  /// button.
+  public static let moveToTrashIdentifierPrefix = "session-move-to-trash-"
+
+  /// The symbol of the Move to Trash button of a row: the symbol of the
+  /// shared Move to Trash command.
+  static let moveToTrashSymbol = EditorSymbol.tool(.delete)
 
   /// The title of a session that has no title.
-  public static let untitledTitle = "Untitled Session"
+  public nonisolated static let untitledTitle = "Untitled Session"
 
   /// The space between the header, the failure message, and the list, in
   /// points.
@@ -123,12 +139,12 @@ public struct SessionListView: View {
     AccessibilityIdentifier.make(prefix: rowIdentifierPrefix, value: id.rawValue)
   }
 
-  /// The accessibility identifier of the delete button of a session.
+  /// The accessibility identifier of the Move to Trash button of a session.
   ///
   /// - Parameter id: The identifier of the session.
-  /// - Returns: The identifier, such as `session-delete-s1`.
-  public static func deleteIdentifier(for id: SessionId) -> String {
-    AccessibilityIdentifier.make(prefix: deleteIdentifierPrefix, value: id.rawValue)
+  /// - Returns: The identifier, such as `session-move-to-trash-s1`.
+  public static func moveToTrashIdentifier(for id: SessionId) -> String {
+    AccessibilityIdentifier.make(prefix: moveToTrashIdentifierPrefix, value: id.rawValue)
   }
 
   /// The connection model whose session list the view shows.
@@ -147,6 +163,10 @@ public struct SessionListView: View {
 
   /// The new session action, or `nil` for no button.
   let onNewSession: (() -> Void)?
+
+  /// The action that shows the Trash of the host, or `nil` for no Show
+  /// Trash command.
+  let onShowTrash: (() -> Void)?
 
   /// The EditorKit theme that gives the error color of the failure message.
   @Environment(\.editorTheme) private var editorTheme
@@ -179,18 +199,22 @@ public struct SessionListView: View {
   ///     row has no count of open questions.
   ///   - onOpen: The action that gets the model of a resumed session.
   ///   - onNewSession: The new session action, or `nil` for no button.
+  ///   - onShowTrash: The action that shows the Trash of the host, such as a
+  ///     ``SessionTrashView``, or `nil` for no Show Trash command.
   public init(
     connection: ConnectionModel,
     cwd: AbsolutePath? = nil,
     currentSession: SessionId? = nil,
     onOpen: @escaping (SessionModel) -> Void,
-    onNewSession: (() -> Void)? = nil
+    onNewSession: (() -> Void)? = nil,
+    onShowTrash: (() -> Void)? = nil
   ) {
     self.connection = connection
     self.cwd = cwd
     self.currentSession = currentSession
     self.onOpen = onOpen
     self.onNewSession = onNewSession
+    self.onShowTrash = onShowTrash
   }
 
   public var body: some View {
@@ -201,6 +225,7 @@ public struct SessionListView: View {
       }
       content
     }
+    .modifier(SessionListTrashScope(connection: connection, start: startTrashCall, showTrash: onShowTrash))
     .task(id: connection.canListSessions) { await refresh() }
   }
 
@@ -325,7 +350,7 @@ public struct SessionListView: View {
   /// - Parameter info: The session to show.
   /// - Returns: The summary, the ``PendingRequestCountBadge`` of an open
   ///   session that is not ``currentSession``, and, when the agent serves
-  ///   `session/delete`, the delete button.
+  ///   the session Trash, the Move to Trash button.
   private func row(for info: SessionInfo) -> some View {
     let otherSession = otherOpenSession(for: info.sessionId)
     let openQuestions = Self.openQuestionsLabel(of: otherSession)
@@ -343,14 +368,12 @@ public struct SessionListView: View {
       if let otherSession {
         PendingRequestCountBadge(session: otherSession)
       }
-      if connection.canDeleteSessions {
-        EditorToolbarButton(String(localized: "Delete", bundle: .module), symbol: .tool(.delete), role: .destructive) {
-          start(Self.deleteIdentifier(for: info.sessionId)) {
-            await perform { try await connection.deleteSession(info.sessionId) }
-          }
+      if connection.canTrashSessions {
+        EditorToolbarButton(TrashCommandVerb.moveToTrash.buttonTitle, symbol: Self.moveToTrashSymbol) {
+          startTrashCall(info.sessionId) { [connection] in try await connection.trashSession(info.sessionId) }
         }
         .editorButtonCaptions(.hidden)
-        .accessibilityIdentifier(Self.deleteIdentifier(for: info.sessionId))
+        .accessibilityIdentifier(Self.moveToTrashIdentifier(for: info.sessionId))
       }
     }
   }
@@ -404,6 +427,18 @@ public struct SessionListView: View {
       additionalDirectories: info.additionalDirectories ?? [],
       replayFrom: .start(ReplayFromStart()))
     await perform { onOpen(try await connection.resumeSession(request)) }
+  }
+
+  /// Starts a Trash call of the model for a session, such as
+  /// `trashSession(_:)`, and reports it as the press of the Move to Trash
+  /// button of its row. The button, the keys and the menus start their calls
+  /// here, so each shows its error in the same place.
+  ///
+  /// - Parameters:
+  ///   - id: The id of the session.
+  ///   - call: The call of the model.
+  private func startTrashCall(_ id: SessionId, _ call: @escaping SessionListTrashTarget.Call) {
+    start(Self.moveToTrashIdentifier(for: id)) { await perform(call) }
   }
 
   /// Starts the call of a button in a task.
@@ -474,7 +509,7 @@ public struct SessionListView: View {
   /// - Parameter info: The session.
   /// - Returns: The title. A title of only white space gives
   ///   ``untitledTitle``.
-  private static func title(of info: SessionInfo) -> String {
+  nonisolated static func title(of info: SessionInfo) -> String {
     guard let title = info.title, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       return untitledTitle
     }
@@ -490,7 +525,7 @@ public struct SessionListView: View {
   ///   - sessions: The session list of the model.
   ///   - query: The search text.
   /// - Returns: The sessions that match, in list order.
-  private static func sessions(in sessions: [SessionInfo], matching query: String) -> [SessionInfo] {
+  static func sessions(in sessions: [SessionInfo], matching query: String) -> [SessionInfo] {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !needle.isEmpty else { return sessions }
     return sessions.filter { info in
@@ -538,7 +573,7 @@ extension EnvironmentValues {
   ///
   /// The view calls the report in the same step as the press, before it
   /// starts the task of the call: the Refresh button, the "Load More" row, a
-  /// resume row, and a delete button.
+  /// resume row, and a Move to Trash button.
   @Entry var sessionListPressReport: ObservationReport<String>? = nil
 }
 

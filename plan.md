@@ -99,6 +99,7 @@ The models are in FoundationModelsACPClient. The pins of the two ACP packages ar
 - **The session list.** `sessions` is an array of `SessionInfo`. `refreshSessions(cwd:)` replaces the list with the first page. `loadMoreSessions()` adds the next page, and `hasMoreSessions` tells if there is one. A `session_info_update` of an open session also changes its item in `sessions`.
 - **Close.** `close(_:)` sends `session/close` for a `SessionModel`. When the agent accepts it, the model of the session goes out of `openSessions`, its stream stops, and it gets `isClosed`. The closed model stays readable. When the agent refuses the close, the model stays open.
 - **Delete.** `deleteSession(_:)` takes a `SessionId`. It closes the session first if it is open, then sends `session/delete`, then removes the item from `sessions`.
+- **The session Trash (SAH).** `canTrashSessions` is true when the `initialize` answer has `_meta.sah.trash = true`. `trashSession(_:)` sends `_sah/session/trash`. `putBackSession(_:)` sends `_sah/session/putBack`. `emptyTrash(_:)` sends `_sah/session/emptyTrash`, with no ids for the whole Trash or with the ids for Delete Immediately. Only `emptyTrash(_:)` deletes a session for ever. `trashedSessions` is the Trash list, which `refreshTrashedSessions(cwd:)` loads. The default session list has no trashed session. After each Trash call, the model loads each list that it holds again. Thus a session that the agent renames on Put Back shows with its new name.
 - **Request-scoped elicitations.** `pendingElicitations` is an array of `PendingElicitation` for requests that the client sent outside a session, for example `auth/login`. Each item has its `requestId` and its `requestMethod`. The reply methods are `acceptElicitation(_:content:)`, `declineElicitation(_:)` and `cancelElicitation(_:)`. The end of the client request, the close of the connection and a new connection each cancel its elicitations.
 
 ### 3.4 Verbs: the views call the models
@@ -113,7 +114,8 @@ The kit has no actions protocol. Each verb of a view calls a method of the model
 | Answer an elicitation | `acceptElicitation(_:content:)`, `declineElicitation(_:)` or `cancelElicitation(_:)` of the model that holds the request |
 | Set a config option | `SessionModel.setConfigOption(_:)` |
 | Resume, reload | `ConnectionModel.resumeSession(_:)` with the `cwd` and the `additionalDirectories` of the session model |
-| Close, delete | `ConnectionModel.close(_:)`, `deleteSession(_:)` |
+| Close | `ConnectionModel.close(_:)` |
+| Move to Trash, Put Back, Empty Trash, Delete Immediately | `ConnectionModel.trashSession(_:)`, `putBackSession(_:)`, `emptyTrash()`, `emptyTrash(_:)` with the ids |
 | Sign in, sign out | `ConnectionModel.login(_:)`, `loginWithTerminal(_:runner:)`, `logout(_:)` |
 
 The wire has no field for a permission comment. When a comment exists, the card waits for `selectPermission(_:option:)`, then sends the comment as the next prompt. Claude Code does the same with a deny reason.
@@ -185,7 +187,8 @@ Each item is built. Each view reads the model value in its body and keeps no cop
 - **Terminal view:** shows the computed `text` of the terminal entry.
 - **Plan view:** reads the plan entry at its position in the transcript.
 - **Tool call view:** selects the registry view by `name` and shows `title` as the label. It shows the structured `Diff.changes` of a diff in `DiffView`, and a linked elicitation next to its tool call (a session elicitation with a `toolCallId`).
-- **Session picker:** `SessionListView` binds to `ConnectionModel.sessions`, with "load more" when `hasMoreSessions` is true.
+- **Session picker:** `SessionListView` binds to `ConnectionModel.sessions`, with "load more" when `hasMoreSessions` is true. The list deletes no session at once (user decision, 2026-12-08). When the agent serves the session Trash, each row has a Move to Trash button, and the list registers the shared Move to Trash command of `AgentViewKitStyle` (`TrashCommands`) with the noun "Session": Command-Delete and Delete on a row, "Move to Trash" in the menus, "Move Session to Trash" in the command palette. With the `onShowTrash` action of the host, the list also registers Show Trash.
+- **Session Trash:** `SessionTrashView` shows `ConnectionModel.trashedSessions` in the shared `TrashList` of `AgentViewKitStyle`, newest first, with Put Back, Empty Trash… and Delete Immediately…. The host decides where the view shows.
 - **Capabilities:** each action hides when its capability flag is false.
 - **Connection banner:** `AgentConnectionBanner` shows `ConnectionModel.state` (`Docs/decisions/connection-states.md`). `AgentInfoHeader` names the agent from the `initialize` answer.
 

@@ -938,7 +938,7 @@ struct AgentRowListRow<Content: View>: View {
 /// as Return does, or ``selectActionName`` in a list with no `onOpen`, which
 /// selects it. VoiceOver lists the action in the Actions menu of the row. The
 /// action stands on the container, so the elements of the content, such as the
-/// delete button of a session row, keep only their own actions.
+/// Move to Trash button of a session row, keep only their own actions.
 struct AgentRowClicks: ViewModifier {
   /// What opens the row with the mouse.
   let trigger: AgentRowOpenTrigger

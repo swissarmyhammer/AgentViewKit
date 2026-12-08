@@ -374,10 +374,23 @@ import Testing
     #expect(opened.first?.additionalDirectories.map(\.rawValue) == Self.listedAdditionalDirectories)
   }
 
-  // MARK: - Delete
+  // MARK: - Move to Trash
 
-  @Test func aDeleteSendsSessionDeleteAndTheRowGoesAwayWithTheItem() async throws {
-    let session = try await Self.openSession(initialize: Self.deleteCapableInitialize)
+  /// Opens the scripted session on an agent that serves the session Trash,
+  /// with the first page and the page that the model loads after the trash.
+  ///
+  /// - Parameter failing: The methods that get an error.
+  /// - Returns: The scripted session.
+  static func openTrashSession(failing: Set<String> = []) async throws -> ScriptedSession {
+    try await ScriptedSession.open { agent in
+      agent.results["initialize"] = SessionTrashFixtures.initializeResult
+      agent.resultQueues["session/list"] = [firstPage, secondPage]
+      agent.failingMethods = failing
+    }
+  }
+
+  @Test func moveToTrashSendsTheTrashAndTheRowGoesAwayWithTheItem() async throws {
+    let session = try await Self.openTrashSession()
     defer { session.close() }
     let calls = ReportRecorder<String?>()
     let presses = ReportRecorder<String>()
@@ -385,22 +398,19 @@ import Testing
     defer { harness.close() }
 
     try await Self.pressAndRenderTheCall(
-      SessionListView.deleteIdentifier(for: SessionId(rawValue: Self.closedSessionID)), in: harness,
+      SessionListView.moveToTrashIdentifier(for: SessionId(rawValue: Self.closedSessionID)), in: harness,
       calls: calls,
       presses: presses)
 
-    let delete = try #require(session.agent.messages(method: "session/delete").first)
-    #expect(delete["params"]?["sessionId"] == .string(Self.closedSessionID))
-    #expect(session.connection.sessions.map(\.sessionId.rawValue) == [ScriptedSession.sessionID])
-    #expect(Self.rowIdentifiers(in: harness) == [Self.row(ScriptedSession.sessionID)])
+    let trash = try #require(session.agent.messages(method: "_sah/session/trash").first)
+    #expect(trash["params"]?["sessionId"] == .string(Self.closedSessionID))
+    #expect(session.agent.messages(method: "session/delete").isEmpty)
+    #expect(!session.connection.sessions.map(\.sessionId.rawValue).contains(Self.closedSessionID))
+    #expect(!Self.rowIdentifiers(in: harness).contains(Self.row(Self.closedSessionID)))
   }
 
-  @Test func aFailedDeleteShowsTheErrorAndKeepsTheRow() async throws {
-    let session = try await ScriptedSession.open { agent in
-      agent.resultQueues["session/list"] = [Self.firstPage]
-      agent.results["initialize"] = Self.deleteCapableInitialize
-      agent.failingMethods = ["session/delete"]
-    }
+  @Test func aFailedMoveToTrashShowsTheErrorAndKeepsTheRow() async throws {
+    let session = try await Self.openTrashSession(failing: ["_sah/session/trash"])
     defer { session.close() }
     let calls = ReportRecorder<String?>()
     let presses = ReportRecorder<String>()
@@ -408,7 +418,7 @@ import Testing
     defer { harness.close() }
 
     try await Self.pressAndRenderTheCall(
-      SessionListView.deleteIdentifier(for: SessionId(rawValue: Self.closedSessionID)), in: harness,
+      SessionListView.moveToTrashIdentifier(for: SessionId(rawValue: Self.closedSessionID)), in: harness,
       calls: calls,
       presses: presses)
 
@@ -419,32 +429,34 @@ import Testing
   // MARK: - Capability flags
 
   /// The Open and Select actions of a row stand on the row, not on the
-  /// controls in it, so VoiceOver offers no Open on the delete button.
-  @Test func theDeleteButtonHasNoActionOfTheRow() async throws {
-    let session = try await Self.openSession(initialize: Self.deleteCapableInitialize)
+  /// controls in it, so VoiceOver offers no Open on the Move to Trash button.
+  @Test func theMoveToTrashButtonHasNoActionOfTheRow() async throws {
+    let session = try await Self.openTrashSession()
     defer { session.close() }
     let harness = await Self.mountPicker(session)
     defer { harness.close() }
-    let delete = SessionListView.deleteIdentifier(for: SessionId(rawValue: Self.closedSessionID))
+    let button = SessionListView.moveToTrashIdentifier(for: SessionId(rawValue: Self.closedSessionID))
 
-    let actions = try #require(harness.element(identifier: delete)).customActions
+    let actions = try #require(harness.element(identifier: button)).customActions
 
     #expect(!actions.contains(AgentRowClicks.openActionName))
     #expect(!actions.contains(AgentRowClicks.selectActionName))
   }
 
-  @Test func withNoDeleteCapabilityNoDeleteControlShows() async throws {
-    let session = try await Self.openSession()
+  /// The list deletes no session at once: an agent that serves
+  /// `session/delete` and no Trash gets no Move to Trash button.
+  @Test func withNoTrashNoMoveToTrashControlShows() async throws {
+    let session = try await Self.openSession(initialize: Self.deleteCapableInitialize)
     defer { session.close() }
     let harness = await Self.mountPicker(session)
     defer { harness.close() }
 
-    #expect(!session.connection.canDeleteSessions)
+    #expect(!session.connection.canTrashSessions)
     #expect(Self.rowIdentifiers(in: harness).count == 2)
-    let deleteControls = harness.accessibilityElements().compactMap(\.identifier).filter {
-      $0.hasPrefix(SessionListView.deleteIdentifierPrefix)
+    let trashControls = harness.accessibilityElements().compactMap(\.identifier).filter {
+      $0.hasPrefix(SessionListView.moveToTrashIdentifierPrefix)
     }
-    #expect(deleteControls.isEmpty)
+    #expect(trashControls.isEmpty)
   }
 
   /// The picker reports the refresh that it skips, in the same step as the

@@ -54,9 +54,10 @@ import Testing
   /// The path of the scope of the list of `connection`.
   ///
   /// - Parameter connection: The connection model of the picker.
-  /// - Returns: The path of the list scope, at the root of the window.
+  /// - Returns: The path of the list scope, in the scope of the Trash
+  ///   commands of the list, at the root of the window.
   static func listPath(of connection: ConnectionModel) -> FocusPath {
-    .root(SessionListView.listSegment(for: connection))
+    .root(SessionListTrashCommands.segment(for: connection)).appending(SessionListView.listSegment(for: connection))
   }
 
   /// The paths of the scopes of the rows of the listed sessions, in list
@@ -125,6 +126,45 @@ import Testing
 
     try harness.sendKey(.upArrow)
     #expect(Self.selectedRow(among: rows, in: system, harness: harness) == rows[0])
+  }
+
+  /// Command-Delete on the selected row moves its session to the Trash. The
+  /// key goes through the key router of the window, as a key event, and
+  /// runs Move to Trash of the scope around the list at the path of the row.
+  ///
+  /// A production change that fails this test: Command-Delete on a row
+  /// sends `session/delete`, sends no `_sah/session/trash`, or moves the
+  /// session two times.
+  @Test func commandDeleteOnARowMovesItsSessionToTheTrash() async throws {
+    let session = try await ScriptedSession.open { agent in
+      agent.results["initialize"] = SessionTrashFixtures.initializeResult
+      agent.resultQueues["session/list"] = [
+        SessionPickerConnectionModelHostedTests.firstPage, SessionPickerConnectionModelHostedTests.secondPage,
+      ]
+    }
+    defer { session.close() }
+    let system = CommandSystem()
+    let calls = ReportRecorder<String?>()
+    let harness = HostedViewHarness(
+      SessionListView(connection: session.connection, onOpen: { _ in })
+        .environment(\.sessionListCallReport, calls.report)
+        .commandKeyRouting()
+        .commandSystem(system),
+      size: SessionPickerConnectionModelHostedTests.listSize)
+    defer { harness.close() }
+    await harness.renderAfter { !calls.values.isEmpty }
+    let rows = Self.rowPaths(of: session.connection)
+    try #require(system.geometry.requestFocus(at: rows[1]))
+    harness.render()
+    try #require(Self.selectedRow(among: rows, in: system, harness: harness) == rows[1])
+
+    try harness.sendKey(.delete, modifiers: .command)
+    await harness.renderAfter { calls.values.count > 1 }
+
+    let trash = session.agent.messages(method: "_sah/session/trash").map { $0["params"]?["sessionId"] }
+    #expect(trash == [.string(SessionPickerConnectionModelHostedTests.closedSessionID)])
+    #expect(session.agent.messages(method: "session/delete").isEmpty)
+    #expect(calls.values.last == .some(nil))
   }
 
   /// Return runs the open command of the list at the selected row. The
