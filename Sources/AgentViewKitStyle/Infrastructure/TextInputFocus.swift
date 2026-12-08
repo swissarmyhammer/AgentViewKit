@@ -26,7 +26,7 @@ package enum TextInputFocus {
 
   /// The reason of a command that is not available while a text input has
   /// the focus.
-  static var reason: String {
+  package static var reason: String {
     String(localized: "The focus is in a text input.", bundle: .module)
   }
 
@@ -39,7 +39,7 @@ package enum TextInputFocus {
   /// - Returns: The path of the innermost scope that holds the text input, or
   ///   `nil` when no text input of `window` has the focus or no scope holds
   ///   it.
-  static func editingPath(in window: NSWindow?, of system: CommandSystem?) -> FocusPath? {
+  package static func editingPath(in window: NSWindow?, of system: CommandSystem?) -> FocusPath? {
     guard let window, let system, isEditing(window.firstResponder) else { return nil }
     return system.geometry.focusedPath(in: window)
   }
@@ -58,7 +58,7 @@ package enum TextInputFocus {
   ///   - editingPath: The path of the scope of the text input that has the
   ///     focus, or `nil`.
   /// - Returns: `.unavailable` when `scope` holds `editingPath`, else `nil`.
-  static func availability(in scope: FocusPath, editingPath: FocusPath?) -> Availability? {
+  package static func availability(in scope: FocusPath, editingPath: FocusPath?) -> Availability? {
     guard let editingPath, scope.isAncestor(of: editingPath) else { return nil }
     return .unavailable(reason: reason)
   }
@@ -77,7 +77,7 @@ package enum TextInputFocus {
   ///     the focus, or `nil`.
   /// - Returns: `availability`, or `.unavailable` when a text input in
   ///   `scope` has the focus.
-  static func gate(
+  package static func gate(
     _ availability: Availability, hasKey: Bool, in scope: FocusPath, editingPath: @MainActor () -> FocusPath?
   ) -> Availability {
     guard hasKey, availability.isAvailable else { return availability }
@@ -95,7 +95,7 @@ package enum TextInputFocus {
   ///     mount.
   ///   - system: Gives the command system of the scope, or `nil`.
   /// - Returns: The seam.
-  static func editingPathReader(
+  package static func editingPathReader(
     of view: NSView, system: @escaping @MainActor () -> CommandSystem?
   ) -> @MainActor () -> FocusPath? {
     { [weak view] in editingPath(in: view?.window, of: system()) }
