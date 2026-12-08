@@ -277,10 +277,17 @@ import Testing
 
   // MARK: - A process with no application
 
-  /// A production change that fails this test: the default first responder
-  /// reads `NSApp` with no check, and a process with no `NSApplication`,
-  /// such as this unit test process, stops at a nil value.
-  @Test func theDefaultFirstResponderWorksWithNoApplication() {
+  /// A production change that fails this test: a default first responder
+  /// reads `NSApp` with no check, and a process with no `NSApplication`
+  /// stops at a nil value. The test covers both forms of Move to Trash and
+  /// the default of a `TrashCommandTarget`.
+  ///
+  /// `swift test` runs every test target in one process, and an earlier
+  /// test can make the shared application. Then no read can stop the
+  /// process, so the test is skipped with its reason and is not counted as
+  /// a pass that proves nothing.
+  @Test(.enabled("an NSApplication exists in this test process") { await MainActor.run { NSApp == nil } })
+  func theDefaultFirstResponderWorksWithNoApplication() {
     var registry = CommandRegistry()
     registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
     registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
@@ -288,8 +295,21 @@ import Testing
     TrashCommands.registerMoveToTrash(noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { true }) {
       runs += 1
     }
-
     #expect(registry.perform(TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath))
-    #expect(runs == 1)
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { _ in true }, perform: { _ in runs += 1 })
+    #expect(registry.perform(TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath))
+    #expect(runs == 2)
+
+    let selection = SelectionBox(["new"])
+    let target = TrashCommandTarget(
+      items: TrashBed.items, selection: selection.binding,
+      actions: TrashListActions(putBack: { _ in }, emptyTrash: {}, deleteImmediately: { _ in }, onError: { _ in }))
+    var trash = CommandRegistry()
+    for path in [TrashBed.callerPath, TrashBed.listPath, TrashBed.rowPath("new")] {
+      trash.tree = trash.tree.merging(nil, by: .scope, at: path)
+    }
+    target.register(at: TrashBed.callerPath, into: &trash)
+    #expect(trash.availability(of: TrashCommandVerb.putBack.id, at: TrashBed.rowPath("new")).isAvailable)
   }
 }
