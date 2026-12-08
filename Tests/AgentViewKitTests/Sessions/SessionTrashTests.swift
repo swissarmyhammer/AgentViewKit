@@ -1,8 +1,7 @@
 import AgentViewKitDemoSupport
-import AgentViewKitStyle
 import AgentViewKitTestSupport
-import AppKit
 import EditorCommands
+import EditorTrash
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -125,22 +124,17 @@ import Testing
   }
 
   /// While a text input edits, such as the search field of the list, Delete
-  /// and Command-Delete keep their text meaning: Move to Trash does not run,
-  /// and no `_sah/session/trash` goes out.
+  /// and Command-Delete keep their text meaning: the key router of the window
+  /// gives each key of Move to Trash to the text input first
+  /// (`CommandDefinition.keysYieldToTextInput`).
   @Test(arguments: TrashCommandVerb.moveToTrash.chords)
-  func whileATextInputEditsTheKeysDoNotMoveTheSession(chord: KeyChord) async throws {
+  func eachKeyOfMoveToTrashYieldsToATextInput(chord: KeyChord) async throws {
     let session = try await Self.open(lists: [Self.fullList])
     defer { session.close() }
     try await session.connection.refreshSessions()
-    let textView = NSTextView()
-    textView.isEditable = true
-    let bed = SessionListTrashBed(connection: session.connection, responder: textView)
+    let bed = SessionListTrashBed(connection: session.connection)
 
-    #expect(!bed.registry.performKey(chord.asSequence, at: bed.rowPath(Self.movedID)))
-    try await bed.runStartedCalls()
-
-    #expect(bed.startedIDs.isEmpty)
-    #expect(session.agent.messages(method: "_sah/session/trash").isEmpty)
+    #expect(bed.registry.keyYieldsToTextInput(chord.asSequence, at: bed.rowPath(Self.movedID)))
   }
 
   @Test func moveToTrashIsUnavailableOffASessionRow() async throws {
@@ -187,6 +181,20 @@ import Testing
     #expect(target.orderedItems.map(\.id) == [Self.movedID, Self.olderID])
     #expect(target.orderedItems.map(\.title) == [Self.movedTitle, "Old"])
     #expect(target.orderedItems.first?.detail == ScriptedSession.workingDirectory)
+  }
+
+  /// The Back of the Trash list calls the `onBack` of the view. With no
+  /// `onBack`, the Trash list has no Back.
+  @Test func theBackOfTheTrashListCallsOnBack() async throws {
+    let session = try await Self.open(lists: [])
+    defer { session.close() }
+    var backs = 0
+
+    let actions = SessionTrashView.actions(for: session.connection, onBack: { backs += 1 }) { _ in }
+    actions.back?()
+
+    #expect(backs == 1)
+    #expect(SessionTrashView.actions(for: session.connection) { _ in }.back == nil)
   }
 
   /// The agent renames a session on Put Back when a live session has its
@@ -252,7 +260,7 @@ import Testing
     }
     let target = TrashCommandTarget(
       items: SessionTrashView.items(of: session.connection), selection: .constant([Self.movedID]),
-      actions: SessionTrashView.actions(for: session.connection) { errors.record($0) }, firstResponder: { nil })
+      actions: SessionTrashView.actions(for: session.connection) { errors.record($0) })
     target.register(at: path, into: &registry)
 
     #expect(registry.perform(TrashCommandVerb.putBack.id, at: rowPath))
@@ -291,17 +299,12 @@ import Testing
   /// The ids that the list gave the host after a move, in order.
   private(set) var movedIDs: [SessionId] = []
 
-  /// The first responder of the window of the list.
-  private let responder: NSResponder?
-
   /// Registers the Trash commands of the session list of `connection`.
   ///
   /// - Parameters:
   ///   - connection: The connection model of the list.
   ///   - showsTrash: Whether the host gives a Show Trash action.
-  ///   - responder: The first responder of the window of the list.
-  init(connection: ConnectionModel, showsTrash: Bool = false, responder: NSResponder? = nil) {
-    self.responder = responder
+  init(connection: ConnectionModel, showsTrash: Bool = false) {
     scopePath = .root(SessionListTrashCommands.segment(for: connection))
     listPath = scopePath.appending(SessionListView.listSegment(for: connection))
     target.connection = connection
@@ -310,7 +313,6 @@ import Testing
       pending.append(call)
     }
     target.onMoved = { [unowned self] in movedIDs.append($0) }
-    target.firstResponder = { [unowned self] in self.responder }
     if showsTrash {
       target.showTrash = { [unowned self] in shows += 1 }
     }

@@ -435,17 +435,6 @@
         }
       }
     },
-    "Back" : {
-      "comment" : "The title of the button of the session Trash that shows the session list again.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        }
-      }
-    },
     "Background" : {
       "localizations" : {
         "en" : {

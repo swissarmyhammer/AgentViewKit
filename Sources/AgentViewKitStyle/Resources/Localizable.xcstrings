@@ -11,16 +11,6 @@
         }
       }
     },
-    "Add to Selection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Selection"
-          }
-        }
-      }
-    },
     "Added" : {
       "localizations" : {
         "en" : {
@@ -31,32 +21,12 @@
         }
       }
     },
-    "Are you sure you want to permanently erase the items in the Trash?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you sure you want to permanently erase the items in the Trash?"
-          }
-        }
-      }
-    },
     "Binary" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Binary"
-          }
-        }
-      }
-    },
-    "Cancel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
           }
         }
       }
@@ -81,26 +51,6 @@
         }
       }
     },
-    "Delete" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete"
-          }
-        }
-      }
-    },
-    "Delete Immediately…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete Immediately…"
-          }
-        }
-      }
-    },
     "Deleted" : {
       "localizations" : {
         "en" : {
@@ -121,72 +71,12 @@
         }
       }
     },
-    "Empty Trash" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empty Trash"
-          }
-        }
-      }
-    },
-    "Empty Trash…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empty Trash…"
-          }
-        }
-      }
-    },
-    "Extend Selection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Extend Selection"
-          }
-        }
-      }
-    },
     "Modified" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modified"
-          }
-        }
-      }
-    },
-    "Move to Trash" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move to Trash"
-          }
-        }
-      }
-    },
-    "No item is selected." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No item is selected."
-          }
-        }
-      }
-    },
-    "Put Back" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Put Back"
           }
         }
       }
@@ -221,16 +111,6 @@
         }
       }
     },
-    "Show Trash" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Trash"
-          }
-        }
-      }
-    },
     "Text" : {
       "localizations" : {
         "en" : {
@@ -241,72 +121,12 @@
         }
       }
     },
-    "The Trash does not run this command." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Trash does not run this command."
-          }
-        }
-      }
-    },
-    "The Trash is empty." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Trash is empty."
-          }
-        }
-      }
-    },
-    "The Trash is not shown." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Trash is not shown."
-          }
-        }
-      }
-    },
-    "The click is on no row of the Trash." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The click is on no row of the Trash."
-          }
-        }
-      }
-    },
     "The focus is in a text input." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The focus is in a text input."
-          }
-        }
-      }
-    },
-    "The focus is in the Trash." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The focus is in the Trash."
-          }
-        }
-      }
-    },
-    "The items that you move to the Trash show here." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The items that you move to the Trash show here."
           }
         }
       }
@@ -331,26 +151,6 @@
         }
       }
     },
-    "This item will be deleted immediately. You can’t undo this action." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This item will be deleted immediately. You can’t undo this action."
-          }
-        }
-      }
-    },
-    "Trash Is Empty" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trash Is Empty"
-          }
-        }
-      }
-    },
     "Updates are missing" : {
       "localizations" : {
         "en" : {
@@ -371,16 +171,6 @@
         }
       }
     },
-    "You can’t undo this action." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can’t undo this action."
-          }
-        }
-      }
-    },
     "status-title.label" : {
       "comment" : "The VoiceOver label of a status text: its title, then its explanation.",
       "localizations" : {
@@ -388,107 +178,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
-          }
-        }
-      }
-    },
-    "trash.date-removed" : {
-      "comment" : "The tooltip of the removal line of a row of the Trash, with the date and the time of the removal.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date Removed: %@"
-          }
-        }
-      }
-    },
-    "trash.delete-many.message" : {
-      "comment" : "The message of the alert of Delete Immediately for more than one item.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld item will be deleted immediately. You can’t undo this action."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld items will be deleted immediately. You can’t undo this action."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "trash.delete-many.title" : {
-      "comment" : "The title of the alert of Delete Immediately for more than one item.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Are you sure you want to delete the %lld selected item?"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Are you sure you want to delete the %lld selected items?"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "trash.delete-one.title" : {
-      "comment" : "The title of the alert of Delete Immediately for one item, with its title.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you sure you want to delete “%@”?"
-          }
-        }
-      }
-    },
-    "trash.move-noun-to-trash" : {
-      "comment" : "The title of Move to Trash with the noun of the items of the list, such as Move Task to Trash.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %@ to Trash"
-          }
-        }
-      }
-    },
-    "trash.removed" : {
-      "comment" : "The removal line of a row of the Trash, with the relative time of the removal.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved to Trash %@"
-          }
-        }
-      }
-    },
-    "trash.removed-by" : {
-      "comment" : "The removal line of a row of the Trash, with the relative time and who removed the item.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved to Trash %1$@ by %2$@"
           }
         }
       }

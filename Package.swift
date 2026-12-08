@@ -71,6 +71,9 @@ let editorKitProducts: [Target.Dependency] = [
   // inspector of the kit is an `InspectorView`, and the client models have
   // an inspection (`Sources/AgentViewKit/Inspection/`).
   .product(name: "EditorInspector", package: "EditorKit"),
+  // The shared Trash of the kits: `TrashList`, the Trash commands and the
+  // alerts of Finder. The session Trash and the session list use it.
+  .product(name: "EditorTrash", package: "EditorKit"),
 ]
 
 /// The EditorKit products that the style target links: the shared style and
@@ -269,6 +272,8 @@ let package = Package(
         // The scripted wire agent and the in-memory demo agent of the ACP
         // tests.
         "AgentViewKitDemoSupport",
+        // The Trash commands of the session Trash tests.
+        .product(name: "EditorTrash", package: "EditorKit"),
       ]
         + acpProducts + editorKitTestSupportProducts + gitProducts + folderWatchProducts
         + folderWatchTestSupportProducts,

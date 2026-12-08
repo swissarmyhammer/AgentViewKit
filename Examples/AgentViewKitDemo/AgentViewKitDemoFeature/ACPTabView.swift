@@ -16,7 +16,7 @@ import SwiftUI
 ///
 /// - a sidebar with the ``SessionListView`` of the connection model, or the
 ///   ``SessionTrashView`` of the connection model in its place after Show
-///   Trash, until its Back button,
+///   Trash, until Back (the back control of the Trash, or Command-[),
 /// - the ``AgentThreadView`` of the selected session, the
 ///   ``ContextUsageView`` of the session, the ``RequestDeck`` of the
 ///   session, and a ``PromptInputView``, under the ``RequestDeck`` of the
@@ -307,7 +307,8 @@ struct ACPTabView: View, DemoStartingTab {
   }
 
   /// The session Trash of the connection model of an agent, in place of
-  /// the session list, with a Back button that shows the list again.
+  /// the session list, with Back (the back control of the Trash, or
+  /// Command-[) that shows the list again.
   ///
   /// - Parameter agent: The running agent.
   /// - Returns: The sidebar.

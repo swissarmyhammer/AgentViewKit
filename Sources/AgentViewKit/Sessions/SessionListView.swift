@@ -5,6 +5,7 @@ import EditorCore
 import EditorStyle
 import EditorSwiftUI
 import EditorTheme
+import EditorTrash
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI

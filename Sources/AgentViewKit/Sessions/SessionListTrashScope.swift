@@ -1,7 +1,6 @@
-import AgentViewKitStyle
-import AppKit
 import EditorCommands
 import EditorCommandsUI
+import EditorTrash
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
@@ -28,11 +27,6 @@ import SwiftUI
 
   /// Tells the host that a session went to the Trash, or `nil`.
   var onMoved: ((SessionId) -> Void)?
-
-  /// Gives the first responder of the window of the list, or `nil`. While it
-  /// is a text input that edits, Move to Trash does not run, so Delete and
-  /// Command-Delete keep their text meaning.
-  var firstResponder: () -> NSResponder? = { nil }
 
   /// Moves the session with the id to the Trash: starts
   /// `ConnectionModel.trashSession(_:)`.
@@ -67,8 +61,11 @@ import SwiftUI
 /// The Trash commands of a session list, at the path of the scope around the
 /// list (``SessionListTrashCommands/segment(for:)``).
 ///
-/// Move to Trash and Show Trash are the shared commands of
-/// `AgentViewKitStyle` (`TrashCommands`). The scope is a scope of its own
+/// Move to Trash and Show Trash are the shared commands of EditorKit's
+/// `EditorTrash` (`TrashCommands`). While a text input has the focus, the key
+/// router gives Delete and Command-Delete to the text input
+/// (`keysYieldToTextInput` of Move to Trash), so the keys keep their text
+/// meaning. The scope is a scope of its own
 /// around the scope of the rows, because the row list registers its own
 /// commands at the path of its scope, and only the newest registration at a
 /// path is active. A command of an ancestor scope runs at each scope below
@@ -126,8 +123,7 @@ enum SessionListTrashCommands {
     }
     TrashCommands.registerMoveToTrash(
       noun: noun, at: path, into: &registry,
-      isAvailable: { sessionID(on: $0.context.path) != nil },
-      firstResponder: { [weak target] in target?.firstResponder() }
+      isAvailable: { sessionID(on: $0.context.path) != nil }
     ) { [weak target] invocation in
       guard let target, let id = sessionID(on: invocation.context.path) else { return }
       target.moveToTrash(id)
@@ -202,12 +198,11 @@ struct SessionListTrashScope: ViewModifier {
         AgentScopeAnchor(
           target: target, system: system, path: parentPath?.appending(segment) ?? .root(segment),
           unregister: SessionListTrashCommands.deregister(at:from:),
-          write: { [connection, start, showTrash, onMoved] target, anchor in
+          write: { [connection, start, showTrash, onMoved] target, _ in
             target.connection = connection
             target.start = start
             target.showTrash = showTrash
             target.onMoved = onMoved
-            target.firstResponder = { [weak anchor] in anchor?.window?.firstResponder }
           },
           register: { target, path, registry in
             SessionListTrashCommands.register(target, canTrash: canTrash, at: path, into: &registry)

@@ -5,10 +5,9 @@ import EditorCommandsUI
 /// `CommandSystem.mount(at:by:register:)` (EditorKit §9.12).
 ///
 /// The command mounts of AgentViewKit (`AgentCommandMount`, each
-/// `AgentScopeAnchor`, the mount of an `AgentRowList`) and the mount of a
-/// ``TrashList`` keep one in their coordinator, and the object is the holder
-/// of the path. It is in the style library with `package` access, so that
-/// both libraries use one copy. A host does not see it. Two mounts can
+/// `AgentScopeAnchor`, the mount of an `AgentRowList`) keep one in their
+/// coordinator, and the object is the holder of the path. It is in the style
+/// library with `package` access. A host does not see it. Two mounts can
 /// register at one path: SwiftUI makes a newer view before it dismantles the
 /// older view, and two windows that show one scope have the same paths. The
 /// newest mount registers. When it unmounts while an older mount still holds

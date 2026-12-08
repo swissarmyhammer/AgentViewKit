@@ -5,8 +5,7 @@ import EditorCommandsUI
 /// The one rule of the view kits that tells if a text input has the focus.
 ///
 /// It is in the style library with `package` access, so that AgentViewKit and
-/// the shared views of the style library, such as ``TrashList``, read one
-/// rule. A host does not see it.
+/// the style library read one rule. A host does not see it.
 ///
 /// A text input that has the focus has an editable text view as the first
 /// responder of its window: the field editor of an `NSTextField`, or the
