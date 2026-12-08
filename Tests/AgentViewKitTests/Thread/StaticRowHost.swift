@@ -1,11 +1,13 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommands
 import EditorCommandsUI
 import EditorSwiftUI
 import EditorTestSupport
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
+import Testing
 
 @testable import AgentViewKit
 
@@ -64,6 +66,12 @@ import SwiftUI
   /// rows of a thread are, so its item scopes show their context menus
   /// (card ^y4ym5m4). Set it before ``show(rowsMove:)``.
   var hasCommandScope = false
+
+  /// The EditorKit command system of the row, or `nil` for the system of
+  /// the environment. With a system, a test can give the keyboard focus to
+  /// an item scope of the row (``focus(scope:)``). Set it and
+  /// ``hasCommandScope`` before ``show(rowsMove:)``.
+  var commandSystem: CommandSystem?
 
   /// The decoration of the row, as ``SwiftUI/View/transcriptItemDecoration(_:)``
   /// gives it, or `nil` for no decoration. Set it before
@@ -235,10 +243,46 @@ import SwiftUI
   /// - Parameter rowsMove: Whether the rows of the thread move.
   func show(rowsMove: Bool) {
     let element = row(rowsMove: rowsMove)
-    let row = hasCommandScope ? AnyView(element.agentCommandScope(session: session)) : AnyView(element)
+    var row = hasCommandScope ? AnyView(element.agentCommandScope(session: session)) : AnyView(element)
+    if let commandSystem {
+      row = AnyView(row.commandSystem(commandSystem))
+    }
     hosting.rootView =
       isInScrollView ? AnyView(ScrollView { row }.frame(width: width, height: width)) : row
     layOut()
+  }
+
+  /// Gives the keyboard focus to the outermost live scope of
+  /// ``commandSystem`` whose last segment is `segment`, as a jump or a
+  /// `nav.*` move gives it, and lets SwiftUI give the new focused values to
+  /// the row (``settleFocus()``).
+  ///
+  /// - Parameter segment: The last segment of the path of the scope.
+  /// - Throws: An issue when the host has no command system, when no live
+  ///   scope has the segment, or when the scope does not take the focus.
+  func focus(scope segment: FocusSegment) throws {
+    let system = try #require(commandSystem, "the host has no command system")
+    let paths = system.geometry.livePaths.filter { $0.segments.last == segment }
+    let path = try #require(paths.min { $0.segments.count < $1.segments.count }, "no live scope has the segment")
+    try #require(system.geometry.requestFocus(at: path), "the scope did not take the focus")
+    settleFocus()
+  }
+
+  /// Lays the row out, runs one pass of the main run loop that does not
+  /// wait, and lays the row out again, so SwiftUI gives the focused values
+  /// of a new focus to the row.
+  func settleFocus() {
+    layOut()
+    RunLoop.main.run(mode: .default, before: .distantPast)
+    layOut()
+  }
+
+  /// Takes the keyboard focus from each view of the row: the window becomes
+  /// the first responder. Then SwiftUI gives the new focused values to the
+  /// row (``settleFocus()``).
+  func removeFocus() {
+    window.makeFirstResponder(nil)
+    settleFocus()
   }
 
   /// Opens the context menu at the center of the row, as the right click

@@ -399,9 +399,17 @@ struct TranscriptRowFormChange: Equatable {
 /// showed it.
 ///
 /// Only this modifier reads the focused path. Its body does not evaluate
-/// its content, and it writes the binding only when the focus of the row
-/// changes, so the row evaluates its body only for a change of its own
-/// focus.
+/// its content. It reads the focus of the row when the row mounts, and
+/// again each time that the focused path changes. It writes the binding
+/// only when the value is different from the value of the binding, so the
+/// row evaluates its body only for a change of its own focus.
+///
+/// The body of this modifier still runs again for each mounted row when a
+/// view that publishes the focused path comes into the window or goes out
+/// of it. This cost stays, because a view that reads a focused value must
+/// get it again then. It is acceptable: the body makes only one `onChange`
+/// and compares the segments of one path, and it evaluates no content of
+/// the row.
 struct TranscriptRowFocus: ViewModifier {
   /// The segment of the item scope of the row
   /// (``FoundationModelsACPClient/TranscriptEntry/itemScopeSegment``).
@@ -417,7 +425,7 @@ struct TranscriptRowFocus: ViewModifier {
     content.onChange(
       of: TranscriptRowHolds.hasFocus(itemScope: itemScope, focusedPath: focusedPath), initial: true
     ) { _, isFocused in
-      hasFocus = isFocused
+      if hasFocus != isFocused { hasFocus = isFocused }
     }
   }
 }

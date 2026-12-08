@@ -502,7 +502,8 @@ extension TranscriptEntry {
   /// scope in their own views (``TranscriptMessageView``, ``ToolCallView``).
   /// The default view of each other row kind gets its scope in ``ItemRow``:
   /// the kind of its entry and its row key, such as
-  /// `agentThought:<rowKey>`. The row reads the focused command path, and
+  /// `agentThought:<rowKey>`. The focus modifier of the row
+  /// (``TranscriptRowFocus``) reads the focused command path, and the row
   /// holds its real form while the path has this segment
   /// (``TranscriptRowHolds/hasFocus``).
   var itemScopeSegment: FocusSegment {
