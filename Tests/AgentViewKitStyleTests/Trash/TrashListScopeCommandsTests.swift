@@ -254,4 +254,24 @@ import Testing
     let definition = bed.registry.definition(for: TrashCommandVerb.moveToTrash.id, at: ListBed.listPath)
     #expect(definition?.contextMenu?.group == 0)
   }
+
+  /// A production change that fails this test: the form with the invocation
+  /// has a default group other than the shared default.
+  @Test func theInvocationFormHasTheSharedDefaultGroup() {
+    var registry = CommandRegistry()
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { _ in true }, firstResponder: { nil },
+      perform: { _ in })
+
+    let definition = registry.definition(for: TrashCommandVerb.moveToTrash.id, at: ListBed.listPath)
+    #expect(definition?.contextMenu?.group == TrashCommandVerb.defaultContextMenuGroup)
+  }
+
+  /// A production change that fails this test: Show Trash shows in a context
+  /// menu.
+  @Test func showTrashHasNoContextMenu() {
+    let bed = ListBed()
+
+    #expect(bed.registry.definition(for: TrashCommandVerb.showTrash.id, at: ListBed.listPath)?.contextMenu == nil)
+  }
 }

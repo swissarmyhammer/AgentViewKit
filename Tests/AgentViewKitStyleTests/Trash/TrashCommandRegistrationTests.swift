@@ -14,6 +14,19 @@ import Testing
     #expect(bed.registry.definition(for: verb.id, at: TrashBed.callerPath) != nil)
   }
 
+  /// A production change that fails this test: a command of the Trash list
+  /// leaves the shared default context menu group, or Empty Trash shows in a
+  /// context menu.
+  @Test func theTargetKeepsTheDefaultContextMenuGroup() {
+    let bed = TrashBed()
+
+    for verb in [TrashCommandVerb.putBack, .deleteImmediately] {
+      let definition = bed.registry.definition(for: verb.id, at: TrashBed.callerPath)
+      #expect(definition?.contextMenu?.group == TrashCommandVerb.defaultContextMenuGroup, "\(verb)")
+    }
+    #expect(bed.registry.definition(for: TrashCommandVerb.emptyTrash.id, at: TrashBed.callerPath)?.contextMenu == nil)
+  }
+
   @Test func theTargetDoesNotRegisterMoveToTrash() {
     let bed = TrashBed()
 

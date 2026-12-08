@@ -32,8 +32,9 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   private static let menuGroup = "trash"
 
   /// The context menu group of the trash commands when the caller gives
-  /// none.
-  static let defaultContextMenuGroup = 0
+  /// none. The Trash list's own commands use it, and Move to Trash uses it by
+  /// default.
+  public static let defaultContextMenuGroup = 0
 
   /// The command id of the verb.
   public var id: CommandID { CommandID(rawValue) }
@@ -60,7 +61,7 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   ///
   /// EditorKit gives a command one title for the menu bar and the palette,
   /// so the noun shows in both. A context menu shows ``buttonTitle``, the
-  /// Finder title with no noun (``contextMenuPlacement``). A menu bar title
+  /// Finder title with no noun (``contextMenuPlacement(group:)``). A menu bar title
   /// with no noun needs a menu title of its own in EditorKit.
   ///
   /// - Parameter noun: The noun of the items of the caller, such as
@@ -96,14 +97,9 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
     return MenuPlacement(path: .file, group: Self.menuGroup, order: Double(order))
   }
 
-  /// The place of the verb in a context menu: the verbs that act on the
-  /// selection show there, with the Finder title (``buttonTitle``). Empty
-  /// Trash and Show Trash do not.
-  var contextMenuPlacement: ContextMenuPlacement? {
-    contextMenuPlacement(group: Self.defaultContextMenuGroup)
-  }
-
-  /// The place of the verb in a context menu, in a group of the caller.
+  /// The place of the verb in a context menu, in a group of the caller: the
+  /// verbs that act on the selection show there, with the Finder title
+  /// (``buttonTitle``). Empty Trash and Show Trash do not.
   ///
   /// - Parameter group: The context menu group, for example the last group of
   ///   the caller, as Finder puts Move to Trash in its own last group.

@@ -28,13 +28,14 @@ public enum TrashCommands {
   ///   - registry: The registry to register into.
   ///   - contextMenuGroup: The context menu group of the command in the
   ///     menus of the caller. Finder puts Move to Trash in its own last
-  ///     group. 0 by default.
+  ///     group. ``TrashCommandVerb/defaultContextMenuGroup`` by default.
   ///   - isAvailable: Tells if the list has a selection to move.
   ///   - firstResponder: Gives the first responder of the window of the
   ///     list. The first responder of the key window by default.
   ///   - perform: Moves the selection of the list to the Trash.
   public static func registerMoveToTrash(
-    noun: String?, at path: FocusPath, into registry: inout CommandRegistry, contextMenuGroup: Int = 0,
+    noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
+    contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
     isAvailable: @escaping @MainActor @Sendable () -> Bool,
     firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp.keyWindow?.firstResponder },
     perform: @escaping @MainActor @Sendable () -> Void
@@ -60,13 +61,15 @@ public enum TrashCommands {
   ///   - path: The command scope path of the list.
   ///   - registry: The registry to register into.
   ///   - contextMenuGroup: The context menu group of the command in the
-  ///     menus of the caller. 0 by default.
+  ///     menus of the caller. ``TrashCommandVerb/defaultContextMenuGroup``
+  ///     by default.
   ///   - isAvailable: Tells if the invocation has items to move.
   ///   - firstResponder: Gives the first responder of the window of the
   ///     list. The first responder of the key window by default.
   ///   - perform: Moves the items of the invocation to the Trash.
   public static func registerMoveToTrash(
-    noun: String?, at path: FocusPath, into registry: inout CommandRegistry, contextMenuGroup: Int = 0,
+    noun: String?, at path: FocusPath, into registry: inout CommandRegistry,
+    contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
     isAvailable: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Bool,
     firstResponder: @escaping @MainActor @Sendable () -> NSResponder? = { NSApp.keyWindow?.firstResponder },
     perform: @escaping @MainActor @Sendable (TrashCommandInvocation) -> Void
@@ -86,7 +89,8 @@ public enum TrashCommands {
     at path: FocusPath, into registry: inout CommandRegistry, perform: @escaping @MainActor @Sendable () -> Void
   ) {
     register(
-      .showTrash, noun: nil, at: path, into: &registry, contextMenuGroup: 0, isAvailable: { _ in true },
+      .showTrash, noun: nil, at: path, into: &registry, contextMenuGroup: TrashCommandVerb.defaultContextMenuGroup,
+      isAvailable: { _ in true },
       firstResponder: { nil },
       perform: { _ in perform() })
   }
