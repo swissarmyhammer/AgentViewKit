@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '8280'
+position_column: done
+position_ordinal: ffffffffff8980
 title: 'Status line: a visible sign when the folder is not watched (choice of the user)'
 ---
 `StatusLineModel.watchState` (commit 81676570) tells whether FSEvents gives the changes of the folder: `off`, `notWatched(markerError:)`, `live`, `failed`. The view shows nothing of it now. The coordinator (2026-12-07): the model state is enough for now; a visible sign is a product choice of the user. Build none until the user chooses.
