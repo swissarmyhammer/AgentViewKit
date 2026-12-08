@@ -1,4 +1,5 @@
 @testable import AgentViewKit
+import CoreServices
 import Darwin
 import FolderWatch
 import FolderWatchTestSupport
@@ -156,6 +157,97 @@ import Testing
     let starts = events.startCount
     await model.refresh()
     #expect(events.startCount > starts)
+  }
+
+  /// A fake FSEvents service that refuses each start until the test accepts
+  /// starts, the same as FSEvents that has too many streams and then has
+  /// fewer. An accepted start gives a stream of ``QuietFolderEvents``.
+  nonisolated final class RefusingThenAcceptingEvents: FolderEventService {
+    let quiet = QuietFolderEvents()
+    let accepts = Mutex(false)
+
+    /// Accepts each later start.
+    func acceptStarts() {
+      accepts.withLock { $0 = true }
+    }
+
+    func currentEventID() -> FSEventStreamEventId {
+      quiet.currentEventID()
+    }
+
+    func startStream(
+      watching paths: [String], groupingLatency: Duration, on queue: DispatchQueue,
+      delivering deliver: @escaping @Sendable ([FolderEvent]) -> Void
+    ) -> (any FolderEventStream)? {
+      guard accepts.withLock({ $0 }) else { return nil }
+      return quiet.startStream(watching: paths, groupingLatency: groupingLatency, on: queue, delivering: deliver)
+    }
+
+    func writeMarker(atFolder path: String, keeping access: FolderAccess) {}
+  }
+
+  /// A production change that fails this test: the model keeps the failure
+  /// of a path after a later start of its watch, so the sign stays.
+  @Test func aWatchThatStartsAfterAFailureRemovesTheSign() async throws {
+    let folder = try TemporaryFolder()
+    let events = RefusingThenAcceptingEvents()
+    let watcher = Self.makeWatcher(events)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    guard case .failed = model.watchState else {
+      Issue.record("state \(model.watchState)")
+      return
+    }
+    #expect(StatusLineWatchSign.sign(for: model.watchState) != nil)
+
+    events.acceptStarts()
+    await model.refresh()
+
+    // The read starts the watch and sets the state before it returns, so
+    // the test waits for no event.
+    #expect(model.watchState == .notWatched(markerError: nil))
+    #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
+  }
+
+  /// The state of the line after each set of watch states, with the kept
+  /// marker errors.
+  ///
+  /// - Parameter steps: The state of each watched path at each step.
+  /// - Returns: The state of the line at each step.
+  static func lineStates(after steps: [[String: FolderWatchState]]) -> [StatusLineWatchState] {
+    var errors: [String: FolderMarkerFailure] = [:]
+    return steps.map { states in
+      StatusLineModel.watchState(of: StatusLineModel.keepingMarkerErrors(of: states, in: &errors), failure: nil)
+    }
+  }
+
+  /// A restart of the stream of a shared watcher sets the proof back to no
+  /// error until the next marker. A production change that fails this test:
+  /// the model does not keep the error, so the sign hides and shows again.
+  @Test func aMarkerErrorStaysThroughARestartOfTheStream() {
+    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
+
+    let states = Self.lineStates(after: [["/f": refused], ["/f": .notWatched(nil)], ["/f": refused]])
+
+    #expect(states == Array(repeating: .notWatched(markerError: EPERM), count: 3))
+    #expect(states.allSatisfy { StatusLineWatchSign.sign(for: $0) != nil })
+  }
+
+  @Test func aLiveWatchRemovesTheKeptMarkerError() {
+    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
+
+    let states = Self.lineStates(after: [["/f": refused], ["/f": .live], ["/f": .notWatched(nil)]])
+
+    #expect(states == [.notWatched(markerError: EPERM), .live, .notWatched(markerError: nil)])
+    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
+  }
+
+  @Test func aPathThatIsNotWatchedLosesItsKeptMarkerError() {
+    let refused = FolderWatchState.waitingForFolder(FolderMarkerFailure(code: EROFS))
+
+    let states = Self.lineStates(after: [["/f": refused], [:], ["/f": .waitingForFolder(nil)]])
+
+    #expect(states == [.notWatched(markerError: EROFS), .off, .notWatched(markerError: nil)])
   }
 
   @Test func aRefusedMarkerGivesItsErrorNumber() async throws {

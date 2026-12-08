@@ -25,11 +25,33 @@ import Testing
     .failed(.streamNotStarted(path: failedPath)),
   ]
 
-  /// The sentence before the reason, in each help text.
-  static let lead = "This folder is not watched for changes."
+  /// The value that a lookup in the catalog gives when the catalog has no
+  /// entry for the key. It is not English text, so a missing entry fails a
+  /// test that compares with the catalog.
+  static let missingValue = "<no catalog entry>"
 
-  /// The sentence after the reason, in each help text.
-  static let end = "The status line reads the folder again at the end of each turn."
+  /// The text of a key in the string catalog of the kit, with its
+  /// arguments. A key with no entry gives ``missingValue``.
+  ///
+  /// - Parameters:
+  ///   - key: The key, as the source writes it.
+  ///   - arguments: The values of the `%@` of the key.
+  /// - Returns: The text of the catalog.
+  static func catalogText(_ key: String, _ arguments: String...) -> String {
+    let format = Bundle.module.localizedString(forKey: key, value: missingValue, table: "Localizable")
+    return String(format: format, arguments: arguments.map { $0 as NSString })
+  }
+
+  /// The first sentence of the help of a refused marker.
+  static var markerLead: String {
+    catalogText("The status line cannot prove that this folder is watched, so a change can show late.")
+  }
+
+  /// The first sentence of the help of a watch that could not start.
+  static var failedLead: String { catalogText("This folder is not watched for changes.") }
+
+  /// The last sentence of the help of a watch that could not start.
+  static var failedEnd: String { catalogText("The status line reads the folder again at the end of each turn.") }
 
   // MARK: - The function
 
@@ -47,47 +69,72 @@ import Testing
     #expect(StatusLineWatchSign.sign(for: .notWatched(markerError: nil)) == nil)
   }
 
-  @Test func aFolderOfADifferentOwnerHasASignWithThatReason() throws {
+  /// A refused marker does not stop the watch: the help tells that a change
+  /// can show late, and does not tell that the folder is not watched.
+  @Test func aRefusedMarkerTellsThatAChangeCanShowLateAndWhy() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: EPERM)))
+    let reason = Self.catalogText("You are not the owner of the folder, or the system does not permit the change.")
 
-    #expect(sign.reason == "The folder has a different owner.")
-    #expect(sign.help == "\(Self.lead) The folder has a different owner. \(Self.end)")
+    #expect(sign.reason == reason)
+    #expect(sign.help == "\(Self.markerLead) \(reason)")
+    #expect(sign.label == Self.catalogText("Folder watch not proved"))
+    #expect(!sign.help.contains(Self.failedLead) && !sign.help.contains(Self.failedEnd))
   }
 
   @Test func aFolderOnAReadOnlyVolumeHasASignWithThatReason() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: EROFS)))
 
-    #expect(sign.reason == "The folder is on a read-only volume.")
+    #expect(sign.reason == Self.catalogText("The folder is on a read-only volume."))
   }
 
-  @Test func aFolderWithNoPermissionHasASignWithThatReason() throws {
+  @Test func aFolderAboveThatCannotBeSearchedHasASignWithThatReason() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: EACCES)))
 
-    #expect(sign.reason == "You do not have permission to change the folder.")
+    #expect(sign.reason == Self.catalogText("You do not have permission to open a folder above this folder."))
   }
 
   @Test func aFolderThatIsNotThereHasASignWithThatReason() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: ENOENT)))
 
-    #expect(sign.reason == "The folder is not there.")
+    #expect(sign.reason == Self.catalogText("The folder is not there."))
   }
 
   /// An error with no sentence of its own gives the message of the system.
   @Test func aDifferentMarkerErrorGivesTheMessageOfTheSystem() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .notWatched(markerError: EIO)))
 
-    #expect(sign.reason == "The system refused the watch: \(FolderMarkerFailure(code: EIO).description).")
+    #expect(
+      sign.reason == Self.catalogText("The system gave this error: %@.", FolderMarkerFailure(code: EIO).description))
   }
 
-  @Test func aWatchThatCouldNotStartHasASignWithItsPath() throws {
+  @Test func aWatchThatCouldNotStartTellsThatTheFolderIsNotWatchedAndWhy() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .failed(.streamNotStarted(path: Self.failedPath))))
+    let reason = Self.catalogText(
+      "macOS could not start the watch of %@ and gave no reason. "
+        + "The likely cause is too many FSEvents streams on this Mac.", Self.failedPath)
 
-    #expect(
-      sign.reason
-        == "macOS could not start the watch of \(Self.failedPath) and gave no reason. "
-        + "The likely cause is too many folder watches.")
-    #expect(sign.help.hasPrefix(Self.lead) && sign.help.hasSuffix(Self.end))
-    #expect(sign.label == "Folder not watched")
+    #expect(sign.reason == reason)
+    #expect(sign.help == "\(Self.failedLead) \(reason) \(Self.failedEnd)")
+    #expect(sign.label == Self.catalogText("Folder not watched"))
+  }
+
+  /// Each text of the sign has an entry in the catalog: a lookup gives the
+  /// English text, not ``missingValue``.
+  @Test func eachTextOfTheSignIsInTheCatalog() {
+    let keys = [
+      "Folder not watched", "Folder watch not proved", "This folder is not watched for changes.",
+      "The status line cannot prove that this folder is watched, so a change can show late.",
+      "The status line reads the folder again at the end of each turn.",
+      "You are not the owner of the folder, or the system does not permit the change.",
+      "You do not have permission to open a folder above this folder.", "The folder is on a read-only volume.",
+      "The folder is not there.", "The system gave this error: %@.",
+      "macOS could not start the watch of %@ and gave no reason. "
+        + "The likely cause is too many FSEvents streams on this Mac.",
+    ]
+
+    for key in keys {
+      #expect(Bundle.module.localizedString(forKey: key, value: Self.missingValue, table: "Localizable") == key)
+    }
   }
 
   @Test func theSymbolOfTheSignIsAnSFSymbol() throws {
@@ -129,11 +176,32 @@ import Testing
   ///
   /// - Parameter state: The watch state.
   /// - Returns: The line.
-  static func line(_ state: StatusLineWatchState) -> some View {
+  static func line(
+    _ state: StatusLineWatchState, definition: StatusLineDefinition = StatusLines.defaultDefinition
+  ) -> some View {
     var input = StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd)
     input.watchState = state
-    return StatusLineContent(
-      input: input, definition: StatusLines.defaultDefinition, path: [], rootTitle: nil, select: { _ in })
+    return StatusLineContent(input: input, definition: definition, path: [], rootTitle: nil, select: { _ in })
+  }
+
+  /// A production change that fails this test: the view puts the sign at a
+  /// different place than ``StatusLineWatchSign/position(in:)``, such as at
+  /// the end of the line.
+  @Test func theSignComesDirectlyAfterTheDirectoryModule() async throws {
+    var definition = StatusLines.defaultDefinition
+    definition.format = try StatusLineFormat(parsing: "$directory $session")
+    let line = Self.line(.notWatched(markerError: EROFS), definition: definition)
+
+    let identifiers = await ControlProbe.read(StatusLineView.identifier, in: line) { line in
+      accessibilitySubtree(of: line).dropFirst().compactMap(accessibilityIdentifier(of:))
+    }
+
+    let order = try #require(identifiers).filter { $0.hasPrefix(StatusLineView.moduleIdentifierPrefix) }
+    #expect(
+      order == [
+        StatusLineView.identifier(for: .directory), StatusLineWatchSign.identifier,
+        StatusLineView.identifier(for: .session),
+      ], "identifiers \(order)")
   }
 
   /// A production change that fails this test: the view shows the sign for

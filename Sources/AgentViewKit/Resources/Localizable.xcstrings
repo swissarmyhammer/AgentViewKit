@@ -1018,12 +1018,23 @@
       }
     },
     "Folder not watched" : {
-      "comment" : "The VoiceOver label of the warning sign of the status line.",
+      "comment" : "The VoiceOver label of the warning sign of the status line when the folder is not watched.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Folder not watched"
+          }
+        }
+      }
+    },
+    "Folder watch not proved" : {
+      "comment" : "The VoiceOver label of the warning sign of the status line when a change can show late.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder watch not proved"
           }
         }
       }
@@ -3105,17 +3116,6 @@
         }
       }
     },
-    "The folder has a different owner." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The folder has a different owner."
-          }
-        }
-      }
-    },
     "The folder is not there." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line.",
       "localizations" : {
@@ -3458,8 +3458,19 @@
         }
       }
     },
+    "The status line cannot prove that this folder is watched, so a change can show late." : {
+      "comment" : "The first sentence of the tooltip of the status line sign when a change can show late.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The status line cannot prove that this folder is watched, so a change can show late."
+          }
+        }
+      }
+    },
     "The status line reads the folder again at the end of each turn." : {
-      "comment" : "The last sentence of the tooltip of the warning sign of the status line.",
+      "comment" : "The last sentence of the tooltip of the status line sign when the folder is not watched.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3469,13 +3480,13 @@
         }
       }
     },
-    "The system refused the watch: %@." : {
+    "The system gave this error: %@." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line: the message of the system.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The system refused the watch: %@."
+            "value" : "The system gave this error: %@."
           }
         }
       }
@@ -3711,7 +3722,7 @@
       }
     },
     "This folder is not watched for changes." : {
-      "comment" : "The first sentence of the tooltip of the warning sign of the status line.",
+      "comment" : "The first sentence of the tooltip of the status line sign when the folder is not watched.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4177,13 +4188,24 @@
         }
       }
     },
-    "You do not have permission to change the folder." : {
+    "You are not the owner of the folder, or the system does not permit the change." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You do not have permission to change the folder."
+            "value" : "You are not the owner of the folder, or the system does not permit the change."
+          }
+        }
+      }
+    },
+    "You do not have permission to open a folder above this folder." : {
+      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do not have permission to open a folder above this folder."
           }
         }
       }
@@ -4373,13 +4395,13 @@
         }
       }
     },
-    "macOS could not start the watch of %@ and gave no reason. The likely cause is too many folder watches." : {
+    "macOS could not start the watch of %@ and gave no reason. The likely cause is too many FSEvents streams on this Mac." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line: the path of the folder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS could not start the watch of %@ and gave no reason. The likely cause is too many folder watches."
+            "value" : "macOS could not start the watch of %@ and gave no reason. The likely cause is too many FSEvents streams on this Mac."
           }
         }
       }

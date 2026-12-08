@@ -73,6 +73,10 @@ import os
   /// the error of each.
   @ObservationIgnored private var failedPaths: [String: FolderWatchError] = [:]
 
+  /// The last marker error of each watched path, until the path is live or
+  /// is not watched (``keepingMarkerErrors(of:in:)``).
+  @ObservationIgnored private var markerErrors: [String: FolderMarkerFailure] = [:]
+
   /// The count of the changes of the followed folder: a watch that a
   /// different folder started is not kept.
   @ObservationIgnored private var followCount = 0
@@ -326,8 +330,43 @@ import os
   private func updateWatchState() {
     // The lowest path gives one error in each order of the paths.
     let failure = failedPaths.min { $0.key < $1.key }?.value
-    let state = Self.watchState(of: watches.values.map(\.state), failure: failure)
+    let states = Self.keepingMarkerErrors(of: watches.mapValues(\.state), in: &markerErrors)
+    let state = Self.watchState(of: states, failure: failure)
     if state != watchState { watchState = state }
+  }
+
+  /// Gives each state of a watch the last marker error of its path.
+  ///
+  /// Each restart of the stream of a shared watcher, such as when another
+  /// session watches a folder, sets each proof back to "not watched" with no
+  /// error, until the next marker gives the error again. The error of a path
+  /// thus stays until the path is live or is not watched, so that the warning
+  /// sign of the line does not hide and show again (``StatusLineWatchSign``).
+  ///
+  /// - Parameters:
+  ///   - states: The state of each watched path.
+  ///   - errors: The last marker error of each path. The function updates it.
+  /// - Returns: The states, with the kept error in place of no error.
+  static func keepingMarkerErrors(
+    of states: [String: FolderWatchState], in errors: inout [String: FolderMarkerFailure]
+  ) -> [FolderWatchState] {
+    errors = errors.filter { states[$0.key] != nil }
+    var kept: [FolderWatchState] = []
+    for (path, state) in states {
+      switch state {
+      case .live:
+        errors[path] = nil
+        kept.append(state)
+      case .notWatched(let failure?), .waitingForFolder(let failure?):
+        errors[path] = failure
+        kept.append(state)
+      case .notWatched(nil):
+        kept.append(.notWatched(errors[path]))
+      case .waitingForFolder(nil):
+        kept.append(.waitingForFolder(errors[path]))
+      }
+    }
+    return kept
   }
 
   /// Joins the states of the watches into one state of the line.

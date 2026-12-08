@@ -2,22 +2,24 @@ import Darwin
 import FolderWatch
 import Foundation
 
-/// The warning sign of the status line when the folder is not watched for a
-/// reason that stays (card ^s6w9zbk).
+/// The warning sign of the status line when the changes of the folder can
+/// show late for a reason that stays (card ^s6w9zbk).
 ///
 /// ``sign(for:)`` is the one place that decides whether the line shows the
 /// sign, and its words. The line shows a small symbol after the modules of
 /// the folder and of git, in the secondary color, with ``help`` as its
-/// tooltip and its accessibility value. The help tells that the folder is
-/// not watched, and why: the reason comes from the state.
+/// tooltip and its accessibility value. The help tells the state, and why:
+/// the reason comes from the state.
 ///
 /// - ``StatusLineWatchState/failed(_:)`` shows the sign: FSEvents could not
-///   start the watch, and the line reads the folder only at the end of each
-///   turn.
+///   start the watch, so the folder is not watched, and the line reads the
+///   folder only at the end of each turn.
 /// - ``StatusLineWatchState/notWatched(markerError:)`` with an error shows the
 ///   sign: the system refused the marker of the folder, for example for a
-///   folder of a different owner or on a read-only volume. That stays for the
-///   whole session.
+///   folder of a different owner or on a read-only volume. The stream still
+///   watches the folder and the line reads at each event, but no event can
+///   prove the watch, so a change can show late. That stays for the whole
+///   session.
 /// - ``StatusLineWatchState/notWatched(markerError:)`` with no error shows no
 ///   sign: it is normal for some seconds after each start of a watch.
 /// - ``StatusLineWatchState/off`` and ``StatusLineWatchState/live`` show no
@@ -35,30 +37,27 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// The accessibility label of the sign, such as "Folder not watched".
   public let label: String
 
-  /// Why the folder is not watched, such as "The folder has a different
-  /// owner."
+  /// The reason of the state, such as "The folder is on a read-only
+  /// volume."
   public let reason: String
 
-  /// The tooltip and the accessibility value of the sign: that the folder
-  /// is not watched, ``reason``, and when the line reads the folder.
+  /// The tooltip and the accessibility value of the sign: the state,
+  /// ``reason``, and for a folder that is not watched, when the line reads
+  /// the folder.
   public let help: String
 
-  /// Makes a sign with the symbol of the kit and a reason.
+  /// Makes a sign with the symbol of the kit.
   ///
-  /// - Parameter reason: Why the folder is not watched.
-  init(reason: String) {
+  /// - Parameters:
+  ///   - label: The accessibility label.
+  ///   - lead: The sentence that tells the state.
+  ///   - reason: The reason of the state.
+  ///   - end: The sentence after the reason, or `nil` for none.
+  init(label: String, lead: String, reason: String, end: String? = nil) {
     symbolName = AgentSymbol.folderNotWatched
-    label = String(
-      localized: "Folder not watched", bundle: .module,
-      comment: "The VoiceOver label of the warning sign of the status line.")
+    self.label = label
     self.reason = reason
-    let lead = String(
-      localized: "This folder is not watched for changes.", bundle: .module,
-      comment: "The first sentence of the tooltip of the warning sign of the status line.")
-    let end = String(
-      localized: "The status line reads the folder again at the end of each turn.", bundle: .module,
-      comment: "The last sentence of the tooltip of the warning sign of the status line.")
-    help = [lead, reason, end].joined(separator: " ")
+    help = [lead, reason, end].compactMap(\.self).joined(separator: " ")
   }
 
   /// The sign of a watch state, or `nil` for no sign. This function is the
@@ -73,9 +72,27 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
     case .off, .live, .notWatched(markerError: nil):
       nil
     case .notWatched(markerError: let code?):
-      StatusLineWatchSign(reason: reason(ofMarkerError: code))
+      StatusLineWatchSign(
+        label: String(
+          localized: "Folder watch not proved", bundle: .module,
+          comment: "The VoiceOver label of the warning sign of the status line when a change can show late."),
+        lead: String(
+          localized: "The status line cannot prove that this folder is watched, so a change can show late.",
+          bundle: .module,
+          comment: "The first sentence of the tooltip of the status line sign when a change can show late."),
+        reason: reason(ofMarkerError: code))
     case .failed(let error):
-      StatusLineWatchSign(reason: reason(of: error))
+      StatusLineWatchSign(
+        label: String(
+          localized: "Folder not watched", bundle: .module,
+          comment: "The VoiceOver label of the warning sign of the status line when the folder is not watched."),
+        lead: String(
+          localized: "This folder is not watched for changes.", bundle: .module,
+          comment: "The first sentence of the tooltip of the status line sign when the folder is not watched."),
+        reason: reason(of: error),
+        end: String(
+          localized: "The status line reads the folder again at the end of each turn.", bundle: .module,
+          comment: "The last sentence of the tooltip of the status line sign when the folder is not watched."))
     }
   }
 
@@ -92,19 +109,24 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
     return last + 1
   }
 
-  /// Why the system refused the marker of the folder.
+  /// Why the system refused the marker of the folder. The marker reads the
+  /// access of the folder (`stat`) and writes its mode again (`chmod`).
   ///
   /// - Parameter code: The error number of the system, such as `EPERM`.
   /// - Returns: The reason, as one sentence.
   static func reason(ofMarkerError code: Int32) -> String {
     switch code {
     case EPERM:
+      // `chmod` gives EPERM for a folder of a different owner, and also for a
+      // refusal of the sandbox, of System Integrity Protection, or of an
+      // immutable flag.
       String(
-        localized: "The folder has a different owner.", bundle: .module,
+        localized: "You are not the owner of the folder, or the system does not permit the change.", bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line.")
     case EACCES:
+      // `stat` and `chmod` give EACCES when a folder above cannot be searched.
       String(
-        localized: "You do not have permission to change the folder.", bundle: .module,
+        localized: "You do not have permission to open a folder above this folder.", bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line.")
     case EROFS:
       String(
@@ -116,7 +138,7 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
         comment: "The reason in the tooltip of the warning sign of the status line.")
     default:
       String(
-        localized: "The system refused the watch: \(FolderMarkerFailure(code: code).description).",
+        localized: "The system gave this error: \(FolderMarkerFailure(code: code).description).",
         bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line: the message of the system.")
     }
@@ -130,8 +152,10 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
     switch error {
     case .streamNotStarted(let path):
       String(
-        localized:
-          "macOS could not start the watch of \(path) and gave no reason. The likely cause is too many folder watches.",
+        localized: """
+          macOS could not start the watch of \(path) and gave no reason. \
+          The likely cause is too many FSEvents streams on this Mac.
+          """,
         bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line: the path of the folder.")
     }
