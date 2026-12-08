@@ -12,7 +12,7 @@ import Testing
 /// Tests for the text input rule of the standard Mac keys of a thread in a
 /// window (decision of the user, 2026-12-07): the mount of the thread scope
 /// gives the path of the text input that has the focus to its target, so
-/// Option-Command-Right Arrow stays the key of the composer while the
+/// Option-Shift-Command-Right Arrow stays the key of the composer while the
 /// composer has the focus.
 ///
 /// Each test mounts a thread with a composer, sends one message, and moves
@@ -36,9 +36,9 @@ import Testing
 
   /// A production change that fails this test: the mount of the thread scope
   /// does not give the path of the composer in edit to its target, so
-  /// Option-Command-Right Arrow expands the rows in place of the key of the
-  /// composer.
-  @Test func optionCommandRightArrowWithTheComposerInEditIsNotTaken() async throws {
+  /// Option-Shift-Command-Right Arrow expands the rows in place of the key of
+  /// the composer.
+  @Test func theExpandAllKeyWithTheComposerInEditIsNotTaken() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
@@ -49,16 +49,16 @@ import Testing
     harness.render()
 
     let resolution = system.registry.resolveKey(
-      AgentKeymap.toggleExpandAll.asSequence, mode: .cua,
+      StandardChords.expandAll.asSequence, mode: .cua,
       at: AgentCommandScopeHostedTests.path(of: session.model))
 
     #expect(resolution == .unbound)
   }
 
-  /// A production change that fails this test: Option-Command-Right Arrow
-  /// does not resolve to Expand or Collapse All when no text input has the
-  /// focus.
-  @Test func optionCommandRightArrowWithNoTextInputResolvesToToggleExpandAll() async throws {
+  /// A production change that fails this test: Option-Shift-Command-Right
+  /// Arrow does not resolve to Expand or Collapse All when no text input has
+  /// the focus.
+  @Test func theExpandAllKeyWithNoTextInputResolvesToToggleExpandAll() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
@@ -68,7 +68,7 @@ import Testing
     harness.render()
     let path = AgentCommandScopeHostedTests.path(of: session.model)
 
-    let resolution = system.registry.resolveKey(AgentKeymap.toggleExpandAll.asSequence, mode: .cua, at: path)
+    let resolution = system.registry.resolveKey(StandardChords.expandAll.asSequence, mode: .cua, at: path)
 
     #expect(resolution == .command(AgentCommandVerb.toggleExpandAll.id, scope: path))
   }

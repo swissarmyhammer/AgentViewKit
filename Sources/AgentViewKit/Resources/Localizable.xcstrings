@@ -2029,6 +2029,16 @@
         }
       }
     },
+    "Requests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requests"
+          }
+        }
+      }
+    },
     "Required" : {
       "localizations" : {
         "en" : {
@@ -2306,6 +2316,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Session Options"
+          }
+        }
+      }
+    },
+    "Session Path" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session Path"
           }
         }
       }
@@ -3973,6 +3993,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tools"
+          }
+        }
+      }
+    },
+    "Transcript" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcript"
           }
         }
       }

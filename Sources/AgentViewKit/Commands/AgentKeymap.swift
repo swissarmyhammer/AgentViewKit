@@ -2,45 +2,60 @@ import EditorCommands
 
 /// The default keys of the agent commands (plan.md §4.1, §11 decision 14).
 ///
-/// | Key | `StandardChords` | Verb |
-/// | --- | --- | --- |
-/// | Command-Return | `submitNow` | ``AgentCommandVerb/send`` |
-/// | Command-Period, Escape | `stop`, `leave` | ``AgentCommandVerb/cancel`` |
-/// | Control-Command-C | `copyItemAsText` | ``AgentCommandVerb/copyThread`` |
-/// | Control-Shift-Command-C | | ``AgentCommandVerb/copyMessage`` |
-/// | Control-Command-Up Arrow | `previousItem` | ``AgentCommandVerb/jumpToPrevious`` |
-/// | Control-Command-Down Arrow | `nextItem` | ``AgentCommandVerb/jumpToNext`` |
-/// | Control-Command-[ | `previousWaiting` | ``AgentCommandVerb/previousRequest`` |
-/// | Control-Command-] | `nextWaiting` | ``AgentCommandVerb/nextRequest`` |
-/// | Control-Command-Left Arrow | | ``AgentCommandVerb/goToParent`` |
-/// | Control-Command-Right Arrow | | ``AgentCommandVerb/openChild`` |
-/// | Control-Option-Command-[ | | ``AgentCommandVerb/previousSibling`` |
-/// | Control-Option-Command-] | | ``AgentCommandVerb/nextSibling`` |
-/// | Shift-Command-O | | ``AgentCommandVerb/jumpToSession`` |
-/// | Option-Command-Right Arrow | | ``AgentCommandVerb/toggleExpandAll`` |
-/// | Command-G | | ``AgentCommandVerb/findNextHit`` |
-/// | Shift-Command-G | | ``AgentCommandVerb/findPreviousHit`` |
-/// | Escape | `leave` | ``AgentCommandVerb/clearSearchHits`` |
+/// | Key: CUA, Vim, Emacs | `StandardChords` | Scope | Verb |
+/// | --- | --- | --- | --- |
+/// | Command-Return | `submitNow` | thread | ``AgentCommandVerb/send`` |
+/// | Command-Period, Escape | `stop`, `leave` | thread | ``AgentCommandVerb/cancel`` |
+/// | Escape | `leave` | thread | ``AgentCommandVerb/clearSearchHits`` |
+/// | Shift-Command-O | | thread | ``AgentCommandVerb/jumpToSession`` |
+/// | Command-G | | thread | ``AgentCommandVerb/findNextHit`` |
+/// | Shift-Command-G | | thread | ``AgentCommandVerb/findPreviousHit`` |
+/// | Option-Shift-Command-Right Arrow | `expandAll` | thread | ``AgentCommandVerb/toggleExpandAll`` |
+/// | Up Arrow, k, Control-P | `previousKeys` | transcript | ``AgentCommandVerb/jumpToPrevious`` |
+/// | Down Arrow, j, Control-N | `nextKeys` | transcript | ``AgentCommandVerb/jumpToNext`` |
+/// | End, G, Meta-> | `lastKeys` | transcript | ``AgentCommandVerb/scrollToBottom`` |
+/// | Left Arrow, h, Control-B | `backKeys` | request deck | ``AgentCommandVerb/previousRequest`` |
+/// | Right Arrow, l, Control-F | `forwardKeys` | request deck | ``AgentCommandVerb/nextRequest`` |
+/// | Left Arrow, h, Control-B | `backKeys` | session path | ``AgentCommandVerb/goToParent`` |
+/// | Right Arrow, l, Control-F | `forwardKeys` | session path | ``AgentCommandVerb/openChild`` |
+/// | Up Arrow, k, Control-P | `previousKeys` | session path | ``AgentCommandVerb/previousSibling`` |
+/// | Down Arrow, j, Control-N | `nextKeys` | session path | ``AgentCommandVerb/nextSibling`` |
 ///
 /// The kit uses the standard Mac keys of Finder, Mail, Notes and Messages
 /// (decision of the user, 2026-12-07). A key keeps its text meaning in a text
-/// field. While a text input in the scope of a command has the focus, the
-/// command is not available, and the key goes on to the text input. The kit
-/// command of a key gets the key in a list, a card or an attachment. The keys
-/// of the other scopes of the kit are ``open``, ``openWithDownArrow``,
-/// ``revealInFinder``, ``save`` and ``close``.
+/// field. The kit command of a key gets the key in a list, a card or an
+/// attachment. The keys of the other scopes of the kit are ``open``,
+/// ``openWithDownArrow``, ``revealInFinder``, ``save`` and ``close``.
+///
+/// A navigation key moves the focus in the list that has the focus. It is the
+/// key of the keymap in use: the arrows in CUA, the letters in Vim and the
+/// motion keys in Emacs (`StandardChords`). The keys bind at the scope of the
+/// list (``AgentKeyScope``): the transcript, the request deck or the session
+/// path, so no chain of scopes binds one key to two verbs. No navigation key
+/// binds at the thread scope, so the composer keeps its arrows. While a text
+/// view has the focus, the key router of EditorKit gives each navigation key
+/// to the text view first: an arrow or an Emacs key moves the caret, and a
+/// Vim letter types. The `nav.*` commands of the window use the same keys. A
+/// verb nearer to the focus takes the key first. When the verb is not
+/// available, for example Previous Prompt at the first prompt, the key goes
+/// on to `nav.*`. Previous and Next Prompt and Scroll to Bottom scroll the
+/// transcript, and do not move the focus.
+///
+/// Copy Thread and Copy Message have no key. Each binds the standard role
+/// `std.copy` (``copyRoleScopes``): Edit > Copy (Command-C) runs the role at
+/// the focus. A text view takes Copy itself, so Command-C still copies the
+/// selected text. A binding of Command-C would go to the key router before the
+/// text view, so the kit binds no Command-C.
+///
+/// Expand or Collapse All has one key, the Expand All key of Notes. The verb
+/// expands each row, or collapses each row when all rows are expanded. Thus
+/// the Collapse All key (`StandardChords.collapseAll`) does not run it: that
+/// key would expand while one row is collapsed. Option-Command-Right Arrow
+/// stays the key of EditorKit that expands one section.
 ///
 /// A verb of ``textInputVerbs`` is not available while a text input in its
 /// scope has the focus, so its key goes on to the text input
 /// (``TextInputFocus``). A text input outside the scope does not stop it.
-///
-/// The keys of the shared table of EditorKit, AgentViewKit and KanbanViewKit
-/// (D137) are `StandardChords` constants, so this type holds no chord text of
-/// its own for them. The keys of the session tree are chords of this type.
-/// The keys of the prompts and of the requests are `StandardChords`
-/// constants. These keys do not change (decision of the user, 2026-12-07).
-/// The shared table names no chord for Copy Message, so
-/// ``controlShiftCommandC`` is a chord of this type.
 ///
 /// Command-G and Shift-Command-G are the find keys of the Mac (D137 (a),
 /// TestudoApp D207 (f)). The find verbs are not available while a text input
@@ -48,22 +63,20 @@ import EditorCommands
 /// `StandardChords` has no find key but Command-F, so ``findNextHit`` and
 /// ``findPreviousHit`` are chords of this type.
 ///
-/// Expand or Collapse All has one key. The verb expands each row, or
-/// collapses each row when all rows are expanded, so a second key such as
-/// Option-Command-Left Arrow would also expand.
-///
 /// Escape is the first key of Clear Search Hits and the second key of Stop.
 /// A scope binds the first key of each verb before the other keys, so with
 /// search hits Escape clears the hits, and with no hits it stops the agent
 /// (TestudoApp D207 (f)).
 ///
-/// The definition of each command carries the first key of its verb in
-/// `keys[.cua]`, so a menu shows that key. When an ``AgentCommandScope``
-/// registers the definitions, `CommandRegistry.register` binds these keys in
-/// the CUA layer of the scope. The scope binds each other key of a verb with
-/// `bindKey`, with the command id as the source of the binding. Thus Stop
-/// shows Command-Period in the menu, and Escape also stops the agent when
-/// the thread or the composer has the focus.
+/// The definition of each command at the thread scope carries the first CUA
+/// key of its verb, so a menu shows that key (``definitionKey(of:)``). When
+/// an ``AgentCommandScope`` registers the definitions,
+/// `CommandRegistry.register` binds these keys at the thread scope. The scope
+/// binds each other key (``secondaryBindings``) with `bindKey`, with the
+/// command id as the source of the binding, at the thread scope or at the
+/// scope of the list of the verb. A menu reads the key of a row from the
+/// walk of the key at the focus, so it shows the Up Arrow of Previous Prompt
+/// while the transcript has the focus.
 ///
 /// The keys use the EditorKit chord spelling, with the modifier glyphs in the
 /// order `⌃⌥⇧⌘`. A key that the focused view uses first, such as Return in
@@ -72,11 +85,8 @@ public nonisolated enum AgentKeymap {
   /// The modifier glyph of Command.
   private static let command = "⌘"
 
-  /// The modifier glyphs of Option-Command.
-  private static let optionCommand = "⌥⌘"
-
-  /// The modifier glyphs of Control-Command.
-  private static let controlCommand = "⌃⌘"
+  /// The keymap modes of EditorKit, in the order that a scope binds them.
+  static let modes: [KeymapMode] = [.cua, .vim, .emacs]
 
   /// The chord of a named key with modifiers.
   ///
@@ -88,29 +98,18 @@ public nonisolated enum AgentKeymap {
     KeyChord(modifiers + key.rawValue)
   }
 
-  /// The Control-Shift-Command-C chord of Copy Message: Copy Thread
-  /// (`StandardChords.copyItemAsText`) with Shift. Command-C stays the Copy
-  /// of the system Edit menu and of the text views.
-  public static let controlShiftCommandC: KeyChord = "⌃⇧⌘C"
-
-  /// The chord of Go to Parent Session: Control-Command-Left Arrow.
-  public static let parentSession = chord(controlCommand, .leftArrow)
-
-  /// The chord of Open Child Session: Control-Command-Right Arrow.
-  public static let childSession = chord(controlCommand, .rightArrow)
-
-  /// The chord of Previous Sibling Session: Control-Option-Command-[.
-  public static let previousSibling: KeyChord = "⌃⌥⌘["
-
-  /// The chord of Next Sibling Session: Control-Option-Command-].
-  public static let nextSibling: KeyChord = "⌃⌥⌘]"
+  /// The key table of a Mac key: the chord in the CUA layer, which also
+  /// serves the Vim and the Emacs keymap after their own layers.
+  ///
+  /// - Parameter chord: The chord.
+  /// - Returns: The table.
+  private static func mac(_ chord: KeyChord) -> [KeymapMode: KeyChord] {
+    [.cua: chord]
+  }
 
   /// The chord of Jump to Session: Shift-Command-O, the Open Quickly key of
   /// Xcode.
   public static let jumpToSession: KeyChord = "⇧⌘O"
-
-  /// The chord of Expand or Collapse All: Option-Command-Right Arrow.
-  public static let toggleExpandAll = chord(optionCommand, .rightArrow)
 
   /// The chord of Open: Command-O.
   public static let open: KeyChord = "⌘O"
@@ -135,26 +134,45 @@ public nonisolated enum AgentKeymap {
   /// of the Mac (D137 (a)).
   public static let findPreviousHit: KeyChord = "⇧⌘G"
 
-  /// The default chords of each verb that has keys. The first chord is the
-  /// chord that a menu shows.
-  public static let defaultChords: [AgentCommandVerb: [KeyChord]] = [
-    .send: [StandardChords.submitNow],
-    .cancel: [StandardChords.stop, StandardChords.leave],
-    .copyThread: [StandardChords.copyItemAsText],
-    .copyMessage: [controlShiftCommandC],
-    .jumpToPrevious: [StandardChords.previousItem],
-    .jumpToNext: [StandardChords.nextItem],
-    .previousRequest: [StandardChords.previousWaiting],
-    .nextRequest: [StandardChords.nextWaiting],
-    .goToParent: [parentSession],
-    .openChild: [childSession],
-    .previousSibling: [previousSibling],
-    .nextSibling: [nextSibling],
-    .jumpToSession: [jumpToSession],
-    .toggleExpandAll: [toggleExpandAll],
-    .findNextHit: [findNextHit],
-    .findPreviousHit: [findPreviousHit],
-    .clearSearchHits: [StandardChords.leave],
+  /// The default keys of each verb that has keys: the scope where they bind,
+  /// and one key table for each key. This is the one place of the choice of
+  /// the keys.
+  public static let defaultKeys: [AgentCommandVerb: AgentVerbKeys] = [
+    .send: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.submitNow)]),
+    .cancel: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.stop), mac(StandardChords.leave)]),
+    .jumpToPrevious: AgentVerbKeys(scope: .transcript, tables: [StandardChords.previousKeys]),
+    .jumpToNext: AgentVerbKeys(scope: .transcript, tables: [StandardChords.nextKeys]),
+    .scrollToBottom: AgentVerbKeys(scope: .transcript, tables: [StandardChords.lastKeys]),
+    .previousRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.backKeys]),
+    .nextRequest: AgentVerbKeys(scope: .requestDeck, tables: [StandardChords.forwardKeys]),
+    .goToParent: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.backKeys]),
+    .openChild: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.forwardKeys]),
+    .previousSibling: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.previousKeys]),
+    .nextSibling: AgentVerbKeys(scope: .sessionPath, tables: [StandardChords.nextKeys]),
+    .jumpToSession: AgentVerbKeys(scope: .thread, tables: [mac(jumpToSession)]),
+    .toggleExpandAll: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.expandAll)]),
+    .findNextHit: AgentVerbKeys(scope: .thread, tables: [mac(findNextHit)]),
+    .findPreviousHit: AgentVerbKeys(scope: .thread, tables: [mac(findPreviousHit)]),
+    .clearSearchHits: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.leave)]),
+  ]
+
+  /// The CUA chords of each verb that has keys, in the order of its key
+  /// tables. For a verb at the thread scope, the first chord is the chord
+  /// that its definition carries (``definitionKey(of:)``). A verb at a list
+  /// scope has no key in its definition: a menu shows its key from the walk
+  /// of the key at the focus, while the list has the focus.
+  public static var defaultChords: [AgentCommandVerb: [KeyChord]] {
+    defaultKeys.mapValues { $0.tables.compactMap { $0[.cua] } }
+  }
+
+  /// The scope where each copy verb binds the standard role `std.copy`.
+  ///
+  /// Copy Thread binds at the thread scope. Copy Message binds at the
+  /// transcript and copies the message of the focused path. Both bindings
+  /// offer the role (`ClaimPolicy.offers`): at a row that is not a message,
+  /// Copy Message is not available, and Edit > Copy goes on to Copy Thread.
+  static let copyRoleScopes: [AgentCommandVerb: AgentKeyScope] = [
+    .copyThread: .thread, .copyMessage: .transcript,
   ]
 
   /// The verbs whose keys keep their text meaning: a verb of the set is not
@@ -162,63 +180,116 @@ public nonisolated enum AgentKeymap {
   /// (``TextInputFocus/availability(in:editingPath:)``).
   static let textInputVerbs: Set<AgentCommandVerb> = [.jumpToSession, .toggleExpandAll]
 
-  /// The default keymap: each chord of ``defaultChords`` bound to the
-  /// command id of its verb.
-  public static let defaultKeymap: Keymap = {
-    var keymap = Keymap()
-    for (verb, chord) in sortedChords {
-      keymap.bind(chord.asSequence, to: .command(verb.id))
+  /// The key that the definition of `verb` carries, so that a menu shows it:
+  /// the CUA chord of the first key table of a verb at the thread scope.
+  ///
+  /// - Parameter verb: The verb.
+  /// - Returns: The chord, or `nil` for a verb with no key at the thread
+  ///   scope.
+  static func definitionKey(of verb: AgentCommandVerb) -> KeyChord? {
+    guard let keys = defaultKeys[verb], keys.scope == .thread else { return nil }
+    return keys.tables.first?[.cua]
+  }
+
+  /// Each default binding, in the order of the verbs, of the key tables of a
+  /// verb, and of the ``modes``.
+  static var bindings: [AgentKeyBinding] {
+    AgentCommandVerb.allCases.flatMap { verb -> [AgentKeyBinding] in
+      guard let keys = defaultKeys[verb] else { return [] }
+      return keys.tables.flatMap { table in
+        modes.compactMap { mode in
+          table[mode].map { AgentKeyBinding(verb: verb, scope: keys.scope, mode: mode, chord: $0) }
+        }
+      }
     }
-    return keymap
-  }()
-
-  /// The entries of ``defaultChords`` in the order that a scope binds them:
-  /// the first chord of each verb in the order of the verbs, then
-  /// ``secondaryChords``. Thus the bindings have a stable order, and Escape
-  /// offers ``AgentCommandVerb/clearSearchHits`` before
-  /// ``AgentCommandVerb/cancel``, as in a scope.
-  static var sortedChords: [(verb: AgentCommandVerb, chord: KeyChord)] {
-    chords { Array($0.prefix(1)) } + secondaryChords
   }
 
-  /// The chords of ``defaultChords`` after the first chord of each verb, in
-  /// the order of the verbs. The definition of a command holds only the
-  /// first chord, so the scope binds these chords with `bindKey`.
-  static var secondaryChords: [(verb: AgentCommandVerb, chord: KeyChord)] {
-    chords { Array($0.dropFirst()) }
+  /// The bindings that a scope binds with `bindKey`: each binding but the
+  /// ``definitionKey(of:)`` of its verb, in the order of ``bindings``.
+  static var secondaryBindings: [AgentKeyBinding] {
+    bindings.filter { !$0.isDefinitionKey }
   }
 
-  /// Binds each chord of ``secondaryChords`` in the CUA layer of `scope`.
+  /// Binds each binding of ``secondaryBindings`` of a verb that `isBound`
+  /// accepts, at the thread scope or at the list scope of the verb.
   ///
   /// The source of each binding is the command id of its verb. Thus a second
-  /// `CommandRegistry.register` of the verb at `scope` removes the binding
-  /// first, and a second call of this method does not add it again.
+  /// `CommandRegistry.register` of the verb at the thread scope removes the
+  /// binding there first.
   ///
-  /// The call binds no chord of a verb of a group in `groupsOff`, so that
-  /// chord resolves to nothing.
+  /// At a list scope, the call also registers the definition of the verb,
+  /// with no keys of its own. Thus a key at the list scope resolves to the
+  /// verb only while the verb is available, as at the thread scope: when it
+  /// is not available, the key goes on to `nav.*`, and the menu hint of
+  /// `nav.*` stays. The call removes the definitions and the keys at the
+  /// list scopes before it registers them, so a second call does not add
+  /// them again, and a verb that `isBound` no longer accepts loses them.
   ///
   /// - Parameters:
   ///   - registry: The registry to bind into.
-  ///   - scope: The path of the scope.
-  ///   - groupsOff: The groups whose verbs get no chord.
-  static func bindSecondaryChords(
-    into registry: inout CommandRegistry, at scope: FocusPath, groupsOff: Set<AgentCommandGroup> = []
+  ///   - thread: The path of the thread scope.
+  ///   - isBound: Tells if a verb gets its keys: the scope registers the verb
+  ///     and its group is on.
+  ///   - definition: Makes the definition of a verb for its list scope.
+  static func bindSecondaryKeys(
+    into registry: inout CommandRegistry, at thread: FocusPath, isBound: (AgentCommandVerb) -> Bool,
+    definition: (AgentCommandVerb) -> CommandDefinition
   ) {
-    for (verb, chord) in secondaryChords {
+    removeListBindings(from: &registry, at: thread)
+    for (verb, keys) in defaultKeys where keys.scope != .thread && isBound(verb) {
+      registry.register(definition(verb), at: keys.scope.path(inThreadAt: thread), bindKeys: false)
+    }
+    for binding in secondaryBindings where isBound(binding.verb) {
       AgentCommandRegistration.bindSecondaryKeys(
-        [chord], to: verb.id, group: verb.group, at: scope, into: &registry, groupsOff: groupsOff)
+        [binding.chord], to: binding.verb.id, group: nil, at: binding.scope.path(inThreadAt: thread),
+        into: &registry, mode: binding.mode)
     }
   }
 
-  /// The chords that `select` keeps of each verb, in the order of the verbs.
+  /// Removes the definition and the keys of each verb at the list scopes of
+  /// the thread scope at `thread`. The keys at the thread scope go with the
+  /// definitions there.
   ///
-  /// - Parameter select: Gives the chords to keep of the chords of a verb.
-  /// - Returns: One entry for each kept chord.
-  private static func chords(
-    _ select: ([KeyChord]) -> [KeyChord]
-  ) -> [(verb: AgentCommandVerb, chord: KeyChord)] {
-    AgentCommandVerb.allCases.flatMap { verb in
-      select(defaultChords[verb] ?? []).map { (verb, $0) }
+  /// - Parameters:
+  ///   - registry: The registry to remove the definitions and the keys from.
+  ///   - thread: The path of the thread scope.
+  static func removeListBindings(from registry: inout CommandRegistry, at thread: FocusPath) {
+    for (verb, keys) in defaultKeys where keys.scope != .thread {
+      registry.unregister(verb.id, at: keys.scope.path(inThreadAt: thread))
     }
+  }
+}
+
+/// The default keys of one verb: the scope where they bind, and one key
+/// table for each key of the verb.
+public nonisolated struct AgentVerbKeys: Equatable, Sendable {
+  /// The scope where the keys bind.
+  public let scope: AgentKeyScope
+
+  /// One table for each key of the verb, with the chord of the key in each
+  /// keymap mode that binds it. The CUA chord of the first table of a verb at
+  /// the thread scope is the chord that a menu shows.
+  public let tables: [[KeymapMode: KeyChord]]
+}
+
+/// One default binding of a verb: a chord in one keymap mode, at a scope of
+/// the thread.
+nonisolated struct AgentKeyBinding: Equatable, Sendable {
+  /// The verb.
+  let verb: AgentCommandVerb
+
+  /// The scope where the chord binds.
+  let scope: AgentKeyScope
+
+  /// The keymap mode of the chord.
+  let mode: KeymapMode
+
+  /// The chord.
+  let chord: KeyChord
+
+  /// Tells if the definition of the verb carries the chord, so
+  /// `CommandRegistry.register` binds it and the scope does not.
+  var isDefinitionKey: Bool {
+    mode == .cua && chord == AgentKeymap.definitionKey(of: verb)
   }
 }

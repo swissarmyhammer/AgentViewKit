@@ -472,6 +472,12 @@ extension View {
 /// and show still pictures while they move. An agent command scope of the
 /// same session around the view gets that store too, so Expand All acts on
 /// the rows. A store of the host wins.
+///
+/// The view is the scope of the transcript (``AgentKeyScope/transcript``):
+/// the item scopes of the rows are in it. In an agent command scope, the
+/// keys of Previous and Next Prompt and of Scroll to Bottom bind there
+/// (``AgentKeymap``), and so does the Copy role of Copy Message. The scope
+/// is no jump target and no nav stop, so the rows stay the targets.
 public struct ConversationView<EmptyState: View>: View {
   /// The session model whose transcript the view shows.
   let session: SessionModel
@@ -771,6 +777,10 @@ public struct ConversationView<EmptyState: View>: View {
     .onChange(of: search?.revealRequest, initial: true) {
       revealSearchHit()
     }
+    // The transcript is the scope of its keys: Previous and Next Prompt and
+    // Scroll to Bottom (`AgentKeymap`). It is no nav stop, so the rows stay
+    // the targets.
+    .agentKeyScope(.transcript)
   }
 
   // MARK: - List

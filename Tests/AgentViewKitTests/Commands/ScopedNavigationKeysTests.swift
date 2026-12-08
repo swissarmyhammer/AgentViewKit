@@ -1,0 +1,266 @@
+import AgentViewKitTestSupport
+import AppKit
+import EditorCommands
+import EditorCommandsTestSupport
+import EditorTestSupport
+import FoundationModelsACPClient
+import Testing
+
+@testable import AgentViewKit
+
+/// Tests for the navigation keys of the thread verbs, each at the scope of
+/// the list that has the focus (decision of the user, 2026-12-07).
+///
+/// A navigation key is the EditorKit key of the keymap in use: an arrow in
+/// CUA, a letter in Vim, an Emacs motion key in Emacs. The transcript, the
+/// request deck and the session path are scopes in the thread scope, so the
+/// same key moves in each list, and no scope chain binds one key to two
+/// verbs. The tests register the thread scope in a registry whose tree has
+/// the scopes of the lists, as the views give them. No test shows a window.
+@MainActor struct ScopedNavigationKeysTests {
+  /// One navigation verb of a list: the EditorKit key table that it uses,
+  /// and the scope of the list where its keys bind.
+  nonisolated struct NavigationKey: Sendable, CustomTestStringConvertible {
+    /// The verb.
+    let verb: AgentCommandVerb
+    /// The EditorKit key table of the verb.
+    let keys: [KeymapMode: KeyChord]
+    /// The scope where the keys bind.
+    let scope: AgentKeyScope
+
+    var testDescription: String { verb.rawValue }
+  }
+
+  /// The navigation keys that the user decided, by scope.
+  nonisolated static let navigationKeys: [NavigationKey] = [
+    NavigationKey(verb: .jumpToPrevious, keys: StandardChords.previousKeys, scope: .transcript),
+    NavigationKey(verb: .jumpToNext, keys: StandardChords.nextKeys, scope: .transcript),
+    NavigationKey(verb: .scrollToBottom, keys: StandardChords.lastKeys, scope: .transcript),
+    NavigationKey(verb: .previousRequest, keys: StandardChords.backKeys, scope: .requestDeck),
+    NavigationKey(verb: .nextRequest, keys: StandardChords.forwardKeys, scope: .requestDeck),
+    NavigationKey(verb: .goToParent, keys: StandardChords.backKeys, scope: .sessionPath),
+    NavigationKey(verb: .openChild, keys: StandardChords.forwardKeys, scope: .sessionPath),
+    NavigationKey(verb: .previousSibling, keys: StandardChords.previousKeys, scope: .sessionPath),
+    NavigationKey(verb: .nextSibling, keys: StandardChords.nextKeys, scope: .sessionPath),
+  ]
+
+  /// The id of the command that stands for `nav.up` of the window in the
+  /// fall-through test.
+  static let navUpID: CommandID = "nav.up"
+
+  /// The registry and the paths of one test.
+  struct Fixture {
+    /// The registry with the thread scope registered.
+    var registry: CommandRegistry
+    /// The target of the thread scope.
+    let target: AgentCommandTarget
+    /// The path of the thread scope.
+    let thread: FocusPath
+    /// The path of the scope of the agent message of the transcript.
+    let message: FocusPath
+    /// The path of the scope of the tool call of the transcript.
+    let toolCall: FocusPath
+
+    /// The path of `scope` in the thread of the fixture.
+    ///
+    /// - Parameter scope: The scope.
+    /// - Returns: The path.
+    func path(of scope: AgentKeyScope) -> FocusPath {
+      scope.path(inThreadAt: thread)
+    }
+
+    /// The actions that `chord` binds in `mode` at exactly `path`.
+    ///
+    /// - Parameters:
+    ///   - chord: The chord.
+    ///   - mode: The keymap mode.
+    ///   - path: The path of the scope.
+    /// - Returns: The actions, in binding order.
+    func actions(of chord: KeyChord, mode: KeymapMode = .cua, at path: FocusPath) -> [KeymapAction] {
+      registry.keymapStack(for: mode, at: path).bindings(for: KeySequence(canonical: chord.rawValue))
+        .map(\.action)
+    }
+
+    /// Registers the thread scope again, as the mount does after an update.
+    ///
+    /// - Parameter groupsOff: The groups that the host turns off.
+    mutating func register(groupsOff: Set<AgentCommandGroup>) {
+      AgentCommandRegistration.register(target, at: thread, into: &registry, groupsOff: groupsOff)
+    }
+  }
+
+  /// Makes a fixture of a session with a user message, a tool call and an
+  /// agent message, and registers the thread scope.
+  ///
+  /// - Parameters:
+  ///   - pasteboard: The pasteboard of the copy verbs.
+  ///   - groupsOff: The groups that the host turns off.
+  /// - Returns: The fixture.
+  static func makeFixture(
+    pasteboard: any AgentViewKit.Pasteboard = NSPasteboard.general,
+    groupsOff: Set<AgentCommandGroup> = []
+  ) -> Fixture {
+    let session = SessionModel.preview(transcript: [
+      .user("Why?"), .toolCall(title: "Read", kind: .read, status: .completed), .agent("Because."),
+    ])
+    let target = AgentCommandTarget()
+    target.session = session
+    target.pasteboard = pasteboard
+    let thread = FocusPath.root(AgentCommandTarget.segment(for: session))
+    let transcript = AgentKeyScope.transcript.path(inThreadAt: thread)
+    let agentEntry = session.transcript[2]
+    let messageSegment = AgentScopeKind.message(rowKey: agentEntry.rowKey)
+    let message = transcript.appending(messageSegment)
+    let toolCall = transcript.appending(AgentScopeKind.toolCall("read-call"))
+    var registry = CommandRegistry()
+    for scope in AgentKeyScope.allCases {
+      registry.tree = registry.tree.merging(nil, by: .scope, at: scope.path(inThreadAt: thread))
+    }
+    registry.tree = registry.tree.merging(
+      { $0.contributeSubject(messageSegment, agentEntry) }, by: .scope, at: message)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: toolCall)
+    var fixture = Fixture(registry: registry, target: target, thread: thread, message: message, toolCall: toolCall)
+    fixture.register(groupsOff: groupsOff)
+    return fixture
+  }
+
+  // MARK: - Navigation keys
+
+  /// A production change that fails this test: a navigation verb does not
+  /// bind the key of each keymap mode at the scope of its list, such as the
+  /// Down Arrow of Next Prompt in the transcript.
+  @Test(arguments: navigationKeys)
+  func eachKeyOfTheVerbBindsAtTheScopeOfItsList(key: NavigationKey) throws {
+    let fixture = Self.makeFixture()
+    let path = fixture.path(of: key.scope)
+
+    let actions = try AgentKeymap.modes.map { mode in
+      fixture.actions(of: try #require(key.keys[mode]), mode: mode, at: path)
+    }
+
+    #expect(actions == AgentKeymap.modes.map { _ in [.command(key.verb.id)] })
+  }
+
+  /// A production change that fails this test: a navigation key binds at
+  /// the thread scope, so it runs in each list of the thread, and the
+  /// composer, the deck and the crumbs share one key.
+  @Test(arguments: navigationKeys)
+  func theThreadScopeBindsNoNavigationKey(key: NavigationKey) throws {
+    let fixture = Self.makeFixture()
+
+    let chord = try #require(key.keys[.cua])
+
+    #expect(fixture.registry.resolveKey(chord.asSequence, mode: .cua, at: fixture.thread) == .unbound)
+  }
+
+  /// A production change that fails this test: the key of Scroll to Bottom
+  /// in a message of the transcript does not run the verb, which binds at
+  /// the transcript scope around the message.
+  @Test func theScrollToBottomKeyInAMessageRunsTheVerb() throws {
+    let fixture = Self.makeFixture()
+    let anchors = ScrollAnchorManager { _ in }
+    let transcript = try #require(fixture.target.session?.transcript)
+    anchors.noteLastItemChanged(to: transcript.last?.rowKey)
+    anchors.noteVisible(ids: [try #require(transcript.first).rowKey], distanceFromBottom: .greatestFiniteMagnitude)
+    try #require(!anchors.isPinnedToBottom)
+    fixture.target.anchors = anchors
+    let end = try #require(StandardChords.lastKeys[.cua])
+
+    try #require(fixture.registry.performKey(end.asSequence, mode: .cua, at: fixture.message))
+
+    #expect(anchors.isPinnedToBottom)
+  }
+
+  /// A production change that fails this test: a key of a list verb that is
+  /// not available stops at the list, so `nav.*` of the window does not get
+  /// it. With no scroll anchors, Previous Prompt is not available, and the
+  /// Up Arrow goes on to the command of `nav.up` at the thread.
+  @Test func theKeyOfAVerbThatIsNotAvailableGoesOnToNav() throws {
+    var fixture = Self.makeFixture()
+    let log = CommandRunLog()
+    let up = try #require(StandardChords.previousKeys[.cua])
+    fixture.registry.register(
+      .makeRecording(id: Self.navUpID, keys: [.cua: up], log: log), at: fixture.thread)
+
+    try #require(fixture.registry.performKey(up.asSequence, mode: .cua, at: fixture.message))
+
+    #expect(log.runs.map(\.id) == [Self.navUpID])
+  }
+
+  /// A production change that fails this test: a group that the host turns
+  /// off at a later registration keeps the keys of its verbs at the scope of
+  /// a list.
+  @Test func aGroupThatGoesOffLosesItsKeysAtTheScopeOfAList() throws {
+    var fixture = Self.makeFixture()
+    let up = try #require(StandardChords.previousKeys[.cua])
+
+    fixture.register(groupsOff: [.navigate])
+
+    #expect(fixture.actions(of: up, at: fixture.path(of: .transcript)).isEmpty)
+  }
+
+  /// A production change that fails this test: the deregistration of the
+  /// thread scope keeps a key at the scope of a list, so a key runs a verb
+  /// of a thread that is gone.
+  @Test func theDeregistrationRemovesTheKeysAtTheScopeOfAList() throws {
+    var fixture = Self.makeFixture()
+    let left = try #require(StandardChords.backKeys[.cua])
+
+    AgentCommandRegistration.deregister(at: fixture.thread, from: &fixture.registry)
+
+    #expect(fixture.actions(of: left, at: fixture.path(of: .requestDeck)).isEmpty)
+  }
+
+  // MARK: - Copy
+
+  /// A production change that fails this test: Edit > Copy at a message
+  /// does not copy the message, as Copy in Mail copies the selected message.
+  @Test func theCopyRoleAtAMessageCopiesTheMessage() async {
+    await NSPasteboard.withIsolatedAsync { pasteboard in
+      let fixture = Self.makeFixture(pasteboard: pasteboard)
+
+      _ = fixture.registry.resolveRole(.copy, from: fixture.message)
+
+      #expect(pasteboard.string(forType: .string) == "Because.")
+    }
+  }
+
+  /// A production change that fails this test: Edit > Copy at an item that
+  /// is not a message does not copy the thread.
+  @Test func theCopyRoleAtAToolCallCopiesTheThread() async {
+    await NSPasteboard.withIsolatedAsync { pasteboard in
+      let fixture = Self.makeFixture(pasteboard: pasteboard)
+
+      _ = fixture.registry.resolveRole(.copy, from: fixture.toolCall)
+
+      #expect(pasteboard.string(forType: .string) == "User:\nWhy?\n\nAssistant:\nBecause.")
+    }
+  }
+
+  /// A production change that fails this test: the copy verbs take a key of
+  /// their own, which a key router gives to the registry before a text view,
+  /// so Command-C no longer copies the text of a text view.
+  @Test func noCopyVerbHasAKey() {
+    #expect(AgentKeymap.defaultKeys[.copyThread] == nil && AgentKeymap.defaultKeys[.copyMessage] == nil)
+  }
+
+  /// A production change that fails this test: the clipboard group goes off
+  /// at a later registration, and Edit > Copy still copies.
+  @Test func aClipboardGroupThatGoesOffLosesTheCopyRoles() {
+    var fixture = Self.makeFixture()
+
+    fixture.register(groupsOff: [.clipboard])
+
+    #expect(fixture.registry.resolveRole(.copy, from: fixture.message) == .unhandled)
+  }
+
+  /// A production change that fails this test: the deregistration keeps a
+  /// copy role, so Edit > Copy runs a verb of a thread that is gone.
+  @Test func theDeregistrationRemovesTheCopyRoles() {
+    var fixture = Self.makeFixture()
+
+    AgentCommandRegistration.deregister(at: fixture.thread, from: &fixture.registry)
+
+    #expect(fixture.registry.resolveRole(.copy, from: fixture.message) == .unhandled)
+  }
+}

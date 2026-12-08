@@ -172,6 +172,12 @@ import SwiftUI
 /// no permission buttons and no elicitation form. Its thread shows no
 /// composer slot, so a deck in that slot does not show.
 ///
+/// The deck is the scope of the request deck
+/// (``AgentKeyScope/requestDeck``): the scopes of the cards are in it. In an
+/// agent command scope, the keys of Previous and Next Request bind there
+/// (``AgentKeymap``). The scope is no jump target and no nav stop, so the
+/// cards stay the targets.
+///
 /// The deck applies ``SwiftUI/View/accessibilityFocusScope()``, which does
 /// nothing when the environment already has a mover. The deck tells the
 /// ``SwiftUI/EnvironmentValues/accessibilityFocusMover`` and the
@@ -227,6 +233,9 @@ public struct RequestDeck: View, PrefixedAccessibilityIdentifier {
     // The cards read the mover of the scope, so the scope is outside them.
     DeckCards(source: source)
       .accessibilityFocusScope()
+      // The deck is the scope of its keys: Previous and Next Request
+      // (`AgentKeymap`). It is no nav stop, so the cards stay the targets.
+      .agentKeyScope(.requestDeck)
   }
 }
 

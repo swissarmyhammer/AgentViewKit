@@ -22,10 +22,6 @@ import Testing
   /// The virtual key code of the `C` key on an ANSI keyboard.
   static let cKeyCode: UInt16 = 0x08
 
-  /// The modifiers of the Copy Message key equivalent:
-  /// Control-Shift-Command.
-  static let copyMessageModifiers: NSEvent.ModifierFlags = [.control, .shift, .command]
-
   /// Builds the `NSMenu` of `menuPath` at `path`, and fills it as AppKit
   /// does before the menu opens.
   ///
@@ -55,13 +51,11 @@ import Testing
     menu.items.first { $0.title == verb.title }
   }
 
-  /// Makes a key-down event of the `C` key with `modifiers`.
+  /// Makes a key-down event of Command-C.
   ///
-  /// - Parameter modifiers: The modifiers of the event.
   /// - Returns: The event.
-  static func cKeyEvent(modifiers: NSEvent.ModifierFlags) throws -> NSEvent {
-    let characters = modifiers.contains(.shift) ? "C" : "c"
-    return try #require(NSEvent.makeKeyEvent(characters: characters, keyCode: cKeyCode, modifiers: modifiers))
+  static func commandCEvent() throws -> NSEvent {
+    try #require(NSEvent.makeKeyEvent(characters: "c", keyCode: cKeyCode, modifiers: .command))
   }
 
   /// Shows a thread with one user message, and gives the focus to the row of
@@ -79,8 +73,8 @@ import Testing
       session: session, system: system, outerScope: false, pasteboard: pasteboard)
     try await AgentCommandScopeHostedTests.sendScopeMessage(to: session, rendering: harness)
     let entry = try #require(session.model.transcript.first)
-    let message = AgentCommandScopeHostedTests.path(of: session.model)
-      .appending(AgentScopeKind.message(rowKey: entry.rowKey))
+    let message = AgentCommandScopeHostedTests.path(
+      of: AgentScopeKind.message(rowKey: entry.rowKey), in: session.model)
     try #require(system.geometry.requestFocus(at: message))
     let focused = AgentNavigationHostedTests.focusedItem(among: [message], in: system, window: harness.window)
     return (harness, try #require(focused))
@@ -119,31 +113,42 @@ import Testing
     #expect(Self.item(of: .copyMessage, in: edit.menu)?.isEnabled == false)
   }
 
-  @Test func theKeyEquivalentOfCopyMessageCopiesTheFocusedMessage() async throws {
+  /// The role `std.copy` at the path of a focused message of a thread view
+  /// runs Copy Message at the scope of the transcript. Edit > Copy runs this
+  /// role at the focus through the window responder of EditorKit, which the
+  /// EditorKit suite of the Edit menu tests (`EditMenuRoleHostedTests`), so
+  /// Command-C copies the message, as Copy in Mail copies the selected
+  /// message. The test resolves the role at the path that the views give.
+  ///
+  /// A production change that fails this test: the transcript of a thread
+  /// view is not a scope around its messages, or it binds no copy role, so
+  /// Edit > Copy at a message copies nothing or the whole thread.
+  @Test func theCopyRoleAtTheFocusedMessageCopiesTheMessage() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
     try await NSPasteboard.withIsolatedAsync { pasteboard in
       let focused = try await Self.focusMessage(of: session, in: system, pasteboard: pasteboard)
       defer { focused.harness.close() }
-      let edit = Self.openMenu(.edit, at: focused.path, in: system)
-      let event = try Self.cKeyEvent(modifiers: Self.copyMessageModifiers)
+      let transcript = AgentKeyScope.transcript.path(
+        inThreadAt: AgentCommandScopeHostedTests.path(of: session.model))
 
-      try #require(edit.menu.performKeyEquivalent(with: event))
+      let outcome = system.registry.resolveRole(.copy, from: focused.path)
 
+      #expect(outcome == .ran(handlingScope: transcript))
       #expect(pasteboard.string(forType: .string) == AgentCommandScopeHostedTests.message)
-      let chord = try #require(KeyChordTranslator.chord(for: event))
-      #expect(chord == AgentKeymap.defaultChords[.copyMessage]?.first)
-      #expect(
-        system.registry.resolveKey(chord.asSequence, mode: .cua, at: focused.path)
-          == .command(AgentCommandVerb.copyMessage.id, scope: AgentCommandScopeHostedTests.path(of: session.model)))
     }
   }
 
-  /// Command-C stays the Copy of the system Edit menu and of the text views:
-  /// no agent row of the Edit menu takes it, and the scope binds no agent
-  /// command to it.
-  @Test func commandCDoesNotRunCopyMessage() async throws {
+  /// Command-C is no key of an agent verb. It stays the key of the Copy row
+  /// of the system Edit menu, whose `copy:` a text view takes first, so a
+  /// text field keeps Command-C for its text. No agent row of the mirrored
+  /// Edit menu takes Command-C, and the scope binds no agent command to it.
+  ///
+  /// A production change that fails this test: a copy verb gets Command-C as
+  /// a key, which the key router of the window gives to the registry before
+  /// a text view.
+  @Test func commandCIsNoKeyOfAnAgentVerb() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
@@ -151,7 +156,7 @@ import Testing
       let focused = try await Self.focusMessage(of: session, in: system, pasteboard: pasteboard)
       defer { focused.harness.close() }
       let edit = Self.openMenu(.edit, at: focused.path, in: system)
-      let event = try Self.cKeyEvent(modifiers: .command)
+      let event = try Self.commandCEvent()
       let chord = try #require(KeyChordTranslator.chord(for: event))
 
       #expect(!edit.menu.performKeyEquivalent(with: event))
@@ -181,7 +186,7 @@ import Testing
     defer { harness.close() }
     let request = try await session.sendPermissionRequest(
       id: AgentCommandScopeHostedTests.agentRequestID, rendering: harness)
-    let path = AgentCommandScopeHostedTests.path(of: session.model).appending(AgentScopeKind.request(request))
+    let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(request), in: session.model)
     let sessionMenu = Self.openMenu(.session, at: path, in: system)
     let item = try #require(Self.item(of: verb, in: sessionMenu.menu))
     try #require(item.isEnabled)

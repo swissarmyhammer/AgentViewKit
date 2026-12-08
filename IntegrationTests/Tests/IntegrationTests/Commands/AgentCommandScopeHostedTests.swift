@@ -50,6 +50,19 @@ import Testing
     .root(AgentCommandTarget.segment(for: model))
   }
 
+  /// The path of the scope of an item of the thread of a session model at
+  /// the root of a window: a request card is in the scope of the request
+  /// deck, and each other item is in the scope of the transcript.
+  ///
+  /// - Parameters:
+  ///   - item: The segment of the item.
+  ///   - model: The session model.
+  /// - Returns: The path.
+  static func path(of item: FocusSegment, in model: SessionModel) -> FocusPath {
+    let list: AgentKeyScope = item.kind == AgentScopeKind.request ? .requestDeck : .transcript
+    return list.path(inThreadAt: path(of: model)).appending(item)
+  }
+
   /// Shows the thread view of a session and its connection model, with a
   /// composer in the composer slot when the test gives one, and the deck of
   /// the session below it, in one focus scope, with a command system and a

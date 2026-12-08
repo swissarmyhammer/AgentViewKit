@@ -72,7 +72,7 @@ import Testing
     let inspected = InspectLog()
     target.inspect = { inspected.runs.append($0) }
     let segment = AgentScopeKind.attachment(attachment.id)
-    let path = threadPath.appending(AgentScopeKind.message(rowKey: messageRowKey)).appending(segment)
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: messageRowKey), inThreadAt: threadPath).appending(segment)
     var registry = CommandRegistry()
     registry.tree = registry.tree.merging({ $0.contributeSubject(segment, attachment) }, by: .scope, at: path)
     AgentAttachmentRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
@@ -153,7 +153,7 @@ import Testing
     let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
     defer { directory.remove() }
     let fixture = Self.makeFixture(for: try AttachmentFixtures.attachment(named: "blob.bin", in: directory))
-    let messagePath = Self.threadPath.appending(AgentScopeKind.message(rowKey: Self.messageRowKey))
+    let messagePath = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: Self.messageRowKey), inThreadAt: Self.threadPath)
 
     for path in [Self.threadPath, messagePath] {
       let eligibleIDs = Set(fixture.registry.eligible(path: path).map(\.id))

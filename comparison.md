@@ -745,7 +745,7 @@ binding rule: no copy of model data.
   `AgentKeymap`, read from the EditorKit `StandardChords` table. The kit
   uses the standard Mac keys (decision of the user, 2026-12-07), and a key
   keeps its text meaning in a text field. Views show the chord in the help
-  tag (`.help("Copy  ⌃⌘C")`).
+  tag (`.help("Jump to Session  ⇧⌘O")`).
 - **Where:** new verbs: read aloud, open changed files, toggle reasoning,
   approve with comment, open the model picker, next and previous session.
 - **Why:** `plan.md` decision 14: the kit verbs are EditorKit commands.

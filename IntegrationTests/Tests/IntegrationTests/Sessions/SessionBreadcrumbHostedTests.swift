@@ -1,5 +1,6 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommands
 import EditorCommandsUI
 import EditorSwiftUI
 import EditorTestSupport
@@ -302,6 +303,45 @@ import Testing
     harness.render()
 
     #expect(harness.element(identifier: MessageRole.assistant.messageIdentifier(for: childKey)) != nil)
+  }
+
+  /// The crumbs of a thread are in the scope of the session path, so the
+  /// Left Arrow (`StandardChords.backKeys`) on the crumb of a shown child
+  /// runs Go to Parent Session, which shows the parent in place.
+  ///
+  /// A production change that fails this test: the crumb bar is not the
+  /// scope of the session path in the thread, or Go to Parent Session does
+  /// not take the Left Arrow there.
+  @Test func theLeftArrowOnTheCrumbOfAChildShowsTheParent() async throws {
+    let session = try await Self.openTree()
+    defer { session.close() }
+    let child = try #require(session.session(Self.child))
+    let system = CommandSystem()
+    let harness = HostedViewHarness(size: Self.windowSize) {
+      AgentThreadView(session: session.model, connection: session.connection) { EmptyView() }
+        .environment(\.expandedBlocksStore, ExpandedBlocksStore { _ in true })
+        .commandSystem(system)
+        .transaction { $0.disablesAnimations = true }
+    }
+    defer { harness.close() }
+    harness.render()
+    let button = try Self.buttonIdentifier(in: session)
+    // The press shows the child in place, so the crumbs of the child show.
+    try harness.press(identifier: button)
+    PendingRunLoopBlocks.run()
+    harness.render()
+    try #require(harness.element(identifier: button) == nil)
+    let crumb = AgentKeyScope.sessionPath
+      .path(inThreadAt: .root(AgentCommandTarget.segment(for: child)))
+      .appending(.editorBreadcrumb(id: Self.child.rawValue))
+    try #require(system.registry.tree.nodes.contains { $0.path == crumb })
+    let left = try #require(StandardChords.backKeys[.cua])
+
+    try #require(system.registry.performKey(left.asSequence, mode: .cua, at: crumb))
+    PendingRunLoopBlocks.run()
+    harness.render()
+
+    #expect(harness.element(identifier: button) != nil)
   }
 }
 

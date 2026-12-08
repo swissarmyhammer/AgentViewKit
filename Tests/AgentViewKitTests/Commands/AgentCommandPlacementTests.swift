@@ -135,7 +135,7 @@ import Testing
     defer { session.close() }
     let userKeys = try await AgentCommandsTests.sendTurns(to: session)
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
-    let path = fixture.path.appending(AgentScopeKind.message(rowKey: userKeys[0]))
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
     let ids = fixture.system.registry.contextMenuMirror(at: path).map(\.id)
 
@@ -152,7 +152,7 @@ import Testing
     defer { session.close() }
     let userKeys = try await AgentCommandsTests.sendTurns(to: session)
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
-    let path = fixture.path.appending(AgentScopeKind.message(rowKey: userKeys[0]))
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
     let contextIDs = fixture.system.registry.contextMenuMirror(at: path, unavailable: .agentItem).map(\.id)
     let viewItems = fixture.system.registry.menuMirror(at: path).first { $0.path == .view }?.items ?? []
@@ -168,7 +168,7 @@ import Testing
     defer { session.close() }
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
     let request = try await session.receivePermissionRequest(id: AgentCommandFixtures.agentRequestID)
-    let path = fixture.path.appending(AgentScopeKind.request(request.id))
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.request(request.id), inThreadAt: fixture.path)
 
     let items = fixture.system.registry.contextMenuMirror(at: path)
 
@@ -195,7 +195,7 @@ import Testing
     var registry = fixture.system.registry
     registry.register(definition, at: fixture.path)
     let toolCallPath = fixture.path.appending(AgentScopeKind.toolCall(Self.toolCallID))
-    let messagePath = fixture.path.appending(AgentScopeKind.message(rowKey: userKeys[0]))
+    let messagePath = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
     let toolCallIDs = registry.contextMenuMirror(at: toolCallPath).map(\.id)
     let messageIDs = registry.contextMenuMirror(at: messagePath).map(\.id)
@@ -213,7 +213,7 @@ import Testing
     let userKeys = try await AgentCommandsTests.sendTurns(to: session)
     let fixture = AgentCommandsTests.makeFixture(
       session: session.model, items: AgentCommandsTests.messageItems(of: session.model))
-    let messagePath = fixture.path.appending(AgentScopeKind.message(rowKey: userKeys[0]))
+    let messagePath = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
     let threadRows = fixture.system.registry.eligible(path: fixture.path).filter(\.isVisible)
     let messageRows = fixture.system.registry.eligible(path: messagePath).filter(\.isVisible)
@@ -231,7 +231,7 @@ import Testing
     defer { session.close() }
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
     let request = try await session.receivePermissionRequest(id: AgentCommandFixtures.agentRequestID)
-    let path = fixture.path.appending(AgentScopeKind.request(request.id))
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.request(request.id), inThreadAt: fixture.path)
 
     let ids = fixture.system.registry.eligible(path: path).filter(\.isVisible).map(\.id)
 
@@ -248,7 +248,7 @@ import Testing
       let fixture = AgentCommandsTests.makeFixture(
         session: session.model, items: AgentCommandsTests.messageItems(of: session.model)
       ) { $0.pasteboard = pasteboard }
-      let path = fixture.path.appending(AgentScopeKind.message(rowKey: userKeys[1]))
+      let path = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[1]), inThreadAt: fixture.path)
 
       #expect(!fixture.system.perform(AgentCommandVerb.copyMessage.id))
       #expect(fixture.system.registry.perform(AgentCommandVerb.copyMessage.id, at: path, clicked: path))
@@ -267,7 +267,7 @@ import Testing
       session: model, items: AgentCommandsTests.requestItems(of: model)
     ) { $0.requestStartReport = starts.report }
     try #require(model.frontRequest?.id == requests.first.id)
-    let path = fixture.path.appending(AgentScopeKind.request(requests.second.id))
+    let path = AgentCommandsTests.itemPath(AgentScopeKind.request(requests.second.id), inThreadAt: fixture.path)
 
     try #require(fixture.system.registry.perform(AgentCommandVerb.approvePending.id, at: path, clicked: path))
     // The command starts the answer in the same step as the dispatch, so a

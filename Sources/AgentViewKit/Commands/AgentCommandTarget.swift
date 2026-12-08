@@ -243,15 +243,17 @@ final class AgentCommandTarget {
   /// `session` is the root of the path.
   ///
   /// A ``RequestDeck`` in the agent command scope of `session` adds this
-  /// scope to the card of the request.
+  /// scope to the card of the request, in the scope of the deck.
   ///
   /// - Parameters:
   ///   - session: The session model of the scope.
   ///   - request: The pending permission request of the card.
-  /// - Returns: The path `agentThread:<sessionId>/agentRequest:<uuidString>`.
+  /// - Returns: The path
+  ///   `agentThread:<sessionId>/agentRequestDeck/agentRequest:<uuidString>`.
   static func requestPath(in session: SessionModel, request: PendingPermissionRequest) -> FocusPath
   {
-    FocusPath.root(segment(for: session)).appending(AgentScopeKind.request(request.id))
+    AgentKeyScope.requestDeck.path(inThreadAt: .root(segment(for: session)))
+      .appending(AgentScopeKind.request(request.id))
   }
 
   /// Tells if the scope registers `verb`.

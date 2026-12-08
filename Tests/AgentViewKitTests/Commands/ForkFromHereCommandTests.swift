@@ -79,7 +79,7 @@ import Testing
   static func messagePath(
     at position: Int, of session: SessionModel, in fixture: AgentCommandsTests.Fixture
   ) -> FocusPath {
-    fixture.path.appending(AgentScopeKind.message(rowKey: session.transcript[position].rowKey))
+    AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: session.transcript[position].rowKey), inThreadAt: fixture.path)
   }
 
   /// The availability of Fork from Here at `path`.

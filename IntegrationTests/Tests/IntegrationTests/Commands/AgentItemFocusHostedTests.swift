@@ -96,7 +96,8 @@ import Testing
       expandedBlocks: kind == .openToolCallWithInput ? ExpandedBlocksStore { _ in true } : nil)
     defer { harness.close() }
     let thread = AgentCommandScopeHostedTests.path(of: session.model)
-    let item = thread.appending(try await sendItem(kind, to: session, rendering: harness))
+    let segment = try await sendItem(kind, to: session, rendering: harness)
+    let item = AgentCommandScopeHostedTests.path(of: segment, in: session.model)
 
     try inspect(
       try await focusedItem(at: item, in: system, harness: harness) {
@@ -227,8 +228,8 @@ import Testing
     let system = CommandSystem()
     let harness = AgentCommandScopeHostedTests.mount(session: session, system: system, outerScope: true)
     defer { harness.close() }
-    let item = AgentCommandScopeHostedTests.path(of: session.model)
-      .appending(try await Self.sendItem(.message, to: session, rendering: harness))
+    let item = AgentCommandScopeHostedTests.path(
+      of: try await Self.sendItem(.message, to: session, rendering: harness), in: session.model)
     try #require(waitForLiveBeacons([item], in: system))
     let key = try #require(session.model.transcript.first).rowKey
 

@@ -89,11 +89,59 @@ final class CallCounter {
     session.pendingPermissions.map { Item(segment: AgentScopeKind.request($0.id), subject: $0) }
   }
 
-  /// Makes a harness with one agent command scope for `session`.
+  /// The list scope of the thread that holds an item scope, as the views
+  /// give it: a request card is in the request deck, and each other item is
+  /// in the transcript.
+  ///
+  /// - Parameter item: The segment of the item.
+  /// - Returns: The list scope.
+  static func listScope(of item: FocusSegment) -> AgentKeyScope {
+    item.kind == AgentScopeKind.request ? .requestDeck : .transcript
+  }
+
+  /// The path of an item scope in the thread scope at `thread`, in its list
+  /// scope (``listScope(of:)``).
+  ///
+  /// - Parameters:
+  ///   - item: The segment of the item.
+  ///   - thread: The path of the thread scope.
+  /// - Returns: The path.
+  static func itemPath(_ item: FocusSegment, inThreadAt thread: FocusPath) -> FocusPath {
+    listScope(of: item).path(inThreadAt: thread).appending(item)
+  }
+
+  /// The bindings that the registration of the thread scope makes at
+  /// `scope` (``AgentCommandRegistration/register(_:at:into:groupsOff:configValues:configValueStyle:)``):
+  /// the definitions, the secondary keys and the copy roles.
+  ///
+  /// - Parameters:
+  ///   - scope: The scope of the thread.
+  ///   - target: The target of the thread scope.
+  /// - Returns: The bindings.
+  static func bindings(at scope: AgentKeyScope, for target: AgentCommandTarget) -> [ScopeBinding] {
+    let verbs = AgentCommandVerb.allCases.filter(target.registers).filter { verb in
+      scope == .thread || AgentKeymap.defaultKeys[verb]?.scope == scope
+    }
+    let keys = AgentKeymap.secondaryBindings.filter { $0.scope == scope && target.registers($0.verb) }
+    let roles = AgentCommandVerb.allCases.filter { AgentKeymap.copyRoleScopes[$0] == scope }
+    return verbs.map { .command(AgentCommand.definition(of: $0, for: target)) }
+      + keys.map { .key(KeySequence(canonical: $0.chord.rawValue), .command($0.verb.id), $0.mode) }
+      + roles.map { verb in
+        .role(
+          .copy,
+          RoleBinding(policy: .offers) { [weak target] payload in
+            AgentCommand(verb: verb, target: target, payload: payload)
+          })
+      }
+  }
+
+  /// Makes a harness with one agent command scope for `session`, with its
+  /// list scopes.
   ///
   /// - Parameters:
   ///   - session: The session model of the scope.
-  ///   - items: The item scopes in the scope, each with its live subject.
+  ///   - items: The item scopes in the scope, each with its live subject. Each
+  ///     item is in its list scope (``listScope(of:)``).
   ///   - configure: Changes to the target before the test.
   /// - Returns: The fixture, focused at the scope.
   static func makeFixture(
@@ -105,13 +153,15 @@ final class CallCounter {
     target.session = session
     configure(target)
     let segment = AgentCommandTarget.segment(for: session)
-    let bindings: [ScopeBinding] =
-      AgentCommand.definitions(for: target).map { .command($0) }
-      + AgentKeymap.secondaryChords.map { .key($0.chord.asSequence, .command($0.verb.id), .cua) }
+    let lists = AgentKeyScope.allCases.compactMap { scope in scope.segment.map { (scope, $0) } }
     let system = CommandSystemHarness {
-      Scope(segment, bindings: bindings) {
-        for item in items {
-          Scope(item.segment, contributes: { $0.contributeSubject(item.segment, item.subject) })
+      Scope(segment, bindings: bindings(at: .thread, for: target)) {
+        for (scope, listSegment) in lists {
+          Scope(listSegment, bindings: bindings(at: scope, for: target)) {
+            for item in items where listScope(of: item.segment) == scope {
+              Scope(item.segment, contributes: { $0.contributeSubject(item.segment, item.subject) })
+            }
+          }
         }
       }
     }
@@ -282,9 +332,9 @@ final class CallCounter {
     AgentCommandRegistration.deregister(at: path, from: &registry)
 
     #expect(registry.definitions(at: path).isEmpty)
-    let keymap = registry.keymapStack(for: .cua, at: path)
-    for entry in AgentKeymap.sortedChords {
-      #expect(keymap.bindings(for: entry.chord.asSequence).isEmpty, "\(entry.chord)")
+    for entry in AgentKeymap.bindings {
+      let keymap = registry.keymapStack(for: entry.mode, at: entry.scope.path(inThreadAt: path))
+      #expect(keymap.bindings(for: KeySequence(canonical: entry.chord.rawValue)).isEmpty, "\(entry.chord)")
     }
   }
 
@@ -429,55 +479,45 @@ final class CallCounter {
         == .command(AgentCommandVerb.cancel.id, scope: fixture.path))
   }
 
-  /// The verbs of each chord are in the order of the bindings: Esc offers
-  /// Clear Search Hits before Stop, as the scope does.
-  @Test func theDefaultKeymapBindsTheChordsOfEachVerb() {
-    let expected: [(String, [AgentCommandVerb])] = [
+  /// The thread scope binds the chords of the Mac keys of the thread verbs,
+  /// in the order of the bindings: Esc offers Clear Search Hits before Stop,
+  /// as the scope does.
+  ///
+  /// A production change that fails this test: a thread verb has another
+  /// key, or Esc offers Stop first.
+  @Test func theThreadScopeBindsTheMacKeysOfEachThreadVerb() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let target = AgentCommandTarget()
+    target.session = session.model
+    let path = FocusPath.root(AgentCommandTarget.segment(for: session.model))
+    var registry = CommandRegistry()
+    AgentCommandRegistration.register(target, at: path, into: &registry)
+    let expected: [(KeyChord, [AgentCommandVerb])] = [
       ("⌘↩", [.send]), ("⌘.", [.cancel]), ("⎋", [.clearSearchHits, .cancel]),
-      ("⌃⌘C", [.copyThread]), ("⌃⇧⌘C", [.copyMessage]),
-      ("⌃⌘↑", [.jumpToPrevious]), ("⌃⌘↓", [.jumpToNext]),
-      ("⌃⌘[", [.previousRequest]), ("⌃⌘]", [.nextRequest]),
-      ("⌃⌘←", [.goToParent]), ("⌃⌘→", [.openChild]),
-      ("⌃⌥⌘[", [.previousSibling]), ("⌃⌥⌘]", [.nextSibling]),
       ("⇧⌘O", [.jumpToSession]), ("⌘G", [.findNextHit]), ("⇧⌘G", [.findPreviousHit]),
-      ("⌥⌘→", [.toggleExpandAll]),
+      (StandardChords.expandAll, [.toggleExpandAll]),
     ]
 
-    #expect(AgentKeymap.sortedChords.count == expected.flatMap(\.1).count)
-    for (chord, verbs) in expected {
-      let actions = AgentKeymap.defaultKeymap.bindings(for: KeySequence(canonical: chord))
-        .map(\.action)
-      #expect(actions == verbs.map { .command($0.id) }, "\(chord)")
-    }
+    let keymap = registry.keymapStack(for: .cua, at: path)
+    let actions = expected.map { chord, _ in keymap.bindings(for: chord.asSequence).map(\.action) }
+
+    #expect(actions == expected.map { _, verbs in verbs.map { .command($0.id) } })
   }
 
-  /// Each verb with a key in the shared EditorKit table has the chord of that
-  /// table (D137), so the agent keys and the board keys never disagree.
-  @Test func theKitChordsAreTheStandardChords() {
+  /// Each Mac key of a thread verb is a chord of the shared EditorKit table
+  /// (D137), so the agent keys and the board keys never disagree.
+  @Test func theMacKeysAreTheStandardChords() {
     let expected: [AgentCommandVerb: [KeyChord]] = [
       .send: [StandardChords.submitNow],
       .cancel: [StandardChords.stop, StandardChords.leave],
-      .copyThread: [StandardChords.copyItemAsText],
-      .jumpToPrevious: [StandardChords.previousItem],
-      .jumpToNext: [StandardChords.nextItem],
-      .previousRequest: [StandardChords.previousWaiting],
-      .nextRequest: [StandardChords.nextWaiting],
       .clearSearchHits: [StandardChords.leave],
+      .toggleExpandAll: [StandardChords.expandAll],
     ]
 
     for (verb, chords) in expected {
       #expect(AgentKeymap.defaultChords[verb] == chords, "\(verb)")
     }
-  }
-
-  /// Copy Message is Copy Thread with Shift. The shared table does not name
-  /// it, and it takes no chord of the shared table.
-  @Test func copyMessageIsAKitChordThatTheSharedTableDoesNotUse() throws {
-    let chord = try #require(AgentKeymap.defaultChords[.copyMessage]?.first)
-    let shared = Set(StandardChords.macKeys + StandardChords.kitCommands)
-
-    #expect(chord.rawValue.hasPrefix("⌃⇧⌘"))
-    #expect(!shared.contains(chord))
   }
 
   // MARK: - Permission

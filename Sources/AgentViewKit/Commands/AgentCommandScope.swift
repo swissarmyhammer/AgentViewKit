@@ -234,15 +234,16 @@ enum AgentCommandRegistration {
     }
   }
 
-  /// Binds `chords` to the command `id` in the CUA layer at `path`, the keys
-  /// of a command after the key of its definition.
+  /// Binds `chords` to the command `id` in the `mode` layer at `path`, the
+  /// keys of a command after the key of its definition.
   ///
   /// The source of each binding is `id`. Thus a second
   /// `CommandRegistry.register` of the command removes the binding first,
   /// and `CommandRegistry.unregister` removes it with the command. The call
   /// binds nothing when `group` is in `groupsOff`, so the chords resolve to
   /// nothing. The CUA layer also serves the Vim and the Emacs keymap, after
-  /// their own layers.
+  /// their own layers. A chord with spaces, such as `g g`, binds as a
+  /// sequence of chords.
   ///
   /// - Parameters:
   ///   - chords: The chords to bind.
@@ -252,13 +253,45 @@ enum AgentCommandRegistration {
   ///   - path: The path of the scope.
   ///   - registry: The registry to bind into.
   ///   - groupsOff: The groups whose commands get no chord.
+  ///   - mode: The keymap mode of the layer. The default is the CUA layer.
   nonisolated static func bindSecondaryKeys(
     _ chords: [KeyChord], to id: CommandID, group: AgentCommandGroup?, at path: FocusPath,
-    into registry: inout CommandRegistry, groupsOff: Set<AgentCommandGroup> = []
+    into registry: inout CommandRegistry, groupsOff: Set<AgentCommandGroup> = [], mode: KeymapMode = .cua
   ) {
     guard !(group.map(groupsOff.contains) ?? false) else { return }
     for chord in chords {
-      registry.bindKey(chord.asSequence, to: .command(id), mode: .cua, at: path, source: id)
+      registry.bindKey(
+        KeySequence(canonical: chord.rawValue), to: .command(id), mode: mode, at: path, source: id)
+    }
+  }
+
+  /// Binds the standard role `std.copy` of each copy verb at its scope
+  /// (``AgentKeymap/copyRoleScopes``), or removes the role there when
+  /// `isBound` does not accept the verb.
+  ///
+  /// Each binding offers the role (`ClaimPolicy.offers`), so an unavailable
+  /// Copy Message goes on to Copy Thread. The binding holds `target` weakly,
+  /// as a definition does.
+  ///
+  /// - Parameters:
+  ///   - target: The target that the commands act on.
+  ///   - thread: The path of the thread scope.
+  ///   - registry: The registry to bind into.
+  ///   - isBound: Tells if a verb gets its role.
+  static func bindCopyRoles(
+    of target: AgentCommandTarget, at thread: FocusPath, into registry: inout CommandRegistry,
+    isBound: (AgentCommandVerb) -> Bool
+  ) {
+    for (verb, scope) in AgentKeymap.copyRoleScopes {
+      let path = scope.path(inThreadAt: thread)
+      guard isBound(verb) else {
+        registry.unbind(.copy, at: path)
+        continue
+      }
+      let binding = RoleBinding(policy: .offers) { [weak target] payload in
+        AgentCommand(verb: verb, target: target, payload: payload)
+      }
+      registry.bind(.copy, to: binding, at: path)
     }
   }
 
@@ -277,10 +310,14 @@ enum AgentCommandRegistration {
   /// each key of the verb. Thus a group or a host action that a later call
   /// turns off goes away, and one that a later call turns on comes back.
   ///
-  /// The call registers the verbs before the secondary chords of
+  /// The call registers the verbs before the secondary keys of
   /// ``AgentKeymap``. Esc is the first chord of
   /// ``AgentCommandVerb/clearSearchHits`` and a secondary chord of Stop, so
-  /// Esc offers Clear Search Hits before Stop.
+  /// Esc offers Clear Search Hits before Stop. The navigation keys of a verb
+  /// bind at the scope of its list in the thread (``AgentKeyScope``), and
+  /// the copy verbs bind the role `std.copy`
+  /// (``bindCopyRoles(of:at:into:isBound:)``). A verb that the call does not
+  /// register gets no key and no role.
   ///
   /// The call also registers one command for each of `configValues`, in the
   /// group ``AgentCommandGroup/config``, with the titles and the menu places
@@ -318,7 +355,11 @@ enum AgentCommandRegistration {
     for verb in verbs where !target.registers(verb) {
       registry.unregister(verb.id, at: path)
     }
-    AgentKeymap.bindSecondaryChords(into: &registry, at: path, groupsOff: groupsOff)
+    let isBound = { (verb: AgentCommandVerb) in target.registers(verb) && !groupsOff.contains(verb.group) }
+    AgentKeymap.bindSecondaryKeys(into: &registry, at: path, isBound: isBound) { verb in
+      AgentCommand.definition(of: verb, for: target)
+    }
+    bindCopyRoles(of: target, at: path, into: &registry, isBound: isBound)
   }
 
   /// The id of each value command (``ConfigValueCommand``) that `registry`
@@ -336,10 +377,12 @@ enum AgentCommandRegistration {
   /// part of the scope node, which `register` wrote.
   ///
   /// `CommandRegistry.unregister` also removes each key of a verb, the
-  /// secondary chords of ``AgentKeymap`` too. Thus a surface that reads the
-  /// whole registry lists no command of a scope whose last mount went away,
-  /// and no definition keeps the target of that mount alive. The attachment
-  /// scopes remove their verbs the same way.
+  /// secondary keys of ``AgentKeymap`` too. The call also removes the
+  /// definitions and the keys at the list scopes of the thread, and the copy
+  /// roles. Thus a surface that
+  /// reads the whole registry lists no command of a scope whose last mount
+  /// went away, and no definition or role keeps the target of that mount
+  /// alive. The attachment scopes remove their verbs the same way.
   ///
   /// The `.scope` part and the layer flag that `.commandScope` wrote at the
   /// same path stay. When no other owner stays, the node goes.
@@ -352,6 +395,10 @@ enum AgentCommandRegistration {
   ///   - path: The path of the scope.
   ///   - registry: The registry to remove the verbs and the part from.
   static func deregister(at path: FocusPath, from registry: inout CommandRegistry) {
+    AgentKeymap.removeListBindings(from: &registry, at: path)
+    for scope in AgentKeymap.copyRoleScopes.values {
+      registry.unbind(.copy, at: scope.path(inThreadAt: path))
+    }
     deregister(
       AgentCommandVerb.allCases.map(\.id) + valueCommandIDs(at: path, in: registry), at: path, from: &registry)
   }

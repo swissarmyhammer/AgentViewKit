@@ -129,7 +129,7 @@ import Testing
     let session = Self.readOnlyModel()
     let fixture = Self.makeFixture(session: session)
     let entry = try #require(session.transcript.first)
-    let messagePath = fixture.path.appending(AgentScopeKind.message(rowKey: entry.rowKey))
+    let messagePath = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: entry.rowKey), inThreadAt: fixture.path)
     let ids = Set(fixture.registry.contextMenuMirror(at: messagePath).map(\.id))
     // The menu holds a read verb, so the message path is correct.
     try #require(ids.contains(AgentCommandVerb.copyMessage.id))

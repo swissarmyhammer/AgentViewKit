@@ -50,8 +50,9 @@ import Testing
       ], to: session)
     let model = session.model
     await harness.renderAfter { model.transcript.count == 2 }
-    let thread = AgentCommandScopeHostedTests.path(of: model)
-    return model.transcript.map { thread.appending(AgentScopeKind.message(rowKey: $0.rowKey)) }
+    return model.transcript.map {
+      AgentCommandScopeHostedTests.path(of: AgentScopeKind.message(rowKey: $0.rowKey), in: model)
+    }
   }
 
   /// The item whose window rect holds the center of the first responder of
@@ -112,7 +113,8 @@ import Testing
     let toolCall = try await AgentScopeSubjectHostedTests.sendScopeToolCall(
       to: session, rendering: harness)
     let thread = AgentCommandScopeHostedTests.path(of: session.model)
-    let items = messages + [thread.appending(AgentScopeKind.toolCall(toolCall.toolCallId.rawValue))]
+    let toolCallSegment = AgentScopeKind.toolCall(toolCall.toolCallId.rawValue)
+    let items = messages + [AgentCommandScopeHostedTests.path(of: toolCallSegment, in: session.model)]
     let jump = JumpModeController(system: system)
 
     try #require(jump.activate(layer: thread))
@@ -237,10 +239,9 @@ import Testing
     harness.render()
     let requests = session.model.pendingPermissions.map(\.id)
     try #require(requests.count == 2)
-    let thread = AgentCommandScopeHostedTests.path(of: session.model)
     return DeckCards(
-      front: thread.appending(AgentScopeKind.request(requests[0])),
-      edge: thread.appending(AgentScopeKind.request(requests[1])))
+      front: AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(requests[0]), in: session.model),
+      edge: AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(requests[1]), in: session.model))
   }
 
   /// A message row, a tool call card and the front request card each give
@@ -263,9 +264,11 @@ import Testing
 
     let scopes = Set(system.geometry.snapshot(layer: thread).scopes.map(\.path))
 
-    #expect(scopes.contains(thread.appending(AgentScopeKind.message(rowKey: message.rowKey))))
     #expect(
-      scopes.contains(thread.appending(AgentScopeKind.toolCall(toolCall.toolCallId.rawValue))))
-    #expect(scopes.contains(thread.appending(AgentScopeKind.request(request))))
+      scopes.contains(AgentCommandScopeHostedTests.path(of: AgentScopeKind.message(rowKey: message.rowKey), in: model)))
+    #expect(
+      scopes.contains(
+        AgentCommandScopeHostedTests.path(of: AgentScopeKind.toolCall(toolCall.toolCallId.rawValue), in: model)))
+    #expect(scopes.contains(AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(request), in: model)))
   }
 }

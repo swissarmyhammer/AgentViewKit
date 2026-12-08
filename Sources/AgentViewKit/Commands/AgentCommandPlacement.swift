@@ -118,6 +118,19 @@ nonisolated extension AgentScopeKind {
   /// know.
   public static let unknownUpdate = "agentUnknownUpdate"
 
+  /// The kind of the scope of the transcript of a thread: the list of the
+  /// rows in ``ConversationView`` (``AgentKeyScope/transcript``).
+  public static let transcript = "agentTranscript"
+
+  /// The kind of the scope of the request deck of a thread
+  /// (``RequestDeck``, ``AgentKeyScope/requestDeck``).
+  public static let requestDeck = "agentRequestDeck"
+
+  /// The kind of the scope of the session path of a thread: the crumbs of
+  /// the sessions from the root to the shown session
+  /// (``AgentKeyScope/sessionPath``).
+  public static let sessionPath = "agentSessionPath"
+
   /// The kinds of the item scopes in a thread.
   ///
   /// An attachment is an item, so the context menu of an attachment in a
@@ -332,11 +345,13 @@ nonisolated extension AgentCommandVerb {
 
   /// The presentation of the verb in the surfaces of EditorKit: the id, the
   /// title, the icon, the menu and the context menu of the verb, and the
-  /// first default key of ``AgentKeymap``, so that a menu shows the key.
+  /// key of its definition (``AgentKeymap/definitionKey(of:)``), so that a
+  /// menu shows the key. A verb whose keys bind at the scope of a list has no
+  /// key in its definition.
   var presentation: AgentCommandPresentation {
     AgentCommandPresentation(
       id: id, title: title, icon: icon, menu: menu, contextMenu: contextMenu,
-      key: AgentKeymap.defaultChords[self]?.first)
+      key: AgentKeymap.definitionKey(of: self))
   }
 
   /// The kind of the item scope whose context menu shows the verb, or `nil`

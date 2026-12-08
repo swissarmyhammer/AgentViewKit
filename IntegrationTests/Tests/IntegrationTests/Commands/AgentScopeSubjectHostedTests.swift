@@ -71,8 +71,7 @@ import Testing
     let log = Self.registerProbe(
       of: AgentScopeKind.message, as: TranscriptEntry.self, at: model, in: system)
     let entry = try #require(model.transcript.first)
-    let path = AgentCommandScopeHostedTests.path(of: model)
-      .appending(AgentScopeKind.message(rowKey: entry.rowKey))
+    let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.message(rowKey: entry.rowKey), in: model)
 
     try #require(system.registry.perform(Self.probeID, at: path, clicked: path))
 
@@ -116,8 +115,7 @@ import Testing
 
     let entry = try await Self.sendScopeToolCall(to: session, rendering: harness)
 
-    let path = AgentCommandScopeHostedTests.path(of: model).appending(
-      AgentScopeKind.toolCall(entry.toolCallId.rawValue))
+    let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.toolCall(entry.toolCallId.rawValue), in: model)
     #expect(system.registry.tree.nodes.contains { $0.path == path })
   }
 
@@ -132,8 +130,7 @@ import Testing
     let entry = try await Self.sendScopeToolCall(to: session, rendering: harness)
     let log = Self.registerProbe(
       of: AgentScopeKind.toolCall, as: ToolCallEntry.self, at: model, in: system)
-    let path = AgentCommandScopeHostedTests.path(of: model)
-      .appending(AgentScopeKind.toolCall(entry.toolCallId.rawValue))
+    let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.toolCall(entry.toolCallId.rawValue), in: model)
 
     try #require(system.registry.perform(Self.probeID, at: path, clicked: path))
 
@@ -174,8 +171,7 @@ import Testing
       id: AgentCommandScopeHostedTests.agentRequestID, rendering: harness)
     let log = Self.registerProbe(
       of: AgentScopeKind.request, as: PendingPermissionRequest.self, at: model, in: system)
-    let path = AgentCommandScopeHostedTests.path(of: model).appending(
-      AgentScopeKind.request(pending))
+    let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(pending), in: model)
 
     try #require(system.registry.perform(Self.probeID, at: path, clicked: path))
 
@@ -204,8 +200,7 @@ import Testing
       try await AgentCommandScopeHostedTests.sendScopeMessage(to: session, rendering: harness)
       let system = try #require(capture.system)
       let entry = try #require(model.transcript.first)
-      let path = AgentCommandScopeHostedTests.path(of: model)
-        .appending(AgentScopeKind.message(rowKey: entry.rowKey))
+      let path = AgentCommandScopeHostedTests.path(of: AgentScopeKind.message(rowKey: entry.rowKey), in: model)
 
       #expect(system.registry.perform(AgentCommandVerb.copyMessage.id, at: path, clicked: path))
 
@@ -271,8 +266,7 @@ import Testing
       of: AgentScopeKind.message, as: TranscriptEntry.self, at: model, in: system)
     let fallbacks = Self.bindProbeChord(at: model, in: system)
     let entry = try #require(model.transcript.first)
-    let message = AgentCommandScopeHostedTests.path(of: model).appending(
-      AgentScopeKind.message(rowKey: entry.rowKey))
+    let message = AgentCommandScopeHostedTests.path(of: AgentScopeKind.message(rowKey: entry.rowKey), in: model)
 
     #expect(system.registry.performKey(Self.probeChord.asSequence, mode: .cua, at: message))
 

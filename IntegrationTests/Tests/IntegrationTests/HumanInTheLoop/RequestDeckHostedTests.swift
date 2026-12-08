@@ -149,8 +149,10 @@ import Testing
     try harness.perform(.press, on: RequestDeck.nextIdentifier)
     #expect(Self.label(of: RequestDeck.positionIdentifier, in: harness) == "Request 2 of 6, 2 more")
 
-    let key = try #require(AgentKeymap.defaultChords[.nextRequest]?.first)
-    #expect(system.registry.performKey(key.asSequence, mode: .cua, at: Self.path(of: model)))
+    // The Right Arrow is the key of Next Request at the scope of the deck.
+    let key = try #require(StandardChords.forwardKeys[.cua])
+    let deck = AgentKeyScope.requestDeck.path(inThreadAt: Self.path(of: model))
+    #expect(system.registry.performKey(key.asSequence, mode: .cua, at: deck))
     harness.render()
 
     #expect(Self.label(of: RequestDeck.positionIdentifier, in: harness) == "Request 3 of 6, 2 more")

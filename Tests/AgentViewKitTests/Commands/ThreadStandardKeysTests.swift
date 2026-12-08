@@ -7,7 +7,9 @@ import Testing
 @testable import AgentViewKit
 
 /// Tests for the standard Mac keys of the thread verbs Jump to Session and
-/// Expand or Collapse All (decision of the user, 2026-12-07).
+/// Expand or Collapse All (decision of the user, 2026-12-07). Expand or
+/// Collapse All takes the Expand All key of Notes,
+/// `StandardChords.expandAll`.
 ///
 /// A key of these verbs keeps its text meaning in a text field: while a text
 /// input in the thread scope has the focus, the verb is not available, so the
@@ -104,18 +106,18 @@ import Testing
 
   /// A production change that fails this test: Expand or Collapse All has no
   /// key, or has two keys. The verb flips one state, so a second key, such
-  /// as Option-Command-Left Arrow, would also expand.
-  @Test func toggleExpandAllIsOptionCommandRightArrowAlone() {
-    #expect(AgentKeymap.defaultChords[.toggleExpandAll] == ["⌥⌘→"])
+  /// as Collapse All (Option-Shift-Command-Left Arrow), would also expand.
+  @Test func toggleExpandAllIsTheExpandAllKeyAlone() {
+    #expect(AgentKeymap.defaultChords[.toggleExpandAll] == [StandardChords.expandAll])
   }
 
-  /// A production change that fails this test: Option-Command-Right Arrow
-  /// does not resolve to Expand or Collapse All in the thread scope.
-  @Test func optionCommandRightArrowResolvesToToggleExpandAll() {
+  /// A production change that fails this test: Option-Shift-Command-Right
+  /// Arrow does not resolve to Expand or Collapse All in the thread scope.
+  @Test func theExpandAllKeyResolvesToToggleExpandAll() {
     let fixture = Self.expandFixture()
 
     #expect(
-      Self.resolve(AgentKeymap.toggleExpandAll, in: fixture)
+      Self.resolve(StandardChords.expandAll, in: fixture)
         == .command(AgentCommandVerb.toggleExpandAll.id, scope: fixture.path))
   }
 
@@ -124,7 +126,7 @@ import Testing
   @Test func toggleExpandAllWithATextInputInTheThreadIsNotAvailable() {
     let fixture = Self.expandFixture { $0.appending(Self.composerSegment) }
 
-    #expect(Self.resolve(AgentKeymap.toggleExpandAll, in: fixture) == .unbound)
+    #expect(Self.resolve(StandardChords.expandAll, in: fixture) == .unbound)
   }
 
   /// A production change that fails this test: the reason does not tell

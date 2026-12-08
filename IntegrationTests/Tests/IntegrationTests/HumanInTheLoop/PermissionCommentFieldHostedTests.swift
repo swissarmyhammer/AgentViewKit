@@ -69,7 +69,8 @@ import Testing
         for: PermissionOptionId(rawValue: AgentCommandFixtures.rejectOptionID)))
     let window = try SingleLineFieldChecks.window(of: harness, system: system, path: thread)
     return OpenComment(
-      window: window, card: thread.appending(AgentScopeKind.request(request)), request: request)
+      window: window, card: AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(request), in: session.model),
+      request: request)
   }
 
   /// The value of the comment field that the accessibility tree shows.
