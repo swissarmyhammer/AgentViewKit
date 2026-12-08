@@ -189,4 +189,40 @@ import Testing
       TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath, payload: CommandPayload(values: ["tasks": ["t1"]])))
     #expect(runs == 1)
   }
+
+  /// A production change that fails this test: a key of Move to Trash gives
+  /// the new form a wrong path or a stale payload.
+  @Test func aKeyGivesTheInvocationPathAndNoPayload() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.rowPath)
+    var runs: [TrashCommandInvocation] = []
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { _ in true },
+      firstResponder: { nil }, perform: { runs.append($0) })
+
+    #expect(registry.performKey(KeyChord.delete.asSequence, at: ListBed.rowPath))
+
+    #expect(runs.count == 1)
+    #expect(runs.first?.context.path == ListBed.rowPath)
+    #expect(runs.first?.payload == nil)
+  }
+
+  /// A production change that fails this test: the form with the invocation
+  /// skips the rule that Move to Trash does not run in a Trash below the
+  /// list.
+  @Test func theInvocationFormDoesNotRunInATrashBelowTheList() {
+    var registry = CommandRegistry()
+    registry.tree = registry.tree.merging(nil, by: .scope, at: ListBed.listPath)
+    let trashRow = TrashListScope.rowPath(for: "t9", under: ListBed.listPath)
+    registry.tree = registry.tree.merging(nil, by: .scope, at: trashRow)
+    var runs = 0
+    TrashCommands.registerMoveToTrash(
+      noun: nil, at: ListBed.listPath, into: &registry, isAvailable: { _ in true },
+      firstResponder: { nil }, perform: { _ in runs += 1 })
+
+    registry.performKey(KeyChord.delete.asSequence, at: trashRow)
+
+    #expect(runs == 0)
+  }
 }

@@ -100,11 +100,18 @@ nonisolated struct TrashCallerCommand: EditorCommands.Command {
 /// One run of a trash command of the caller (``TrashCommands``): the context
 /// of the run and the payload of the dispatch.
 ///
-/// The context gives the invocation path, so a caller can act on the item of
-/// the scope that runs the command (for example an inspector pane acts on its
-/// own item, not on the selection of the list). The payload can name the
-/// items, and then it wins over the selection.
-public struct TrashCommandInvocation: Sendable {
+/// The invocation path, `context.path`, is the path where the user ran the
+/// command, for example the row or the inspector pane that has the focus.
+/// So a caller can act on the item at that path, not on the selection of the
+/// list. `context.handlingScope` is the path of the registration, the list.
+/// Read `context.path`: `context.suppliedPath` is set only for `perform`, not
+/// for `isAvailable`.
+///
+/// The payload can name the items. Then the caller can act on those items,
+/// not on the selection. The kit only gives the payload to the caller; it
+/// does not choose between the payload and the selection. A key or a menu
+/// item gives no payload (`nil`).
+public nonisolated struct TrashCommandInvocation: Sendable {
   /// The context of the run: the invocation path and the values of the
   /// scopes on it.
   public let context: CommandContext

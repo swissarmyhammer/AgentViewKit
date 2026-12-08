@@ -43,11 +43,13 @@ public enum TrashCommands {
 
   /// Registers Move to Trash at `path`, with Command-Delete and Delete, and
   /// gives each run of the command to the caller with its invocation: the
-  /// path of the scope that runs it and the payload of the dispatch.
+  /// invocation path (where the user ran it) and the payload of the
+  /// dispatch (``TrashCommandInvocation``).
   ///
   /// Use this form when the command acts on something other than the
   /// selection of the list: an inspector pane on its own item, or a payload
   /// that names the items. The rules of the form with no invocation apply.
+  /// Give both closures the invocation, or use the form with neither.
   ///
   /// - Parameters:
   ///   - noun: The noun of the items of the list, or `nil` for the Finder
