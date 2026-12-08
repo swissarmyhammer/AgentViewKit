@@ -58,7 +58,7 @@ import Testing
     return PromptInputView<EditorKitPromptEditor, DefaultPromptAccessory>.apply(
       result,
       text: Binding(get: { draft.text }, set: { draft.text = $0 }),
-      attachments: Binding(get: { self.attachments }, set: { self.attachments = $0 }),
+      attachments: Binding(get: { self.attachments }, set: { self.attachments = $0 }), removalUndo: nil,
       onSubmit: { self.hostCalls += 1 },
       start: { self.started.append($0) }
     )

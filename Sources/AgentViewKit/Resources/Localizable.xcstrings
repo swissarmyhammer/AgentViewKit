@@ -1974,6 +1974,17 @@
         }
       }
     },
+    "Remove Attachment" : {
+      "comment" : "The title of the undo entry of the remove button of an attachment chip. The Edit menu shows \"Undo Remove Attachment\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Attachment"
+          }
+        }
+      }
+    },
     "Request %lld of %lld" : {
       "comment" : "The VoiceOver label of the header of a deck of requests: the place of the front request.",
       "localizations" : {

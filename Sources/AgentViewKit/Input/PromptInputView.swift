@@ -120,11 +120,16 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   @Environment(\.promptSubmitReport) private var reportSubmit
   @Environment(\.composerSubmitHook) private var submitHook
   @Environment(\.promptFileRoot) private var fileRoot
+  @Environment(\.isEnabled) private var isEnabled
   /// The placeholder of the host (``SwiftUI/View/threadComposer(placeholder:onSubmit:)``),
   /// or `nil`.
   @Environment(\.promptPlaceholder) private var hostPlaceholder
   /// Whether the composer waits for the submit hook of the host.
   @State private var isSubmitting = false
+  /// The undo of the remove buttons of the attachment chips. The state keeps
+  /// it while the composer stays, so its entries stay on the window undo
+  /// stack for that time.
+  @State private var attachmentUndo = AttachmentRemovalUndo()
   /// The texts that the composer asks the editor to insert at the caret.
   @State private var insertions = PromptInsertions()
 
@@ -263,6 +268,17 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     .environment(
       \.promptSubmitAction, PromptSubmitAction(isEnabled: canSubmit, action: submitCommand))
     .environment(\.promptText, $text)
+    .environment(\.attachmentRemovalUndo, attachmentUndo)
+    .onChange(of: refusesAttachmentUndo, initial: true) { _, refuses in
+      attachmentUndo.isRefusing = refuses
+    }
+  }
+
+  /// Whether ⌘Z and ⇧⌘Z leave the attachment list as it is: the composer is
+  /// disabled, waits for the submit hook, or has a closed session. The remove
+  /// buttons do not work then, so their undo does not work either.
+  private var refusesAttachmentUndo: Bool {
+    !isEnabled || isSubmitting || isSessionClosed
   }
 
   /// The context that the editor gets: the text, the submit and cancel
@@ -372,7 +388,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   }
 
   /// Does what the result of the hook of the host tells
-  /// (``apply(_:text:attachments:onSubmit:start:)``). The host closure runs
+  /// (``apply(_:text:attachments:removalUndo:onSubmit:start:)``). The host closure runs
   /// only after a send.
   ///
   /// - Parameter result: The result of the submit hook, or
@@ -383,7 +399,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
       return
     }
     let outcome = Self.apply(
-      result, text: $text, attachments: attachments, onSubmit: onSubmit
+      result, text: $text, attachments: attachments, removalUndo: attachmentUndo, onSubmit: onSubmit
     ) { input in
       session.startPrompt(with: input, accepting: connection?.promptCapabilities, result: result)
     }
@@ -396,7 +412,10 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   ///
   /// The clear is the same for a send and for a consume. The text binding
   /// gets the empty text, so the editor takes it as one undo entry and drops
-  /// its mentions, and the draft of the session becomes empty.
+  /// its mentions, and the draft of the session becomes empty. The undo
+  /// entries of the remove buttons of the files that the prompt took leave
+  /// the window undo stack (``AttachmentRemovalUndo/forget(_:)``), so an
+  /// undo after the clear never puts back a file that the prompt took.
   ///
   /// Only a send calls the host closure. A consume does not change the
   /// transcript, so the host closure does not run, and the thread does not
@@ -406,25 +425,30 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   ///   - result: The result of the submit hook.
   ///   - text: The text of the prompt.
   ///   - attachments: The attachment list of the composer.
+  ///   - removalUndo: The undo of the remove buttons of the attachment
+  ///     chips, or `nil` for none.
   ///   - onSubmit: The host closure. It runs one time after a send.
   ///   - start: Starts the prompt of an input.
   /// - Returns: The outcome. ``PromptSubmitOutcome/notSent`` for a cancel or
   ///   a blank text, which do not change the text and the files.
   static func apply(
     _ result: ComposerSubmitResult, text: Binding<AttributedString>,
-    attachments: Binding<[Attachment]>, onSubmit: PromptEditorContext.Submit,
+    attachments: Binding<[Attachment]>, removalUndo: AttachmentRemovalUndo?,
+    onSubmit: PromptEditorContext.Submit,
     start: (UserInput) -> Void
   ) -> PromptSubmitOutcome {
     switch result.disposition {
     case .cancel:
       return .notSent
     case .send:
-      guard let input = takeInput(text: text, attachments: attachments) else { return .notSent }
+      guard let input = takeInput(text: text, attachments: attachments, removalUndo: removalUndo) else {
+        return .notSent
+      }
       start(input)
       onSubmit()
       return .sent
     case .consumed:
-      guard takeInput(text: text, attachments: attachments) != nil else { return .notSent }
+      guard takeInput(text: text, attachments: attachments, removalUndo: removalUndo) != nil else { return .notSent }
       return .consumed
     }
   }
@@ -459,19 +483,24 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   }
 
   /// Clears the text and the attachment list, and returns them as an input.
+  /// The undo entries of the remove buttons of the files of the input leave
+  /// the window undo stack.
   ///
   /// - Parameters:
   ///   - text: The text of the prompt.
   ///   - attachments: The attachment list of the composer.
-  /// - Returns: The input, or `nil` when the text is blank. A blank text and
-  ///   its attachment list do not change.
+  ///   - removalUndo: The undo of the remove buttons of the attachment
+  ///     chips, or `nil` for none.
+  /// - Returns: The input, or `nil` when the text is blank. A blank text, its
+  ///   attachment list and the undo stack do not change.
   private static func takeInput(
-    text: Binding<AttributedString>, attachments: Binding<[Attachment]>
+    text: Binding<AttributedString>, attachments: Binding<[Attachment]>, removalUndo: AttachmentRemovalUndo?
   ) -> UserInput? {
     guard let message = message(from: text.wrappedValue) else { return nil }
     let urls = attachmentURLs(attachments.wrappedValue, in: text.wrappedValue)
     text.wrappedValue = AttributedString()
     attachments.wrappedValue = []
+    removalUndo?.forget(urls)
     return UserInput(text: message, attachments: urls)
   }
 }

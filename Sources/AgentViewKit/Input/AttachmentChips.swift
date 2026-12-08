@@ -1,5 +1,6 @@
 import AppKit
 import CoreTransferable
+import EditorCommandsUI
 import EditorStyle
 import EditorSwiftUI
 import EditorTheme
@@ -13,7 +14,13 @@ import os
 /// (plan.md §9 D).
 ///
 /// The row shows one ``AttachmentChip`` for each attachment, with a remove
-/// button that drops the attachment from the binding.
+/// button that drops the attachment from the binding. Under a window root
+/// `.commandScope` of EditorKit, the remove is one entry on the window undo
+/// stack, with the typing of the composer: ⌘Z puts the attachment back at
+/// its old position, and ⇧⌘Z takes it out again. While the row is disabled,
+/// ⌘Z and ⇧⌘Z do not change the list. In a ``PromptInputView``, the entries
+/// stay while the composer stays. A row outside a composer keeps its entries
+/// while the row stays.
 ///
 /// The row reads the prompt capabilities of the agent from the connection
 /// model of the environment (``SwiftUI/EnvironmentValues/connectionModel``)
@@ -53,11 +60,18 @@ public struct AttachmentChips: View {
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.connectionModel) private var connection
+  @Environment(\.undoStack) private var undoStack
+  @Environment(\.attachmentRemovalUndo) private var composerUndo
+  @Environment(\.isEnabled) private var isEnabled
+
+  /// The undo of the remove buttons while the row is not in a composer.
+  @State private var ownUndo = AttachmentRemovalUndo()
 
   /// Makes the row.
   ///
   /// - Parameter attachments: The attachments, in the order to show. A remove
-  ///   button removes its attachment from this list.
+  ///   button removes its attachment from this list, and the window undo
+  ///   stack puts it back into this list.
   public init(attachments: Binding<[Attachment]>) {
     _attachments = attachments
   }
@@ -200,13 +214,32 @@ public struct AttachmentChips: View {
       }
     }
     .scrollIndicators(.hidden)
+    .onChange(of: !isEnabled, initial: true) { _, isDisabled in
+      rowDisabledDidChange(isDisabled)
+    }
   }
 
-  /// Removes an attachment from the binding.
+  /// Removes an attachment from the binding, as one entry of the window
+  /// undo stack.
   ///
   /// - Parameter id: The identifier of the attachment to remove.
   private func remove(_ id: AttachmentID) {
-    attachments.removeAll { $0.id == id }
+    removalUndo.remove(id, from: $attachments, on: undoStack)
+  }
+
+  /// The undo of the remove buttons: the object of the composer above, or
+  /// the own object of a row outside a composer.
+  private var removalUndo: AttachmentRemovalUndo {
+    composerUndo ?? ownUndo
+  }
+
+  /// Makes the own undo object of a row outside a composer refuse its
+  /// entries while the row is disabled. A composer sets the refusal of its
+  /// own object.
+  ///
+  /// - Parameter isDisabled: Whether the row is disabled.
+  private func rowDisabledDidChange(_ isDisabled: Bool) {
+    ownUndo.isRefusing = isDisabled
   }
 
   /// The mark that tells that the agent does not accept an attachment, so
@@ -253,7 +286,10 @@ extension View {
   ///
   /// A dropped file becomes one attachment. A dropped or pasted image goes
   /// to a new temporary file first. ``PromptInputView`` applies this
-  /// modifier to the full composer.
+  /// modifier to the full composer. In a composer, after a drop or a paste,
+  /// the undo entries of the remove buttons of the files that the drop or the
+  /// paste added leave the window undo stack, because their undo cannot add
+  /// a file that the list holds.
   ///
   /// - Parameter attachments: The list to add to.
   /// - Returns: The view that accepts drops and image pastes.
@@ -267,14 +303,28 @@ private struct AttachmentDropDestination: ViewModifier {
   /// The list to add to.
   @Binding var attachments: [Attachment]
 
+  @Environment(\.attachmentRemovalUndo) private var removalUndo
+
   func body(content: Content) -> some View {
     content
       .dropDestination(for: AttachmentDrop.self) { drops, _ in
-        AttachmentChips.add(drops, to: &attachments)
+        add(drops)
       }
       .onPasteCommand(of: [.image]) { providers in
         Task { await paste(providers) }
       }
+  }
+
+  /// Adds the attachments of dropped or pasted items to the list, and takes
+  /// the undo entries of the remove buttons of the added files off the
+  /// window undo stack.
+  ///
+  /// - Parameter drops: The dropped or pasted items, in order.
+  /// - Returns: Whether the list got one or more attachments.
+  @discardableResult
+  private func add(_ drops: [AttachmentDrop]) -> Bool {
+    guard let removalUndo else { return AttachmentChips.add(drops, to: &attachments) }
+    return removalUndo.add(drops, to: &attachments)
   }
 
   /// Adds the images of pasted items.
@@ -288,7 +338,7 @@ private struct AttachmentDropDestination: ViewModifier {
     for provider in providers {
       do {
         let data = try await AttachmentChips.imageData(of: provider)
-        AttachmentChips.add([.image(data)], to: &attachments)
+        add([.image(data)])
       } catch {
         AttachmentChips.logger.error("The composer cannot load a pasted image: \(error.localizedDescription)")
       }
