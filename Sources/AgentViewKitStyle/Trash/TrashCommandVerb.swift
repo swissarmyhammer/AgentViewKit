@@ -52,17 +52,17 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
     }
   }
 
-  /// The title of the verb in the menus and in the palette.
+  /// The title of the verb in the command palette.
   ///
-  /// This is the one place that decides the titles. Move to Trash names the
-  /// noun of the caller when the caller gives one, such as "Move Session to
-  /// Trash", and is "Move to Trash", as in Finder and Mail, with no noun. The
-  /// other verbs have the Finder titles and take no noun.
+  /// This is the one place that decides the palette titles. Move to Trash
+  /// names the noun of the caller when the caller gives one, such as "Move
+  /// Session to Trash", and is "Move to Trash", as in Finder and Mail, with
+  /// no noun. The other verbs have the Finder titles and take no noun.
   ///
-  /// EditorKit gives a command one title for the menu bar and the palette,
-  /// so the noun shows in both. A context menu shows ``buttonTitle``, the
-  /// Finder title with no noun (``contextMenuPlacement(group:)``). A menu bar title
-  /// with no noun needs a menu title of its own in EditorKit.
+  /// Only the palette shows the noun (`CommandDefinition.paletteTitle`). The
+  /// menu bar, a context menu and the keybindings editor show
+  /// ``buttonTitle``, the Finder title with no noun (decision of the user,
+  /// 2026-12-07).
   ///
   /// - Parameter noun: The noun of the items of the caller, such as
   ///   "Session", "Task" or "MCP Server", or `nil` for none.
@@ -124,14 +124,17 @@ public nonisolated enum TrashCommandVerb: String, CaseIterable, Sendable {
   ///     context. Always by default.
   ///   - make: The value factory of the command.
   /// - Returns: The definition, with the first chord of the verb as its CUA
-  ///   key.
+  ///   key. Its title is ``buttonTitle``, with no noun. With a noun, its
+  ///   palette title is ``title(noun:)``; with no noun, the palette shows the
+  ///   title.
   func definition(
     noun: String? = nil, contextMenuGroup: Int = TrashCommandVerb.defaultContextMenuGroup,
     isVisible: @escaping @Sendable (CommandContext) -> Bool = { _ in true },
     make: @escaping @Sendable (CommandPayload?) -> any Command
   ) -> CommandDefinition {
     CommandDefinition(
-      id: id, title: .static(title(noun: noun)), buttonTitle: .static(buttonTitle),
+      id: id, title: .static(buttonTitle), paletteTitle: noun.map { .static(title(noun: $0)) },
+      buttonTitle: .static(buttonTitle),
       icon: self == .moveToTrash ? EditorSymbol.tool(.delete).systemImage : nil, menu: menuPlacement,
       contextMenu: contextMenuPlacement(group: contextMenuGroup), keys: chords.first.map { [.cua: $0] } ?? [:],
       isVisible: isVisible,

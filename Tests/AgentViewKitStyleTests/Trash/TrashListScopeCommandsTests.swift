@@ -27,14 +27,15 @@ import Testing
   /// Registers the two commands of a list.
   ///
   /// - Parameters:
+  ///   - noun: The noun of the items of the list, or `nil` for none.
   ///   - hasSelection: Whether the list has a selection.
   ///   - responder: The first responder of the window.
-  init(hasSelection: Bool = true, responder: NSResponder? = nil) {
+  init(noun: String? = "Task", hasSelection: Bool = true, responder: NSResponder? = nil) {
     self.responder = responder
     registry.tree = registry.tree.merging(nil, by: .scope, at: Self.listPath)
     registry.tree = registry.tree.merging(nil, by: .scope, at: Self.rowPath)
     TrashCommands.registerMoveToTrash(
-      noun: "Task", at: Self.listPath, into: &registry, isAvailable: { hasSelection },
+      noun: noun, at: Self.listPath, into: &registry, isAvailable: { hasSelection },
       firstResponder: { [unowned self] in self.responder }, perform: { [unowned self] in moves += 1 })
     TrashCommands.registerShowTrash(at: Self.listPath, into: &registry) { [unowned self] in shows += 1 }
   }
@@ -72,12 +73,35 @@ import Testing
     #expect(TrashCommandVerb.moveToTrash.chords.count == 2)
   }
 
-  @Test func moveToTrashHasTheNounInItsTitle() {
+  /// A production change that fails this test: the menu title of Move to
+  /// Trash has the noun. A menu title has no noun, as in Finder.
+  @Test func theMenuTitleOfMoveToTrashHasNoNoun() {
     let bed = ListBed()
 
     let row = bed.registry.row(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
 
-    #expect(row?.title == "Move Task to Trash")
+    #expect(row?.title == "Move to Trash")
+  }
+
+  /// A production change that fails this test: the palette title of Move to
+  /// Trash does not name the noun of the caller.
+  @Test func thePaletteTitleOfMoveToTrashHasTheNoun() {
+    let bed = ListBed()
+
+    let row = bed.registry.row(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
+
+    #expect(row?.paletteTitle == "Move Task to Trash")
+  }
+
+  /// A production change that fails this test: with no noun, the menu or
+  /// the palette shows a title that is not the Finder title.
+  @Test func withNoNounTheMenuAndThePaletteShowMoveToTrash() {
+    let bed = ListBed(noun: nil)
+
+    let row = bed.registry.row(of: TrashCommandVerb.moveToTrash.id, at: ListBed.rowPath)
+
+    #expect(row?.title == "Move to Trash")
+    #expect((row?.paletteTitle ?? row?.title) == "Move to Trash")
   }
 
   @Test func moveToTrashNeedsTheAnswerOfTheCaller() {
