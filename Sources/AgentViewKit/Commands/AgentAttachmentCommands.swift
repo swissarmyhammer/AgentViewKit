@@ -16,9 +16,13 @@ import Foundation
 /// the same files.
 ///
 /// Each verb is in the group ``AgentCommandGroup/attachment``, in the File
-/// menu and in the context menu of the attachment. A verb is available only
-/// when it can run on each of its files: a file URL must point to a file that
-/// exists, and Reveal in Finder, Save and Inspect need a local file.
+/// menu and in the context menu of the attachment. The verbs have the
+/// standard Mac keys (``AgentAttachmentVerb/key``): Open is Command-O and
+/// Command-Down Arrow, Reveal in Finder is Shift-Command-R, Save is
+/// Shift-Command-S and Inspect is Command-I. Share has no key. A verb is
+/// available only when it can run on each of its files: a file URL must point
+/// to a file that exists, and Reveal in Finder, Save and Inspect need a local
+/// file.
 ///
 /// Inspect runs at the scope, not on the service: it writes the files to the
 /// inspector selection of the view (D191), so the files show in the
@@ -83,6 +87,24 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
     case .saveAttachment: AgentSymbol.save
     case .inspectAttachment: AgentSymbol.inspectFile
     }
+  }
+
+  /// The key of the verb that a menu shows, or `nil`: the standard Mac key
+  /// of the verb (decision of the user, 2026-12-07). Share has no key.
+  public var key: KeyChord? {
+    switch self {
+    case .openAttachment: AgentKeymap.open
+    case .revealAttachment: AgentKeymap.revealInFinder
+    case .shareAttachment: nil
+    case .saveAttachment: AgentKeymap.save
+    case .inspectAttachment: StandardChords.inspect
+    }
+  }
+
+  /// The keys of the verb after ``key``, which no menu shows: Command-Down
+  /// Arrow for Open, as the Finder opens the selected item.
+  var secondaryKeys: [KeyChord] {
+    self == .openAttachment ? [AgentKeymap.openWithDownArrow] : []
   }
 
   /// The group of the verb: ``AgentCommandGroup/attachment``.
@@ -175,6 +197,9 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
     /// The place of the command in the context menu, or `nil` for none.
     var contextMenu: ContextMenuPlacement?
 
+    /// The CUA key of the command, or `nil` for no key.
+    var key: KeyChord?
+
     /// Whether the command can run at the target, with the files of the
     /// command, in order.
     let availability: @MainActor @Sendable (AgentAttachmentTarget, [Attachment]) -> Availability
@@ -188,7 +213,7 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
     var presentation: AgentCommandPresentation {
       AgentCommandPresentation(
         id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu,
-        contextMenu: contextMenu)
+        contextMenu: contextMenu, key: key)
     }
   }
 
@@ -217,9 +242,19 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
 
   var title: String { action.title }
 
+  /// Tells if the action can run at the target of the scope, with the files
+  /// of the command.
+  ///
+  /// A command with a key is also not available while a text input in its
+  /// scope has the focus (``TextInputFocus/availability(in:editingPath:)``).
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The availability.
   func availability(in context: CommandContext) -> Availability {
-    CommandTargetAccess.availability(at: target, unavailable: .attachmentNotShown) {
-      action.availability($0, attachments)
+    CommandTargetAccess.availability(at: target, unavailable: .attachmentNotShown) { target in
+      TextInputFocus.gate(
+        action.availability(target, attachments), hasKey: action.key != nil, in: context.handlingScope,
+        editingPath: target.textInputPath)
     }
   }
 
@@ -260,7 +295,7 @@ extension AgentAttachmentVerb {
   var action: AgentAttachmentCommand.Action {
     if self == .inspectAttachment { return inspectAction }
     return AgentAttachmentCommand.Action(
-      id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu, contextMenu: contextMenu,
+      id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu, contextMenu: contextMenu, key: key,
       availability: { [self] target, attachments in
         target.service == nil ? .attachmentNotShown : availability(for: attachments)
       },
@@ -275,7 +310,7 @@ extension AgentAttachmentVerb {
   /// the inspector selection with the inspect action of the target.
   private var inspectAction: AgentAttachmentCommand.Action {
     AgentAttachmentCommand.Action(
-      id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu, contextMenu: contextMenu,
+      id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu, contextMenu: contextMenu, key: key,
       availability: { [self] target, attachments in
         target.inspect == nil ? .noInspector : availability(for: attachments)
       },
@@ -327,6 +362,10 @@ final class AgentAttachmentTarget {
   /// Writes files to the inspector selection of the view, for the command
   /// Inspect, or `nil` when no inspector gets the selection of the view.
   var inspect: (([Attachment]) -> Void)?
+
+  /// Gives the path of the scope of the text input that has the focus of the
+  /// window of the scope, or `nil` when no text input has the focus.
+  var textInputPath: @MainActor () -> FocusPath? = { nil }
 
   /// Makes a target with no service, no select action and no selection.
   init() {}
@@ -401,6 +440,10 @@ enum AgentAttachmentRegistration {
     AgentCommandRegistration.register(
       definitions, at: path, into: &registry, groupsOff: groupsOff,
       contribution: { [weak target] in target?.contributeSelection(to: &$0) })
+    for verb in AgentAttachmentVerb.allCases {
+      AgentCommandRegistration.bindSecondaryKeys(
+        verb.secondaryKeys, to: verb.id, group: verb.group, at: path, into: &registry, groupsOff: groupsOff)
+    }
     for verb in AgentFileSelectionVerb.allCases {
       if selects {
         registry.register(AgentAttachmentCommand.definition(of: verb.action, for: target), at: path)

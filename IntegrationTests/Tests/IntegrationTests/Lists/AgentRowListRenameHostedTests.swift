@@ -90,6 +90,25 @@ import Testing
       Self.typed, intoFieldWith: Self.fieldIdentifier(Self.ids[1]), in: harness,
       replacingAllText: true, thenPress: key)
   }
+
+  /// Types ``typed`` into the rename field of the second row, and leaves the
+  /// field in edit.
+  ///
+  /// - Throws: An issue when the field cannot take the focus, or when the
+  ///   typing does not reach the field.
+  func startRename() throws {
+    _ = try SingleLineFieldChecks.type(
+      Self.typed, intoFieldWith: Self.fieldIdentifier(Self.ids[1]), in: harness, replacingAllText: true)
+  }
+
+  /// Gives `chord` to the registry at the second row. The harness cannot
+  /// send a key that Command modifies through `NSApplication`, so the test
+  /// gives the chord to the keymap of the window, as its key router does.
+  ///
+  /// - Parameter chord: The chord of the key.
+  func route(_ chord: KeyChord) {
+    _ = system.registry.performKey(chord.asSequence, mode: .cua, at: Self.rowPath(1))
+  }
 }
 
 /// A rename field in a row of an ``AgentRowList`` gets its own keys (D197 b):
@@ -125,6 +144,39 @@ import Testing
     bed.harness.render()
 
     try bed.harness.sendKey(.return)
+
+    #expect(bed.opened.values == [RenameBed.ids[1]])
+  }
+
+  /// A production change that fails this test: the mount of the list does
+  /// not give the path of the rename field in edit to its target, so
+  /// Command-Down Arrow opens the row in place of the move of the caret
+  /// (decision of the user, 2026-12-07). When the edit ends, the same key
+  /// opens the row, so the field was the one thing that stopped it.
+  @Test func commandDownArrowInTheRenameFieldOpensNoRowUntilTheEditEnds() async throws {
+    let bed = try await RenameBed()
+    defer { bed.harness.close() }
+    try bed.startRename()
+    bed.route(AgentKeymap.openWithDownArrow)
+    try #require(bed.opened.values.isEmpty)
+    try #require(bed.harness.window.makeFirstResponder(nil))
+    bed.harness.render()
+
+    bed.route(AgentKeymap.openWithDownArrow)
+
+    #expect(bed.opened.values == [RenameBed.ids[1]])
+  }
+
+  /// A production change that fails this test: Command-O does not open the
+  /// row when no field is in edit.
+  @Test func commandOOnTheRowAfterTheRenameOpensTheRow() async throws {
+    let bed = try await RenameBed()
+    defer { bed.harness.close() }
+    try bed.rename(thenPress: .return)
+    try #require(bed.system.geometry.requestFocus(at: RenameBed.rowPath(1)))
+    bed.harness.render()
+
+    bed.route(AgentKeymap.open)
 
     #expect(bed.opened.values == [RenameBed.ids[1]])
   }

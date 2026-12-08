@@ -233,6 +233,34 @@ enum AgentCommandRegistration {
     }
   }
 
+  /// Binds `chords` to the command `id` in the CUA layer at `path`, the keys
+  /// of a command after the key of its definition.
+  ///
+  /// The source of each binding is `id`. Thus a second
+  /// `CommandRegistry.register` of the command removes the binding first,
+  /// and `CommandRegistry.unregister` removes it with the command. The call
+  /// binds nothing when `group` is in `groupsOff`, so the chords resolve to
+  /// nothing. The CUA layer also serves the Vim and the Emacs keymap, after
+  /// their own layers.
+  ///
+  /// - Parameters:
+  ///   - chords: The chords to bind.
+  ///   - id: The command id.
+  ///   - group: The group of the command, or `nil` for a command that no
+  ///     group turns off.
+  ///   - path: The path of the scope.
+  ///   - registry: The registry to bind into.
+  ///   - groupsOff: The groups whose commands get no chord.
+  nonisolated static func bindSecondaryKeys(
+    _ chords: [KeyChord], to id: CommandID, group: AgentCommandGroup?, at path: FocusPath,
+    into registry: inout CommandRegistry, groupsOff: Set<AgentCommandGroup> = []
+  ) {
+    guard !(group.map(groupsOff.contains) ?? false) else { return }
+    for chord in chords {
+      registry.bindKey(chord.asSequence, to: .command(id), mode: .cua, at: path, source: id)
+    }
+  }
+
   /// Registers the scope node, the commands, and the keys of `target` at
   /// `path`.
   ///
@@ -452,6 +480,7 @@ struct AgentCommandMount: NSViewRepresentable {
   func makeNSView(context: Context) -> NSView {
     let view = NSView(frame: .zero)
     target.firstResponder = { [weak view] in view?.window?.firstResponder }
+    target.textInputPath = TextInputFocus.editingPathReader(of: view) { [weak target] in target?.system }
     apply(to: context.coordinator)
     register(heldBy: context.coordinator)
     return view

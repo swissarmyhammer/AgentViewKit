@@ -439,7 +439,8 @@ final class CallCounter {
       ("⌃⌘[", [.previousRequest]), ("⌃⌘]", [.nextRequest]),
       ("⌃⌘←", [.goToParent]), ("⌃⌘→", [.openChild]),
       ("⌃⌥⌘[", [.previousSibling]), ("⌃⌥⌘]", [.nextSibling]),
-      ("⌃⌘O", [.jumpToSession]), ("⌘G", [.findNextHit]), ("⇧⌘G", [.findPreviousHit]),
+      ("⇧⌘O", [.jumpToSession]), ("⌘G", [.findNextHit]), ("⇧⌘G", [.findPreviousHit]),
+      ("⌥⌘→", [.toggleExpandAll]),
     ]
 
     #expect(AgentKeymap.sortedChords.count == expected.flatMap(\.1).count)
@@ -469,9 +470,8 @@ final class CallCounter {
     }
   }
 
-  /// Copy Message is the one agent key that the shared table does not name.
-  /// It is a kit command, so it holds Control and Command, and it takes no
-  /// chord of the shared table.
+  /// Copy Message is Copy Thread with Shift. The shared table does not name
+  /// it, and it takes no chord of the shared table.
   @Test func copyMessageIsAKitChordThatTheSharedTableDoesNotUse() throws {
     let chord = try #require(AgentKeymap.defaultChords[.copyMessage]?.first)
     let shared = Set(StandardChords.macKeys + StandardChords.kitCommands)

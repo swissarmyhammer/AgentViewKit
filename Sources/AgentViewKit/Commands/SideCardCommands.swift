@@ -11,14 +11,17 @@ import FoundationModelsACPClient
 /// a button, the context menu of the card, the Session menu, the keys and
 /// the command palette run the same command on the same card.
 ///
-/// Each verb is in the group ``AgentCommandGroup/sideCard``. Escape on a
-/// focused card runs Close: the card scope is nearer than the scope of the
-/// thread, whose Escape stops the agent.
+/// Each verb is in the group ``AgentCommandGroup/sideCard``. Escape or
+/// Command-W on a focused card runs Close: the card scope is nearer than the
+/// scope of the thread, whose Escape stops the agent. Out of the card,
+/// Command-W closes the window.
 ///
 /// While the fork needs input (a pending permission request or a pending
 /// elicitation), Send to Chat is not available: the user answers the fork in
-/// its own thread. Open and Close stay available, so the user can always
-/// dismiss a side question, and Escape on a focused card runs Close.
+/// its own thread. Open and Close stay available, and Escape on a focused
+/// card runs Close. Close stops only while a text input in the card has the
+/// focus. The card holds no text input, so the user can always dismiss a
+/// side question.
 public nonisolated enum SideCardVerb: String, CaseIterable, Sendable {
   /// Puts the question and the answer into the composer of the thread, at
   /// the caret, with no send. A host action of the card can take the text
@@ -87,8 +90,19 @@ public nonisolated enum SideCardVerb: String, CaseIterable, Sendable {
   }
 
   /// The key of the verb that a menu shows, or `nil`: Escape for Close.
+  ///
+  /// Open has no key: a file chip of a tool call in the card is an
+  /// attachment scope in the scope of the card, and Command-O is Open of
+  /// that file. Two commands in one chain of scopes do not share a key.
   public var key: KeyChord? {
     self == .closeSideCard ? StandardChords.leave : nil
+  }
+
+  /// The keys of the verb after ``key``, which no menu shows: Command-W for
+  /// Close (decision of the user, 2026-12-07). The key is bound only in the
+  /// scope of the card, so out of the card Command-W closes the window.
+  var secondaryKeys: [KeyChord] {
+    self == .closeSideCard ? [AgentKeymap.close] : []
   }
 
   /// The presentation of the verb in the surfaces of EditorKit: the id, the
@@ -128,10 +142,14 @@ nonisolated struct SideCardCommand: EditorCommands.Command {
   ///
   /// - Parameter context: The context of the invocation.
   /// - Returns: The availability of the verb at the target, or
-  ///   `.sideCardNotShown` when the card is gone.
+  ///   `.sideCardNotShown` when the card is gone. A verb with a key is not
+  ///   available while a text input in the card has the focus
+  ///   (``TextInputFocus/availability(in:editingPath:)``).
   func availability(in context: CommandContext) -> Availability {
-    CommandTargetAccess.availability(at: target, unavailable: .sideCardNotShown) {
-      $0.availability(of: verb)
+    CommandTargetAccess.availability(at: target, unavailable: .sideCardNotShown) { target in
+      TextInputFocus.gate(
+        target.availability(of: verb), hasKey: verb.key != nil, in: context.handlingScope,
+        editingPath: target.textInputPath)
     }
   }
 
@@ -186,6 +204,10 @@ final class SideCardTarget {
   /// The target of the thread that shows the card, whose composer gets the
   /// text of Send to Chat when the host gives no action.
   weak var thread: AgentCommandTarget?
+
+  /// Gives the path of the scope of the text input that has the focus of the
+  /// window of the scope, or `nil` when no text input has the focus.
+  var textInputPath: @MainActor () -> FocusPath? = { nil }
 
   /// Makes a target with no fork and no actions.
   init() {}
@@ -302,6 +324,10 @@ enum SideCardRegistration {
         group: verb.group, definition: SideCardCommand.definition(of: verb, for: target))
     }
     AgentCommandRegistration.register(definitions, at: path, into: &registry, groupsOff: groupsOff)
+    for verb in SideCardVerb.allCases {
+      AgentCommandRegistration.bindSecondaryKeys(
+        verb.secondaryKeys, to: verb.id, group: verb.group, at: path, into: &registry, groupsOff: groupsOff)
+    }
   }
 
   /// Removes each side card command at `path`, and the `.host` part of the

@@ -16,7 +16,7 @@ extension AgentCommandTarget {
   ///   text input has the focus, else `nil`.
   func textInputReason(of verb: AgentCommandVerb) -> String? {
     guard verb.group == .find, textInputHasFocus else { return nil }
-    return String(localized: "The focus is in a text input.", bundle: .module)
+    return TextInputFocus.reason
   }
 
   /// Whether the search of the thread view has a hit.

@@ -742,8 +742,9 @@ binding rule: no copy of model data.
 ### 5.6 Keyboard shortcuts
 
 - **Pattern:** Each new verb is an `AgentCommandVerb` with a chord in
-  `AgentKeymap`, read from the EditorKit `StandardChords` table (D137:
-  each kit command uses Control-Command). Views show the chord in the help
+  `AgentKeymap`, read from the EditorKit `StandardChords` table. The kit
+  uses the standard Mac keys (decision of the user, 2026-12-07), and a key
+  keeps its text meaning in a text field. Views show the chord in the help
   tag (`.help("Copy  ⌃⌘C")`).
 - **Where:** new verbs: read aloud, open changed files, toggle reasoning,
   approve with comment, open the model picker, next and previous session.

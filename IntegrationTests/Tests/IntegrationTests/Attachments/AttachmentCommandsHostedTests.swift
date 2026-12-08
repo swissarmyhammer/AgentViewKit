@@ -169,7 +169,8 @@ struct HostInspectorWithAttachmentActions: View {
 
   /// A production change that fails this test: the Reveal in Finder button
   /// of the action row shows the full title of the menus, the longest
-  /// caption of the row, or drops it from its tooltip.
+  /// caption of the row, or drops it or its key (Shift-Command-R) from its
+  /// tooltip.
   @Test func theRevealButtonOfAnArtifactShowsItsShortTitleWithTheFullTitleAsItsTooltip() throws {
     let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
     defer { directory.remove() }
@@ -183,7 +184,7 @@ struct HostInspectorWithAttachmentActions: View {
         identifier: AgentAttachmentVerb.revealAttachment.identifier(prefix: ArtifactView.identifierPrefix)))
 
     #expect(reveal.label == "Reveal")
-    #expect(reveal.hint == "Reveal in Finder")
+    #expect(reveal.hint == "Reveal in Finder (⇧⌘R)")
   }
 
   // MARK: - Scopes

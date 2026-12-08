@@ -115,7 +115,12 @@ struct SideCardMount: View {
     AgentScopeAnchor(
       target: target, system: registration.system, path: registration.path,
       unregister: SideCardRegistration.deregister(at:from:),
-      write: { [registration] target, _ in Self.write(registration, to: target) },
+      write: { [registration] target, anchor in
+        Self.write(registration, to: target)
+        target.textInputPath = TextInputFocus.editingPathReader(of: anchor) {
+          [weak system = registration.system] in system
+        }
+      },
       register: { [groupsOff = registration.groupsOff] target, path, registry in
         SideCardRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
       })

@@ -1,4 +1,6 @@
 import AppKit
+import EditorCommands
+import EditorCommandsUI
 
 /// The one rule of the kit that tells if a text input has the focus.
 ///
@@ -16,5 +18,82 @@ enum TextInputFocus {
   static func isEditing(_ responder: NSResponder?) -> Bool {
     guard let text = responder as? NSText else { return false }
     return text.isEditable
+  }
+
+  /// The reason of a command that is not available while a text input has
+  /// the focus.
+  static var reason: String {
+    String(localized: "The focus is in a text input.", bundle: .module)
+  }
+
+  /// The path of the scope of the text input that has the focus of `window`.
+  ///
+  /// - Parameters:
+  ///   - window: The window, or `nil`.
+  ///   - system: The command system whose geometry knows the scopes of
+  ///     `window`, or `nil`.
+  /// - Returns: The path of the innermost scope that holds the text input, or
+  ///   `nil` when no text input of `window` has the focus or no scope holds
+  ///   it.
+  static func editingPath(in window: NSWindow?, of system: CommandSystem?) -> FocusPath? {
+    guard let window, let system, isEditing(window.firstResponder) else { return nil }
+    return system.geometry.focusedPath(in: window)
+  }
+
+  /// The availability of a command with a key at `scope`, while the text
+  /// input at `editingPath` has the focus.
+  ///
+  /// A key keeps its text meaning in a text field (decision of the user,
+  /// 2026-12-07). Thus the command is not available while a text input in
+  /// its scope has the focus, and the key goes on to the text input. A text
+  /// input outside the scope does not stop the command, so its buttons and
+  /// its context menu stay on.
+  ///
+  /// - Parameters:
+  ///   - scope: The path of the scope of the command.
+  ///   - editingPath: The path of the scope of the text input that has the
+  ///     focus, or `nil`.
+  /// - Returns: `.unavailable` when `scope` holds `editingPath`, else `nil`.
+  static func availability(in scope: FocusPath, editingPath: FocusPath?) -> Availability? {
+    guard let editingPath, scope.isAncestor(of: editingPath) else { return nil }
+    return .unavailable(reason: reason)
+  }
+
+  /// The availability of a command after the text input rule.
+  ///
+  /// The own rule of the command comes first, so its reason stays. When the
+  /// command can run and has a key, the text input rule
+  /// (``availability(in:editingPath:)``) comes next.
+  ///
+  /// - Parameters:
+  ///   - availability: The availability of the own rule of the command.
+  ///   - hasKey: Whether the command has a key.
+  ///   - scope: The path of the scope that handles the command.
+  ///   - editingPath: Gives the path of the scope of the text input that has
+  ///     the focus, or `nil`.
+  /// - Returns: `availability`, or `.unavailable` when a text input in
+  ///   `scope` has the focus.
+  static func gate(
+    _ availability: Availability, hasKey: Bool, in scope: FocusPath, editingPath: @MainActor () -> FocusPath?
+  ) -> Availability {
+    guard hasKey, availability.isAvailable else { return availability }
+    return self.availability(in: scope, editingPath: editingPath()) ?? availability
+  }
+
+  /// Makes the seam that a target reads to learn the path of the text input
+  /// that has the focus (``editingPath(in:of:)``).
+  ///
+  /// The seam holds `view` weakly, so a target does not keep the view of
+  /// its mount.
+  ///
+  /// - Parameters:
+  ///   - view: A view in the window of the scope, such as the anchor of the
+  ///     mount.
+  ///   - system: Gives the command system of the scope, or `nil`.
+  /// - Returns: The seam.
+  static func editingPathReader(
+    of view: NSView, system: @escaping @MainActor () -> CommandSystem?
+  ) -> @MainActor () -> FocusPath? {
+    { [weak view] in editingPath(in: view?.window, of: system()) }
   }
 }

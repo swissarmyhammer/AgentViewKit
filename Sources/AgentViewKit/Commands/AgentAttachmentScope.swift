@@ -227,6 +227,9 @@ struct AgentAttachmentMount: View {
       write: { [presenter, registration] target, anchor in
         presenter.anchor = anchor
         Self.write(registration, to: target)
+        target.textInputPath = TextInputFocus.editingPathReader(of: anchor) {
+          [weak system = registration.system] in system
+        }
       },
       register: { [groupsOff = registration.groupsOff, selects = registration.select != nil] in
         AgentAttachmentRegistration.register(

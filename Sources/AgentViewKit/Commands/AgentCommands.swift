@@ -322,9 +322,19 @@ nonisolated struct AgentCommand: EditorCommands.Command {
 
   var title: String { verb.title }
 
+  /// Tells if the verb can run at the target of the scope.
+  ///
+  /// A verb of ``AgentKeymap/textInputVerbs`` is also not available while a
+  /// text input in the scope that handles the command has the focus.
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The availability.
   func availability(in context: CommandContext) -> Availability {
-    CommandTargetAccess.availability(at: target, unavailable: .threadNotShown) {
-      $0.availability(of: verb, payload: payload(in: context))
+    CommandTargetAccess.availability(at: target, unavailable: .threadNotShown) { target in
+      TextInputFocus.gate(
+        target.availability(of: verb, payload: payload(in: context)),
+        hasKey: AgentKeymap.textInputVerbs.contains(verb), in: context.handlingScope,
+        editingPath: target.textInputPath)
     }
   }
 

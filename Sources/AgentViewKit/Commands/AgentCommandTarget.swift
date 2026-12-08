@@ -206,6 +206,14 @@ final class AgentCommandTarget {
   /// read it to learn if a text input has the focus (``TextInputFocus``).
   var firstResponder: @MainActor () -> NSResponder? = { nil }
 
+  /// Gives the path of the scope of the text input that has the focus of the
+  /// window of the scope, or `nil` when no text input has the focus. The
+  /// verbs of ``AgentKeymap/textInputVerbs`` read it: they stop only for a
+  /// text input in the scope. The find verbs keep their older rule, which
+  /// ``firstResponder`` gives: any text input of the window stops them. Thus
+  /// the two seams stay until a decision changes the rule of the find verbs.
+  var textInputPath: @MainActor () -> FocusPath? = { nil }
+
   /// The fork action of the host, or `nil` when the host gives none. With
   /// no action, the scope does not register ``AgentCommandVerb/forkFromHere``
   /// (``registers(_:)``).

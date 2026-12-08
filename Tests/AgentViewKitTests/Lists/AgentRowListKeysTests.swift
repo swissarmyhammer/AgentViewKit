@@ -39,6 +39,15 @@ import Testing
       into: &system.registry)
   }
 
+  /// Sends `chord` to the registry at the second row, as the key router of
+  /// the window does for a key that Command modifies.
+  ///
+  /// - Parameter chord: The chord of the key.
+  /// - Returns: `true` when the registry took the key.
+  func route(_ chord: KeyChord) -> Bool {
+    system.registry.performKey(chord.asSequence, at: Self.rowPath)
+  }
+
   /// Sends `chord` to the list as its key handler does, with the focus on
   /// the second row.
   ///
@@ -102,6 +111,62 @@ import Testing
     label.isEditable = false
 
     _ = bed.press(KeyChord.return, firstResponder: label)
+
+    #expect(bed.opened == [KeysBed.ids[1]])
+  }
+
+  // MARK: - Standard Mac keys
+
+  /// A production change that fails this test: Command-O does not open the
+  /// selected row (decision of the user, 2026-12-07).
+  @Test func commandOOpensTheRow() {
+    let bed = KeysBed()
+
+    _ = bed.route(AgentKeymap.open)
+
+    #expect(bed.opened == [KeysBed.ids[1]])
+  }
+
+  /// A production change that fails this test: Command-Down Arrow does not
+  /// open the selected row, as it opens the selected item in the Finder.
+  @Test func commandDownArrowOpensTheRow() {
+    let bed = KeysBed()
+
+    _ = bed.route(AgentKeymap.openWithDownArrow)
+
+    #expect(bed.opened == [KeysBed.ids[1]])
+  }
+
+  /// A production change that fails this test: Command-O opens the row
+  /// while a field in a row of the list is in edit.
+  @Test func commandOWithAFieldInEditInTheListDoesNotOpenTheRow() {
+    let bed = KeysBed()
+    bed.target.textInputPath = { KeysBed.rowPath }
+
+    _ = bed.route(AgentKeymap.open)
+
+    #expect(bed.opened.isEmpty)
+  }
+
+  /// A production change that fails this test: Command-Down Arrow opens the
+  /// row while a field in a row of the list is in edit, so the caret of the
+  /// field does not go to the end.
+  @Test func commandDownArrowWithAFieldInEditInTheListDoesNotOpenTheRow() {
+    let bed = KeysBed()
+    bed.target.textInputPath = { KeysBed.rowPath }
+
+    _ = bed.route(AgentKeymap.openWithDownArrow)
+
+    #expect(bed.opened.isEmpty)
+  }
+
+  /// A production change that fails this test: a field in edit outside the
+  /// list stops Command-O on a row of the list.
+  @Test func commandOWithAFieldInEditOutsideTheListOpensTheRow() {
+    let bed = KeysBed()
+    bed.target.textInputPath = { FocusPath.root(FocusSegment(kind: "hostSearch")) }
+
+    _ = bed.route(AgentKeymap.open)
 
     #expect(bed.opened == [KeysBed.ids[1]])
   }

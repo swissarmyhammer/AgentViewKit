@@ -36,6 +36,13 @@ final class AgentRowListTarget: NavScroller {
   /// makes it. The view is in the window of the list.
   weak var mountView: NSView?
 
+  /// Gives the path of the scope of the text input that has the focus of the
+  /// window of the list, or `nil` when no text input has the focus. The open
+  /// command reads it for the keys that Command modifies, which the key
+  /// router of the window gives to the registry. The keys with no modifier
+  /// come through ``AgentRowListKeys``, which reads ``firstResponder``.
+  var textInputPath: @MainActor () -> FocusPath? = { nil }
+
   /// The first responder of the window of the list, or `nil` when the list
   /// is in no window.
   var firstResponder: NSResponder? {
@@ -105,8 +112,8 @@ final class AgentRowListTarget: NavScroller {
 
 // MARK: - Open command
 
-/// The command that opens the row of its invocation path: Return on a
-/// selected row of an ``AgentRowList``.
+/// The command that opens the row of its invocation path: Return,
+/// Command-O or Command-Down Arrow on a selected row of an ``AgentRowList``.
 ///
 /// The list registers the command at its own scope, before its `nav.*`
 /// commands, so Return reaches it before `nav.drillIn`. At a row of a list
@@ -125,12 +132,22 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
 
   var title: String { String(localized: "Open", bundle: .module) }
 
+  /// Tells if the row of the invocation path can open.
+  ///
+  /// The command is not available while a text input in the list has the
+  /// focus, such as a rename field in a row, so Return, Command-O and
+  /// Command-Down Arrow stay the keys of the field
+  /// (``TextInputFocus/availability(in:editingPath:)``).
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The availability.
   func availability(in context: CommandContext) -> Availability {
     MainActor.assumeIsolated {
-      guard target?.canOpen(at: context.path) == true else {
+      guard let target, target.canOpen(at: context.path) else {
         return .unavailable(reason: String(localized: "No row is selected.", bundle: .module))
       }
-      return .available
+      return TextInputFocus.gate(
+        .available, hasKey: true, in: context.handlingScope, editingPath: target.textInputPath)
     }
   }
 
@@ -139,6 +156,10 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
       target?.openRow(at: context.path) ?? false
     }
   }
+
+  /// The keys of the command after Return: Command-O and Command-Down
+  /// Arrow, the Open keys of the Finder (decision of the user, 2026-12-07).
+  static let secondaryKeys = [AgentKeymap.open, AgentKeymap.openWithDownArrow]
 
   /// The EditorKit definition of the command for `target`, bound to Return
   /// in the CUA and the Vim keymap, as `nav.drillIn` is.
@@ -189,6 +210,9 @@ enum AgentRowListRegistration {
   ) {
     registry.tree = registry.tree.merging(nil, by: .host, at: path)
     registry.register(AgentRowListOpenCommand.definition(for: target), at: path)
+    AgentCommandRegistration.bindSecondaryKeys(
+      AgentRowListOpenCommand.secondaryKeys, to: AgentRowListOpenCommand.commandID, group: nil, at: path,
+      into: &registry)
     registerNavCommands(controller: nav, layer: path, into: &registry)
   }
 
@@ -293,10 +317,16 @@ struct AgentRowListMount: NSViewRepresentable {
     apply(to: context.coordinator)
     let view = NSView(frame: .zero)
     target.mountView = view
+    target.textInputPath = TextInputFocus.editingPathReader(of: view) {
+      [weak system = values.system] in system
+    }
     return view
   }
 
   func updateNSView(_ nsView: NSView, context: Context) {
+    target.textInputPath = TextInputFocus.editingPathReader(of: nsView) {
+      [weak system = values.system] in system
+    }
     apply(to: context.coordinator)
   }
 

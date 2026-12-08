@@ -16,24 +16,41 @@ import EditorCommands
 /// | Control-Command-Right Arrow | | ``AgentCommandVerb/openChild`` |
 /// | Control-Option-Command-[ | | ``AgentCommandVerb/previousSibling`` |
 /// | Control-Option-Command-] | | ``AgentCommandVerb/nextSibling`` |
-/// | Control-Command-O | | ``AgentCommandVerb/jumpToSession`` |
+/// | Shift-Command-O | | ``AgentCommandVerb/jumpToSession`` |
+/// | Option-Command-Right Arrow | | ``AgentCommandVerb/toggleExpandAll`` |
 /// | Command-G | | ``AgentCommandVerb/findNextHit`` |
 /// | Shift-Command-G | | ``AgentCommandVerb/findPreviousHit`` |
 /// | Escape | `leave` | ``AgentCommandVerb/clearSearchHits`` |
 ///
-/// The keys follow the one key table of EditorKit, AgentViewKit and
-/// KanbanViewKit (D137): a Mac key keeps its Mac meaning, and each kit command
-/// uses Control-Command, which no editor keymap binds. Each key but Copy
-/// Message is a `StandardChords` constant, so this type holds no chord text
-/// of its own for it. The shared table names no chord for Copy Message, so
-/// ``controlShiftCommandC`` is the one chord of this type.
+/// The kit uses the standard Mac keys of Finder, Mail, Notes and Messages
+/// (decision of the user, 2026-12-07). A key keeps its text meaning in a text
+/// field. While a text input in the scope of a command has the focus, the
+/// command is not available, and the key goes on to the text input. The kit
+/// command of a key gets the key in a list, a card or an attachment. The keys
+/// of the other scopes of the kit are ``open``, ``openWithDownArrow``,
+/// ``revealInFinder``, ``save`` and ``close``.
 ///
-/// Find Next Hit and Find Previous Hit do not use Control-Command. Command-G
-/// and Shift-Command-G are the find keys of the Mac, so they keep their Mac
-/// meaning (D137 (a), TestudoApp D207 (f)). The verbs are not available while
-/// a text input has the focus, so there the keys stay the find of the editor
-/// (D133). `StandardChords` has no find key but Command-F, so
-/// ``findNextHit`` and ``findPreviousHit`` are chords of this type.
+/// A verb of ``textInputVerbs`` is not available while a text input in its
+/// scope has the focus, so its key goes on to the text input
+/// (``TextInputFocus``). A text input outside the scope does not stop it.
+///
+/// The keys of the shared table of EditorKit, AgentViewKit and KanbanViewKit
+/// (D137) are `StandardChords` constants, so this type holds no chord text of
+/// its own for them. The keys of the session tree are chords of this type.
+/// The keys of the prompts and of the requests are `StandardChords`
+/// constants. These keys do not change (decision of the user, 2026-12-07).
+/// The shared table names no chord for Copy Message, so
+/// ``controlShiftCommandC`` is a chord of this type.
+///
+/// Command-G and Shift-Command-G are the find keys of the Mac (D137 (a),
+/// TestudoApp D207 (f)). The find verbs are not available while a text input
+/// has the focus, so there the keys stay the find of the editor (D133).
+/// `StandardChords` has no find key but Command-F, so ``findNextHit`` and
+/// ``findPreviousHit`` are chords of this type.
+///
+/// Expand or Collapse All has one key. The verb expands each row, or
+/// collapses each row when all rows are expanded, so a second key such as
+/// Option-Command-Left Arrow would also expand.
 ///
 /// Escape is the first key of Clear Search Hits and the second key of Stop.
 /// A scope binds the first key of each verb before the other keys, so with
@@ -52,17 +69,35 @@ import EditorCommands
 /// order `⌃⌥⇧⌘`. A key that the focused view uses first, such as Return in
 /// the composer, does not get to the scope.
 public nonisolated enum AgentKeymap {
-  /// The Control-Shift-Command-C chord: Control-Command, the modifiers of a
-  /// kit command, with Shift on the C of Copy. Control-Command-C is Copy
-  /// Thread (`StandardChords.copyItemAsText`), and Command-C stays the Copy
+  /// The modifier glyph of Command.
+  private static let command = "⌘"
+
+  /// The modifier glyphs of Option-Command.
+  private static let optionCommand = "⌥⌘"
+
+  /// The modifier glyphs of Control-Command.
+  private static let controlCommand = "⌃⌘"
+
+  /// The chord of a named key with modifiers.
+  ///
+  /// - Parameters:
+  ///   - modifiers: The modifier glyphs, in the order `⌃⌥⇧⌘`.
+  ///   - key: The named key, such as an arrow key.
+  /// - Returns: The chord.
+  private static func chord(_ modifiers: String, _ key: KeyChord) -> KeyChord {
+    KeyChord(modifiers + key.rawValue)
+  }
+
+  /// The Control-Shift-Command-C chord of Copy Message: Copy Thread
+  /// (`StandardChords.copyItemAsText`) with Shift. Command-C stays the Copy
   /// of the system Edit menu and of the text views.
   public static let controlShiftCommandC: KeyChord = "⌃⇧⌘C"
 
   /// The chord of Go to Parent Session: Control-Command-Left Arrow.
-  public static let parentSession = KeyChord("⌃⌘" + KeyChord.leftArrow.rawValue)
+  public static let parentSession = chord(controlCommand, .leftArrow)
 
   /// The chord of Open Child Session: Control-Command-Right Arrow.
-  public static let childSession = KeyChord("⌃⌘" + KeyChord.rightArrow.rawValue)
+  public static let childSession = chord(controlCommand, .rightArrow)
 
   /// The chord of Previous Sibling Session: Control-Option-Command-[.
   public static let previousSibling: KeyChord = "⌃⌥⌘["
@@ -70,9 +105,27 @@ public nonisolated enum AgentKeymap {
   /// The chord of Next Sibling Session: Control-Option-Command-].
   public static let nextSibling: KeyChord = "⌃⌥⌘]"
 
-  /// The chord of Jump to Session: Control-Command-O ("open quickly"). The
-  /// EditorKit jump keeps Control-Command-J.
-  public static let jumpToSession: KeyChord = "⌃⌘O"
+  /// The chord of Jump to Session: Shift-Command-O, the Open Quickly key of
+  /// Xcode.
+  public static let jumpToSession: KeyChord = "⇧⌘O"
+
+  /// The chord of Expand or Collapse All: Option-Command-Right Arrow.
+  public static let toggleExpandAll = chord(optionCommand, .rightArrow)
+
+  /// The chord of Open: Command-O.
+  public static let open: KeyChord = "⌘O"
+
+  /// The second chord of Open: Command-Down Arrow.
+  public static let openWithDownArrow = chord(command, .downArrow)
+
+  /// The chord of Reveal in Finder: Shift-Command-R.
+  public static let revealInFinder: KeyChord = "⇧⌘R"
+
+  /// The chord of Save: Shift-Command-S.
+  public static let save: KeyChord = "⇧⌘S"
+
+  /// The second chord of Close: Command-W.
+  public static let close: KeyChord = "⌘W"
 
   /// The chord of Find Next Hit: Command-G, the Find Next key of the Mac
   /// (D137 (a)).
@@ -98,10 +151,16 @@ public nonisolated enum AgentKeymap {
     .previousSibling: [previousSibling],
     .nextSibling: [nextSibling],
     .jumpToSession: [jumpToSession],
+    .toggleExpandAll: [toggleExpandAll],
     .findNextHit: [findNextHit],
     .findPreviousHit: [findPreviousHit],
     .clearSearchHits: [StandardChords.leave],
   ]
+
+  /// The verbs whose keys keep their text meaning: a verb of the set is not
+  /// available while a text input in its scope has the focus
+  /// (``TextInputFocus/availability(in:editingPath:)``).
+  static let textInputVerbs: Set<AgentCommandVerb> = [.jumpToSession, .toggleExpandAll]
 
   /// The default keymap: each chord of ``defaultChords`` bound to the
   /// command id of its verb.
@@ -145,8 +204,9 @@ public nonisolated enum AgentKeymap {
   static func bindSecondaryChords(
     into registry: inout CommandRegistry, at scope: FocusPath, groupsOff: Set<AgentCommandGroup> = []
   ) {
-    for (verb, chord) in secondaryChords where !groupsOff.contains(verb.group) {
-      registry.bindKey(chord.asSequence, to: .command(verb.id), mode: .cua, at: scope, source: verb.id)
+    for (verb, chord) in secondaryChords {
+      AgentCommandRegistration.bindSecondaryKeys(
+        [chord], to: verb.id, group: verb.group, at: scope, into: &registry, groupsOff: groupsOff)
     }
   }
 
