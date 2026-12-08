@@ -16,9 +16,12 @@ import Synchronization
 /// The override replaces the method one time in the process. In the body
 /// of ``withCursor(hidden:perform:)``, the method gives the state of the
 /// test. Out of each body, the method gives the state of the window server.
-@MainActor enum CursorOverride {
+///
+/// The unit tests (`MouseMoves`) and the hosted tests send their mouse moves
+/// in a body of the override, so the override is in the shared test support.
+@MainActor public enum CursorOverride {
   /// The selector of the class method of `NSCursor` that SwiftUI reads.
-  static let selectorName = "_isHidden"
+  public static let selectorName = "_isHidden"
 
   /// The state that the test sets, or `nil` out of each body.
   private static let state = Mutex<Bool?>(nil)
@@ -37,7 +40,7 @@ import Synchronization
   /// - Returns: The value of `body`.
   /// - Throws: ``CursorOverrideError/noHiddenMethod`` when `NSCursor` has
   ///   no such method, or the error of `body`.
-  static func withCursor<Value>(hidden: Bool, perform body: () throws -> Value) throws -> Value {
+  public static func withCursor<Value>(hidden: Bool, perform body: () throws -> Value) throws -> Value {
     try installation.get()
     let outer = state.withLock { current in
       defer { current = hidden }
@@ -67,7 +70,7 @@ import Synchronization
 }
 
 /// The failure of a ``CursorOverride``.
-enum CursorOverrideError: Error {
+public enum CursorOverrideError: Error {
   /// `NSCursor` has no class method of the name
   /// ``CursorOverride/selectorName``.
   case noHiddenMethod

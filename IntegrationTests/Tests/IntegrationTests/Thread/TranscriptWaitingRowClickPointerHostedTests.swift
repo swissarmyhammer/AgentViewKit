@@ -259,11 +259,30 @@ extension HostedViewHarness {
   /// hit-tests no hover responder for a move. Two points at the same place
   /// are no move of the mouse.
   ///
+  /// SwiftUI drops the enter and each move while the cursor of the window
+  /// server is hidden, as it is while the user types in the front app
+  /// (card ^pjfzep0). Thus the events go to the host with a visible cursor
+  /// (``CursorOverride``), so the state of the cursor outside the test
+  /// process does not decide the result.
+  ///
+  /// - Parameter points: The places of the mouse, in the coordinates of the
+  ///   window.
+  /// - Throws: ``WaitingRowBedError/noMouseEvent`` when AppKit gives no
+  ///   event, or ``CursorOverrideError/noHiddenMethod`` when the cursor
+  ///   state cannot be set.
+  func moveMouse(through points: [NSPoint]) throws {
+    try CursorOverride.withCursor(hidden: false) {
+      try sendMoves(through: points)
+    }
+  }
+
+  /// Sends the enter and each move to the host (``moveMouse(through:)``).
+  ///
   /// - Parameter points: The places of the mouse, in the coordinates of the
   ///   window.
   /// - Throws: ``WaitingRowBedError/noMouseEvent`` when AppKit gives no
   ///   event.
-  func moveMouse(through points: [NSPoint]) throws {
+  private func sendMoves(through points: [NSPoint]) throws {
     for (number, point) in points.enumerated() {
       let event = NSEvent.mouseEvent(
         with: .mouseMoved, location: point, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
