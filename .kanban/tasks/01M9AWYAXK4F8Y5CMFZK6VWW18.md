@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: 8a80
+comments:
+- actor: claude-code
+  id: 01m9ba7nccs1p9w82cdygg2jt5
+  text: '2026-12-08: the coordinator put a HOLD after the merge (07e1e9dc): the user is asked again, because Esc COMMITS a field in EditorKit (it does not revert), so without Revert Field no way puts back the first value. 07e1e9dc is test-only (3 hosted tests, their helper, 1 doc sentence); the command is EditorKit''s and still exists. If the user keeps Revert Field: revert 07e1e9dc. EditorKit asked to hold ^gk63zrs.'
+  timestamp: 2026-12-08T17:11:47.340724+00:00
+position_column: done
+position_ordinal: ffffffffff8a80
 title: 'Revert Field goes: remove each use of editor.revertField'
 ---
 User decision 2026-12-08 (through the coordinator): "get rid of revert a field". No reference Mac app has it; Esc already reverts and leaves, and Command-Z undoes. No alias, no replacement. EditorKit removes the command after the last kit says "no call left".
