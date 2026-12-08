@@ -390,6 +390,25 @@ extension EnvironmentValues {
   /// its floating controls, in one glass container with the composer.
   @Entry var conversationShowsPill = true
 
+  /// The runner of the scroll geometry actions of a ``ConversationView``
+  /// (``ConversationGeometryActions``).
+  @Entry var conversationGeometryActions = ConversationGeometryActions.immediate
+}
+
+/// Runs each scroll geometry action of the list of a ``ConversationView``.
+///
+/// SwiftUI gives the geometry action and the visibility action of one
+/// layout pass in an order that changes with the load of the machine. The
+/// list must not depend on that order (card ^ewh617j). The product runs each
+/// action at once (``immediate``). A test can hold the geometry actions and
+/// run them after the visibility reports, so that the test forces the
+/// order in which the reports come first.
+struct ConversationGeometryActions {
+  /// Runs an action, now or later.
+  let run: (@escaping () -> Void) -> Void
+
+  /// Runs each action at once.
+  static let immediate = ConversationGeometryActions { $0() }
 }
 
 extension View {
@@ -553,6 +572,10 @@ public struct ConversationView<EmptyState: View>: View {
   /// appears with a manager that does not follow the bottom.
   @State private var isStarting = true
 
+  /// The scroll geometry of the list that the layout gave last, and the
+  /// geometry that the list took last (``takeGeometry()``, card ^ewh617j).
+  @State private var bottomGeometry = ConversationGeometryRecord()
+
   /// The latest scroll offset of the list, which the virtual stack reads
   /// when it keeps the rows in view at their place after a height change.
   @State private var scrollOffset = TranscriptScrollOffset()
@@ -640,6 +663,10 @@ public struct ConversationView<EmptyState: View>: View {
   /// Whether the list shows its own scroll-to-bottom pill
   /// (``SwiftUI/EnvironmentValues/conversationShowsPill``).
   @Environment(\.conversationShowsPill) private var showsPill
+
+  /// The runner of the scroll geometry actions of the list
+  /// (``ConversationGeometryActions``).
+  @Environment(\.conversationGeometryActions) private var geometryActions
 
   /// The search hits of the thread around the view, or `nil` outside an
   /// ``AgentThreadView``. The view reveals the row of each hit that the
@@ -839,6 +866,7 @@ public struct ConversationView<EmptyState: View>: View {
     .onScrollTargetVisibilityChange(
       idType: String.self, threshold: ConversationLayout.visibilityThreshold
     ) { ids in
+      takeGeometry()
       settleItemScroll(visible: ids)
       noteVisible(ids: ids)
     }
@@ -863,9 +891,9 @@ public struct ConversationView<EmptyState: View>: View {
     .background { TranscriptFrameAnchor(frames: rowMounts.frames) }
     .onChange(of: isJumping) { noteJump() }
     .onScrollGeometryChange(for: ConversationBottomGeometry.self) { geometry in
-      ConversationBottomGeometry(geometry, tolerance: anchors.tolerance)
-    } action: { old, new in
-      geometryDidChange(old, new)
+      bottomGeometry.record(ConversationBottomGeometry(geometry, tolerance: anchors.tolerance))
+    } action: { _, _ in
+      geometryActions.run { takeGeometry() }
     }
     .overlay(alignment: .bottom) {
       // In an `AgentThreadView`, the pill is in the floating controls of the
@@ -1007,6 +1035,30 @@ public struct ConversationView<EmptyState: View>: View {
   /// - Parameter isLiveMoving: Whether the motion of the rows is live.
   private func noteRowsMoveLive(isLiveMoving: Bool) {
     scrollPosition.rowsMoveLive = TranscriptRowMotion.rowsMove(isMoving: isLiveMoving, isJumping: isJumping)
+  }
+
+  /// Takes the scroll geometry that the layout gave last, when the list did
+  /// not take it yet (card ^ewh617j).
+  ///
+  /// SwiftUI gives the geometry action and the visibility action of one
+  /// layout pass in an order that changes with the load of the machine.
+  /// When the part of the list in view comes back after a bar that was
+  /// taller than the list, or when the bottom inset becomes less, the
+  /// scroll view puts the top of the content in view. If the report of the
+  /// rows at the top came before the geometry action, the report unpinned
+  /// the manager, and the geometry action of the unpinned manager sent no
+  /// scroll back to the bottom (``returnToBottom(from:to:)``). Thus the
+  /// list stopped at the top, with the pill.
+  ///
+  /// So each of the two actions first takes the geometry of its layout
+  /// (``ConversationGeometryRecord``): the visibility action before it
+  /// tells the manager the rows, and the geometry action. The first action
+  /// of a pass takes the change, and the second action finds no change.
+  /// The list takes each geometry before the rows of the same layout, in
+  /// each order of the actions.
+  private func takeGeometry() {
+    guard let change = bottomGeometry.take() else { return }
+    geometryDidChange(change.old, change.new)
   }
 
   /// Records a new scroll geometry of the list.
@@ -1609,6 +1661,55 @@ struct ConversationBottomGeometry: Equatable {
     bottomInset = geometry.contentInsets.bottom
   }
 
+}
+
+/// The scroll geometry of the list of a ``ConversationView`` that the
+/// layout gave last, and the geometry that the list took last (card
+/// ^ewh617j).
+///
+/// The transform of the scroll geometry records each geometry in the
+/// layout, before SwiftUI runs the actions of that layout. The geometry
+/// action and the visibility action of the list then take the change
+/// (``take()``), in the order that SwiftUI gives. The first of them takes
+/// it, so the list takes each change one time, and before the rows of the
+/// same layout. The class is not observable: a record changes no body.
+@MainActor final class ConversationGeometryRecord {
+  /// The geometry that the layout gave last, or `nil` before the first
+  /// layout.
+  private(set) var latest: ConversationBottomGeometry?
+
+  /// The geometry that the list took last, or `nil` before the first
+  /// layout.
+  private var taken: ConversationBottomGeometry?
+
+  /// Makes a record with no geometry.
+  init() {}
+
+  /// Records a geometry of the layout.
+  ///
+  /// The first geometry is also the geometry that the list took: SwiftUI
+  /// runs no action for the first value of a scroll geometry.
+  ///
+  /// - Parameter geometry: The geometry.
+  /// - Returns: `geometry`, for the transform of the scroll geometry.
+  func record(_ geometry: ConversationBottomGeometry) -> ConversationBottomGeometry {
+    if taken == nil {
+      taken = geometry
+    }
+    latest = geometry
+    return geometry
+  }
+
+  /// Takes the change from the geometry that the list took last to the
+  /// geometry that the layout gave last.
+  ///
+  /// - Returns: The two geometries, or `nil` when the layout gave no new
+  ///   geometry since the last take.
+  func take() -> (old: ConversationBottomGeometry, new: ConversationBottomGeometry)? {
+    guard let latest, let taken, latest != taken else { return nil }
+    self.taken = latest
+    return (taken, latest)
+  }
 }
 
 /// The scroll position of the list of a ``ConversationView`` (card
