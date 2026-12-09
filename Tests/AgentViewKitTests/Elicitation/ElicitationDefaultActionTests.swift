@@ -131,14 +131,44 @@ import Testing
     let row = try #require(session?.items.first { $0.id == .submitElicitation })
 
     #expect(row.isEnabled)
-    // EditorKit 32c8fc08 reads no role binding as a key hint of a menu row,
-    // so the row shows no Return. EditorKit card ^0gt1msd adds the chord of a
-    // role binding whose source is the command, where the role resolves to
-    // the command. When the pin of EditorKit has that fix, this known issue
-    // does not occur and the test fails: then remove `withKnownIssue`.
-    withKnownIssue("EditorKit ^0gt1msd: a role binding gives no key hint to a menu row") {
-      #expect(row.keyEquivalent == KeyChord.return)
-    }
+    #expect(row.keyEquivalent == KeyChord.return)
+  }
+
+  /// The context menu row of Submit Answer at a complete card shows Return.
+  ///
+  /// `ContextMenuMirrorItem` of EditorKit has no key field. The context menu
+  /// row comes from the row of the command at the clicked path
+  /// (`CommandRegistry.row(of:at:mode:)`), so the test reads the key hint of
+  /// that row.
+  ///
+  /// A production change that fails this test: the row of Submit Answer in
+  /// the context menu of the card is gone, or its row shows no Return.
+  @Test func theContextMenuRowOfSubmitAnswerShowsReturn() throws {
+    let bed = ElicitationDefaultActionBed(isComplete: true)
+    defer { bed.mount.detach() }
+
+    let item = try #require(
+      bed.system.registry.contextMenuMirror(at: bed.cardPath).first { $0.id == .submitElicitation })
+    let row = try #require(bed.system.registry.row(of: .submitElicitation, at: bed.cardPath))
+
+    #expect(item.isEnabled)
+    #expect(row.keyHint.map(KeyChord.init) == KeyChord.return)
+  }
+
+  /// A production change that fails this test: the Session menu row of
+  /// Submit Answer shows Return inside a multi-line answer field, where
+  /// Return makes a new line.
+  @Test func theSessionMenuRowShowsNoReturnInAMultiLineField() throws {
+    let bed = ElicitationDefaultActionBed(isComplete: true, multiLineField: true)
+    defer { bed.mount.detach() }
+
+    let session = bed.system.registry.menuMirror(at: bed.fieldPath).first { $0.path == .session }
+    let row = try #require(session?.items.first { $0.id == .submitElicitation })
+
+    #expect(row.isEnabled)
+    #expect(row.keyEquivalent == nil)
+    #expect(bed.pressReturn(at: bed.fieldPath))
+    #expect(bed.runs == ["insertNewline"])
   }
 
   /// A production change that fails this test: a card with no submit block,
@@ -177,6 +207,9 @@ import Testing
   /// new path.
   let otherCardPath: FocusPath
 
+  /// The path of the scope of a multi-line answer field in the card.
+  let fieldPath: FocusPath
+
   /// The names of the actions that ran, in order.
   private(set) var runs: [String] = []
 
@@ -187,18 +220,31 @@ import Testing
   ///   - submits: Tells if the card has a submit block.
   ///   - hostDefaultAction: Tells if the host binds a default action of its
   ///     own.
-  init(isComplete: Bool, submits: Bool = true, hostDefaultAction: Bool = false) {
+  ///   - multiLineField: Tells if the field scope binds Return to a stand-in
+  ///     of `edit.insertNewline`, as a multi-line answer field does.
+  init(
+    isComplete: Bool, submits: Bool = true, hostDefaultAction: Bool = false,
+    multiLineField: Bool = false
+  ) {
     hostPath = windowPath.appending(FocusSegment(kind: "host"))
     cardPath = hostPath.appending(AgentScopeKind.elicitation(UUID()))
     otherCardPath = hostPath.appending(AgentScopeKind.elicitation(UUID()))
+    fieldPath = cardPath.appending(FocusSegment(kind: "field"))
     var registry = CommandRegistry()
-    for path in [windowPath, hostPath, cardPath, otherCardPath] {
+    for path in [windowPath, hostPath, cardPath, otherCardPath, fieldPath] {
       registry.tree = registry.tree.merging(nil, by: .scope, at: path)
     }
     registry.register(
       CommandDefinition(id: "test.drillIn", title: .static("Drill In"), keys: StandardChords.defaultActionKeys) {
         [unowned self] _ in ElicitationDefaultActionStandIn { self.runs.append("drillIn") }
       }, at: windowPath)
+    if multiLineField {
+      registry.register(
+        CommandDefinition(
+          id: "test.insertNewline", title: .static("Insert New Line"), keys: StandardChords.defaultActionKeys
+        ) { [unowned self] _ in ElicitationDefaultActionStandIn { self.runs.append("insertNewline") } },
+        at: fieldPath)
+    }
     if hostDefaultAction {
       registry.bindDefaultAction(
         CommandDefinition(id: "test.hostDefault", title: .static("Host Default")) { [unowned self] _ in

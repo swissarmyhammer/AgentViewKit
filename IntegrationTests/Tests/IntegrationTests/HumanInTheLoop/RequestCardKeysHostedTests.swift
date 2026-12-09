@@ -465,7 +465,8 @@ import Testing
   /// menu bar sees it before the text view.
   ///
   /// A production change that fails this test: the menu bar takes Return
-  /// before the text view, so Return in the answer submits the form.
+  /// before the text view, so Return in the answer submits the form, or the
+  /// Submit Answer row shows Return inside the answer field.
   @Test func returnInAMultiLineAnswerWithTheMenuBarInsertsANewLine() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -481,7 +482,18 @@ import Testing
     let sessionMenu = NSMenu(title: MenuPath.session.rawValue)
     sessionMenu.delegate = mirror
     mirror.menuNeedsUpdate(sessionMenu)
-    try #require(sessionMenu.items.contains { $0.title == "Submit Answer" })
+    let submitItem = try #require(sessionMenu.items.first { $0.title == "Submit Answer" })
+    // With the caret in the multi-line answer, the focused path of the
+    // window (`@FocusedValue(\.commandPath)`, which the menu bar reads) is
+    // the path of the card, not the scope of the editor where Return is
+    // Insert New Line. So the key walk of the row resolves Return to the
+    // default action of the card, and the row shows Return, while Return in
+    // the text view makes a new line. When the focused path of the window
+    // reaches the scope of the editor, this known issue does not occur and
+    // the test fails: then remove `withKnownIssue`.
+    withKnownIssue("The focused path of the window stops at the card, not at the editor") {
+      #expect(submitItem.keyEquivalent.isEmpty, "focused path: \(focusedPath)")
+    }
     let mainMenu = NSMenu(title: "Main")
     let sessionItem = NSMenuItem(title: MenuPath.session.rawValue, action: nil, keyEquivalent: "")
     sessionItem.submenu = sessionMenu
