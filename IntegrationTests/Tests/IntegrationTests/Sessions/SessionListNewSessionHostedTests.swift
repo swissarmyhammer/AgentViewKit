@@ -37,18 +37,16 @@ private nonisolated struct AppDefaultNewCommand: EditorCommands.Command {
   }
 }
 
-/// Command-N in the session picker (EditorKit 844842ec): the key goes to the
-/// window as a typed key does, the key router runs `file.newItem` of the
-/// window, and the `std.newItem` role of the scope around the list runs New
-/// Session. The window also binds a default New command of the app, so each
+/// Command-N in the session picker (EditorKit 844842ec): the key goes through
+/// the application as a typed key does (`HostedViewHarness.sendKey`), so the
+/// key router sees it also when a text view has the focus. The router runs
+/// `file.newItem` of the window, and the `std.newItem` role of the scope
+/// around the list runs New Session. The window also binds a default New command of the app, so each
 /// test shows that only New Session of the list runs.
 @Suite(.serialized, .hostedSerially) @MainActor struct SessionListNewSessionHostedTests {
   /// The segment of the scope of the window, where the app registers
   /// `file.newItem` and its default.
   static let windowSegment = FocusSegment(kind: "window")
-
-  /// The virtual key code of the N key (`kVK_ANSI_N`).
-  static let nKeyCode: UInt16 = 0x2D
 
   /// The picker of a session in a window with `file.newItem`, the default
   /// New command of the app and the key router.
@@ -98,22 +96,6 @@ private nonisolated struct AppDefaultNewCommand: EditorCommands.Command {
     return Bed(harness: harness, system: system, rows: rows, searchPath: search)
   }
 
-  /// Presses Command-N in the window of `bed` through `NSApp.sendEvent(_:)`,
-  /// as a typed key arrives: the key-equivalent monitor of the key router
-  /// sees the key before AppKit gives it to the first responder, also when
-  /// that is a text view. `HostedViewHarness.sendKey(_:modifiers:)` sends to
-  /// the window and passes over that monitor.
-  ///
-  /// - Parameter bed: The bed.
-  /// - Throws: An issue when AppKit makes no event.
-  static func pressCommandN(in bed: Bed) throws {
-    let event = try #require(
-      NSEvent.makeKeyEvent(
-        characters: "n", keyCode: nKeyCode, modifiers: .command, windowNumber: bed.harness.window.windowNumber))
-    NSApp.sendEvent(event)
-    bed.harness.render()
-  }
-
   /// A production change that fails this test: Command-N on a row of the
   /// list does not run the new session action of the list, runs it two
   /// times, or runs the default of the app.
@@ -129,7 +111,7 @@ private nonisolated struct AppDefaultNewCommand: EditorCommands.Command {
       SessionListNavigationHostedTests.selectedRow(among: bed.rows, in: bed.system, harness: bed.harness)
         == bed.rows[0])
 
-    try Self.pressCommandN(in: bed)
+    try bed.harness.sendKey("n", modifiers: .command)
 
     #expect((runs.newSessions, runs.appDefaults) == (1, 0))
   }
@@ -148,7 +130,7 @@ private nonisolated struct AppDefaultNewCommand: EditorCommands.Command {
     bed.harness.render()
     try #require(bed.harness.window.firstResponder === search)
 
-    try Self.pressCommandN(in: bed)
+    try bed.harness.sendKey("n", modifiers: .command)
 
     #expect((runs.newSessions, runs.appDefaults) == (1, 0))
     #expect(search.string.isEmpty)

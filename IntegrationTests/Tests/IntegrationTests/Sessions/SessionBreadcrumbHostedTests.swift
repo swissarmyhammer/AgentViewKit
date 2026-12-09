@@ -192,9 +192,10 @@ import Testing
 /// of the child in place when the host gave no action.
 ///
 /// The thread is in a window of ``HostedViewHarness`` that is never ordered
-/// in: no window shows, and no window takes the focus. The press is the
-/// accessibility press of the button.
-@MainActor @Suite(.serialized) struct ToolCallOpenSessionHostedTests {
+/// in, so no window shows. The press is the accessibility press of the
+/// button. A key goes through the application (`HostedViewHarness.sendKey`),
+/// which makes the window key, so the suite runs under `.hostedSerially`.
+@MainActor @Suite(.serialized, .hostedSerially) struct ToolCallOpenSessionHostedTests {
   /// The size of the window.
   static let windowSize = CGSize(width: 480, height: 480)
 

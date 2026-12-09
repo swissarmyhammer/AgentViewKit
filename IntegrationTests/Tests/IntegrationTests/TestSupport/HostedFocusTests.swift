@@ -53,7 +53,9 @@ final class KeyStatusReportingWindow: NSWindow {
 /// The AVK-12 rule at run time: a hosted test of the kit shows no window and
 /// takes no focus from the user, also after a key goes to a SwiftUI focus
 /// target. The test process sets no activation policy, as in EditorKit, so
-/// these tests read the real focus state.
+/// these tests read the real focus state. A key goes to the window
+/// (`HostedViewHarness.sendKeyToWindow`): `sendKey` makes the window key on
+/// purpose, because it sends the key through the application.
 @Suite(.serialized, .hostedSerially) @MainActor struct HostedFocusTests {
   /// The accessibility identifier of the view that the focus action focuses.
   static let focusTarget = "hosted-focus-target"
@@ -64,7 +66,7 @@ final class KeyStatusReportingWindow: NSWindow {
     defer { harness.close() }
     harness.render()
 
-    try harness.sendKey(.escape)
+    try harness.sendKeyToWindow(.escape)
 
     #expect(NSApp.windows.allSatisfy { !$0.isVisible })
     #expect(!harness.testProcessHasFocus)
@@ -92,7 +94,7 @@ final class KeyStatusReportingWindow: NSWindow {
     defer { harness.close() }
     harness.render()
 
-    try harness.sendKey(.escape)
+    try harness.sendKeyToWindow(.escape)
 
     try #require(NSApp.windows.contains { $0 === reporter && $0.isKeyWindow })
     #expect(NSApp.windows.allSatisfy { !$0.isVisible })
