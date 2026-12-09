@@ -26,6 +26,9 @@ import Testing
   /// The identifier of the button of the bar of the tests.
   static let barActionIdentifier = "squeezed-reload"
 
+  /// The identifier of the Dismiss button of the bar of the tests.
+  static let barDismissIdentifier = "squeezed-dismiss"
+
   /// The identifier of the text of the capped output row.
   static let capIdentifier = "squeezed-cap"
 
@@ -72,6 +75,25 @@ import Testing
 
     #expect(element.label == action.title)
     #expect(element.hint == action.title)
+  }
+
+  /// A production change that fails this test: a bar with a Dismiss button
+  /// after its button drops a button, or keeps a caption it has no room for.
+  @Test func aSqueezedBarKeepsItsButtonAndItsDismissButton() throws {
+    let action = StatusBarFixtures.reloadAction(identifier: Self.barActionIdentifier)
+    let harness = Self.mount(
+      StatusBar(
+        message: StatusBarTests.message(.failure), action: action,
+        dismiss: .makeDismiss(identifier: Self.barDismissIdentifier, perform: {})),
+      width: Self.squeezedWidth)
+    defer { harness.close() }
+    let element = try Self.button(Self.barActionIdentifier, in: harness)
+    let dismiss = try Self.button(Self.barDismissIdentifier, in: harness)
+
+    #expect(element.label == action.title)
+    #expect(element.hint == action.title)
+    #expect(dismiss.label == "Dismiss")
+    #expect(dismiss.hint == "Dismiss")
   }
 
   /// A production change that fails this test: an answer of a request card

@@ -65,6 +65,82 @@ import Testing
     }
   }
 
+  /// A style that records each action it styles, in the order of the calls.
+  struct ActionRecordingStyle: StatusBarActionStyle {
+    /// The record of the styled actions.
+    let record: StyleRecord<StatusBar.Action>
+
+    func makeBody(configuration: StatusBarActionConfiguration) -> some View {
+      record.values.append(configuration.action)
+      return configuration.button
+    }
+  }
+
+  /// Makes the Dismiss button of the tests.
+  ///
+  /// - Parameter perform: The closure that a press calls.
+  /// - Returns: The action.
+  static func dismiss(perform: @escaping () -> Void = {}) -> StatusBar.Action {
+    StatusBar.Action.makeDismiss(identifier: "dismiss", perform: perform)
+  }
+
+  @Test func theBarStylesItsButtonAndThenItsDismissButton() {
+    let record = StyleRecord<String>()
+
+    StyleViewHost.layOut(
+      StatusBar(message: Self.message(.failure), action: Self.action(), dismiss: Self.dismiss(), identifier: "bar")
+        .statusBarActionStyle(RecordingStyle(record: record)))
+
+    #expect(Array(record.values.prefix(2)) == ["reload", "dismiss"])
+  }
+
+  @Test func eachStyledButtonRunsItsOwnClosure() throws {
+    let record = StyleRecord<StatusBar.Action>()
+    var presses: [String] = []
+
+    StyleViewHost.layOut(
+      StatusBar(
+        message: Self.message(.failure),
+        action: StatusBarFixtures.reloadAction(identifier: "reload") { presses.append("reload") },
+        dismiss: Self.dismiss { presses.append("dismiss") }
+      )
+      .statusBarActionStyle(ActionRecordingStyle(record: record)))
+    let reload = try #require(record.values.first { $0.identifier == "reload" })
+    let dismiss = try #require(record.values.first { $0.identifier == "dismiss" })
+
+    reload.perform()
+    #expect(presses == ["reload"])
+    dismiss.perform()
+    #expect(presses == ["reload", "dismiss"])
+  }
+
+  @Test func aBarWithOnlyADismissButtonStylesOnlyThatButton() {
+    let record = StyleRecord<String>()
+
+    StyleViewHost.layOut(
+      StatusBar(message: Self.message(.neutral), action: nil, dismiss: Self.dismiss())
+        .statusBarActionStyle(RecordingStyle(record: record)))
+
+    #expect(!record.values.isEmpty)
+    #expect(record.values.allSatisfy { $0 == "dismiss" })
+  }
+
+  @Test func theDismissButtonAddsWidthAfterTheButton() {
+    let one = StyleViewHost.fittingSize(of: StatusBar(message: Self.message(.failure), action: Self.action()))
+    let two = StyleViewHost.fittingSize(
+      of: StatusBar(message: Self.message(.failure), action: Self.action(), dismiss: Self.dismiss()))
+
+    #expect(two.width > one.width)
+  }
+
+  @Test func aBarWithNoDismissButtonHasTheSizeOfTheBarWithOneButton() {
+    let old = StyleViewHost.fittingSize(of: StatusBar(message: Self.message(.failure), action: Self.action()))
+    let new = StyleViewHost.fittingSize(
+      of: StatusBar(message: Self.message(.failure), action: Self.action(), dismiss: nil))
+
+    #expect(new == old)
+  }
+
   @Test func anActionHasNoHintByDefault() {
     #expect(Self.action().hint == nil)
   }

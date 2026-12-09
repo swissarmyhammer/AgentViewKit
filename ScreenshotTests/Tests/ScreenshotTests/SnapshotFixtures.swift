@@ -71,7 +71,7 @@ enum SnapshotFixtures {
   static let bannerHeight: CGFloat = 90
 
   /// The height of the image of the title lines of the bars, in points.
-  static let titleLineBarsHeight: CGFloat = 520
+  static let titleLineBarsHeight: CGFloat = 640
 
   /// The height of the image of the code block, in points.
   static let codeBlockHeight: CGFloat = 150
@@ -347,7 +347,9 @@ enum SnapshotFixtures {
 
   /// The bars of each shape of the title line: a long title and a long
   /// explanation, a short title and a long explanation, only a title, each with
-  /// a button, and the dismissible notice of a request that the agent withdrew.
+  /// a button, a long title with a button and a Dismiss button after it
+  /// (KanbanViewKit ^k97m1gh), and the dismissible notice of a request that
+  /// the agent withdrew.
   /// The stack spaces the bars as the top bar of a thread does.
   static var titleLineBars: some View {
     let style = EditorStyle.default
@@ -356,6 +358,9 @@ enum SnapshotFixtures {
       StatusBar(message: PreviewFixtures.longStatusMessage, action: action)
       StatusBar(message: PreviewFixtures.longExplanationStatusMessage, action: action)
       StatusBar(message: PreviewFixtures.titleOnlyStatusMessage, action: action)
+      StatusBar(
+        message: PreviewFixtures.longStatusMessage, action: action,
+        dismiss: .makeDismiss(identifier: "gallery-status-dismiss", perform: {}))
       WithdrawnNoticeRow(notice: PreviewFixtures.withdrawnNotice, dismiss: {})
     }
     .padding(style.tile.margin)

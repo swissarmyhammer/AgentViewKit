@@ -4,11 +4,12 @@ import SwiftUI
 
 /// The bar of one status message: a title line, and an explanation below it.
 ///
-/// The title line holds the symbol, the title, and one optional button with a
-/// symbol and a text, at the end of the line. The symbol and the button are
-/// centered on the title. The explanation stands below that line, under the
-/// title and not under the symbol, and wraps at the width of the bar, so its
-/// length never moves the symbol or the button down the bar. With no
+/// The title line holds the symbol, the title, and at the end of the line, one
+/// optional button with a symbol and a text, and then an optional Dismiss
+/// button (``init(message:action:dismiss:identifier:)``). The symbol and the
+/// buttons are centered on the title. The explanation stands below that line,
+/// under the title and not under the symbol, and wraps at the width of the
+/// bar, so its length never moves the symbol or the buttons down the bar. With no
 /// explanation, the bar is only its title line (``StatusTitleLayout``).
 ///
 /// Each message has a title, a few words that stand alone on the title line.
@@ -27,7 +28,7 @@ import SwiftUI
 ///   (`.editorButtonSurface(.glass)`), so it takes the bordered style, and no
 ///   glass stands on glass.
 ///
-/// Its button takes its look from the ``StatusBarActionStyle`` of the
+/// Its buttons take their look from the ``StatusBarActionStyle`` of the
 /// environment: by default ``GlassStatusBarActionStyle``, the button of the
 /// action in the style of its surface: the `.glass` style of a button that
 /// the content scrolls under, and the bordered style on the glass of a
@@ -42,8 +43,20 @@ import SwiftUI
 /// A bar is dismissible when its action is
 /// ``Action/makeDismiss(identifier:perform:)``, as the bar of a notice is. Its
 /// button shows only its symbol, and its title is the tooltip and the
-/// accessibility label. The bar has no outer padding: the layout that holds it
-/// gives the space around it (`style.md`, rule 10).
+/// accessibility label. A bar that has a button of the host and is also
+/// dismissible, such as a refusal with an Open Models Settings button, gives
+/// the button of the host as its `action` and the Dismiss button as its
+/// `dismiss`. The Dismiss button then stands after the button of the host, in
+/// the same style, and VoiceOver and the keyboard reach it after that button.
+/// Each button has its own identifier and runs its own closure. The bar has no
+/// key of its own, such as Esc, for its buttons: a host that removes the bar
+/// with a key gives that key itself.
+///
+/// In a narrow bar, the title wraps and is never cut, and the two buttons stay
+/// on the title line: a button with no room for its caption shows only its
+/// symbol, and its title stays its tooltip and its accessibility label. The
+/// bar has no outer padding: the layout that holds it gives the space around
+/// it (`style.md`, rule 10).
 ///
 /// The symbol is an EditorKit `EditorSymbolImage` in the tone of the
 /// ``Message/severity`` of the message (``Message/Severity/tone``): the
@@ -228,6 +241,9 @@ public struct StatusBar: View {
   /// The button of the bar, or `nil` for no button.
   let action: Action?
 
+  /// The Dismiss button of the bar after ``action``, or `nil` for none.
+  let dismiss: Action?
+
   /// The accessibility identifier of the whole bar, or `nil` for none.
   let identifier: String?
 
@@ -242,12 +258,28 @@ public struct StatusBar: View {
   ///   - identifier: The accessibility identifier of the whole bar, or `nil`
   ///     for none. The ``Message/identifier`` of the message names its text.
   public init(message: Message, action: Action?, identifier: String? = nil) {
+    self.init(message: message, action: action, dismiss: nil, identifier: identifier)
+  }
+
+  /// Makes the bar of one message with a button and a Dismiss button after it.
+  ///
+  /// - Parameters:
+  ///   - message: The text of the bar.
+  ///   - action: The button of the bar, or `nil` for no button.
+  ///   - dismiss: The Dismiss button after `action`, or `nil` for none. Make
+  ///     it with ``Action/makeDismiss(identifier:perform:)``. It has the same
+  ///     style as `action`.
+  ///   - identifier: The accessibility identifier of the whole bar, or `nil`
+  ///     for none. The ``Message/identifier`` of the message names its text.
+  public init(message: Message, action: Action?, dismiss: Action?, identifier: String? = nil) {
     self.message = message
     self.action = action
+    self.dismiss = dismiss
     self.identifier = identifier
   }
 
-  /// The title line of the message, with its symbol in the tone of its severity, and the button of the action.
+  /// The title line of the message, with its symbol in the tone of its
+  /// severity, the button of the action, and the Dismiss button.
   public var body: some View {
     StatusTitleLayout(
       title: message.title, explanation: message.explanation, textLabel: message.textLabel,
@@ -259,6 +291,9 @@ public struct StatusBar: View {
     } action: {
       if let action {
         actionButton(action)
+      }
+      if let dismiss {
+        actionButton(dismiss)
       }
     }
     // A bar is chrome, so a neutral symbol keeps the vibrant `.secondary`,
@@ -331,6 +366,19 @@ private struct BarIdentifier: ViewModifier {
     StatusBar(message: StylePreviewFixtures.titleOnlyStatusMessage, action: nil)
     StatusBar(
       message: StylePreviewFixtures.titleOnlyStatusMessage, action: StylePreviewFixtures.statusAction(isEnabled: true))
+  }
+  .padding()
+}
+
+#Preview("A button and a Dismiss button") {
+  VStack(alignment: .leading) {
+    ForEach([nil, StylePreviewFixtures.narrowWidth], id: \.self) { width in
+      StatusBar(
+        message: StylePreviewFixtures.longStatusMessage, action: StylePreviewFixtures.statusAction(isEnabled: true),
+        dismiss: .makeDismiss(identifier: "preview-status-dismiss", perform: {})
+      )
+      .frame(width: width)
+    }
   }
   .padding()
 }
