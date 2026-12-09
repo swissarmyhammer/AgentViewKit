@@ -10,10 +10,15 @@ import SwiftUI
 //
 // - Cancel (`edit.cancel`, Esc), the one standard Cancel command of
 //   EditorKit. It cancels the elicitation, or stops the wait of a URL card.
-// - Submit Answer (`agent.submitElicitation`, Return), on a form card only.
-//   It sends the answers. It is available only while each field passes
-//   validation. While it is not available, it does not take Return, and
-//   Return goes on to the next binding.
+// - Submit Answer (`agent.submitElicitation`), on a form card only. It is
+//   the default action of the card (`StandardRole.defaultAction`, Return):
+//   the mount binds it with `CommandRegistry.bindDefaultAction(_:at:)`, which
+//   offers the role and binds Return to the role at the scope of the card.
+//   The kit binds no Return of its own. Submit Answer sends the answers. It
+//   is available only while each field passes validation. While it is not
+//   available, the role does not take Return: Return goes on to the default
+//   action of an enclosing scope, and with none to the next binding, such as
+//   `nav.drillIn`.
 // - Decline Request (`agent.declineElicitation`), with no key. It declines
 //   the elicitation, as the Decline button does.
 //
@@ -44,7 +49,8 @@ import SwiftUI
 
 extension CommandID {
   /// `agent.submitElicitation`: Submit Answer. Sends the answers of the
-  /// elicitation form that has the focus. Return.
+  /// elicitation form that has the focus. It is the default action of the
+  /// card (`StandardRole.defaultAction`, Return).
   static let submitElicitation = CommandID(AgentCommandVerb.idPrefix + "submitElicitation")
 
   /// `agent.declineElicitation`: Decline Request. Declines the elicitation
@@ -83,9 +89,10 @@ extension CommandDefinition {
   ///     registry reads it each time it checks the command, on the main
   ///     actor.
   ///   - action: Sends the answers. It runs on the main actor.
-  /// - Returns: The definition, with Return in the CUA layer, which each
-  ///   keymap stack also reads, and a row in the Session menu and in the
-  ///   context menu of the card.
+  /// - Returns: The definition, with no key of its own, and a row in the
+  ///   Session menu and in the context menu of the card. Return comes from
+  ///   `CommandRegistry.bindDefaultAction(_:at:)`, which binds the
+  ///   definition to `StandardRole.defaultAction`.
   static func submitElicitation(
     isAvailable: @escaping @MainActor () -> Bool,
     _ action: @escaping @MainActor () -> Void
@@ -96,7 +103,6 @@ extension CommandDefinition {
       icon: ElicitationView.submitSymbol,
       menu: ElicitationCommandPlacement.submitMenu,
       contextMenu: ElicitationCommandPlacement.submitContextMenu,
-      keys: [.cua: StandardChords.submit],
       make: { _ in
         ElicitationCardCommand(
           id: .submitElicitation, title: ElicitationCardCommand.submitTitle, isAvailable: isAvailable,
@@ -162,8 +168,8 @@ nonisolated private struct ElicitationCardCommand: EditorCommands.Command {
   let action: @MainActor () -> Void
 
   /// Available while ``isAvailable`` is `true`. Otherwise unavailable, so the
-  /// keymap resolver skips the binding and its key goes on to the next
-  /// binding.
+  /// offer of the default action does not take Return, and Return goes on to
+  /// the default action of an enclosing scope, or to the next binding.
   ///
   /// - Parameter context: The context of the invocation.
   /// - Returns: The availability.
@@ -233,7 +239,8 @@ extension View {
   /// Binds the commands of an elicitation card at the scope of the card,
   /// while this view is on screen: Cancel (`edit.cancel`, Esc), Decline
   /// Request (`agent.declineElicitation`), and, when `blocks` has a submit
-  /// block, Submit Answer (`agent.submitElicitation`, Return).
+  /// block, Submit Answer (`agent.submitElicitation`), the default action of
+  /// the card (`StandardRole.defaultAction`, Return).
   ///
   /// The modifier binds the commands only when the nearest enclosing
   /// `.commandScope` is the scope of the card: its path ends with `card`.
@@ -336,18 +343,23 @@ private struct ElicitationCommandsModifier: ViewModifier {
 ///
 /// The registered definitions read the blocks when the registry checks or
 /// runs them, so new blocks take effect with no new registration. The mount
-/// is the holder of its path in `CommandSystem.mount(at:by:register:)`.
+/// is the holder of its path in `CommandSystem.mount(at:by:register:)`, the
+/// one mount of the path. The mount binds Submit Answer as the default action
+/// of the card (`CommandRegistry.bindDefaultAction(_:at:)`), and removes it
+/// with `CommandRegistry.unbindDefaultAction(_:at:)`.
 @MainActor
 final class ElicitationCommandsMount {
-  /// The ids that the mount can register.
-  static let commandIDs: [CommandID] = [.cancel, .submitElicitation, .declineElicitation]
+  /// The ids that the mount registers with `CommandRegistry.register(_:at:)`.
+  /// Submit Answer is not one of them: the mount binds it with
+  /// `CommandRegistry.bindDefaultAction(_:at:)`.
+  static let commandIDs: [CommandID] = [.cancel, .declineElicitation]
 
   /// The blocks that the registered commands read.
   var blocks = ElicitationCommandBlocks()
 
-  /// The system and the path of the current registration, or `nil` while
-  /// detached.
-  private var attachment: (system: CommandSystem, path: FocusPath)?
+  /// The system and the path of the current registration, and whether it
+  /// binds Submit Answer as the default action, or `nil` while detached.
+  private var attachment: (system: CommandSystem, path: FocusPath, submits: Bool)?
 
   /// Makes a detached mount.
   init() {}
@@ -370,12 +382,12 @@ final class ElicitationCommandsMount {
     if let attachment, attachment.system !== system || attachment.path != path {
       detach()
     }
-    attachment = (system, path)
     let submits = blocks.submit != nil
+    attachment = (system, path, submits)
     system.mount(at: path, by: self) { [weak self] registry in
       registry.register(.cancel { self?.blocks.cancel() }, at: path)
       if submits {
-        registry.register(
+        registry.bindDefaultAction(
           .submitElicitation(isAvailable: { self?.blocks.canSubmit() ?? false }) { self?.blocks.submit?() },
           at: path)
       }
@@ -385,14 +397,19 @@ final class ElicitationCommandsMount {
     }
   }
 
-  /// Removes the registrations of this mount. A detached mount does nothing.
+  /// Removes the registrations of this mount and its default action. A
+  /// detached mount does nothing.
   func detach() {
     guard let attachment else { return }
     self.attachment = nil
     let path = attachment.path
+    let submits = attachment.submits
     attachment.system.unmount(at: path, by: self) { registry in
       for id in Self.commandIDs {
         registry.unregister(id, at: path)
+      }
+      if submits {
+        registry.unbindDefaultAction(.submitElicitation, at: path)
       }
     }
   }

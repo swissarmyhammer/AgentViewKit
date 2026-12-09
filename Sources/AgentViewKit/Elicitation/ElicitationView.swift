@@ -32,8 +32,10 @@ import SwiftUI
 /// `agentElicitation:<id>` that the ``RequestDeck`` gives the card in an
 /// agent command scope (`elicitationCommands(card:_:)`): Esc is Cancel
 /// (`edit.cancel`), which cancels the elicitation, and Return is Submit
-/// Answer (`agent.submitElicitation`), which sends the answers while the form
-/// is complete. Decline Request (`agent.declineElicitation`) has no key. A
+/// Answer (`agent.submitElicitation`), the default action of the card
+/// (`StandardRole.defaultAction`), which sends the answers while the form is
+/// complete. While the form is not complete, Return goes on to the default
+/// action of an enclosing scope, or to the next binding. Decline Request (`agent.declineElicitation`) has no key. A
 /// text input in the form keeps the text meaning of each key: Return in a
 /// multi-line input makes a new line. Out of the scope of the card, or with
 /// no command system and no key router (`.commandKeyRouting()`) in the
@@ -202,8 +204,9 @@ public struct ElicitationView: View {
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
-    // Esc and Return are keys of the keymap: Cancel (`edit.cancel`) and
-    // Submit Answer (`agent.submitElicitation`) at the scope of the card.
+    // Esc and Return are keys of the keymap: Cancel (`edit.cancel`), and
+    // Submit Answer (`agent.submitElicitation`) as the default action of the
+    // card (`StandardRole.defaultAction`), at the scope of the card.
     .elicitationCommands(
       card: AgentScopeKind.elicitation(request.id),
       ElicitationCommandBlocks(
@@ -586,7 +589,8 @@ public struct ElicitationFooterContext {
 /// The footer shows Cancel, Decline, and Submit. Submit is the primary action,
 /// and it is disabled until each field passes validation. It stays last in
 /// the row. Return runs Submit Answer (`agent.submitElicitation`), the
-/// keymap command of the form, which does what Submit does. Each
+/// default action of the form (`StandardRole.defaultAction`), which does what
+/// Submit does. Each
 /// button is an EditorKit `EditorButton`: Cancel and Decline in the system
 /// style of their place, and Submit in the action look, which is the glass
 /// style in content and the bordered style on the glass of a ``RequestDeck``

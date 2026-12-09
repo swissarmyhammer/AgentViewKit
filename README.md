@@ -220,8 +220,10 @@ the session around the deck (`.agentCommandScope(session:)`, or an
 router (`.commandKeyRouting()`). In the agent command scope, the deck gives
 each card its own scope (`agentRequest:<id>`, `agentElicitation:<id>`). Esc
 is Cancel (`edit.cancel`) of the card, and Return is Submit Answer
-(`agent.submitElicitation`) of a complete form. A card out of the scope of
-its own card binds no key, and its buttons stay.
+(`agent.submitElicitation`) of a complete form, the default action of the
+card (EditorKit `StandardRole.defaultAction`). While the form is not
+complete, Return goes on to the default action of an enclosing scope. A card
+out of the scope of its own card binds no key, and its buttons stay.
 
 The keys of an `AgentRowList` and of the session list (the arrows, Home
 and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need

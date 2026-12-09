@@ -17,9 +17,11 @@ import Testing
 ///
 /// User rule of EditorKit ^d6xz3gm: each key that is not a typed character
 /// goes key → keymap → command. Esc is Cancel (`edit.cancel`) at the scope of
-/// the card. Return is Submit Answer (`agent.submitElicitation`) at the
-/// scope of an elicitation form, and it is available only while the form is
-/// complete. A text input in the form keeps the text meaning of its keys:
+/// the card. Return is Submit Answer (`agent.submitElicitation`), the
+/// default action of an elicitation form (`StandardRole.defaultAction`) at
+/// the scope of its card, and it is available only while the form is
+/// complete. While the form is not complete, Return goes on to the default
+/// action of an enclosing scope. A text input in the form keeps the text meaning of its keys:
 /// Return in a multi-line answer field makes a new line.
 @Suite(.serialized, .hostedSerially) @MainActor struct RequestCardKeysHostedTests {
   /// The JSON-RPC id of the request of the agent.
@@ -71,6 +73,36 @@ import Testing
         RequestDeck(session: session.model)
         FocusedPathReader(probe: focus)
       }
+      .accessibilityFocusScope()
+      .agentCommandScope(session: session.model)
+      .environment(\.sessionModel, session.model)
+      .commandKeyRouting()
+      .commandSystem(system)
+      .transaction { $0.disablesAnimations = true }
+    }
+    harness.render()
+    return harness
+  }
+
+  /// Shows the thread and the deck of `session` as ``mount(_:system:focus:)``
+  /// does, with a default action of the host at the agent command scope
+  /// (`.defaultActionCommand(_:title:isActive:_:)`).
+  ///
+  /// - Parameters:
+  ///   - session: The scripted session.
+  ///   - system: The command system of the window.
+  ///   - hostDefault: The count of the runs of the default action of the
+  ///     host.
+  /// - Returns: The harness.
+  static func mount(
+    _ session: ScriptedSession, system: CommandSystem, hostDefault: HostDefaultActionCount
+  ) -> HostedViewHarness<some View> {
+    let harness = HostedViewHarness(size: AgentCommandScopeHostedTests.windowSize) {
+      VStack {
+        AgentThreadView(session: session.model, connection: session.connection)
+        RequestDeck(session: session.model)
+      }
+      .defaultActionCommand(HostDefaultActionCount.id, title: "Host Default") { hostDefault.count += 1 }
       .accessibilityFocusScope()
       .agentCommandScope(session: session.model)
       .environment(\.sessionModel, session.model)
@@ -270,6 +302,7 @@ import Testing
     #expect(ranHostCancel)
     #expect(hostCancels.count == 1)
     #expect(!system.registry.availability(of: .submitElicitation, at: host).isAvailable)
+    #expect(system.registry.roleBinding(for: .defaultAction, at: host) == nil)
     #expect(session.model.pendingPermissions.count == 1)
     #expect(session.model.pendingElicitations.count == 1)
   }
@@ -330,6 +363,53 @@ import Testing
 
     #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
     #expect(session.agent.response(to: Double(Self.requestID)) == nil)
+  }
+
+  /// A production change that fails this test: Submit Answer claims Return
+  /// while the form is not complete, so Return stops at the card and the
+  /// default action of the enclosing scope does not run.
+  @Test func returnOnAnIncompleteElicitationRunsTheDefaultActionOfTheHost() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let hostDefault = HostDefaultActionCount()
+    let harness = Self.mount(session, system: system, hostDefault: hostDefault)
+    defer { harness.close() }
+    let pending = try await Self.receiveElicitation(
+      ElicitationFieldErrorsHostedTests.requiredNameParams, in: session, rendering: harness)
+    try Self.focusCard(AgentScopeKind.elicitation(pending.id), of: session, system: system, in: harness)
+
+    try harness.sendKey(.return)
+    harness.render()
+
+    #expect(hostDefault.count == 1)
+    #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
+    #expect(session.agent.response(to: Double(Self.requestID)) == nil)
+  }
+
+  /// A production change that fails this test: the card binds Submit Answer
+  /// with no default action role, or at a path above its own scope, so the
+  /// role is not offered at the scope of the card, or an enclosing scope
+  /// gets it.
+  @Test func theDefaultActionIsOfferedAtTheCardAndNotAboveIt() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session, system: system)
+    defer { harness.close() }
+    let pending = try await Self.receiveElicitation(Self.completeParams, in: session, rendering: harness)
+    let card = AgentCommandScopeHostedTests.path(of: AgentScopeKind.elicitation(pending.id), in: session.model)
+
+    let binding = try #require(system.registry.roleBinding(for: .defaultAction, at: card))
+
+    guard case .offers = binding.policy else {
+      Issue.record("The default action claims the role at the card: \(binding.policy)")
+      return
+    }
+    for count in 1..<card.segments.count {
+      let above = FocusPath(Array(card.segments.prefix(count)))
+      #expect(system.registry.roleBinding(for: .defaultAction, at: above) == nil, "\(above)")
+    }
   }
 
   /// A production change that fails this test: Return in a multi-line answer
@@ -423,6 +503,15 @@ import Testing
 
 /// The count of the runs of the Cancel of a host scope.
 @MainActor final class HostCancelCount {
+  /// The number of runs.
+  var count = 0
+}
+
+/// The count of the runs of the default action of a host scope.
+@MainActor final class HostDefaultActionCount {
+  /// The id of the default action of the host.
+  static let id = CommandID("test.hostDefaultAction")
+
   /// The number of runs.
   var count = 0
 }
