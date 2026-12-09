@@ -21,6 +21,9 @@ extension StatusLineDefinition {
 }
 
 /// The key of the folder task of a status line or a status bar.
+///
+/// The type is internal for tests: a test makes a key and gives it to
+/// ``StatusLineFolderFollow/start(_:model:hostWatcher:warning:)``.
 struct StatusLineFollow: Equatable {
   /// The folder to follow, or `nil` to follow no folder.
   let folder: String?
@@ -36,7 +39,7 @@ struct StatusLineFollow: Equatable {
 /// The warning that a status line follows a folder with no watcher: the
 /// host gave no ``FolderWatcher`` to the views. The kit makes no watcher of
 /// its own, so the line does not watch the folder. The process logs the
-/// warning one time (``shared``), in a debug build and in a release build.
+/// warning one time (``shared``), to `os_log` at the level `.warning`.
 nonisolated final class StatusLineWatcherWarning: Sendable {
   /// The text of the warning. It names the fix.
   static let message =
@@ -44,7 +47,9 @@ nonisolated final class StatusLineWatcherWarning: Sendable {
     + " and reads it only at the end of each turn. Fix: the host gives its FolderWatcher with"
     + " .statusLineFolderWatcher(_:)."
 
-  /// The warning of the process, to the log of the status line.
+  /// The warning of the process, to the log of the status line: `os_log`
+  /// at the level `.warning`, subsystem `AgentViewKit`, category
+  /// `StatusLine`. Each status line of the process uses this one instance.
   static let shared = StatusLineWatcherWarning { message in
     Logger(subsystem: "AgentViewKit", category: "StatusLine").warning("\(message, privacy: .public)")
   }
@@ -79,6 +84,9 @@ nonisolated final class StatusLineWatcherWarning: Sendable {
 /// (j)): the model follows the working folder of the session while the
 /// definition shows a module that needs it, and reads the folder again at
 /// the end of each turn.
+///
+/// The type is internal for tests: a test calls
+/// ``start(_:model:hostWatcher:warning:)`` with no view.
 struct StatusLineFolderFollow: ViewModifier {
   /// The session.
   let session: SessionModel
@@ -112,6 +120,13 @@ struct StatusLineFolderFollow: ViewModifier {
   /// then follows the folder. A model that a view makes for itself and that
   /// follows a folder with no watcher of the host logs `warning`, and
   /// watches no folder: the kit makes no ``FolderWatcher`` of its own.
+  ///
+  /// A watcher in the environment replaces the watcher of the model
+  /// (``StatusLineModel/use(_:)``), also the watcher that the host gave to
+  /// a model of its own. A model of the host made with no watcher keeps no
+  /// watcher. When the environment has no watcher (`nil`), the model keeps
+  /// the watcher that it has: a moment with no value in the environment
+  /// does not stop a live watch.
   ///
   /// - Parameters:
   ///   - follow: The key of the task.
@@ -157,6 +172,10 @@ extension EnvironmentValues {
   /// its own. A status line that follows a folder with no watcher reads the
   /// folder only at the end of each turn, and the process logs one warning
   /// (``StatusLineWatcherWarning``).
+  ///
+  /// A change of the value to `nil` does not stop the watch of a line: the
+  /// model of the line keeps the watcher that it has. A change to a
+  /// different watcher moves the watch of the line to that watcher.
   @Entry public var statusLineFolderWatcher: FolderWatcher? = nil
 }
 
@@ -169,6 +188,15 @@ extension View {
   /// ``FolderWatcher`` for the process and gives it here and to each other
   /// package. With no watcher, the line reads the folder only at the end of
   /// each turn.
+  ///
+  /// The environment of SwiftUI does not go from one scene to a different
+  /// scene. Thus put this modifier on the content of each scene that shows
+  /// a status line or a status bar: each `WindowGroup`, `Window` and
+  /// `Settings` scene, with the same watcher.
+  ///
+  /// This modifier also replaces the watcher of a ``StatusLineModel`` that
+  /// the host made with a watcher and gave to a view. It does not give a
+  /// watcher to a model that the host made with no watcher.
   ///
   /// - Parameter watcher: The watcher of the host.
   /// - Returns: The view with the watcher.

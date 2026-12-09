@@ -101,7 +101,11 @@ import os
   ///     so that one FSEvents stream watches the folders of all the
   ///     packages of the host. The kit makes no watcher of its own. `nil`
   ///     means "no watch": the model reads the folder only when the view
-  ///     asks, such as at the end of each turn.
+  ///     asks, such as at the end of each turn. A model made with `nil`
+  ///     keeps no watcher: it does not take the watcher of
+  ///     `.statusLineFolderWatcher(_:)`. A model made with a watcher takes
+  ///     the watcher of `.statusLineFolderWatcher(_:)` of the view that
+  ///     shows it, when that watcher is a different one (``use(_:)``).
   public init(
     probe: any StatusLineGitProbing = LibGit2StatusLineProbe(),
     walk: @escaping @Sendable (String) -> [String] = { StatusLineFolderWalk.files(in: $0) },
@@ -153,9 +157,11 @@ import os
 
   /// Watches with a different watcher, for example the shared watcher of
   /// the host. A model that a view makes for itself takes the watcher. A
-  /// model of the host with no watcher, or a model of fixed data, keeps
-  /// none. The new watches need their own proof, and the proof reads the
-  /// folder again.
+  /// model of the host with a watcher takes it too: a status line calls
+  /// this function with the watcher of `.statusLineFolderWatcher(_:)`, so
+  /// that watcher replaces the watcher of the initializer. A model of the
+  /// host with no watcher, or a model of fixed data, keeps none. The new
+  /// watches need their own proof, and the proof reads the folder again.
   ///
   /// - Parameter watcher: The watcher.
   public func use(_ watcher: FolderWatcher) async {

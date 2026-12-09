@@ -74,7 +74,18 @@ public struct StatusLineView: View {
     self.connection = connection
     self.sessionTitle = sessionTitle
     self.select = select
-    _model = State(initialValue: model ?? StatusLineModel.viewModel())
+    _model = State(initialValue: Self.model(given: model))
+  }
+
+  /// The folder data of a line: the model of the host, or a model that the
+  /// view makes for itself (``StatusLineModel/viewModel()``). The kit makes
+  /// no watcher: a model of the view has no watcher until the environment
+  /// gives one.
+  ///
+  /// - Parameter model: The model of the host, or `nil`.
+  /// - Returns: The model of the line.
+  static func model(given model: StatusLineModel?) -> StatusLineModel {
+    model ?? StatusLineModel.viewModel()
   }
 
   /// The accessibility identifier of a module.

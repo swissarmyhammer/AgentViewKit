@@ -28,8 +28,9 @@ struct AgentViewKitDemoApp: App {
   /// The one folder watcher of the process. The app gives it to each
   /// status line and status bar, so that one FSEvents stream watches the
   /// folders of all the packages of the app. AgentViewKit makes no watcher
-  /// of its own.
-  private let folderWatcher = FolderWatcher()
+  /// of its own. A static value is one value for each process, also when
+  /// SwiftUI makes the app value again.
+  private static let folderWatcher = FolderWatcher()
 
   /// Makes the app and registers the code block grammars, so that the first
   /// code block does not wait for the load.
@@ -50,7 +51,7 @@ struct AgentViewKitDemoApp: App {
         .commandSystem(commands)
         // The one watcher of the process, for each status line and status
         // bar of the window.
-        .statusLineFolderWatcher(folderWatcher)
+        .statusLineFolderWatcher(Self.folderWatcher)
     }
     // With no placement, a new window takes the ideal size of its content,
     // which can be too short for the bars of the ACP tab or taller than the

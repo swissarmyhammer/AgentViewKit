@@ -5,6 +5,7 @@ import FolderWatch
 import FolderWatchTestSupport
 import Foundation
 import Observation
+import SwiftUI
 import Synchronization
 import Testing
 
@@ -552,6 +553,118 @@ import Testing
       warning: recorded.warning)
 
     #expect(recorded.texts.withLock { $0 }.isEmpty)
+  }
+
+  // MARK: - The gaps of the review of 6353ad03
+
+  @Test func theEnvironmentHasNoWatcherByDefault() {
+    #expect(EnvironmentValues().statusLineFolderWatcher == nil)
+  }
+
+  /// A production change that fails this test: a view makes a model with a
+  /// watcher of the kit, or a model that does not take the watcher of the
+  /// environment.
+  @Test func theDefaultModelsOfTheViewsHaveNoWatcherAndTakeTheWatcherOfTheEnvironment() async throws {
+    let folder = try TemporaryFolder()
+    let host = Self.makeWatcher(GivenFolderEvents())
+    for model in [StatusLineView.model(given: nil), StatusBarItems.makeModel()] {
+      #expect(model.folderWatcher == nil)
+      #expect(model.takesHostWatcher)
+
+      await StatusLineFolderFollow.start(
+        Self.follow(folder.path, watcher: host), model: model, hostWatcher: host, warning: RecordedWarnings().warning)
+
+      #expect(model.folderWatcher === host)
+    }
+    let given = StatusLineModel(folderWatcher: nil)
+    #expect(StatusLineView.model(given: given) === given)
+  }
+
+  @Test func aViewModelMovesItsWatchFromTheOldWatcherOfTheEnvironmentToTheNewOne() async throws {
+    let folder = try TemporaryFolder()
+    let first = Self.makeWatcher(GivenFolderEvents())
+    let second = Self.makeWatcher(GivenFolderEvents())
+    let model = StatusLineModel.viewModel()
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: first), model: model, hostWatcher: first, warning: RecordedWarnings().warning)
+    #expect(first.states.count == 1)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: second), model: model, hostWatcher: second, warning: RecordedWarnings().warning)
+
+    #expect(model.folderWatcher === second)
+    #expect(first.states.isEmpty)
+    #expect(second.states.count == 1)
+  }
+
+  /// The decision of the review: a moment with no value in the environment
+  /// does not stop a live watch.
+  @Test func aChangeOfTheEnvironmentToNoWatcherKeepsTheWatchAndDoesNotWarn() async throws {
+    let folder = try TemporaryFolder()
+    let host = Self.makeWatcher(GivenFolderEvents())
+    let recorded = RecordedWarnings()
+    let model = StatusLineModel.viewModel()
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: host), model: model, hostWatcher: host, warning: recorded.warning)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: nil), model: model, hostWatcher: nil, warning: recorded.warning)
+
+    #expect(model.folderWatcher === host)
+    #expect(host.states.count == 1)
+    #expect(recorded.texts.withLock { $0 }.isEmpty)
+  }
+
+  @Test func aLineThatWarnedTakesAWatcherThatComesLater() async throws {
+    let folder = try TemporaryFolder()
+    let host = Self.makeWatcher(GivenFolderEvents())
+    let recorded = RecordedWarnings()
+    let warning = recorded.warning
+    let model = StatusLineModel.viewModel()
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: nil), model: model, hostWatcher: nil, warning: warning)
+    #expect(recorded.texts.withLock { $0 }.count == 1)
+    #expect(model.watchState == .off)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: host), model: model, hostWatcher: host, warning: warning)
+
+    #expect(model.folderWatcher === host)
+    #expect(host.states.count == 1)
+    #expect(model.watchState == .notWatched(markerError: nil))
+    #expect(recorded.texts.withLock { $0 }.count == 1)
+  }
+
+  @Test func aModelOfTheHostMadeWithAWatcherTakesADifferentWatcherOfTheEnvironment() async throws {
+    let folder = try TemporaryFolder()
+    let own = Self.makeWatcher(GivenFolderEvents())
+    let environment = Self.makeWatcher(GivenFolderEvents())
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: own), watcher: own)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: environment), model: model, hostWatcher: environment,
+      warning: RecordedWarnings().warning)
+
+    #expect(model.folderWatcher === environment)
+    #expect(own.states.isEmpty)
+    #expect(environment.states.count == 1)
+  }
+
+  @Test func aModelOfTheHostMadeWithNoWatcherDoesNotTakeTheWatcherOfTheEnvironment() async throws {
+    let folder = try TemporaryFolder()
+    let environment = Self.makeWatcher(GivenFolderEvents())
+    let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: environment), model: model, hostWatcher: environment,
+      warning: RecordedWarnings().warning)
+
+    #expect(model.folderWatcher == nil)
+    #expect(environment.states.isEmpty)
+  }
+
+  @Test func theWarningOfTheProcessIsOneInstance() {
+    #expect(StatusLineWatcherWarning.shared === StatusLineWatcherWarning.shared)
   }
 
   // MARK: - The case of the audit

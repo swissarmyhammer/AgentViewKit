@@ -223,6 +223,18 @@ with `.statusLineFolderWatcher(_:)` on the content of the window, and to a
 the folder: it reads the folder only at the end of each turn, and the process
 logs one warning that names the fix.
 
+The environment of SwiftUI does not go from one scene to a different scene.
+Thus each scene that shows a status line or a status bar needs its own
+`.statusLineFolderWatcher(_:)` with the same watcher: each `WindowGroup`,
+each `Window` and the `Settings` scene.
+
+A `StatusLineModel` that you make with a watcher and give to a view takes the
+watcher of `.statusLineFolderWatcher(_:)` when that watcher is a different
+one. A `StatusLineModel(folderWatcher: nil)` keeps no watcher: it does not
+take the watcher of the environment. When the environment value changes to
+`nil`, a line keeps the watcher that it has, so a moment with no value does
+not stop a live watch.
+
 Migration for hosts: `StatusLineModel(folderWatcher:)` has no default; pass
 the host's watcher (TestudoApp: `HostFolderWatcher.shared` or its own one);
 `.statusLineFolderWatcher(_:)` is required for a watched status line.
@@ -270,8 +282,9 @@ struct HostApp: App {
   @State private var connection = ConnectionModel()
 
   /// The one folder watcher of the process. Give the same watcher to each
-  /// package that watches folders.
-  private let folderWatcher = FolderWatcher()
+  /// package that watches folders. A static value is one value for each
+  /// process, also when SwiftUI makes the app value again.
+  private static let folderWatcher = FolderWatcher()
 
   init() {
     // Loads the bundled grammars now, so that the first code block does not wait.
@@ -294,7 +307,7 @@ struct HostApp: App {
       }
       // Each status line and status bar in the window watches its folder
       // with the one watcher of the process.
-      .statusLineFolderWatcher(folderWatcher)
+      .statusLineFolderWatcher(Self.folderWatcher)
     }
   }
 }

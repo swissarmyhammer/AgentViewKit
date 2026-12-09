@@ -44,7 +44,16 @@ struct StatusBarItems: View {
 
   /// The folder data of the bar. The bar reads the folder only when its
   /// format shows a module that needs it.
-  @State private var model = StatusLineModel.viewModel()
+  @State private var model = Self.makeModel()
+
+  /// Makes the folder data of a bar: a model that the view makes for
+  /// itself (``StatusLineModel/viewModel()``). The kit makes no watcher: the
+  /// model has no watcher until the environment gives one.
+  ///
+  /// - Returns: The model of the bar.
+  static func makeModel() -> StatusLineModel {
+    StatusLineModel.viewModel()
+  }
 
   /// The accessibility identifier of the item of a module.
   ///
