@@ -73,11 +73,6 @@ import os
   /// the error of each.
   @ObservationIgnored private var failedPaths: [String: FolderWatchError] = [:]
 
-  /// The last marker error of each "not watched" path, until the path is
-  /// live, waits for its folder, or is not watched
-  /// (``keepingMarkerErrors(of:in:)``).
-  @ObservationIgnored private var markerErrors: [String: FolderMarkerFailure] = [:]
-
   /// The count of the changes of the followed folder: a watch that a
   /// different folder started is not kept.
   @ObservationIgnored private var followCount = 0
@@ -331,55 +326,11 @@ import os
   private func updateWatchState() {
     // The lowest path gives one error in each order of the paths.
     let failure = failedPaths.min { $0.key < $1.key }?.value
-    let states = Self.keepingMarkerErrors(of: watches.mapValues(\.state), in: &markerErrors)
-    let state = Self.watchState(of: states, failure: failure)
+    // FolderWatch keeps the marker error of a folder that is not live
+    // through a restart of the stream. Thus the line reads the state of each
+    // watch directly, and the sign does not hide and show again.
+    let state = Self.watchState(of: watches.values.map(\.state), failure: failure)
     if state != watchState { watchState = state }
-  }
-
-  /// Gives each state of a watch the last marker error of its path.
-  ///
-  /// Each restart of the stream of a shared watcher, such as when another
-  /// session watches a folder, sets each proof of a folder that exists back
-  /// to "not watched" with no error, until the next marker gives the error
-  /// again. The error of a "not watched" path thus stays through a "not
-  /// watched" state with no error, so that the warning sign of the line does
-  /// not hide and show again (``StatusLineWatchSign``).
-  ///
-  /// The kept error goes away when the path is live, when the path waits for
-  /// its folder, or when the path is not watched. FolderWatch keeps the
-  /// error of a folder that does not exist through a restart, so a "waiting
-  /// for folder" state with no error tells that the error went away, for
-  /// example because the folder was removed. The function keeps no error
-  /// through that state.
-  ///
-  /// Limit: the model follows the states of the watcher through a stream
-  /// that keeps only the newest value, so a short "live" state between two
-  /// "not watched" states can be missed, and the kept error then stays. A
-  /// fix in FolderWatch, which keeps the error through a restart, removes
-  /// this limit and this function.
-  ///
-  /// - Parameters:
-  ///   - states: The state of each watched path.
-  ///   - errors: The last marker error of each path. The function updates it.
-  /// - Returns: The states, with the kept error in place of no error.
-  static func keepingMarkerErrors(
-    of states: [String: FolderWatchState], in errors: inout [String: FolderMarkerFailure]
-  ) -> [FolderWatchState] {
-    errors = errors.filter { states[$0.key] != nil }
-    var kept: [FolderWatchState] = []
-    for (path, state) in states {
-      switch state {
-      case .live, .waitingForFolder:
-        errors[path] = nil
-        kept.append(state)
-      case .notWatched(let failure?):
-        errors[path] = failure
-        kept.append(state)
-      case .notWatched(nil):
-        kept.append(.notWatched(errors[path]))
-      }
-    }
-    return kept
   }
 
   /// Joins the states of the watches into one state of the line.
@@ -440,9 +391,11 @@ nonisolated public enum StatusLineWatchState: Hashable, Sendable {
   /// missed until FSEvents gives one, or until the end of a turn. The value
   /// is the error number of the system when it refused the marker of the
   /// folder, such as `EPERM` for a folder of a different owner, or `nil`.
-  /// The value is the last marker error of the path, kept through a restart
-  /// of the stream until the path is live, waits for its folder with no
-  /// error, or is no longer watched.
+  /// FolderWatch keeps the error through a restart of the stream until the
+  /// first marker result of the new stream, so the value stays through a
+  /// restart. The value goes away when a marker is written, when the folder
+  /// is live, when the folder is removed (until the system refuses the
+  /// marker of the folder above it), or when the path is no longer watched.
   case notWatched(markerError: Int32?)
 
   /// FSEvents gives the events of each watched folder.

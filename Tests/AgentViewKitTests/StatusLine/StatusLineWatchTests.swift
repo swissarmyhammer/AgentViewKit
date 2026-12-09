@@ -68,8 +68,8 @@ import Testing
   }
 
   /// Makes a watcher with given events and a clock that the test ends.
-  static func makeWatcher(_ events: any FolderEventService) -> FolderWatcher {
-    FolderWatcher(events: events, clock: GivenClock())
+  static func makeWatcher(_ events: any FolderEventService, clock: GivenClock = GivenClock()) -> FolderWatcher {
+    FolderWatcher(events: events, clock: clock)
   }
 
   /// Makes a model with a probe and a watcher.
@@ -209,69 +209,101 @@ import Testing
     #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
   }
 
-  /// The state of the line after each set of watch states, with the kept
-  /// marker errors.
+  // MARK: - Marker errors through a restart of the stream
+
+  /// Follows a folder whose markers the system refuses with `EPERM`, and
+  /// waits until the line shows the error. When the call returns, the
+  /// watcher recorded the result of the first marker, and the marker timer
+  /// waits for a pause that the test does not end.
   ///
-  /// - Parameter steps: The state of each watched path at each step.
-  /// - Returns: The state of the line at each step.
-  static func lineStates(after steps: [[String: FolderWatchState]]) -> [StatusLineWatchState] {
-    var errors: [String: FolderMarkerFailure] = [:]
-    return steps.map { states in
-      StatusLineModel.watchState(of: StatusLineModel.keepingMarkerErrors(of: states, in: &errors), failure: nil)
+  /// - Parameters:
+  ///   - folder: The folder.
+  ///   - events: The events of the watcher of the model.
+  ///   - model: The model.
+  static func followRefusedFolder(
+    _ folder: TemporaryFolder, events: GivenFolderEvents, model: StatusLineModel
+  ) async {
+    await model.follow(folder.path, ignoreSubmodules: false)
+    #expect(await events.nextMarker() == FolderWatcher.eventPath(of: folder.url))
+    await wait(for: model) { $0.watchState == .notWatched(markerError: EPERM) }
+    #expect(StatusLineWatchSign.sign(for: model.watchState) != nil)
+  }
+
+  /// The watch of a second folder on the shared watcher, such as a folder
+  /// of a different session, restarts the stream. FolderWatch keeps the
+  /// marker error of a folder that is not live through the restart, and the
+  /// line reads that state directly. A production change that fails this
+  /// test: the line loses the error at the restart, so the sign hides and
+  /// shows again, or the line keeps the error after the proof of the folder.
+  @Test func aMarkerErrorStaysThroughARestartOfTheStreamUntilTheFolderIsLive() async throws {
+    let folder = try TemporaryFolder()
+    let other = try TemporaryFolder()
+    let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
+    let clock = GivenClock()
+    let watcher = Self.makeWatcher(events, clock: clock)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    await Self.followRefusedFolder(folder, events: events, model: model)
+
+    let otherWatch = try await watcher.watch(other.url)
+
+    #expect(events.startedPaths.count == 2)
+    // The read sets the state of the line from the states of the watches
+    // before it returns, so the test waits for no event.
+    await model.refresh()
+    #expect(model.watchState == .notWatched(markerError: EPERM))
+    // The system refuses the first markers of the new stream too. The pause
+    // after them starts when the watcher recorded their results. The cancel
+    // of the old timer can end its open pause first; that pause gives no
+    // duration.
+    let markers = Set([await events.nextMarker(), await events.nextMarker()].compactMap { $0 })
+    #expect(markers == Set([folder.url, other.url].map { FolderWatcher.eventPath(of: $0) }))
+    if await clock.waitForNextSleep() == nil {
+      await clock.waitForNextSleep()
     }
+    await model.refresh()
+    #expect(model.watchState == .notWatched(markerError: EPERM))
+    #expect(StatusLineWatchSign.sign(for: model.watchState) != nil)
+
+    events.give(markerOf: folder.url)
+
+    await Self.wait(for: model) { $0.watchState == .live }
+    #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
+    await otherWatch.stop()
   }
 
-  /// A restart of the stream of a shared watcher sets the proof back to no
-  /// error until the next marker. A production change that fails this test:
-  /// the model does not keep the error, so the sign hides and shows again.
-  @Test func aMarkerErrorStaysThroughARestartOfTheStream() {
-    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
+  /// A removed folder waits for its folder with no error while the system
+  /// writes the marker of the folder above it. A production change that
+  /// fails this test: the line keeps the error of the removed folder, so
+  /// the sign tells a wrong reason.
+  @Test func aRemovedFolderLosesTheMarkerError() async throws {
+    let folder = try TemporaryFolder()
+    let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
+    let watcher = Self.makeWatcher(events)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    await Self.followRefusedFolder(folder, events: events, model: model)
+    events.refuseMarkers(with: nil)
 
-    let states = Self.lineStates(after: [["/f": refused], ["/f": .notWatched(nil)], ["/f": refused]])
+    try FileManager.default.removeItem(atPath: folder.path)
+    events.give(removalOf: folder.url)
 
-    #expect(states == Array(repeating: .notWatched(markerError: EPERM), count: 3))
-    #expect(states.allSatisfy { StatusLineWatchSign.sign(for: $0) != nil })
+    #expect(Array(watcher.states.values) == [.waitingForFolder(nil)])
+    await Self.wait(for: model) { $0.watchState == .notWatched(markerError: nil) }
+    #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
   }
 
-  @Test func aLiveWatchRemovesTheKeptMarkerError() {
-    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
+  /// A production change that fails this test: the line keeps the marker
+  /// error of a folder that it does not watch.
+  @Test func aFolderThatIsNotWatchedLosesTheMarkerError() async throws {
+    let folder = try TemporaryFolder()
+    let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
+    let watcher = Self.makeWatcher(events)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    await Self.followRefusedFolder(folder, events: events, model: model)
 
-    let states = Self.lineStates(after: [["/f": refused], ["/f": .live], ["/f": .notWatched(nil)]])
+    await model.follow(nil, ignoreSubmodules: false)
 
-    #expect(states == [.notWatched(markerError: EPERM), .live, .notWatched(markerError: nil)])
-    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
-  }
-
-  @Test func aPathThatIsNotWatchedLosesItsKeptMarkerError() {
-    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EROFS))
-
-    let states = Self.lineStates(after: [["/f": refused], [:], ["/f": .notWatched(nil)]])
-
-    #expect(states == [.notWatched(markerError: EROFS), .off, .notWatched(markerError: nil)])
-  }
-
-  /// FolderWatch keeps the error of a folder that does not exist through a
-  /// restart, so a "waiting for folder" state with no error tells that the
-  /// error went away. A production change that fails this test: the model
-  /// keeps the error of a removed folder, so the sign tells a wrong reason.
-  @Test func aRemovedFolderLosesTheKeptMarkerError() {
-    let refused = FolderWatchState.notWatched(FolderMarkerFailure(code: EPERM))
-
-    let states = Self.lineStates(after: [["/f": refused], ["/f": .waitingForFolder(nil)]])
-
-    #expect(states == [.notWatched(markerError: EPERM), .notWatched(markerError: nil)])
-    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
-  }
-
-  /// A production change that fails this test: the model keeps the error of
-  /// a folder that waits, after the error went away.
-  @Test func aWaitingFolderWhoseErrorWentAwayHasNoError() {
-    let refused = FolderWatchState.waitingForFolder(FolderMarkerFailure(code: EROFS))
-
-    let states = Self.lineStates(after: [["/f": refused], ["/f": .waitingForFolder(nil)]])
-
-    #expect(states == [.notWatched(markerError: EROFS), .notWatched(markerError: nil)])
-    #expect(StatusLineWatchSign.sign(for: states[1]) == nil)
+    #expect(model.watchState == .off)
+    #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
   }
 
   @Test func aRefusedMarkerGivesItsErrorNumber() async throws {
