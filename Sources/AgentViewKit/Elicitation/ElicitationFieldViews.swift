@@ -236,9 +236,9 @@ public struct ElicitationTextField: View {
   /// - EditorKit's `secret` for a sensitive answer
   ///   (``ElicitationFieldContext/isSensitive``): the field shows bullets.
   /// - EditorKit's `credential` when the request is not sensitive, but the
-  ///   key names a secret by the word rule of EditorKit's `SecretFieldNames`,
-  ///   such as `apiKey` or `password`: the field shows the answer, but no undo
-  ///   entry, cancel entry or log holds it.
+  ///   key names a secret by EditorKit's word rule
+  ///   (`EditorSecrecy.namesSecret(_:)`), such as `apiKey` or `password`: the
+  ///   field shows the answer, but no undo entry, cancel entry or log holds it.
   /// - `plain` for each other answer.
   ///
   /// - Parameters:
@@ -247,7 +247,7 @@ public struct ElicitationTextField: View {
   /// - Returns: The secrecy of the model of the field.
   public static func secrecy(key: String, isSensitive: Bool) -> EditorSecrecy {
     if isSensitive { return .secret }
-    return ElicitationSecretKey.namesSecret(key) ? .credential : .plain
+    return EditorSecrecy.namesSecret(key) ? .credential : .plain
   }
 
   /// The model that the field edits: `supplied` when its secrecy is as

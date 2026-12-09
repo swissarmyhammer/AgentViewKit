@@ -152,11 +152,6 @@ import Testing
     #expect(slot.model(text: "", secrecy: .secret) === secret)
   }
 
-  /// The secret words of the kit are the secret words of EditorKit.
-  @Test func theSecretWordsOfTheKitAreTheSecretWordsOfEditorKit() {
-    #expect(ElicitationSecretKey.secretWords == SecretFieldNames.secretWords)
-  }
-
   /// The context of the `apiKey` text field of a request.
   ///
   /// - Parameter isSensitive: Whether the request is sensitive.
@@ -174,11 +169,6 @@ import Testing
     }
 
     SecretFieldNames.expectMarked(fields)
-  }
-
-  /// The rule of the kit is the word rule of EditorKit.
-  @Test(arguments: fieldKeys) func theKeyRuleOfTheKitIsTheWordRuleOfEditorKit(key: String) {
-    #expect(ElicitationSecretKey.namesSecret(key) == SecretFieldNames.namesSecret(key))
   }
 
   /// A key that names a secret, in a request that is not sensitive, gives a
