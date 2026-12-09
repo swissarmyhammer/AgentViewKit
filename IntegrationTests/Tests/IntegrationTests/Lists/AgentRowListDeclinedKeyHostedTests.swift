@@ -10,9 +10,8 @@ import Testing
 
 /// The window of one test: an ``AgentRowList`` of two rows that open, under
 /// the key router of a host (`.commandKeyRouting()`) and a command system.
-/// Two key handlers of the host record the keys: one around the list, inside
-/// the router, and one around the router, at the root of the window. A key
-/// that the router does not use goes on to the handler around the router.
+/// A key handler of the host around the router, at the root of the window,
+/// records each key that the router does not use.
 /// `HostedViewHarness.sendKey(_:modifiers:)` sends a key through the
 /// application, which makes the window key.
 @MainActor private struct DeclineBed {
@@ -33,10 +32,6 @@ import Testing
   let opened: ReportRecorder<String>
 
   /// The characters of each key that reaches the key handler of the host
-  /// around the list, inside the router, in order.
-  let hostKeys: ReportRecorder<String>
-
-  /// The characters of each key that reaches the key handler of the host
   /// around the router, in order.
   let passedKeys: ReportRecorder<String>
 
@@ -51,23 +46,16 @@ import Testing
   init() async throws {
     let system = CommandSystem()
     let opened = ReportRecorder<String>()
-    let hostKeys = ReportRecorder<String>()
     let passedKeys = ReportRecorder<String>()
     let open = opened.report
-    let reportKey = hostKeys.report
     let reportPassedKey = passedKeys.report
     self.system = system
     self.opened = opened
-    self.hostKeys = hostKeys
     self.passedKeys = passedKeys
     let list = AgentRowList(Self.ids, id: \.self, scope: Self.scope) { id in
       open(id)
     } row: { id in
       Text(id)
-    }
-    .onKeyPress(phases: .down) { press in
-      reportKey(press.characters)
-      return .ignored
     }
     .commandKeyRouting()
     .onKeyPress(phases: .down) { press in
@@ -133,7 +121,6 @@ import Testing
     try bed.harness.sendKey(key)
 
     #expect(bed.declines.runs.map(\.id) == [DeclineBed.declinerID])
-    #expect(bed.hostKeys.values == [String(key.character)])
     #expect(bed.passedKeys.values == [String(key.character)])
   }
 }

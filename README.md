@@ -228,7 +228,10 @@ and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need
 the same two things at the root of the window: a command system and the
 key router (`.commandKeyRouting()`). The list reads no key itself. While a
 field in a row is in edit, such as a rename field, the router gives Return,
-Esc, the arrow keys and the typed characters to the field. A list with no
+Esc, the arrow keys and the typed characters to the field. The router gets
+only the keys of the window that it is in, so a list in a sheet, a popover
+or another window needs a `.commandKeyRouting()` of its own on that content.
+A list with no
 command system above it uses a system of its own: a click and VoiceOver
 still select a row, but its keys do nothing.
 

@@ -42,8 +42,9 @@ private struct SystemProbe: View {
   /// The harness that shows the window.
   let harness: HostedViewHarness<AnyView>
 
-  /// Mounts the list, takes its own system from a row, waits for the beacons
-  /// of its rows, and gives the focus to the second row.
+  /// Mounts the list, waits until a row gives the own system of the list
+  /// (a bounded wait), waits for the beacons of its rows, and gives the focus
+  /// to the second row.
   ///
   /// - Throws: An issue when no row gives the system, or when a beacon is not
   ///   live in time.
@@ -61,7 +62,7 @@ private struct SystemProbe: View {
           SystemProbe(id: id, report: { report($0) })
         }),
       size: HostedViewHarness<AnyView>.defaultSize)
-    await RunLoopBlockFence.afterPendingBlocks()
+    await harness.renderAfter { !systems.values.isEmpty }
     let system = try #require(systems.values.first ?? nil)
     self.system = system
     try #require(await waitForLiveBeacons([Self.rowPath(0), Self.rowPath(1)], in: system))
@@ -98,6 +99,7 @@ private struct SystemProbe: View {
   @Test func returnOpensNoRowWithNoHostSystemAndNoRouter() async throws {
     let bed = try await NoHostBed()
     defer { bed.harness.close() }
+    try #require(bed.focusedRow() == NoHostBed.rowPath(1))
 
     try bed.harness.sendKey(.return)
 

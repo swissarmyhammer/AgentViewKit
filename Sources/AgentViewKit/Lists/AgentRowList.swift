@@ -259,7 +259,10 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// each key at the focused scope, so a key on a row reaches the commands of
 /// the list. While a text field is in edit, such as a rename field in a row,
 /// the router gives Return, Esc, the arrow keys and the typed characters to
-/// the field (`TextInputKeys` of EditorKit).
+/// the field (`TextInputKeys` of EditorKit). The router gets only the keys
+/// of the window that it is in. A list in a sheet, a popover or another
+/// window thus needs a `.commandKeyRouting()` of its own on the content of
+/// that sheet, popover or window.
 ///
 /// When no ancestor installs a command system, the list uses one of its own.
 /// That system holds the scopes and the commands of the list, so a click and
