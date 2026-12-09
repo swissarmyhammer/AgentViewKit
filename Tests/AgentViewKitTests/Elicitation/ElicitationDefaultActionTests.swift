@@ -25,6 +25,19 @@ import Testing
     #expect(bed.runs == ["submit"])
   }
 
+  /// A production change that fails this test: the default action binds
+  /// Return only in the CUA keymap, so Return in the Vim (normal mode) or the
+  /// Emacs keymap does not send a complete form.
+  @Test(arguments: [KeymapMode.vim, .emacs])
+  func returnOnACompleteFormRunsSubmitAnswerInEachMode(mode: KeymapMode) {
+    let bed = ElicitationDefaultActionBed(isComplete: true)
+    defer { bed.mount.detach() }
+
+    #expect(bed.pressReturn(mode: mode))
+
+    #expect(bed.runs == ["submit"])
+  }
+
   /// A production change that fails this test: Submit Answer claims Return
   /// while the form is not complete, so Return stops at the card and the next
   /// binding of Return (`nav.drillIn`) does not run.
@@ -63,6 +76,8 @@ import Testing
       return
     }
     #expect(bed.system.registry.roleBinding(for: .defaultAction, at: bed.hostPath) == nil)
+    #expect(!bed.returnBindings(at: bed.cardPath).isEmpty)
+    #expect(bed.returnBindings(at: bed.hostPath).isEmpty)
   }
 
   /// A production change that fails this test: the definition of Submit
@@ -82,8 +97,48 @@ import Testing
     bed.mount.detach()
 
     #expect(bed.system.registry.roleBinding(for: .defaultAction, at: bed.cardPath) == nil)
+    #expect(bed.returnBindings(at: bed.cardPath).isEmpty)
     #expect(bed.pressReturn())
     #expect(bed.runs == ["drillIn"])
+  }
+
+  /// A production change that fails this test: an attach at a new path, for
+  /// a new card id or a new scope, keeps the default action or its Return
+  /// keys at the old path.
+  @Test func anAttachAtANewPathRemovesTheDefaultActionAtTheOldPath() throws {
+    let bed = ElicitationDefaultActionBed(isComplete: true)
+    defer { bed.mount.detach() }
+
+    bed.mount.attach(to: bed.system, at: bed.otherCardPath)
+
+    #expect(bed.system.registry.roleBinding(for: .defaultAction, at: bed.cardPath) == nil)
+    #expect(bed.returnBindings(at: bed.cardPath).isEmpty)
+    #expect(bed.system.registry.roleBinding(for: .defaultAction, at: bed.otherCardPath) != nil)
+    #expect(bed.pressReturn(at: bed.otherCardPath))
+    #expect(bed.runs == ["submit"])
+  }
+
+  /// The Session menu row of Submit Answer at a complete card shows Return
+  /// as its key, as it did before the move to the default action role.
+  ///
+  /// A production change that fails this test: the row of Submit Answer in
+  /// the Session menu shows no Return.
+  @Test func theSessionMenuRowOfSubmitAnswerShowsReturn() throws {
+    let bed = ElicitationDefaultActionBed(isComplete: true)
+    defer { bed.mount.detach() }
+
+    let session = bed.system.registry.menuMirror(at: bed.cardPath).first { $0.path == .session }
+    let row = try #require(session?.items.first { $0.id == .submitElicitation })
+
+    #expect(row.isEnabled)
+    // EditorKit 32c8fc08 reads no role binding as a key hint of a menu row,
+    // so the row shows no Return. EditorKit card ^0gt1msd adds the chord of a
+    // role binding whose source is the command, where the role resolves to
+    // the command. When the pin of EditorKit has that fix, this known issue
+    // does not occur and the test fails: then remove `withKnownIssue`.
+    withKnownIssue("EditorKit ^0gt1msd: a role binding gives no key hint to a menu row") {
+      #expect(row.keyEquivalent == KeyChord.return)
+    }
   }
 
   /// A production change that fails this test: a card with no submit block,
@@ -118,6 +173,10 @@ import Testing
   /// The path of the scope of the card.
   let cardPath: FocusPath
 
+  /// The path of the scope of a second card in the host, for an attach at a
+  /// new path.
+  let otherCardPath: FocusPath
+
   /// The names of the actions that ran, in order.
   private(set) var runs: [String] = []
 
@@ -131,8 +190,9 @@ import Testing
   init(isComplete: Bool, submits: Bool = true, hostDefaultAction: Bool = false) {
     hostPath = windowPath.appending(FocusSegment(kind: "host"))
     cardPath = hostPath.appending(AgentScopeKind.elicitation(UUID()))
+    otherCardPath = hostPath.appending(AgentScopeKind.elicitation(UUID()))
     var registry = CommandRegistry()
-    for path in [windowPath, hostPath, cardPath] {
+    for path in [windowPath, hostPath, cardPath, otherCardPath] {
       registry.tree = registry.tree.merging(nil, by: .scope, at: path)
     }
     registry.register(
@@ -155,11 +215,25 @@ import Testing
     mount.attach(to: system, at: cardPath)
   }
 
-  /// Presses Return in the CUA keymap at the scope of the card.
+  /// Presses Return at a scope.
   ///
+  /// - Parameters:
+  ///   - mode: The keymap mode.
+  ///   - path: The scope, or `nil` for the scope of the card.
   /// - Returns: `true` when a binding handled the key.
-  func pressReturn() -> Bool {
-    system.registry.performKey(KeyChord.return.asSequence, mode: .cua, at: cardPath)
+  func pressReturn(mode: KeymapMode = .cua, at path: FocusPath? = nil) -> Bool {
+    system.registry.performKey(KeyChord.return.asSequence, mode: mode, at: path ?? cardPath)
+  }
+
+  /// The bindings of Return in each keymap mode at exactly `path`.
+  ///
+  /// - Parameter path: The scope.
+  /// - Returns: The bindings of Return at `path`, in the CUA, the Emacs and
+  ///   the Vim keymap.
+  func returnBindings(at path: FocusPath) -> [KeymapBinding] {
+    [KeymapMode.cua, .emacs, .vim].flatMap { mode in
+      system.registry.keymapStack(for: mode, at: path).bindings(for: KeyChord.return.asSequence)
+    }
   }
 }
 

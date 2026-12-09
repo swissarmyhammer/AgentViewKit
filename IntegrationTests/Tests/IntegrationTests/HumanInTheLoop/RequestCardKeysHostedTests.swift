@@ -15,14 +15,14 @@ import Testing
 /// Hosted tests of the keys of a request card in the ``RequestDeck`` of a
 /// thread, through the key router of the window (`.commandKeyRouting()`).
 ///
-/// User rule of EditorKit ^d6xz3gm: each key that is not a typed character
-/// goes key → keymap → command. Esc is Cancel (`edit.cancel`) at the scope of
-/// the card. Return is Submit Answer (`agent.submitElicitation`), the
-/// default action of an elicitation form (`StandardRole.defaultAction`) at
-/// the scope of its card, and it is available only while the form is
-/// complete. While the form is not complete, Return goes on to the default
-/// action of an enclosing scope. A text input in the form keeps the text meaning of its keys:
-/// Return in a multi-line answer field makes a new line.
+/// User rule of EditorKit ^d6xz3gm: each key that is not a typed character goes
+/// key → keymap → command. Esc is Cancel (`edit.cancel`) at the scope of the
+/// card. Return is Submit Answer (`agent.submitElicitation`), the default
+/// action of an elicitation form (`StandardRole.defaultAction`) at the scope of
+/// its card, and it is available only while the form is complete. While the
+/// form is not complete, Return goes on to the default action of an enclosing
+/// scope. A text input in the form keeps the text meaning of its keys: Return
+/// in a multi-line answer field makes a new line.
 @Suite(.serialized, .hostedSerially) @MainActor struct RequestCardKeysHostedTests {
   /// The JSON-RPC id of the request of the agent.
   static let requestID = 100

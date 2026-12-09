@@ -14,37 +14,38 @@ import SwiftUI
 /// The view makes the fields from the ACP `requestedSchema` with
 /// ``ElicitationFieldSchema/normalize(from:)``. It keeps the answers, starts
 /// each field at its default, and validates on each change. A field whose
-/// default is not empty and not valid, for example a number above its
-/// maximum, shows its errors as soon as the form appears, and the view
-/// announces them at `.medium`, so the user learns why Submit is disabled.
-/// Another field shows its errors only after the user changes its answer, or
-/// after a call of ``ElicitationFooterContext/submit`` while the form is not
-/// complete. Before that, its context has the validation state
+/// default is not empty and not valid, for example a number above its maximum,
+/// shows its errors as soon as the form appears, and the view announces them at
+/// `.medium`, so the user learns why Submit is disabled. Another field shows
+/// its errors only after the user changes its answer, or after a call of
+/// ``ElicitationFooterContext/submit`` while the form is not complete. Before
+/// that, its context has the validation state
 /// ``FieldValidationState/satisfied``, so a required field with no default
 /// shows no error on a new form. When a change of an answer shows new errors,
 /// the view announces them at `.medium`. A submit attempt with a form that is
 /// not complete sends nothing, shows the errors of each field, and announces
-/// them at `.high` (`fieldErrorText(title:validation:locale:)`). The header slot
-/// names the agent, the layout slot shows the fields, and the footer slot
+/// them at `.high` (`fieldErrorText(title:validation:locale:)`). The header
+/// slot names the agent, the layout slot shows the fields, and the footer slot
 /// shows Submit, Decline, and Cancel. Submit is disabled until
 /// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`. The form
 /// binds its keymap commands at the scope of its card, the item scope
-/// `agentElicitation:<id>` that the ``RequestDeck`` gives the card in an
-/// agent command scope (`elicitationCommands(card:_:)`): Esc is Cancel
-/// (`edit.cancel`), which cancels the elicitation, and Return is Submit
-/// Answer (`agent.submitElicitation`), the default action of the card
+/// `agentElicitation:<id>` that the ``RequestDeck`` gives the card in an agent
+/// command scope (`elicitationCommands(card:_:)`): Esc is Cancel
+/// (`edit.cancel`), which cancels the elicitation, and Return is Submit Answer
+/// (`agent.submitElicitation`), the default action of the card
 /// (`StandardRole.defaultAction`), which sends the answers while the form is
 /// complete. While the form is not complete, Return goes on to the default
-/// action of an enclosing scope, or to the next binding. Decline Request (`agent.declineElicitation`) has no key. A
-/// text input in the form keeps the text meaning of each key: Return in a
-/// multi-line input makes a new line. Out of the scope of the card, or with
-/// no command system and no key router (`.commandKeyRouting()`) in the
-/// window, the keys bind nothing, and the buttons stay. Each answer goes to the reply method of the
+/// action of an enclosing scope, or to the next binding. Decline Request
+/// (`agent.declineElicitation`) has no key. A text input in the form keeps the
+/// text meaning of each key: Return in a multi-line input makes a new line. Out
+/// of the scope of the card, or with no command system and no key router
+/// (`.commandKeyRouting()`) in the window, the keys bind nothing, and the
+/// buttons stay. Each answer goes to the reply method of the
 /// ``PendingElicitationOwner`` that holds the elicitation:
 /// `acceptElicitation(_:content:)` with the answers as ACP JSON,
 /// `declineElicitation(_:)` or `cancelElicitation(_:)`. The owner removes the
-/// elicitation when it resolves. The accepted content has no empty answer
-/// (see `answerContent(values:)`).
+/// elicitation when it resolves. The accepted content has no empty answer (see
+/// `answerContent(values:)`).
 ///
 /// Before the send of an accepted answer, the view checks the content with
 /// `PendingElicitation.validationIssue(of:)`. When the agent cannot accept
@@ -587,17 +588,16 @@ public struct ElicitationFooterContext {
 /// The default footer of an elicitation form (plan.md §13.1).
 ///
 /// The footer shows Cancel, Decline, and Submit. Submit is the primary action,
-/// and it is disabled until each field passes validation. It stays last in
-/// the row. Return runs Submit Answer (`agent.submitElicitation`), the
-/// default action of the form (`StandardRole.defaultAction`), which does what
-/// Submit does. Each
-/// button is an EditorKit `EditorButton`: Cancel and Decline in the system
-/// style of their place, and Submit in the action look, which is the glass
-/// style in content and the bordered style on the glass of a ``RequestDeck``
-/// in a bar of floating controls. Submit has no prominent style, because the
-/// accent is only for the selection and the focus (card ^k06v4gt). A button
-/// with too little room hides its caption and keeps its symbol, with its name
-/// as its label and its tooltip.
+/// and it is disabled until each field passes validation. It stays last in the
+/// row. Return runs Submit Answer (`agent.submitElicitation`), the default
+/// action of the form (`StandardRole.defaultAction`), which does what Submit
+/// does. Each button is an EditorKit `EditorButton`: Cancel and Decline in the
+/// system style of their place, and Submit in the action look, which is the
+/// glass style in content and the bordered style on the glass of a
+/// ``RequestDeck`` in a bar of floating controls. Submit has no prominent
+/// style, because the accent is only for the selection and the focus (card
+/// ^k06v4gt). A button with too little room hides its caption and keeps its
+/// symbol, with its name as its label and its tooltip.
 public struct ElicitationFooter: View {
   /// The context of the footer.
   let context: ElicitationFooterContext
