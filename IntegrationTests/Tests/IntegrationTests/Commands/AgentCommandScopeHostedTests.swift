@@ -51,15 +51,17 @@ import Testing
   }
 
   /// The path of the scope of an item of the thread of a session model at
-  /// the root of a window: a request card is in the scope of the request
-  /// deck, and each other item is in the scope of the transcript.
+  /// the root of a window: a request card (a permission card or an
+  /// elicitation card) is in the scope of the request deck, and each other
+  /// item is in the scope of the transcript.
   ///
   /// - Parameters:
   ///   - item: The segment of the item.
   ///   - model: The session model.
   /// - Returns: The path.
   static func path(of item: FocusSegment, in model: SessionModel) -> FocusPath {
-    let list: AgentKeyScope = item.kind == AgentScopeKind.request ? .requestDeck : .transcript
+    let deckKinds: Set<String> = [AgentScopeKind.request, AgentScopeKind.elicitation]
+    let list: AgentKeyScope = deckKinds.contains(item.kind) ? .requestDeck : .transcript
     return list.path(inThreadAt: path(of: model)).appending(item)
   }
 

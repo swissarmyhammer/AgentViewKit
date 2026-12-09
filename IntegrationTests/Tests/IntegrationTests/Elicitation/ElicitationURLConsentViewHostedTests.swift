@@ -158,6 +158,29 @@ import Testing
     return mount(card, of: session, size: cardSize)
   }
 
+  /// Gets the URL mode elicitation of ``makeParams(url:)`` from the agent and
+  /// shows its card in the root command scope
+  /// ``SingleLineFieldChecks/hostSegment`` of `system`, under the key router
+  /// of the window (`.commandKeyRouting()`), with the focus in that scope.
+  /// Esc goes key → keymap → Cancel (`edit.cancel`) of the card.
+  ///
+  /// - Parameter system: The command system of the window.
+  /// - Returns: The mounted card.
+  /// - Throws: The error of the transport, or an issue when the model holds
+  ///   no elicitation or EditorKit does not land the focus.
+  static func mountRoutingKeys(in system: CommandSystem) async throws -> Mounted {
+    let session = try await ScriptedSession.open()
+    let pending = try await session.receiveElicitation(id: agentRequestID, params: makeParams())
+    let card = ElicitationURLConsentView(request: pending, owner: session.model)
+      .commandScope(segment: SingleLineFieldChecks.hostSegment)
+      .commandKeyRouting()
+      .commandSystem(system)
+    let mounted = mount(card, of: session, size: cardSize)
+    try #require(system.geometry.requestFocus(at: SingleLineFieldChecks.hostPath))
+    mounted.harness.render()
+    return mounted
+  }
+
   /// Gets each of `requests` from the agent, in order, and shows them in the
   /// ``RequestDeck`` of the session, with a presenter over fake browser
   /// sessions that wait until they are stopped.
@@ -610,7 +633,7 @@ import Testing
   }
 
   @Test func escapeWhileWaitingStopsTheBrowserAndTheWait() async throws {
-    let mounted = try await Self.mount()
+    let mounted = try await Self.mountRoutingKeys(in: CommandSystem())
     defer { mounted.close() }
     try await Self.open(mounted)
 
@@ -638,7 +661,7 @@ import Testing
   }
 
   @Test func escapeSendsCancel() async throws {
-    let mounted = try await Self.mount()
+    let mounted = try await Self.mountRoutingKeys(in: CommandSystem())
     defer { mounted.close() }
 
     try mounted.harness.sendKey(.escape)

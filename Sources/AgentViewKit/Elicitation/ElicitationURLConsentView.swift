@@ -45,7 +45,9 @@ import os
 ///    the waiting state, so that the user presses Retry.
 ///
 /// Before the press, the card shows Cancel, Decline, and Open in Browser.
-/// Cancel and Esc call `cancelElicitation(_:)`. In the waiting state, the card
+/// Cancel and Esc call `cancelElicitation(_:)`. Esc is Cancel of the keymap
+/// (`edit.cancel`), which the card binds at its scope with
+/// `.cancelCommand(isActive:_:)`. In the waiting state, the card
 /// shows Cancel and Retry. Retry opens the browser again, and it does not
 /// send a second answer. In the waiting state, Cancel and Esc stop the
 /// browser session of the card and call `stopWaiting(_:)`, which sends
@@ -209,7 +211,9 @@ public struct ElicitationURLConsentView: View {
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
-    .onExitCommand(perform: didPressEscape)
+    // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
+    // card. The card is on screen only while its request is pending.
+    .cancelCommand(didPressEscape)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.identifier)
     .accessibilityFocusTarget(Self.identifier)
@@ -389,8 +393,9 @@ public struct ElicitationURLConsentView: View {
     owner.stopWaiting(request.id)
   }
 
-  /// Answers Esc as the Cancel button of the current step does: it stops the
-  /// wait in the waiting state, else it cancels the elicitation.
+  /// Answers Cancel of the keymap (`edit.cancel`, Esc) as the Cancel button
+  /// of the current step does: it stops the wait in the waiting state, else
+  /// it cancels the elicitation.
   private func didPressEscape() {
     switch phase {
     case .idle: cancel()

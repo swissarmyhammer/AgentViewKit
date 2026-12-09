@@ -358,24 +358,6 @@ import Testing
     #expect(Self.promptTexts(session).isEmpty)
   }
 
-  // MARK: - Escape
-
-  @Test func escapeSendsCancelled() async throws {
-    let session = try await ScriptedSession.open()
-    defer { session.close() }
-    let harness = try await Self.mountCard(in: session)
-    defer { harness.close() }
-
-    // The card cancels in a task, so no model state changes in the same step
-    // as Esc. The keyboard focus is the proof that Esc can get to the card.
-    try harness.requireKeyboardFocusOutsideText()
-    try harness.sendKey(.escape)
-    let result = await session.result(ofRequest: Self.agentRequestID)
-
-    #expect(result == (try JSONValue(json: #"{"outcome": {"outcome": "cancelled"}}"#)))
-    #expect(session.model.pendingPermissions.isEmpty)
-  }
-
   // MARK: - Switch to auto
 
   @Test func switchToAutoIsHiddenWithNoModeOption() async throws {

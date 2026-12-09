@@ -61,6 +61,7 @@ import FoundationModelsACPClient
 /// | ``thread`` | the `SessionModel` |
 /// | ``message`` | the `TranscriptEntry` of the message |
 /// | ``request`` | the `PendingPermissionRequest` |
+/// | ``elicitation`` | the `PendingElicitation` |
 /// | ``toolCall`` | the `ToolCallEntry` |
 /// | ``thought`` | the `ThoughtEntry` |
 /// | ``terminal`` | the `TerminalEntry` |
@@ -84,6 +85,10 @@ nonisolated extension AgentScopeKind {
 
   /// The kind of the scope of a permission request card.
   public static let request = "agentRequest"
+
+  /// The kind of the scope of an elicitation card: a form card or a URL
+  /// card.
+  public static let elicitation = "agentElicitation"
 
   /// The kind of the scope of an attachment: a chip, an image, an artifact
   /// file or the attachment inspector.
@@ -134,8 +139,8 @@ nonisolated extension AgentScopeKind {
   /// not the verbs of the thread. Each row of a thread is an item, so the
   /// context menu of a thought shows no verb of a message.
   static let items: Set<String> = [
-    message, request, toolCall, attachment, sideCard, thought, terminal, plan, compaction, error, sessionMessage,
-    unknownUpdate,
+    message, request, elicitation, toolCall, attachment, sideCard, thought, terminal, plan, compaction, error,
+    sessionMessage, unknownUpdate,
   ]
 
   /// The segment of the scope of a message row.
@@ -152,6 +157,14 @@ nonisolated extension AgentScopeKind {
   /// - Returns: The segment `agentRequest:<uuidString>`.
   static func request(_ id: PendingPermissionRequest.ID) -> FocusSegment {
     FocusSegment(kind: request, id: id.uuidString)
+  }
+
+  /// The segment of the scope of an elicitation card.
+  ///
+  /// - Parameter id: The local id of the pending elicitation.
+  /// - Returns: The segment `agentElicitation:<uuidString>`.
+  static func elicitation(_ id: PendingElicitation.ID) -> FocusSegment {
+    FocusSegment(kind: elicitation, id: id.uuidString)
   }
 
   /// The segment of the scope of an attachment.

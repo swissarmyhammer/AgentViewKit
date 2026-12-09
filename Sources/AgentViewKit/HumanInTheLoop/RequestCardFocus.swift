@@ -4,7 +4,8 @@ import SwiftUI
 /// ``ElicitationView`` or an ``ElicitationURLConsentView``.
 ///
 /// The card is a focusable view, so a jump, a move or the Tab key lands the
-/// focus on the card, and Esc reaches its `onExitCommand`. The card shows
+/// focus on the card, and the keys of the scope of the card reach their
+/// commands, such as Esc for Cancel (`edit.cancel`). The card shows
 /// that focus as the one focus background of EditorKit
 /// (`EditorFocusIndicatorKind.background`), which its selectable surface
 /// draws through EditorKit's `.selectableItem`, never as an outline

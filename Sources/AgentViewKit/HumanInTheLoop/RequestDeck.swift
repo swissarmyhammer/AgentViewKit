@@ -686,6 +686,9 @@ private struct DeckCard: View {
       }
     case .elicitation(let elicitation):
       framed(ElicitationCard(request: elicitation, owner: source.elicitationOwner))
+        .agentItemScope(
+          AgentScopeKind.elicitation(elicitation.id), subject: elicitation, isTargetable: role.showsWhole,
+          focusLook: .contentSurface)
     }
   }
 

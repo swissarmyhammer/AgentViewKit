@@ -27,8 +27,15 @@ import SwiftUI
 /// them at `.high` (`fieldErrorText(title:validation:locale:)`). The header slot
 /// names the agent, the layout slot shows the fields, and the footer slot
 /// shows Submit, Decline, and Cancel. Submit is disabled until
-/// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`. Esc
-/// cancels the elicitation. Each answer goes to the reply method of the
+/// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`. The form
+/// binds two keymap commands at the scope of its card
+/// (`elicitationCommands(canSubmit:submit:cancel:)`): Esc is Cancel
+/// (`edit.cancel`), which cancels the elicitation, and Return is Submit
+/// Answer (`agent.submitElicitation`), which sends the answers while the form
+/// is complete. A text input in the form keeps the text meaning of each key:
+/// Return in a multi-line input makes a new line. With no command scope or no
+/// command system around the form, the two keys bind nothing, and the
+/// buttons stay. Each answer goes to the reply method of the
 /// ``PendingElicitationOwner`` that holds the elicitation:
 /// `acceptElicitation(_:content:)` with the answers as ACP JSON,
 /// `declineElicitation(_:)` or `cancelElicitation(_:)`. The owner removes the
@@ -193,7 +200,12 @@ public struct ElicitationView: View {
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
-    .onExitCommand { owner.cancelElicitation(request.id) }
+    // Esc and Return are keys of the keymap: Cancel (`edit.cancel`) and
+    // Submit Answer (`agent.submitElicitation`) at the scope of the card.
+    .elicitationCommands(
+      canSubmit: { ElicitationValidator.isComplete(values: values, schemas: fields) },
+      submit: submit,
+      cancel: { owner.cancelElicitation(request.id) })
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.formIdentifier)
     .accessibilityFocusTarget(Self.formIdentifier)
@@ -568,8 +580,9 @@ public struct ElicitationFooterContext {
 /// The default footer of an elicitation form (plan.md §13.1).
 ///
 /// The footer shows Cancel, Decline, and Submit. Submit is the primary action,
-/// and it is disabled until each field passes validation. Return presses
-/// Submit: it is the default action, and it stays last in the row. Each
+/// and it is disabled until each field passes validation. It stays last in
+/// the row. Return runs Submit Answer (`agent.submitElicitation`), the
+/// keymap command of the form, which does what Submit does. Each
 /// button is an EditorKit `EditorButton`: Cancel and Decline in the system
 /// style of their place, and Submit in the action look, which is the glass
 /// style in content and the bordered style on the glass of a ``RequestDeck``
@@ -605,7 +618,6 @@ public struct ElicitationFooter: View {
       EditorButton(
         String(localized: "Submit", bundle: .module), systemImage: ElicitationView.submitSymbol, look: .action
       ) { context.submit() }
-        .keyboardShortcut(.defaultAction)
         .disabled(!context.canSubmit)
         .accessibilityIdentifier(ElicitationView.submitIdentifier)
     }

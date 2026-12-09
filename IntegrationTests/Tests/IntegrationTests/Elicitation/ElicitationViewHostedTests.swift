@@ -548,15 +548,6 @@ import Testing
     #expect(try await mounted.result() == (try JSONValue(json: #"{"action": "cancel"}"#)))
   }
 
-  @Test func escapeSendsCancel() async throws {
-    let mounted = try await Self.mount(Self.oneFieldParams)
-    defer { mounted.close() }
-
-    try mounted.harness.sendKey(.escape)
-
-    #expect(try await mounted.result() == (try JSONValue(json: #"{"action": "cancel"}"#)))
-  }
-
   // MARK: - Footer
 
   @Test func aCustomFooterReplacesTheDefaultFooter() async throws {

@@ -47,8 +47,12 @@ import SwiftUI
 /// The Send button of the field, or Return or Command-Return in the field,
 /// selects the option.
 /// The wire has no field for a comment, so a comment that is not empty then
-/// goes out as the next prompt (`Docs/decisions/permission-ux.md`). Esc calls
-/// `cancelPermission(_:)`.
+/// goes out as the next prompt (`Docs/decisions/permission-ux.md`). Esc is
+/// Cancel of the keymap (`edit.cancel`): the card binds it at the scope of
+/// the card with `.cancelCommand(isActive:_:)`, and the command calls
+/// `cancelPermission(_:)`. Thus Esc cancels the request only while the focus
+/// is in the scope of the card. With no command scope or no command system
+/// around the card, Esc binds nothing.
 ///
 /// The "switch to auto" button selects the `allow_once` option, then sets the
 /// mode option to ``PermissionPresentation/autoModeValue``. This is the order
@@ -193,7 +197,9 @@ public struct PermissionView: View {
     // host does not draw the edge.
     .requestCardOwnSurface { $0.inlineEdge(radius: edgeRadius) }
     .requestCardFocus(takesDefaultFocus: true)
-    .onExitCommand { session.startCancelPermission(request.id) }
+    // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
+    // card. The card is on screen only while its request is pending.
+    .cancelCommand { session.startCancelPermission(request.id) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(request.request.title)
     .accessibilityIdentifier(Self.identifier)
