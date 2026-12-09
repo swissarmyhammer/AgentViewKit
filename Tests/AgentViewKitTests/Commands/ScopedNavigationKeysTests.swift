@@ -112,7 +112,10 @@ import Testing
     let toolCall = transcript.appending(AgentScopeKind.toolCall("read-call"))
     var registry = CommandRegistry()
     for scope in AgentKeyScope.allCases {
-      registry.tree = registry.tree.merging(nil, by: .scope, at: scope.path(inThreadAt: thread))
+      // Each list scope is a children-only scope, as `agentKeyScope(_:)`
+      // makes it in the views.
+      registry.tree = registry.tree.merging(
+        nil, by: .scope, at: scope.path(inThreadAt: thread), targeting: scope.segment == nil ? nil : .childrenOnly)
     }
     registry.tree = registry.tree.merging(
       { $0.contributeSubject(messageSegment, agentEntry) }, by: .scope, at: message)
@@ -209,17 +212,22 @@ import Testing
 
   /// A production change that fails this test: a key of a list verb that is
   /// not available stops at the list, so `nav.*` of the window does not get
-  /// it. With no scroll anchors, Previous Prompt is not available, and
-  /// Option-Up Arrow goes on to the command of `nav.previousGroup` at the
-  /// thread.
-  @Test func theKeyOfAVerbThatIsNotAvailableGoesOnToNav() throws {
+  /// it. With no scroll anchors, Previous Prompt is not available, and the
+  /// previous group key of each keymap mode goes on to the command of
+  /// `nav.previousGroup` at the thread: Option-Up Arrow in CUA, { in Vim and
+  /// Meta-{ in Emacs. The transcript scope is a children-only scope, as in
+  /// the views, and the key goes through it.
+  @Test(arguments: AgentKeymap.modes)
+  func theKeyOfAVerbThatIsNotAvailableGoesOnToNav(mode: KeymapMode) throws {
     var fixture = Self.makeFixture()
     let log = CommandRunLog()
-    let previousGroup = try #require(StandardChords.previousGroupKeys[.cua])
+    let previousGroup = try #require(StandardChords.previousGroupKeys[mode])
     fixture.registry.register(
-      .makeRecording(id: Self.navPreviousGroupID, keys: [.cua: previousGroup], log: log), at: fixture.thread)
+      .makeRecording(id: Self.navPreviousGroupID, keys: [mode: previousGroup], log: log), at: fixture.thread)
+    let transcript = fixture.registry.tree.nodes.first { $0.path == fixture.path(of: .transcript) }
+    try #require(transcript?.targeting == .childrenOnly)
 
-    try #require(fixture.registry.performKey(previousGroup.asSequence, mode: .cua, at: fixture.message))
+    try #require(fixture.registry.performKey(previousGroup.asSequence, mode: mode, at: fixture.message))
 
     #expect(log.runs.map(\.id) == [Self.navPreviousGroupID])
   }

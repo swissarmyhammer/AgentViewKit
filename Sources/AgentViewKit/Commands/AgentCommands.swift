@@ -38,11 +38,16 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// request or none.
   case nextRequest
 
-  /// Scrolls the thread list to the next prompt: the next user message.
+  /// Scrolls the thread list to the next prompt: the next user message
+  /// after the focused row, or after the first row in view when no row has
+  /// the focus. From a focused row, the focus moves to the prompt row
+  /// (``PromptJump``).
   case jumpToNext
 
   /// Scrolls the thread list to the previous prompt: the previous user
-  /// message.
+  /// message before the focused row, or before the first row in view when no
+  /// row has the focus. From a focused row, the focus moves to the prompt row
+  /// (``PromptJump``).
   case jumpToPrevious
 
   /// Copies the messages of the thread as plain text.
@@ -333,12 +338,12 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// - Returns: The availability.
   func availability(in context: CommandContext) -> Availability {
     CommandTargetAccess.availability(at: target, unavailable: .threadNotShown) { target in
-      target.availability(of: verb, payload: payload(in: context))
+      target.availability(of: verb, payload: payload(in: context), at: context.path)
     }
   }
 
   func run(in context: CommandContext) -> Bool {
-    CommandTargetAccess.run(at: target) { $0.run(verb, payload: payload(in: context)) }
+    CommandTargetAccess.run(at: target) { $0.run(verb, payload: payload(in: context), at: context.path) }
   }
 
   /// The payload of the dispatch, with the item of the scope and the code

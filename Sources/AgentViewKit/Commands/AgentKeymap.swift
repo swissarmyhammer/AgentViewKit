@@ -49,8 +49,11 @@ import EditorCommands
 /// Vim letter types. The `nav.*` commands of the window use the same keys. A
 /// verb nearer to the focus takes the key first. When the verb is not
 /// available, for example Previous Prompt at the first prompt, the key goes
-/// on to `nav.*`. Previous and Next Prompt scroll the transcript, and do not
-/// move the focus.
+/// on to `nav.*`. Previous and Next Prompt start at the focused row. They
+/// scroll the transcript to the prompt and move the focus to the prompt row,
+/// as `nav.previousGroup` and `nav.nextGroup` move the focus into the group
+/// (``PromptJump``). With no focused row, they start at the first row in view,
+/// and the focus stays.
 ///
 /// Command-Down Arrow and Command-Up Arrow are `StandardChords.open` and
 /// `StandardChords.enclosing`: drill wins, panes otherwise (decision of the
@@ -61,8 +64,12 @@ import EditorCommands
 ///
 /// Copy Thread and Copy Message have no key. Each binds the standard role
 /// `std.copy` (``copyRoleScopes``): Edit > Copy (Command-C) runs the role at
-/// the focus. A text view takes Copy itself, so Command-C still copies the
-/// selected text. A binding of Command-C would go to the key router before the
+/// the focus. At a message, or at an item in a message, Edit > Copy copies the
+/// message. At an item that is not a message, such as a tool call, an
+/// attachment chip of the composer, a request card or a crumb of the session
+/// path, Copy Message is not available, so Edit > Copy copies the whole
+/// thread. A text view takes Copy itself, so Command-C still
+/// copies the selected text. A binding of Command-C would go to the key router before the
 /// text view, so the kit binds no Command-C.
 ///
 /// Expand or Collapse All has one key, the Expand All key of Notes. The verb
@@ -169,7 +176,11 @@ public nonisolated enum AgentKeymap {
   /// Copy Thread binds at the thread scope. Copy Message binds at the
   /// transcript and copies the message of the focused path. Both bindings
   /// offer the role (`ClaimPolicy.offers`): at a row that is not a message,
-  /// Copy Message is not available, and Edit > Copy goes on to Copy Thread.
+  /// such as a tool call, Copy Message is not available, and Edit > Copy goes
+  /// on to Copy Thread. A request card, an attachment chip of the composer
+  /// and a crumb of the session path are not in the transcript, so Edit >
+  /// Copy there finds only Copy Thread. Thus at each item that is not a
+  /// message and is not in a message, Edit > Copy copies the whole thread.
   static let copyRoleScopes: [AgentCommandVerb: AgentKeyScope] = [
     .copyThread: .thread, .copyMessage: .transcript,
   ]

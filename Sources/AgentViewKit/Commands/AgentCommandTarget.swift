@@ -87,7 +87,8 @@ final class AgentSessionNavigation {
 ///   (``RequestDeck/layout(requests:front:)``), and call
 ///   `SessionModel.bringToFront(_:)`.
 /// - Copy reads the user message entries and the agent message entries of the
-///   transcript. Jump goes to the next or the previous user message entry.
+///   transcript. Jump goes to the next or the previous user message entry,
+///   from the focused row, and gives the focus to that row (``PromptJump``).
 ///   Expand all gives each entry to the store, so that the store reads the
 ///   expanded policy for the entry.
 /// - Export as Markdown is available when the transcript has a wire entry
@@ -217,6 +218,11 @@ final class AgentCommandTarget {
   /// The path of the scope in ``system``.
   var path: FocusPath?
 
+  /// The focus request of the newest jump to a prompt, or `nil` when no
+  /// jump moves the focus (``jump(forward:from:)``). The result tells if the
+  /// focus moved to the prompt row.
+  private(set) var promptFocus: Task<Bool, Never>?
+
   /// Makes a target with no model.
   init() {}
 
@@ -330,8 +336,12 @@ final class AgentCommandTarget {
   /// - Parameters:
   ///   - verb: The verb.
   ///   - payload: The payload of the dispatch, or `nil`.
+  ///   - origin: The invocation path of the command, or `nil`. Previous and
+  ///     Next Prompt start at the focused row on the path (``PromptJump``).
   /// - Returns: The availability.
-  func availability(of verb: AgentCommandVerb, payload: CommandPayload?) -> Availability {
+  func availability(
+    of verb: AgentCommandVerb, payload: CommandPayload?, at origin: FocusPath? = nil
+  ) -> Availability {
     guard let session else { return .threadNotShown }
     if let reason = unavailableSessionReason(of: verb)
       ?? readOnlyReason(of: verb, payload: payload, in: session)
@@ -341,7 +351,7 @@ final class AgentCommandTarget {
     {
       return .unavailable(reason: reason)
     }
-    guard isAvailable(verb, payload: payload, in: session) else {
+    guard isAvailable(verb, payload: payload, at: origin, in: session) else {
       return .unavailable(reason: Self.reason(for: verb))
     }
     return .available
@@ -476,10 +486,11 @@ final class AgentCommandTarget {
   /// - Parameters:
   ///   - verb: The verb.
   ///   - payload: The payload of the dispatch, or `nil`.
+  ///   - origin: The invocation path of the command, or `nil`.
   ///   - session: The session model of the scope.
   /// - Returns: `true` when the verb can run.
   private func isAvailable(
-    _ verb: AgentCommandVerb, payload: CommandPayload?, in session: SessionModel
+    _ verb: AgentCommandVerb, payload: CommandPayload?, at origin: FocusPath?, in session: SessionModel
   ) -> Bool {
     switch verb {
     case .send: canSend(payload: payload)
@@ -488,8 +499,8 @@ final class AgentCommandTarget {
     case .rejectPending: answer(payload: payload, rejects: true) != nil
     case .previousRequest: DeckSource.session(session).layout.previous != nil
     case .nextRequest: DeckSource.session(session).layout.next != nil
-    case .jumpToNext: jumpTarget(forward: true) != nil
-    case .jumpToPrevious: jumpTarget(forward: false) != nil
+    case .jumpToNext: promptJump(forward: true, from: origin) != nil
+    case .jumpToPrevious: promptJump(forward: false, from: origin) != nil
     case .copyThread: ThreadExporter.hasMessageText(in: session.transcript)
     case .exportMarkdown: SessionMarkdownExport.hasHistory(session)
     case .forkFromHere: forkRequest(payload: payload, in: session) != nil
@@ -606,9 +617,13 @@ final class AgentCommandTarget {
   /// - Parameters:
   ///   - verb: The verb.
   ///   - payload: The payload of the dispatch, or `nil`.
+  ///   - origin: The invocation path of the command, or `nil`. Previous and
+  ///     Next Prompt start at the focused row on the path (``PromptJump``).
   /// - Returns: `true` when the verb ran.
-  func run(_ verb: AgentCommandVerb, payload: CommandPayload?) -> Bool {
-    guard let session, availability(of: verb, payload: payload).isAvailable else { return false }
+  func run(_ verb: AgentCommandVerb, payload: CommandPayload?, at origin: FocusPath? = nil) -> Bool {
+    guard let session, availability(of: verb, payload: payload, at: origin).isAvailable else {
+      return false
+    }
     switch verb {
     case .send: send(payload: payload, to: session)
     case .cancel: session.startCancel(reporting: requestStartReport)
@@ -616,8 +631,8 @@ final class AgentCommandTarget {
     case .rejectPending: respond(payload: payload, rejects: true)
     case .previousRequest: DeckSource.session(session).bringToFront(neighbor: \.previous)
     case .nextRequest: DeckSource.session(session).bringToFront(neighbor: \.next)
-    case .jumpToNext: jump(forward: true)
-    case .jumpToPrevious: jump(forward: false)
+    case .jumpToNext: jump(forward: true, from: origin)
+    case .jumpToPrevious: jump(forward: false, from: origin)
     case .copyThread: pasteboard.copyText(Self.plainText(of: session))
     case .exportMarkdown:
       markdownExports.presentExport(of: session, agentName: connection?.agentName)
@@ -917,10 +932,10 @@ final class AgentCommandTarget {
 
   // MARK: - Jump
 
-  /// The row key of the prompt that a jump goes to.
+  /// The jump of Previous or Next Prompt from `origin` (``PromptJump``).
   ///
-  /// A prompt is a user message row. The jump starts at the first row in
-  /// view. With no row in view, a forward jump goes to the first prompt.
+  /// The jump starts at the focused row on `origin`. With no row on
+  /// `origin`, it starts at the first row in view.
   ///
   /// The read of the rows in view is not tracked
   /// (``ScrollAnchorManager/untrackedVisibleIDs``): the availability of the
@@ -929,40 +944,43 @@ final class AgentCommandTarget {
   /// whole menu bar again at each change of the rows in view (card
   /// ^xvc9wg2).
   ///
-  /// - Parameter forward: `true` for the next prompt, `false` for the
-  ///   previous prompt.
-  /// - Returns: The row key of the prompt, or `nil` when there is none.
-  private func jumpTarget(forward: Bool) -> String? {
+  /// - Parameters:
+  ///   - forward: `true` for the next prompt, `false` for the previous
+  ///     prompt.
+  ///   - origin: The invocation path of the command, or `nil`.
+  /// - Returns: The jump, or `nil` when there is no prompt in that direction.
+  private func promptJump(forward: Bool, from origin: FocusPath?) -> PromptJump? {
     guard let session else { return nil }
-    let transcript = session.transcript
-    let current = anchors?.untrackedVisibleIDs.first.flatMap(transcript.position(ofRowKey:))
-    let prompts = Self.promptRows(of: transcript)
-    if forward {
-      return prompts.first { prompt in current.map { prompt.position > $0 } ?? true }?.key
-    }
-    guard let current else { return nil }
-    return prompts.last { $0.position < current }?.key
+    return PromptJump(
+      forward: forward, from: origin, visibleRowKeys: anchors?.untrackedVisibleIDs ?? [],
+      in: session.transcript)
   }
 
-  /// The position and the row key of each user message row, in order.
+  /// Scrolls the list to the next or the previous prompt, and gives the
+  /// focus to the prompt row when the jump started at a focused row.
   ///
-  /// - Parameter transcript: The entries of `SessionModel.transcript`.
-  /// - Returns: One row for each `UserMessageEntry` of the transcript.
-  private static func promptRows(of transcript: [TranscriptEntry]) -> [(position: Int, key: String)]
-  {
-    transcript.enumerated().compactMap { position, entry in
-      if case .userMessage = entry { (position, entry.rowKey) } else { nil }
+  /// The list is lazy, so the prompt row can have no beacon when the list
+  /// scrolls. The focus request waits until the beacon of the row is live,
+  /// as the reveal of a `nav.*` move does
+  /// (`GeometryRegistry.requestFocus(at:within:cause:)`). The wait ends when
+  /// the row is focusable, at the readiness timeout of EditorKit, at a user
+  /// pick, or when a newer jump cancels it. Thus the newest jump wins.
+  ///
+  /// - Parameters:
+  ///   - forward: `true` for the next prompt, `false` for the previous
+  ///     prompt.
+  ///   - origin: The invocation path of the command, or `nil`.
+  private func jump(forward: Bool, from origin: FocusPath?) {
+    guard let anchors, let jump = promptJump(forward: forward, from: origin) else { return }
+    anchors.noteJump(to: jump.rowKey)
+    anchors.onScroll(.item(jump.rowKey))
+    promptFocus?.cancel()
+    promptFocus = nil
+    guard let focusPath = jump.focusPath, let geometry = system?.geometry else { return }
+    promptFocus = Task {
+      await geometry.requestFocus(
+        at: focusPath, within: GeometryRegistry.defaultReadinessTimeout, cause: .keyboard)
     }
-  }
-
-  /// Scrolls the list to the next or the previous prompt.
-  ///
-  /// - Parameter forward: `true` for the next prompt, `false` for the
-  ///   previous prompt.
-  private func jump(forward: Bool) {
-    guard let anchors, let id = jumpTarget(forward: forward) else { return }
-    anchors.noteJump(to: id)
-    anchors.onScroll(.item(id))
   }
 
   // MARK: - Expand
