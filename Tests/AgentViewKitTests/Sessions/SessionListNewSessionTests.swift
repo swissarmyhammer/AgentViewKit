@@ -64,6 +64,19 @@ import Testing
     #expect((bed.newSessionRuns, bed.defaultRuns) == (0, 1))
   }
 
+  /// A production change that fails this test: a command whose list is gone
+  /// is available, or its run reports a run.
+  @Test func withNoListTheCommandIsUnavailableAndDeclines() {
+    var target: SessionListNewSessionTarget? = SessionListNewSessionTarget()
+    target?.action = {}
+    let command = SessionListNewSessionCommand(target: target)
+    target = nil
+    let context = CommandContext(path: FocusPath.root(FocusSegment(kind: "window")))
+
+    #expect(command.availability(in: context) == .sessionListNotShown)
+    #expect(!command.run(in: context))
+  }
+
   /// A production change that fails this test: the deregistration keeps the
   /// command or the role binding at the scope.
   @Test func theDeregistrationRemovesTheCommandAndTheRole() {
