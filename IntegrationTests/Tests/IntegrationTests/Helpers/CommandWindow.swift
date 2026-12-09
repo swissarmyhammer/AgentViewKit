@@ -5,8 +5,11 @@ import SwiftUI
 import Testing
 
 /// The window of one hosted test of scopes: the content of the bed under a
-/// command system, in the harness window, which is never ordered in and
-/// never key.
+/// command system and the key router of EditorKit (`.commandKeyRouting()`),
+/// at the root of the harness window, as a host mounts them. The window is
+/// never ordered in. It becomes key only when a test sends a key through the
+/// application (`HostedViewHarness.sendKey(_:modifiers:)`), so each suite
+/// that sends keys runs under `.hostedSerially`.
 ///
 /// Each bed of rows mounts its content through this one mount, and reads the
 /// system and the harness from it: the content is the scope of the window
@@ -19,8 +22,9 @@ import Testing
   /// The harness that shows the window.
   let harness: HostedViewHarness<AnyView>
 
-  /// Mounts `content` under `system`, lets SwiftUI land the updates of the
-  /// mount, and waits for the beacon of each scope in `beacons`.
+  /// Mounts `content` under the key router and `system`, lets SwiftUI land
+  /// the updates of the mount, and waits for the beacon of each scope in
+  /// `beacons`.
   ///
   /// - Parameters:
   ///   - system: The command system of the window. A bed passes its own when
@@ -35,7 +39,7 @@ import Testing
     beacons: [FocusPath] = [], @ViewBuilder content: () -> some View
   ) async throws {
     self.system = system
-    harness = HostedViewHarness(AnyView(content().commandSystem(system)), size: size)
+    harness = HostedViewHarness(AnyView(content().commandKeyRouting().commandSystem(system)), size: size)
     await RunLoopBlockFence.afterPendingBlocks()
     try #require(await waitForLiveBeacons(beacons, in: system))
   }

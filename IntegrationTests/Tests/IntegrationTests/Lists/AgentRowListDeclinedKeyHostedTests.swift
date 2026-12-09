@@ -8,13 +8,13 @@ import Testing
 
 @testable import AgentViewKit
 
-/// The window of one test: an ``AgentRowList`` of two rows that open, and a
-/// key handler of the host around the list that records each key that
-/// reaches it.
-///
-/// The window is never made key: the list routes each key at the focused row
-/// through ``AgentRowListKeys``, and `HostedViewHarness.sendKey(_:modifiers:)`
-/// sends a key to the window itself.
+/// The window of one test: an ``AgentRowList`` of two rows that open, under
+/// the key router of a host (`.commandKeyRouting()`) and a command system.
+/// Two key handlers of the host record the keys: one around the list, inside
+/// the router, and one around the router, at the root of the window. A key
+/// that the router does not use goes on to the handler around the router.
+/// `HostedViewHarness.sendKey(_:modifiers:)` sends a key through the
+/// application, which makes the window key.
 @MainActor private struct DeclineBed {
   /// The ids of the rows, in list order.
   static let ids = ["first", "second"]
@@ -32,9 +32,13 @@ import Testing
   /// The id of each open, in order.
   let opened: ReportRecorder<String>
 
-  /// The characters of each key that reaches the key handler of the host,
-  /// in order.
+  /// The characters of each key that reaches the key handler of the host
+  /// around the list, inside the router, in order.
   let hostKeys: ReportRecorder<String>
+
+  /// The characters of each key that reaches the key handler of the host
+  /// around the router, in order.
+  let passedKeys: ReportRecorder<String>
 
   /// The runs of the declining command.
   let declines = CommandRunLog()
@@ -48,22 +52,32 @@ import Testing
     let system = CommandSystem()
     let opened = ReportRecorder<String>()
     let hostKeys = ReportRecorder<String>()
+    let passedKeys = ReportRecorder<String>()
     let open = opened.report
     let reportKey = hostKeys.report
+    let reportPassedKey = passedKeys.report
     self.system = system
     self.opened = opened
     self.hostKeys = hostKeys
-    harness = try await CommandWindow(system: system, beacons: [Self.rowPath(0), Self.rowPath(1)]) {
-      AgentRowList(Self.ids, id: \.self, scope: Self.scope) { id in
-        open(id)
-      } row: { id in
-        Text(id)
-      }
-      .onKeyPress(phases: .down) { press in
-        reportKey(press.characters)
-        return .ignored
-      }
-    }.harness
+    self.passedKeys = passedKeys
+    let list = AgentRowList(Self.ids, id: \.self, scope: Self.scope) { id in
+      open(id)
+    } row: { id in
+      Text(id)
+    }
+    .onKeyPress(phases: .down) { press in
+      reportKey(press.characters)
+      return .ignored
+    }
+    .commandKeyRouting()
+    .onKeyPress(phases: .down) { press in
+      reportPassedKey(press.characters)
+      return .ignored
+    }
+    .commandSystem(system)
+    harness = HostedViewHarness(AnyView(list), size: HostedViewHarness<AnyView>.defaultSize)
+    await RunLoopBlockFence.afterPendingBlocks()
+    try #require(await waitForLiveBeacons([Self.rowPath(0), Self.rowPath(1)], in: system))
     try #require(system.geometry.requestFocus(at: Self.rowPath(1)))
     harness.render()
   }
@@ -95,8 +109,9 @@ import Testing
 /// action, or a path off a row), and EditorKit checks that availability just
 /// before the run, so the Open command takes each key it is offered. A key
 /// that a command nearer the row declines goes on to the next binding, which
-/// is the Open command for Return, and a key that every command declines
-/// leaves the key handler of the list `.ignored`, so the host gets it.
+/// is the Open command for Return. A key that every command declines leaves
+/// the key router of the window `.ignored`, so the key goes on to the host,
+/// also past the router.
 @Suite(.serialized, .hostedSerially) @MainActor struct AgentRowListDeclinedKeyHostedTests {
   @Test func returnThatACommandOfTheRowDeclinesOpensTheRow() async throws {
     let bed = try await DeclineBed()
@@ -119,5 +134,6 @@ import Testing
 
     #expect(bed.declines.runs.map(\.id) == [DeclineBed.declinerID])
     #expect(bed.hostKeys.values == [String(key.character)])
+    #expect(bed.passedKeys.values == [String(key.character)])
   }
 }

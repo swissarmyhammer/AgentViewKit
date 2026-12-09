@@ -139,17 +139,15 @@ private nonisolated enum MixedRow: Hashable {
       into: &system.registry)
   }
 
-  /// Sends `chord` to the list as its key handler does, with the focus on the
-  /// row of `item`.
+  /// Sends `chord` to the registry at the row of `item`, as the key router
+  /// of the window (`.commandKeyRouting()`) does with the focus on that row.
   ///
   /// - Parameters:
   ///   - chord: The chord of the key.
   ///   - item: The item of the focused row.
-  /// - Returns: `true` when the list took the key.
+  /// - Returns: `true` when the registry took the key.
   func press(_ chord: KeyChord, on item: MixedRow) -> Bool {
-    AgentRowListKeys.perform(
-      chord, listPath: MixedBed.listPath, focusedPath: MixedBed.path(of: item), firstResponder: nil,
-      in: system)
+    system.registry.performKey(chord.asSequence, at: MixedBed.path(of: item))
   }
 }
 

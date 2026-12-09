@@ -10,9 +10,12 @@ import SwiftUI
 ///
 /// The modifier adds the segment ``SessionListTrashCommands/segment(for:)``
 /// to the path of the enclosing scope, or starts a root path when there is
-/// none, and registers the commands at that path. When no ancestor installs
-/// a system with `.commandSystem(_:)`, the scope uses a private system, as
-/// the row list does.
+/// none, and registers the commands at that path. The keys of the commands
+/// need the command system of the host (`.commandSystem(_:)`) and the key
+/// router of EditorKit (`.commandKeyRouting()`) at the root of the window.
+/// When no ancestor installs a system, the scope uses a private system, as
+/// the row list does. No key router and no menu reads that system, so in
+/// such a host the commands of the scope have no key and no menu item.
 struct SessionListCommandScope: ViewModifier {
   /// The connection model of the list.
   let connection: ConnectionModel

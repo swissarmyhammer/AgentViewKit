@@ -16,17 +16,19 @@ import Testing
 ///
 /// Each test shows the picker of a ``ScriptedSession`` in a window with a
 /// command system that the test holds, so that it can read the geometry of
-/// the rows and start a jump session. The selected row is the row whose scope
-/// holds the focus. A key goes to the window, as a typed key does, and the
-/// list routes it to the registry at the focused scope.
+/// the rows and start a jump session, and the key router of a host
+/// (`.commandKeyRouting()`). The selected row is the row whose scope holds the
+/// focus. A key goes through the application, as a typed key does, and the
+/// router performs it at the focused scope.
 @Suite(.serialized, .hostedSerially) @MainActor struct SessionListNavigationHostedTests {
   /// The ids of the two listed sessions of the first page, in list order.
   static let listedIDs = [
     ScriptedSession.sessionID, SessionPickerConnectionModelHostedTests.closedSessionID,
   ]
 
-  /// Mounts the picker of a session in a window with `system`, waits until
-  /// the picker reports the end of its first refresh, and then renders it.
+  /// Mounts the picker of a session in a window with `system` and the key
+  /// router, waits until the picker reports the end of its first refresh,
+  /// and then renders it.
   ///
   /// - Parameters:
   ///   - session: The scripted session.
@@ -45,6 +47,7 @@ import Testing
       SessionListView(connection: session.connection, onOpen: onOpen)
         .environment(\.sessionListCallReport, calls.report)
         .environment(\.sessionListPressReport, presses.report)
+        .commandKeyRouting()
         .commandSystem(system),
       size: SessionPickerConnectionModelHostedTests.listSize)
     await harness.renderAfter { !calls.values.isEmpty }
@@ -128,14 +131,16 @@ import Testing
     #expect(Self.selectedRow(among: rows, in: system, harness: harness) == rows[0])
   }
 
-  /// Command-Delete on the selected row moves its session to the Trash. The
-  /// key goes through the key router of the window, as a key event, and
-  /// runs Move to Trash of the scope around the list at the path of the row.
+  /// Command-Delete, and Delete alone, on the selected row move its session
+  /// to the Trash (`StandardChords.moveToTrashKeys`). The key goes through
+  /// the key router of the window, as a key event, and runs Move to Trash of
+  /// the scope around the list at the path of the row.
   ///
-  /// A production change that fails this test: Command-Delete on a row
+  /// A production change that fails this test: a Move to Trash key on a row
   /// sends `session/delete`, sends no `_sah/session/trash`, or moves the
   /// session two times.
-  @Test func commandDeleteOnARowMovesItsSessionToTheTrash() async throws {
+  @Test(arguments: [SwiftUI.EventModifiers.command, []])
+  func aMoveToTrashKeyOnARowMovesItsSessionToTheTrash(_ modifiers: SwiftUI.EventModifiers) async throws {
     let session = try await ScriptedSession.open { agent in
       agent.results["initialize"] = SessionTrashFixtures.initializeResult
       agent.resultQueues["session/list"] = [
@@ -158,7 +163,7 @@ import Testing
     harness.render()
     try #require(Self.selectedRow(among: rows, in: system, harness: harness) == rows[1])
 
-    try harness.sendKey(.delete, modifiers: .command)
+    try harness.sendKey(.delete, modifiers: modifiers)
     await harness.renderAfter { calls.values.count > 1 }
 
     let trash = session.agent.messages(method: "_sah/session/trash").map { $0["params"]?["sessionId"] }

@@ -15,11 +15,12 @@ import Testing
 ///
 /// The test shows the MCP servers of a scripted session in a window with a
 /// command system that the test holds, so that it can read the geometry of
-/// the rows. A key goes to the window, as a typed key does, and the list
-/// routes it to the registry at the focused scope.
+/// the rows, and the key router of a host (`.commandKeyRouting()`). A key
+/// goes through the application, as a typed key does, and the router
+/// performs it at the focused scope.
 @Suite(.serialized, .hostedSerially) @MainActor struct ConnectionsNavigationHostedTests {
   /// Shows a ``ConnectionsView`` over the session model in a window with
-  /// `system`.
+  /// `system` and the key router.
   ///
   /// - Parameters:
   ///   - session: The scripted session.
@@ -29,6 +30,7 @@ import Testing
     let harness = HostedViewHarness(size: ConnectionsViewHostedTests.listSize) {
       ConnectionsView()
         .environment(\.sessionModel, session.model)
+        .commandKeyRouting()
         .commandSystem(system)
     }
     harness.render()

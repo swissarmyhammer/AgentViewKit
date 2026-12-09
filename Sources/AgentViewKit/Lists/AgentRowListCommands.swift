@@ -33,22 +33,14 @@ final class AgentRowListTarget: NavScroller {
   /// shows.
   var proxy: ScrollViewProxy?
 
-  /// The zero-size view of the mount of the list, or `nil` before the mount
-  /// makes it. The view is in the window of the list.
-  weak var mountView: NSView?
-
   /// Gives the path of the scope of the text input that has the focus of the
   /// window of the list, or `nil` when no text input has the focus. The open
-  /// command reads it for the keys that Command modifies, which the key
-  /// router of the window gives to the registry. The keys with no modifier
-  /// come through ``AgentRowListKeys``, which reads ``firstResponder``.
+  /// command reads it for the keys that Command modifies, such as
+  /// Command-O. While a text input has the focus, the key router of the
+  /// window (`.commandKeyRouting()`) gives such a key to the registry, but
+  /// not a text edit chord such as Command-Down Arrow
+  /// (`StandardChords.textScopeKeys`).
   var textInputPath: @MainActor () -> FocusPath? = { nil }
-
-  /// The first responder of the window of the list, or `nil` when the list
-  /// is in no window.
-  var firstResponder: NSResponder? {
-    mountView?.window?.firstResponder
-  }
 
   /// The focus segment of the row on `path`.
   ///
@@ -317,7 +309,6 @@ struct AgentRowListMount: NSViewRepresentable {
   func makeNSView(context: Context) -> NSView {
     apply(to: context.coordinator)
     let view = NSView(frame: .zero)
-    target.mountView = view
     target.textInputPath = TextInputFocus.editingPathReader(of: view) {
       [weak system = values.system] in system
     }
@@ -348,112 +339,5 @@ struct AgentRowListMount: NSViewRepresentable {
     coordinator.scopeMount.mount(at: values.path, in: values.system) { [target, path = values.path] registry in
       AgentRowListRegistration.register(target, nav: nav, at: path, into: &registry)
     }
-  }
-}
-
-// MARK: - Keys
-
-/// Routes each key press that reaches an ``AgentRowList`` to the command
-/// registry, at the focused scope of the window, when that scope is the list
-/// or a scope in it.
-///
-/// A `nav.*` move, a jump and a click that selects focus a row through the
-/// geometry of EditorKit. Without Keyboard Navigation, SwiftUI gives the focusable view
-/// of a row no AppKit responder, so the beacon of the row scope takes the
-/// first responder. The beacon is a background of the scope, so a key goes
-/// up from the beacon past the scope, and an `.onKeyPress` on the content of
-/// the row never sees it. The modifier stands outside the scope of the list,
-/// over each beacon of the list, and routes at the path that the beacon
-/// publishes (`FocusedValues.commandPath`). Thus the arrow keys, Return and
-/// Esc reach the `nav.*` commands and the open command of the list. A key
-/// that the registry does not take goes on, so Space still presses a focused
-/// button, and a key with the focus outside the list goes on to the host.
-///
-/// While a text field is in edit, the list does not take a key
-/// (``takesKeys(withFirstResponder:)``). Thus Return commits a rename field
-/// in a row, and Esc cancels it, in place of `agentRowList.open` and
-/// `nav.drillOut`. When the edit ends, the list takes its keys again.
-struct AgentRowListKeys: ViewModifier {
-  /// The path of the scope of the list.
-  let listPath: FocusPath
-
-  /// The path of the leaf-most focused command scope of the window, or `nil`
-  /// when no scope has the focus.
-  let focusedPath: FocusPath?
-
-  /// The target of the list, which gives the first responder of the window
-  /// of the list.
-  let target: AgentRowListTarget
-
-  @Environment(\.commandSystem) private var system
-
-  func body(content: Content) -> some View {
-    content.onKeyPress(phases: [.down, .repeat], action: route)
-  }
-
-  /// Spells `press` as a chord with the EditorKit translator, and performs
-  /// it at the focused path when the list encloses it.
-  ///
-  /// - Parameter press: The key press.
-  /// - Returns: `.handled` when the registry took the key.
-  private func route(_ press: KeyPress) -> KeyPress.Result {
-    guard let system, let chord = KeyChordTranslator.chord(for: press) else { return .ignored }
-    let handled = Self.perform(
-      chord, listPath: listPath, focusedPath: focusedPath, firstResponder: target.firstResponder,
-      in: system)
-    return handled ? .handled : .ignored
-  }
-
-  /// Performs `chord` at the focused path when the list encloses that path
-  /// and no text field is in edit.
-  ///
-  /// - Parameters:
-  ///   - chord: The chord of the key.
-  ///   - listPath: The path of the scope of the list.
-  ///   - focusedPath: The path of the focused scope of the window, or `nil`.
-  ///   - firstResponder: The first responder of the window of the list, or
-  ///     `nil`.
-  ///   - system: The system whose registry runs the key.
-  /// - Returns: `true` when the registry took the key.
-  static func perform(
-    _ chord: KeyChord, listPath: FocusPath, focusedPath: FocusPath?, firstResponder: NSResponder?,
-    in system: CommandSystem
-  ) -> Bool {
-    guard let focusedPath, listPath.isAncestor(of: focusedPath),
-      takesKeys(withFirstResponder: firstResponder)
-    else { return false }
-    return system.registry.performKey(chord.asSequence, at: focusedPath)
-  }
-
-  /// Tells if the list takes the keys while `responder` is the first
-  /// responder of its window.
-  ///
-  /// A text field in edit, such as a rename field in a row, must get Return,
-  /// Esc, the arrow keys and the typed characters, so the list does not take
-  /// them (`TextInputFocus` (`AgentViewKitStyle`)). A text view that does not edit, such as a
-  /// selectable label, leaves the keys to the list.
-  ///
-  /// - Parameter responder: The first responder of the window of the list,
-  ///   or `nil`.
-  /// - Returns: `false` when `responder` is a text view that edits.
-  static func takesKeys(withFirstResponder responder: NSResponder?) -> Bool {
-    !TextInputFocus.isEditing(responder)
-  }
-}
-
-extension View {
-  /// Routes each key press that reaches this view to the command registry at
-  /// the focused scope, when the list at `listPath` encloses that scope.
-  ///
-  /// - Parameters:
-  ///   - listPath: The path of the scope of the list.
-  ///   - focusedPath: The path of the focused scope of the window, or `nil`.
-  ///   - target: The target of the list.
-  /// - Returns: A view whose key presses run the commands of the focused
-  ///   scope of the list.
-  func agentRowListKeys(listPath: FocusPath, focusedPath: FocusPath?, target: AgentRowListTarget)
-    -> some View
-  {
-    modifier(AgentRowListKeys(listPath: listPath, focusedPath: focusedPath, target: target))
   }
 }

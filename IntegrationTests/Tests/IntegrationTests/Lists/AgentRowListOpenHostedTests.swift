@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import EditorCommands
 import EditorCommandsUI
 import EditorStyle
@@ -9,8 +10,10 @@ import Testing
 @testable import AgentViewKit
 
 /// The window of one test: two rows that open on `trigger`, beside a scope that
-/// stands for the tab of the host, in the harness window, which is never
-/// ordered in and never key.
+/// stands for the tab of the host, in the harness window, under the command
+/// system and the key router of a host (``CommandWindow``). The window is never
+/// ordered in. A key goes through the application
+/// (`HostedViewHarness.sendKey(_:modifiers:)`), which makes the window key.
 ///
 /// A test drives a row through its accessibility action and the keys. Only the
 /// tests of ``AgentRowListOpenPointerHostedTests`` click: SwiftUI reads a tap
@@ -93,6 +96,17 @@ import Testing
     return NSPoint(x: row.minX + inset, y: harness.window.frame.height - row.midY)
   }
 
+  /// Sends Home or End through the application, as a typed key goes.
+  /// `HostedViewHarness.sendKey(_:modifiers:)` has no key code for a
+  /// function key, so the bed gives the AppKit key code itself.
+  ///
+  /// - Parameter key: `.home` or `.end`.
+  func pressFunctionKey(_ key: KeyEquivalent) throws {
+    let keyCode = key == .home ? kVK_Home : kVK_End
+    try pressKeyThroughApplication(String(key.character), keyCode: UInt16(keyCode), in: harness.window)
+    harness.render()
+  }
+
   /// The scope among the tab and the rows that holds the first responder of
   /// the window.
   ///
@@ -106,8 +120,9 @@ import Testing
 }
 
 /// `openOn: .click` of ``AgentRowList``, through the accessibility action of a
-/// row and the keys: the action opens a row, and Return and the arrows act on
-/// the focused row.
+/// row and the keys: the action opens a row, and Return, Command-O,
+/// Command-Down Arrow, the arrows, Home and End act on the focused row. Each
+/// key goes through the key router of the window.
 @Suite(.serialized, .hostedSerially) @MainActor struct AgentRowListOpenHostedTests {
   @Test func theOpenActionOpensTheRow() async throws {
     let bed = try await OpenBed(trigger: .click)
@@ -154,6 +169,20 @@ import Testing
     #expect(bed.opened.values == [OpenBed.ids[1]])
   }
 
+  /// A production change that fails this test: Command-O or Command-Down
+  /// Arrow does not open the selected row through the key router.
+  @Test(arguments: [KeyEquivalent("o"), .downArrow])
+  func aCommandOpenKeyOpensTheSelectedRow(_ key: KeyEquivalent) async throws {
+    let bed = try await OpenBed(trigger: .click)
+    defer { bed.harness.close() }
+    try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(1)))
+    bed.harness.render()
+
+    try bed.harness.sendKey(key, modifiers: .command)
+
+    #expect(bed.opened.values == [OpenBed.ids[1]])
+  }
+
   @Test func theDownArrowMovesTheSelection() async throws {
     let bed = try await OpenBed(trigger: .click)
     defer { bed.harness.close() }
@@ -161,6 +190,43 @@ import Testing
     bed.harness.render()
 
     try bed.harness.sendKey(.downArrow)
+
+    #expect(bed.focusedScope() == OpenBed.rowPath(1))
+  }
+
+  @Test func theUpArrowMovesTheSelection() async throws {
+    let bed = try await OpenBed(trigger: .click)
+    defer { bed.harness.close() }
+    try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(1)))
+    bed.harness.render()
+
+    try bed.harness.sendKey(.upArrow)
+
+    #expect(bed.focusedScope() == OpenBed.rowPath(0))
+  }
+
+  /// A production change that fails this test: Home (`nav.firstSibling`)
+  /// does not select the first row through the key router.
+  @Test func homeSelectsTheFirstRow() async throws {
+    let bed = try await OpenBed(trigger: .click)
+    defer { bed.harness.close() }
+    try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(1)))
+    bed.harness.render()
+
+    try bed.pressFunctionKey(.home)
+
+    #expect(bed.focusedScope() == OpenBed.rowPath(0))
+  }
+
+  /// A production change that fails this test: End (`nav.lastSibling`) does
+  /// not select the last row through the key router.
+  @Test func endSelectsTheLastRow() async throws {
+    let bed = try await OpenBed(trigger: .click)
+    defer { bed.harness.close() }
+    try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(0)))
+    bed.harness.render()
+
+    try bed.pressFunctionKey(.end)
 
     #expect(bed.focusedScope() == OpenBed.rowPath(1))
   }

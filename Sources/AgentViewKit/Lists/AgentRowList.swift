@@ -246,18 +246,25 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// ``wrappingRows(_:)`` wraps each whole row, with its insets, so that a context
 /// menu of the host covers the area that a click covers.
 ///
-/// The list registers the `nav.*` commands of EditorKit at its own scope, so
-/// the keys work in each host: the Down Arrow and the Up Arrow select the next
-/// row and the row before, and Esc moves the focus out of the rows to the
-/// list, which clears the selection. A move past the last row that the lazy
-/// stack made scrolls to the next row. Return opens the focused row with
-/// `onOpen`, and the mouse opens a row too (``AgentRowOpenTrigger``). The list routes
-/// each key that reaches it at the focused scope, when that scope is the list
-/// or a scope in it (``SwiftUI/View/agentRowListKeys(listPath:focusedPath:target:)``).
-/// While a text field is in edit, such as a rename field in a row, the list
-/// takes no key, so Return, Esc, the arrow keys and the typed characters go to
-/// the field.
+/// The list registers the `nav.*` commands of EditorKit at its own scope: the
+/// Down Arrow and the Up Arrow select the next row and the row before, and Esc
+/// moves the focus out of the rows to the list, which clears the selection. A
+/// move past the last row that the lazy stack made scrolls to the next row.
+/// Return opens the focused row with `onOpen`, and the mouse opens a row too
+/// (``AgentRowOpenTrigger``).
+///
+/// The list does not read keys itself. The host installs a command system
+/// (`.commandSystem(_:)`) and the key router of EditorKit
+/// (`.commandKeyRouting()`) at the root of the window. The router performs
+/// each key at the focused scope, so a key on a row reaches the commands of
+/// the list. While a text field is in edit, such as a rename field in a row,
+/// the router gives Return, Esc, the arrow keys and the typed characters to
+/// the field (`TextInputKeys` of EditorKit).
+///
 /// When no ancestor installs a command system, the list uses one of its own.
+/// That system holds the scopes and the commands of the list, so a click and
+/// the accessibility action Select still select a row. No key router reads
+/// it, so the keys of the list do nothing in such a host.
 ///
 /// Each row is one accessibility element that contains the elements of its
 /// content, so VoiceOver reads each row as the content tells. Give the row
@@ -316,7 +323,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   @Environment(\.editorStyle) private var editorStyle
 
   /// The path of the leaf-most focused command scope of the window, which
-  /// tells the selected row and where a key routes.
+  /// tells the selected row.
   @FocusedValue(\.commandPath) private var focusedPath
 
   /// The target of the commands of the list.
@@ -526,7 +533,6 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
     }
     .commandScope(segment: scope.list)
     .surfaceFocusRing(AgentRowListLayout.radius)
-    .agentRowListKeys(listPath: path, focusedPath: focusedPath, target: target)
     .commandSystem(system)
   }
 

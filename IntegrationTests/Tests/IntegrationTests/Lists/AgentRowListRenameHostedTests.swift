@@ -13,9 +13,10 @@ import Testing
 /// borderless EditorKit rename field (`SingleLineField`) in each row, as the
 /// rename of a session in the sidebar of a host (TestudoApp D197 b).
 ///
-/// The window is never made key. A test makes the text view of a field the
-/// first responder, and `HostedViewHarness.sendKey(_:modifiers:)` sends a key
-/// to the window.
+/// The window has the command system and the key router of a host
+/// (``CommandWindow``). A test makes the text view of a field the first
+/// responder, and `HostedViewHarness.sendKey(_:modifiers:)` sends a key
+/// through the application, which makes the window key.
 @MainActor private struct RenameBed {
   /// The ids of the rows, in list order.
   static let ids = ["first", "second"]
@@ -98,27 +99,29 @@ import Testing
   /// Types ``typed`` into the rename field of the second row, and leaves the
   /// field in edit.
   ///
+  /// - Returns: The text view of the field.
   /// - Throws: An issue when the field cannot take the focus, or when the
   ///   typing does not reach the field.
-  func startRename() throws {
-    _ = try SingleLineFieldChecks.type(
+  @discardableResult func startRename() throws -> NSTextView {
+    try SingleLineFieldChecks.type(
       Self.typed, intoFieldWith: Self.fieldIdentifier(Self.ids[1]), in: harness, replacingAllText: true)
   }
 
-  /// Gives `chord` to the registry at the second row. The harness cannot
-  /// send a key that Command modifies through `NSApplication`, so the test
-  /// gives the chord to the keymap of the window, as its key router does.
+  /// Gives the focus to the second row, as a click on the row does, so the
+  /// edit of a rename field ends.
   ///
-  /// - Parameter chord: The chord of the key.
-  func route(_ chord: KeyChord) {
-    _ = system.registry.performKey(chord.asSequence, mode: .cua, at: Self.rowPath(1))
+  /// - Throws: An issue when the row cannot take the focus.
+  func selectSecondRow() throws {
+    try #require(system.geometry.requestFocus(at: Self.rowPath(1)))
+    harness.render()
   }
 }
 
 /// A rename field in a row of an ``AgentRowList`` gets its own keys (D197 b):
-/// while the field is in edit, the list takes no key, so Return commits the
-/// field and Esc cancels its edit, in place of `agentRowList.open` and
-/// `nav.drillOut`. When the edit ends, the list takes its keys again.
+/// while the field is in edit, the key router of the window gives Return, Esc
+/// and the arrow keys to the field, so Return commits the field and Esc
+/// cancels its edit, in place of `agentRowList.open` and `nav.drillOut`. When
+/// the edit ends, the router gives the keys to the list again.
 @Suite(.serialized, .hostedSerially) @MainActor struct AgentRowListRenameHostedTests {
   @Test func returnInTheRenameFieldCommitsTheFieldAndOpensNoRow() async throws {
     let bed = try await RenameBed()
@@ -146,29 +149,27 @@ import Testing
     let bed = try await RenameBed()
     defer { bed.harness.close() }
     try bed.rename(thenPress: .return)
-    try #require(bed.system.geometry.requestFocus(at: RenameBed.rowPath(1)))
-    bed.harness.render()
+    try bed.selectSecondRow()
 
     try bed.harness.sendKey(.return)
 
     #expect(bed.opened.values == [RenameBed.ids[1]])
   }
 
-  /// A production change that fails this test: the mount of the list does
-  /// not give the path of the rename field in edit to its target, so
-  /// Command-Down Arrow opens the row in place of the move of the caret
-  /// (decision of the user, 2026-12-07). When the edit ends, the same key
-  /// opens the row, so the field was the one thing that stopped it.
+  /// A production change that fails this test: Command-Down Arrow in the
+  /// rename field opens the row in place of the move of the caret (decision
+  /// of the user, 2026-12-07). The key router gives this text edit chord to
+  /// the field (`StandardChords.textScopeKeys`). When the edit ends, the same
+  /// key opens the row, so the field was the one thing that stopped it.
   @Test func commandDownArrowInTheRenameFieldOpensNoRowUntilTheEditEnds() async throws {
     let bed = try await RenameBed()
     defer { bed.harness.close() }
     try bed.startRename()
-    bed.route(StandardChords.open)
+    try bed.harness.sendKey(.downArrow, modifiers: .command)
     try #require(bed.opened.values.isEmpty)
-    try #require(bed.harness.window.makeFirstResponder(nil))
-    bed.harness.render()
+    try bed.selectSecondRow()
 
-    bed.route(StandardChords.open)
+    try bed.harness.sendKey(.downArrow, modifiers: .command)
 
     #expect(bed.opened.values == [RenameBed.ids[1]])
   }
@@ -179,11 +180,45 @@ import Testing
     let bed = try await RenameBed()
     defer { bed.harness.close() }
     try bed.rename(thenPress: .return)
-    try #require(bed.system.geometry.requestFocus(at: RenameBed.rowPath(1)))
-    bed.harness.render()
+    try bed.selectSecondRow()
 
-    bed.route(AgentKeymap.open)
+    try bed.harness.sendKey("o", modifiers: .command)
 
     #expect(bed.opened.values == [RenameBed.ids[1]])
+  }
+
+  /// A production change that fails this test: the mount of the list does
+  /// not give the path of the rename field in edit to its target, so
+  /// Command-O opens the row while the field is in edit. Command-O is not a
+  /// text key, so the key router gives it to the registry, and the open
+  /// command is not available there. When the edit ends, the same key opens
+  /// the row.
+  @Test func commandOInTheRenameFieldOpensNoRowUntilTheEditEnds() async throws {
+    let bed = try await RenameBed()
+    defer { bed.harness.close() }
+    try bed.startRename()
+    try bed.harness.sendKey("o", modifiers: .command)
+    try #require(bed.opened.values.isEmpty)
+    try bed.selectSecondRow()
+
+    try bed.harness.sendKey("o", modifiers: .command)
+
+    #expect(bed.opened.values == [RenameBed.ids[1]])
+  }
+
+  /// A production change that fails this test: the Down Arrow and the Up
+  /// Arrow in the rename field move the selection of the list (`nav.down`,
+  /// `nav.up`), so the field loses the focus and its edit. The key router
+  /// gives the arrow keys to the field.
+  @Test(arguments: [KeyEquivalent.downArrow, .upArrow])
+  func anArrowInTheRenameFieldKeepsTheEdit(_ arrow: KeyEquivalent) async throws {
+    let bed = try await RenameBed()
+    defer { bed.harness.close() }
+    let textView = try bed.startRename()
+
+    try bed.harness.sendKey(arrow)
+
+    #expect(bed.harness.window.firstResponder === textView)
+    #expect(bed.opened.values.isEmpty)
   }
 }

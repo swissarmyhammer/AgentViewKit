@@ -42,8 +42,9 @@ import Testing
   ]
 
   /// Shows the picker of `session` in the root command scope of a new
-  /// command system, and waits until the picker reports the end of its
-  /// first refresh.
+  /// command system, under the key router of a host
+  /// (`.commandKeyRouting()`), and waits until the picker reports the end of
+  /// its first refresh.
   ///
   /// - Parameters:
   ///   - session: The scripted session.
@@ -59,7 +60,7 @@ import Testing
       .environment(\.sessionListCallReport, calls.report)
       .environment(\.sessionListPressReport, presses.report)
     let harness = HostedViewHarness(
-      SingleLineFieldChecks.scoped(picker, in: system),
+      picker.commandScope(segment: SingleLineFieldChecks.hostSegment).commandKeyRouting().commandSystem(system),
       size: SessionPickerConnectionModelHostedTests.listSize)
     await harness.renderAfter { !calls.values.isEmpty }
     return try SingleLineFieldChecks.window(of: harness, system: system)

@@ -223,6 +223,15 @@ is Cancel (`edit.cancel`) of the card, and Return is Submit Answer
 (`agent.submitElicitation`) of a complete form. A card out of the scope of
 its own card binds no key, and its buttons stay.
 
+The keys of an `AgentRowList` and of the session list (the arrows, Home
+and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need
+the same two things at the root of the window: a command system and the
+key router (`.commandKeyRouting()`). The list reads no key itself. While a
+field in a row is in edit, such as a rename field, the router gives Return,
+Esc, the arrow keys and the typed characters to the field. A list with no
+command system above it uses a system of its own: a click and VoiceOver
+still select a row, but its keys do nothing.
+
 ```swift
 import AgentViewKit
 import FoundationModelsACPClient

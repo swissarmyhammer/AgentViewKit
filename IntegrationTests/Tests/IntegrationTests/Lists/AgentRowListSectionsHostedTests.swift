@@ -9,7 +9,10 @@ import Testing
 @testable import AgentViewKit
 
 /// The window of one test: a sectioned list that opens its rows on one click, in
-/// the harness window, which is never ordered in and never key.
+/// the harness window, under the command system and the key router of a host
+/// (``CommandWindow``). The window is never ordered in. A key goes through the
+/// application (`HostedViewHarness.sendKey(_:modifiers:)`), which makes the
+/// window key.
 @MainActor private struct SectionBed {
   /// The section of the first rows.
   static let pinned = AgentRowSection(id: "pinned", title: "Pinned", items: ["pinnedRow"])
