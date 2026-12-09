@@ -218,10 +218,21 @@ final class AgentCommandTarget {
   /// The path of the scope in ``system``.
   var path: FocusPath?
 
-  /// The focus request of the newest jump to a prompt, or `nil` when no
-  /// jump moves the focus (``jump(forward:from:)``). The result tells if the
-  /// focus moved to the prompt row.
+  /// The focus move of the newest jump to a prompt that started at a
+  /// focused row (``jump(forward:from:)``), or `nil` when no such jump ran
+  /// since the last cancel. The task stays here when it ends, until the next
+  /// jump, Focus Composer or Mention… replaces or cancels it. Its result tells
+  /// if the focus moved to the prompt row.
   private(set) var promptFocus: Task<Bool, Never>?
+
+  /// The steps of the focus move of a jump to a prompt, or `nil` for the
+  /// live steps of the window of the scope (``PromptJump/FocusMover/live(geometry:window:)``).
+  /// A test gives its own steps.
+  var promptFocusMover: PromptJump.FocusMover?
+
+  /// Gives the window of the scope, or `nil`. The mount of the scope gives
+  /// it.
+  var window: @MainActor () -> NSWindow? = { nil }
 
   /// Makes a target with no model.
   init() {}
@@ -647,9 +658,12 @@ final class AgentCommandTarget {
         AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) ?? "")
     case .toggleExpandAll: toggleExpandAll(session)
     case .scrollToBottom: anchors?.pinToBottom()
-    case .focusComposer: return composer?.focus() ?? false
+    case .focusComposer:
+      cancelPromptFocus()
+      return composer?.focus() ?? false
     case .insertMention:
       guard let composer else { return false }
+      cancelPromptFocus()
       _ = composer.focus()
       composer.insert(
         AgentCommandPayload.string(AgentCommandPayload.textKey, in: payload)
@@ -959,12 +973,10 @@ final class AgentCommandTarget {
   /// Scrolls the list to the next or the previous prompt, and gives the
   /// focus to the prompt row when the jump started at a focused row.
   ///
-  /// The list is lazy, so the prompt row can have no beacon when the list
-  /// scrolls. The focus request waits until the beacon of the row is live,
-  /// as the reveal of a `nav.*` move does
-  /// (`GeometryRegistry.requestFocus(at:within:cause:)`). The wait ends when
-  /// the row is focusable, at the readiness timeout of EditorKit, at a user
-  /// pick, or when a newer jump cancels it. Thus the newest jump wins.
+  /// The focus move waits until the lazy list made the prompt row, and it
+  /// keeps a focus that the user moved in the wait
+  /// (``PromptJump/FocusMover/focus(_:from:)``). A newer jump cancels the
+  /// move of an older jump, so the newest jump wins.
   ///
   /// - Parameters:
   ///   - forward: `true` for the next prompt, `false` for the previous
@@ -974,13 +986,24 @@ final class AgentCommandTarget {
     guard let anchors, let jump = promptJump(forward: forward, from: origin) else { return }
     anchors.noteJump(to: jump.rowKey)
     anchors.onScroll(.item(jump.rowKey))
+    cancelPromptFocus()
+    guard let path = jump.focusPath, let origin, let mover = promptFocusMover ?? livePromptFocusMover else {
+      return
+    }
+    promptFocus = Task { await mover.focus(path, from: origin) }
+  }
+
+  /// The live steps of the focus move of a jump, or `nil` when the scope has
+  /// no command system.
+  private var livePromptFocusMover: PromptJump.FocusMover? {
+    system.map { PromptJump.FocusMover.live(geometry: $0.geometry, window: window) }
+  }
+
+  /// Cancels the focus move of the newest jump to a prompt, so a late move
+  /// does not take the focus from the user.
+  private func cancelPromptFocus() {
     promptFocus?.cancel()
     promptFocus = nil
-    guard let focusPath = jump.focusPath, let geometry = system?.geometry else { return }
-    promptFocus = Task {
-      await geometry.requestFocus(
-        at: focusPath, within: GeometryRegistry.defaultReadinessTimeout, cause: .keyboard)
-    }
   }
 
   // MARK: - Expand

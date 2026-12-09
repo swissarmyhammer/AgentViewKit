@@ -528,6 +528,7 @@ struct AgentCommandMount: NSViewRepresentable {
   func makeNSView(context: Context) -> NSView {
     let view = NSView(frame: .zero)
     target.firstResponder = { [weak view] in view?.window?.firstResponder }
+    target.window = { [weak view] in view?.window }
     apply(to: context.coordinator)
     register(heldBy: context.coordinator)
     return view
