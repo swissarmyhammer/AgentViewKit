@@ -30,7 +30,9 @@ import os
 /// Command-Return is Submit Now (`edit.submitNow`): it calls
 /// ``PromptEditorContext/onSendNow``. Shift-Return, and in CUA also
 /// Option-Return and Control-Return, are Insert New Line
-/// (`edit.insertNewline`). Esc is Cancel (`edit.cancel`) of the keymap: it
+/// (`edit.insertNewline`). The text of the editor is a draft (EditorKit
+/// `EditorEditStyle.draft`), so the editor has no Cancel Edit, and a focus
+/// loss sends nothing. Esc is Cancel (`edit.cancel`) of the keymap: it
 /// calls ``PromptEditorContext/onCancel`` while the user can cancel the work
 /// of the session. Otherwise Esc only moves the focus out of the editor, and
 /// the draft stays.
@@ -157,11 +159,15 @@ public struct EditorKitPromptEditor: View {
     // (`edit.commit`) and Submit Now (`edit.submitNow`). Each one commits
     // the edit with its reason. Shift-, Option- and Control-Return are
     // Insert New Line. An open completion list takes Return first
-    // (`edit.completion.accept`).
+    // (`edit.completion.accept`). A focus loss commits with `.focusLoss`,
+    // which sends nothing (`submitAction(for:in:)`).
     .onEditorCommit { commit in
       guard let action = Self.submitAction(for: commit.reason, in: context) else { return }
       submit(model: model, action: action)
     }
+    // The text of the editor is a draft, not a value: the editor has no
+    // Cancel Edit, so Esc does not put back the text of the focus-in.
+    .editorEditStyle(.draft)
     .editorPlaceholder(context.placeholder)
     .editorInlineDecorations([
       EditorSwiftUI.SmartTag(.token, detect: FileReferenceDetector(paths: references)),
@@ -176,8 +182,9 @@ public struct EditorKitPromptEditor: View {
     // font of the theme and not in the code font of an `EditorView`.
     .editorFontRole(.display)
     // Esc is a key of the keymap: Cancel (`edit.cancel`). The editor edits
-    // no value in place, so its own Cancel Edit is unavailable, and Esc
-    // comes to this binding at the scope of the composer.
+    // a draft (`.editorEditStyle(.draft)`): Return sends, and the editor has
+    // no Cancel Edit. So Esc comes to this binding at the scope of the
+    // composer, and then to `nav.drillOut`. The text stays.
     .cancelCommand(isActive: { Self.cancelsWork(in: context) }) {
       Self.cancelWork(in: context)
     }

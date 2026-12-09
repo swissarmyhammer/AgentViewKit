@@ -294,6 +294,31 @@ struct ComposerHookThreadHost: View {
     #expect(session.promptTexts == [Self.firstDraft])
   }
 
+  /// A production change that fails this test: a focus loss of the editor
+  /// (the `.focusLoss` commit of the draft) sends the prompt, or clears or
+  /// changes the draft. The Return at the end shows that the count of sends
+  /// is live.
+  @Test func aFocusLossSendsNothingAndKeepsTheDraft() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let model = PromptInputHostedTestModel()
+    let harness = try Self.mount(model, session: session)
+    defer { harness.close() }
+    try await ComposerHarness.typePrompt(Self.message, in: harness) { model.plainText }
+    let editor = try #require(harness.firstEditableTextView(of: NSTextView.self))
+    try #require(harness.window.firstResponder === editor)
+
+    try #require(harness.window.makeFirstResponder(nil))
+    harness.render()
+
+    #expect(model.submitCount == 0)
+    #expect(model.plainText == Self.message)
+    #expect(editor.string == Self.message)
+    try #require(harness.window.makeFirstResponder(editor))
+    try Self.pressReturn(in: harness)
+    #expect(model.submitCount == 1)
+  }
+
   // MARK: - Slash commands
   //
   // The completion tests below call the completion engine that the editor
