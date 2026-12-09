@@ -266,6 +266,49 @@ struct ComposerHookThreadHost: View {
     #expect(session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty)
   }
 
+  /// With no work to cancel, one Esc runs the `nav.drillOut` of EditorKit
+  /// and leaves the composer: the editor loses the first responder, and the
+  /// focused path is out of the scope of the composer. The draft stays.
+  ///
+  /// A production change that fails this test: one Esc does not leave the
+  /// composer.
+  ///
+  /// Known issue: with EditorKit ff782466 (^5ve8yv5) the focused path of the
+  /// editor is the `editor` scope in the scope of the composer. The
+  /// drill-out from that path stops at the scope of the composer, and that
+  /// scope asks for a leaf landing, so the focus goes back to the text view
+  /// of the editor: Esc does not leave the composer. The fix is in
+  /// EditorKit: a drill-out from the `editor` scope of a bare `EditorView`
+  /// must not stop at a scope whose leaf landing is that same text view.
+  /// When this known issue does not occur, the test fails: then remove
+  /// `withKnownIssue`.
+  @Test func oneEscapeWithNothingToCancelLeavesTheComposer() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let thread = try ComposerWindowUndoHostedTests.mount(session, composer: composer)
+    defer { thread.harness.close() }
+    registerNavCommands(
+      controller: NavModeController(system: thread.system), layer: thread.path,
+      into: &thread.system.registry)
+    try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    try #require(thread.harness.window.firstResponder === editor)
+
+    try thread.harness.sendKey(.escape)
+    thread.harness.render()
+
+    let focused = thread.system.geometry.focusedPath(in: thread.harness.window)
+    withKnownIssue("The drill-out from the editor scope lands on the composer again") {
+      #expect(thread.harness.window.firstResponder !== editor, "focused path: \(String(describing: focused))")
+      #expect(
+        focused.map { !$0.segments.contains { $0.id == EditorKitPromptEditor.identifier } } ?? true,
+        "focused path: \(String(describing: focused))")
+    }
+    #expect(composer.plainText == Self.message)
+    #expect(session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty)
+  }
+
   /// A send through the submit hook of a host, as Testudo sends, ends an
   /// edit of the editor with Return. Esc after the next typing keeps the
   /// new draft: it never puts back the sent prompt.

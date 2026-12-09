@@ -485,17 +485,10 @@ import Testing
     let submitItem = try #require(sessionMenu.items.first { $0.title == "Submit Answer" })
     // With the caret in the multi-line answer, the focused path of the
     // window (`@FocusedValue(\.commandPath)`, which the menu bar reads) is
-    // the path of the card, not the scope of the editor where Return is
-    // Insert New Line. So the key walk of the row resolves Return to the
-    // default action of the card, and the row shows Return, while Return in
-    // the text view makes a new line. When the focused path of the window
-    // reaches the scope of the editor, this known issue does not occur and
-    // the test fails: then remove `withKnownIssue`. EditorKit card ^5ve8yv5
-    // ("a focused EditorView / SingleLineField reports its own editor scope
-    // as the window's focused path") removes this known issue.
-    withKnownIssue("The focused path of the window stops at the card, not at the editor") {
-      #expect(submitItem.keyEquivalent.isEmpty, "focused path: \(focusedPath)")
-    }
+    // the scope of the editor (`<card>/editor`), where Return is Insert New
+    // Line. So the key walk of the row does not resolve Return to the
+    // default action of the card, and the row shows no Return.
+    #expect(submitItem.keyEquivalent.isEmpty, "focused path: \(focusedPath)")
     let mainMenu = NSMenu(title: "Main")
     let sessionItem = NSMenuItem(title: MenuPath.session.rawValue, action: nil, keyEquivalent: "")
     sessionItem.submenu = sessionMenu
