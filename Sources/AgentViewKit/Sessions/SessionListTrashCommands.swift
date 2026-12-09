@@ -8,7 +8,7 @@ import SwiftUI
 /// The live values of the Trash commands of one session list: Move to Trash
 /// and Show Trash (user decision, 2026-12-08).
 ///
-/// The anchor of the scope (``SessionListTrashScope``) writes the values of
+/// The anchor of the scope (``SessionListCommandScope``) writes the values of
 /// the view to the target on each update. The commands read the target when
 /// they run.
 @MainActor final class SessionListTrashTarget {
@@ -156,59 +156,5 @@ enum SessionListTrashCommands {
   private static func unregisterCommands(at path: FocusPath, from registry: inout CommandRegistry) {
     registry.unregister(TrashCommandVerb.moveToTrash.id, at: path)
     registry.unregister(TrashCommandVerb.showTrash.id, at: path)
-  }
-}
-
-/// The scope around a session list, with its Trash commands.
-///
-/// The modifier adds the segment ``SessionListTrashCommands/segment(for:)``
-/// to the path of the enclosing scope, or starts a root path when there is
-/// none, and registers the Trash commands at that path. When no ancestor
-/// installs a system with `.commandSystem(_:)`, the scope uses a private
-/// system, as the row list does.
-struct SessionListTrashScope: ViewModifier {
-  /// The connection model of the list.
-  let connection: ConnectionModel
-
-  /// Starts a call of the model for the session with the id
-  /// (``SessionListTrashTarget/start``).
-  let start: (SessionId, @escaping SessionListTrashTarget.Call) -> Void
-
-  /// Shows the Trash of the host, or `nil`.
-  let showTrash: (() -> Void)?
-
-  /// Tells the host that a session went to the Trash, or `nil`.
-  let onMoved: ((SessionId) -> Void)?
-
-  @Environment(\.commandSystem) private var ambientSystem
-  @Environment(\.commandScopePath) private var parentPath
-
-  /// The target of the commands.
-  @State private var target = SessionListTrashTarget()
-
-  /// The system that the scope uses when no ancestor installs one.
-  @State private var standaloneSystem = CommandSystem()
-
-  func body(content: Self.Content) -> some View {
-    let segment = SessionListTrashCommands.segment(for: connection)
-    let system = ambientSystem ?? standaloneSystem
-    let canTrash = connection.canTrashSessions
-    content
-      .background(
-        AgentScopeAnchor(
-          target: target, system: system, path: parentPath?.appending(segment) ?? .root(segment),
-          unregister: SessionListTrashCommands.deregister(at:from:),
-          write: { [connection, start, showTrash, onMoved] target, _ in
-            target.connection = connection
-            target.start = start
-            target.showTrash = showTrash
-            target.onMoved = onMoved
-          },
-          register: { target, path, registry in
-            SessionListTrashCommands.register(target, canTrash: canTrash, at: path, into: &registry)
-          })
-      )
-      .commandScope(segment: segment)
-      .commandSystem(system)
   }
 }

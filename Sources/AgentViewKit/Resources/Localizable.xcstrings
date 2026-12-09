@@ -3168,6 +3168,16 @@
         }
       }
     },
+    "The host gives no new session action." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The host gives no new session action."
+          }
+        }
+      }
+    },
     "The message has no text." : {
       "localizations" : {
         "en" : {
@@ -3414,6 +3424,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The session is not available."
+          }
+        }
+      }
+    },
+    "The session list is not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session list is not shown."
           }
         }
       }

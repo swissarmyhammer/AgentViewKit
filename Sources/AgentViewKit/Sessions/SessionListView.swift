@@ -62,6 +62,15 @@ import SwiftUI
 /// each move, the list calls `onSessionMovedToTrash` with the id of the
 /// session. A host that shows that session must leave it, because its model
 /// is closed and the session is in the Trash.
+///
+/// New Session (EditorKit 844842ec, user decision 2026-12-08): Command-N is
+/// the contextual role `StandardRole.newItem`. The scope around the list
+/// binds the role with `.offers` to `agent.newSession`
+/// (``SessionListNewSession``), which runs the same `onNewSession` action as
+/// the New Session button. The `file.newItem` command of the app gives the
+/// key and the File menu row, so Command-N in the list runs New Session.
+/// When the host gives no `onNewSession`, the command is unavailable, and
+/// Command-N goes on to an enclosing scope.
 public struct SessionListView: View {
   /// The accessibility identifier of the text view of the search field.
   public static let searchIdentifier = "session-list-search"
@@ -242,8 +251,9 @@ public struct SessionListView: View {
       content
     }
     .modifier(
-      SessionListTrashScope(
-        connection: connection, start: startTrashCall, showTrash: onShowTrash, onMoved: onSessionMovedToTrash))
+      SessionListCommandScope(
+        connection: connection, start: startTrashCall, showTrash: onShowTrash, onMoved: onSessionMovedToTrash,
+        newSession: onNewSession))
     .task(id: connection.canListSessions) { await refresh() }
   }
 
