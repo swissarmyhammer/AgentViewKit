@@ -163,13 +163,30 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
     }
   }
 
+  /// The `messageId` of a message of the session of one test.
+  ///
+  /// The tests of the suite run at the same time, and the
+  /// ``BodyEvaluationCounter`` keys of the row heights are global keys of
+  /// the row key (`TranscriptRowHeights.copyCounterKey(for:)`). So each test
+  /// gives its messages ids of its own: the name of the test, then the
+  /// message. No two tests write the same counter key.
+  ///
+  /// - Parameters:
+  ///   - message: The message, such as `user` or `agent`.
+  ///   - id: The id of the test: its name.
+  /// - Returns: `<id>-<message>`.
+  static func messageID(_ message: String, of id: String) -> String {
+    "\(id)-\(message)"
+  }
+
   /// Sends a chunk of the agent message, and waits until the message holds it.
   ///
   /// - Parameters:
   ///   - text: The text of the chunk.
   ///   - session: The session.
-  static func stream(_ text: String, to session: ScriptedSession) async throws {
-    try await session.send(update: .agentMessageChunk(chunk(text, id: "agent")))
+  ///   - id: The id of the test that opened the session: its name.
+  static func stream(_ text: String, to session: ScriptedSession, id: String = #function) async throws {
+    try await session.send(update: .agentMessageChunk(chunk(text, id: messageID("agent", of: id))))
     let model = session.model
     await ObservationWait.until {
       guard case .agentMessage(let message) = model.transcript.last else { return false }
@@ -184,16 +201,25 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
   ///   - text: The text of the chunk.
   ///   - session: The session.
   ///   - cache: The cache of the rows of the session.
-  static func streamAndSettle(_ text: String, in session: ScriptedSession, cache: SettledHeights) async throws {
-    try await stream(text, to: session)
+  ///   - id: The id of the test that opened the session: its name.
+  static func streamAndSettle(
+    _ text: String, in session: ScriptedSession, cache: SettledHeights, id: String = #function
+  ) async throws {
+    try await stream(text, to: session, id: id)
     await waitForEachHeight(in: cache.heights, of: session.model.transcript, width: width, metrics: cache.metrics)
   }
 
-  /// Opens a session with a user message and an agent message.
-  static func openSession() async throws -> ScriptedSession {
+  /// Opens a session with a user message and an agent message, whose ids
+  /// are the ids of the test (``messageID(_:of:)``).
+  ///
+  /// - Parameter id: The id of the test: its name.
+  /// - Returns: The session.
+  static func openSession(id: String = #function) async throws -> ScriptedSession {
     let session = try await ScriptedSession.open()
-    try await session.send(update: .userMessageChunk(chunk("A question about the heights.", id: "user")))
-    try await session.send(update: .agentMessageChunk(chunk("The first part of the answer.", id: "agent")))
+    try await session.send(
+      update: .userMessageChunk(chunk("A question about the heights.", id: messageID("user", of: id))))
+    try await session.send(
+      update: .agentMessageChunk(chunk("The first part of the answer.", id: messageID("agent", of: id))))
     let model = session.model
     await ObservationWait.until { model.transcript.count == 2 }
     return session
@@ -233,22 +259,30 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
     return SettledHeights(heights: heights, metrics: metrics, measure: measure)
   }
 
-  /// Opens a session with ``openSession()``, runs `body`, and closes the
+  /// Opens a session with ``openSession(id:)``, runs `body`, and closes the
   /// session.
   ///
-  /// - Parameter body: The test body.
-  static func withSession(_ body: (ScriptedSession) async throws -> Void) async throws {
-    let session = try await openSession()
+  /// - Parameters:
+  ///   - id: The id of the test: its name.
+  ///   - body: The test body.
+  static func withSession(
+    id: String = #function, _ body: (ScriptedSession) async throws -> Void
+  ) async throws {
+    let session = try await openSession(id: id)
     defer { session.close() }
     try await body(session)
   }
 
-  /// Opens a session with ``openSession()``, makes a settled cache of its
+  /// Opens a session with ``openSession(id:)``, makes a settled cache of its
   /// rows, runs `body`, and closes the session.
   ///
-  /// - Parameter body: The test body.
-  static func withSettledSession(_ body: (ScriptedSession, SettledHeights) async throws -> Void) async throws {
-    try await withSession { session in
+  /// - Parameters:
+  ///   - id: The id of the test: its name.
+  ///   - body: The test body.
+  static func withSettledSession(
+    id: String = #function, _ body: (ScriptedSession, SettledHeights) async throws -> Void
+  ) async throws {
+    try await withSession(id: id) { session in
       try await body(session, await settledHeights(of: session.model.transcript))
     }
   }
@@ -446,9 +480,12 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
 
   /// Sends a new user message, and waits until the transcript holds it.
   ///
-  /// - Parameter session: The session.
-  static func appendUserMessage(to session: ScriptedSession) async throws {
-    try await session.send(update: .userMessageChunk(chunk("A second question.", id: "user-2")))
+  /// - Parameters:
+  ///   - session: The session.
+  ///   - id: The id of the test that opened the session: its name.
+  static func appendUserMessage(to session: ScriptedSession, id: String = #function) async throws {
+    try await session.send(
+      update: .userMessageChunk(chunk("A second question.", id: messageID("user-2", of: id))))
     let model = session.model
     await ObservationWait.until { model.transcript.count == 3 }
   }
