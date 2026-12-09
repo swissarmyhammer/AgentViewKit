@@ -622,9 +622,14 @@ import Testing
   /// above the first loaded row.
   ///
   /// The scroll to an item applies in the next layout pass, as the Show
-  /// Error button of the state banner (`ConversationViewHostedTests`), so
-  /// the test checks after one ``HostedViewHarness/render()`` pass, with no
-  /// wait.
+  /// Error button of the state banner (`ConversationViewHostedTests`). The
+  /// first scroll places the row from estimated heights, and the list
+  /// scrolls to the row again when it first reports the row in view
+  /// (`ConversationView`, `scrollSettle`). So the test checks after two
+  /// ``HostedViewHarness/render()`` passes, with no wait. The top of the row
+  /// must be at the top of the list, in the tolerance of the manager
+  /// (``ScrollAnchorManager/tolerance``). The accessibility frames have
+  /// their origin at the bottom, so the top edge of a frame is its `maxY`.
   @Test func scrollToTopShowsTheFirstLoadedRowAndLoadsNoEarlierPage() async throws {
     let pageSize = ConversationViewHostedTests.smallPageSize
     let count = ConversationViewHostedTests.smallEntryCount
@@ -649,8 +654,11 @@ import Testing
 
     try #require(system.registry.perform(AgentCommandVerb.scrollToTop.id, at: Self.path(of: model)))
     harness.render()
+    harness.render()
 
-    #expect(ConversationViewHostedTests.showsRow(firstLoaded, in: harness))
+    let list = try #require(harness.frame(identifier: ConversationLayout.listIdentifier))
+    let row = try #require(harness.frame(identifier: ItemRow.identifier(for: firstLoaded)))
+    #expect(abs(list.maxY - row.maxY) <= anchors.tolerance, "list \(list), row \(row)")
     #expect(ConversationViewHostedTests.listValue(in: harness) == lastPage)
     #expect(!ConversationViewHostedTests.showsRow(keys[0], in: harness))
   }

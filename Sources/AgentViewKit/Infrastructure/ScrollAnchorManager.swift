@@ -109,10 +109,28 @@ public final class ScrollAnchorManager {
   /// gives the first item of these pages through
   /// ``noteFirstLoadedItem(_:)``. Scroll to Top
   /// (``AgentCommandVerb/scrollToTop``) goes to this item, and does not
-  /// load the earlier pages. The read is not tracked: the menu-bar mirror of
-  /// EditorKit evaluates the availability of the verb in its body (card
-  /// ^xvc9wg2).
+  /// load the earlier pages. The value is `nil` also when the list shows no
+  /// item, such as when the host hides each entry
+  /// (``reportsFirstLoadedItem`` tells the two cases apart). The read is not
+  /// tracked: the menu-bar mirror of EditorKit evaluates the availability of
+  /// the verb in its body (card ^xvc9wg2).
   @ObservationIgnored private(set) var firstLoadedItemID: String?
+
+  /// `true` after the list gave its first loaded item through
+  /// ``noteFirstLoadedItem(_:)``, also when it gave `nil`.
+  ///
+  /// A list of the host can feed the manager and give no first loaded item.
+  /// Such a list shows each item of the transcript.
+  @ObservationIgnored private(set) var reportsFirstLoadedItem = false
+
+  /// `true` while the list cannot move up: its content fits in the part of
+  /// the list in view, or the top edge of its content is in view.
+  ///
+  /// A ``ConversationView`` gives the value through
+  /// ``noteTopEdge(_:)``. Scroll to Top does not jump while it is `true`,
+  /// so that no jump keeps an anchor that no scroll clears. The read is not
+  /// tracked.
+  @ObservationIgnored private(set) var isAtTopEdge = false
 
   /// The item of the last jump, until a report of rows with the item, a
   /// scroll of the user or a scroll to the bottom that the manager sends,
@@ -287,6 +305,17 @@ public final class ScrollAnchorManager {
   ///   a list with no item.
   func noteFirstLoadedItem(_ id: String?) {
     firstLoadedItemID = id
+    reportsFirstLoadedItem = true
+  }
+
+  /// Records whether the list can move up (``isAtTopEdge``).
+  ///
+  /// The call sends no scroll and does not change the pin.
+  ///
+  /// - Parameter isAtTopEdge: `true` when the content fits in the part of
+  ///   the list in view, or when the top edge of the content is in view.
+  func noteTopEdge(_ isAtTopEdge: Bool) {
+    self.isAtTopEdge = isAtTopEdge
   }
 
   // MARK: - Scroll

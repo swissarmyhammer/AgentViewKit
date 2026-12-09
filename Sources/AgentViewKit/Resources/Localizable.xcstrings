@@ -3156,16 +3156,6 @@
         }
       }
     },
-    "The first loaded item is at the top." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The first loaded item is at the top."
-          }
-        }
-      }
-    },
     "The focus is in a text input." : {
       "localizations" : {
         "en" : {
@@ -3637,6 +3627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The thread has no search hits."
+          }
+        }
+      }
+    },
+    "The thread has no shown items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The thread has no shown items."
           }
         }
       }

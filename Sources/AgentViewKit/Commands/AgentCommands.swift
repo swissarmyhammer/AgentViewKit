@@ -88,8 +88,8 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// the list goes to the first item of the loaded pages, below the Load
   /// Earlier row. It does not move the focus, as Scroll to Bottom. It has
   /// no key: Home stays the first item. It is not available when the
-  /// thread has no items, or when the first loaded item is already at the
-  /// top of the list.
+  /// thread list is not shown, or when the list shows no item. While the
+  /// top edge of the list is in view, it moves nothing.
   case scrollToTop
 
   /// Scrolls the thread list to the end and follows new items.

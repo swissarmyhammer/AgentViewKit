@@ -465,10 +465,10 @@ final class AgentCommandTarget {
   /// The reason when `verb` acts on the items of the thread and the thread
   /// has no items, or `nil`.
   ///
-  /// Scroll to Top has two rules: the thread has items, and the first
-  /// loaded item is not at the top. Each rule has its own reason, so this
-  /// check gives the reason of the first rule, and ``reason(for:)`` gives
-  /// the reason of the second rule.
+  /// Scroll to Top has two rules: the thread has items, and the list shows
+  /// an item. Each rule has its own reason, so this check gives the reason
+  /// of the first rule, and ``reason(for:)`` gives the reason of the second
+  /// rule, for a thread whose entries the host hides.
   ///
   /// - Parameters:
   ///   - verb: The verb.
@@ -542,7 +542,7 @@ final class AgentCommandTarget {
     case .copyMessage: messageMarkdown(payload: payload, in: session)?.isEmpty == false
     case .copyCodeBlock: AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) != nil
     case .toggleExpandAll, .scrollToBottom: !session.transcript.isEmpty
-    case .scrollToTop: topRowKey(in: session).map { $0 != anchors?.untrackedVisibleIDs.first } ?? false
+    case .scrollToTop: topRowKey(in: session) != nil
     case .focusComposer: true
     case .insertMention: !session.isClosed
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
@@ -579,7 +579,7 @@ final class AgentCommandTarget {
     case .copyMessage: String(localized: "The message has no text.", bundle: .module)
     case .copyCodeBlock: String(localized: "The caret is not in a code block.", bundle: .module)
     case .toggleExpandAll, .scrollToBottom: noItemsReason
-    case .scrollToTop: String(localized: "The first loaded item is at the top.", bundle: .module)
+    case .scrollToTop: String(localized: "The thread has no shown items.", bundle: .module)
     case .focusComposer: composerNotShownReason
     case .insertMention: String(localized: "The session is closed.", bundle: .module)
     case .goToParent: String(localized: "This session has no parent.", bundle: .module)
@@ -1035,30 +1035,40 @@ final class AgentCommandTarget {
   // MARK: - Scroll to Top
 
   /// The row key of the item that Scroll to Top goes to, or `nil` when the
-  /// thread has no items.
+  /// thread has no items or the list shows no item.
   ///
   /// The item is the first item that the list loaded
   /// (``ScrollAnchorManager/firstLoadedItemID``). Scroll to Top does not
-  /// load the earlier items that Load Earlier did not load. A list that
-  /// reported no first loaded item, such as a list of the host, shows each
-  /// item, so the item is the first item of the transcript.
+  /// load the earlier items that Load Earlier did not load. When the list
+  /// reported its first loaded item, the value is that item with no other
+  /// choice: a list that shows no item, such as when the host hides each
+  /// entry, gives `nil`, and the verb is not available. A jump to a hidden
+  /// entry moves nothing, and keeps an anchor that stops the list from
+  /// following the bottom. A list that reported no first loaded item, such
+  /// as a list of the host, shows each item, so the item is the first item
+  /// of the transcript.
   ///
   /// - Parameter session: The session model of the scope.
   /// - Returns: The row key, or `nil`.
   private func topRowKey(in session: SessionModel) -> String? {
     guard !session.transcript.isEmpty else { return nil }
-    return anchors?.firstLoadedItemID ?? session.transcript.first?.rowKey
+    if let anchors, anchors.reportsFirstLoadedItem {
+      return anchors.firstLoadedItemID
+    }
+    return session.transcript.first?.rowKey
   }
 
   /// Scrolls the list to the first loaded item, as a jump to that item.
   ///
   /// The focus stays where it is, as for Scroll to Bottom. The manager keeps
   /// the item as its anchor, and the rows in view are that item until the
-  /// list reports its rows (``ScrollAnchorManager/noteJump(to:)``).
+  /// list reports its rows (``ScrollAnchorManager/noteJump(to:)``). While
+  /// the list cannot move up (``ScrollAnchorManager/isAtTopEdge``), the run
+  /// does not jump: the list does not move, so no report clears the anchor.
   ///
   /// - Parameter session: The session model of the scope.
   private func scrollToTop(in session: SessionModel) {
-    guard let anchors, let rowKey = topRowKey(in: session) else { return }
+    guard let anchors, !anchors.isAtTopEdge, let rowKey = topRowKey(in: session) else { return }
     anchors.noteJump(to: rowKey)
     anchors.onScroll(.item(rowKey))
   }

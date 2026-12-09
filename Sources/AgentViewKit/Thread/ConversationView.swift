@@ -167,6 +167,23 @@ public enum ConversationLayout {
     return shown[shown.count - loaded].rowKey
   }
 
+  /// Tells if the top edge of the content of the list is in view. With the
+  /// fit state of the content, it tells if the list cannot move up
+  /// (``ScrollAnchorManager/isAtTopEdge``). Scroll to Top does not jump
+  /// then.
+  ///
+  /// - Parameters:
+  ///   - offset: The vertical content offset of the scroll view, in points.
+  ///     At the top edge, it is the negative of the top inset.
+  ///   - topInset: The top content inset of the scroll view: the height of
+  ///     the bars over the top of the list.
+  ///   - tolerance: The largest distance, in points, from the top edge that
+  ///     counts as the top edge (``ScrollAnchorManager/tolerance``).
+  /// - Returns: `true` when the top edge of the content is in view.
+  static func showsTopEdge(offset: CGFloat, topInset: CGFloat, tolerance: CGFloat) -> Bool {
+    offset + topInset <= tolerance
+  }
+
   /// Applies a scroll target of the ``ScrollAnchorManager`` to the scroll
   /// position of the list.
   ///
@@ -575,6 +592,13 @@ public struct ConversationView<EmptyState: View>: View {
   /// to the bottom edge.
   @State private var contentFitsInView = true
 
+  /// Whether the top edge of the content of the list was in view at the
+  /// last action of its geometry (``ConversationLayout/showsTopEdge(offset:topInset:tolerance:)``).
+  /// Before the first action, the list takes that the top edge is not in
+  /// view, because a long list starts at the bottom. A list that fits gets
+  /// its value from ``contentFitsInView``.
+  @State private var topEdgeInView = false
+
   /// Whether the list is in its start: its first layouts, before its first
   /// scroll to the bottom (card ^mbzdaw3). In the start, the virtual stack
   /// mounts only the rows at the bottom, whatever offset a layout reports
@@ -916,6 +940,18 @@ public struct ConversationView<EmptyState: View>: View {
     .environment(\.transcriptRowMounts, rowMounts)
     .background { TranscriptFrameAnchor(frames: rowMounts.frames) }
     .onChange(of: isJumping) { noteJump() }
+    .onScrollGeometryChange(for: Bool.self) { geometry in
+      ConversationLayout.showsTopEdge(
+        offset: geometry.contentOffset.y, topInset: geometry.contentInsets.top, tolerance: anchors.tolerance)
+    } action: { _, showsTopEdge in
+      topEdgeInView = showsTopEdge
+    }
+    // The fit state starts at `true` and the top edge state at `false`, so
+    // the manager has a value before the first geometry action: a list that
+    // fits cannot move, and a long list starts at the bottom.
+    .onChange(of: contentFitsInView || topEdgeInView, initial: true) { _, isAtTopEdge in
+      anchors.noteTopEdge(isAtTopEdge)
+    }
     .onScrollGeometryChange(for: ConversationBottomGeometry.self) { geometry in
       bottomGeometry.record(ConversationBottomGeometry(geometry, tolerance: anchors.tolerance))
     } action: { _, _ in
