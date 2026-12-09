@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import EditorCommands
 import EditorCommandsUI
 import EditorStyle
@@ -94,17 +93,6 @@ import Testing
     let row = try #require(system.geometry.rect(of: Self.rowPath(index)))
     let inset = EditorStyle.default.tile.padding / 2
     return NSPoint(x: row.minX + inset, y: harness.window.frame.height - row.midY)
-  }
-
-  /// Sends Home or End through the application, as a typed key goes.
-  /// `HostedViewHarness.sendKey(_:modifiers:)` has no key code for a
-  /// function key, so the bed gives the AppKit key code itself.
-  ///
-  /// - Parameter key: `.home` or `.end`.
-  func pressFunctionKey(_ key: KeyEquivalent) throws {
-    let keyCode = key == .home ? kVK_Home : kVK_End
-    try pressKeyThroughApplication(String(key.character), keyCode: UInt16(keyCode), in: harness.window)
-    harness.render()
   }
 
   /// The scope among the tab and the rows that holds the first responder of
@@ -213,7 +201,7 @@ import Testing
     try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(1)))
     bed.harness.render()
 
-    try bed.pressFunctionKey(.home)
+    try bed.harness.sendKey(.home)
 
     #expect(bed.focusedScope() == OpenBed.rowPath(0))
   }
@@ -226,7 +214,7 @@ import Testing
     try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(0)))
     bed.harness.render()
 
-    try bed.pressFunctionKey(.end)
+    try bed.harness.sendKey(.end)
 
     #expect(bed.focusedScope() == OpenBed.rowPath(1))
   }

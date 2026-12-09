@@ -490,7 +490,9 @@ import Testing
     // default action of the card, and the row shows Return, while Return in
     // the text view makes a new line. When the focused path of the window
     // reaches the scope of the editor, this known issue does not occur and
-    // the test fails: then remove `withKnownIssue`.
+    // the test fails: then remove `withKnownIssue`. EditorKit card ^5ve8yv5
+    // ("a focused EditorView / SingleLineField reports its own editor scope
+    // as the window's focused path") removes this known issue.
     withKnownIssue("The focused path of the window stops at the card, not at the editor") {
       #expect(submitItem.keyEquivalent.isEmpty, "focused path: \(focusedPath)")
     }
@@ -502,9 +504,7 @@ import Testing
     NSApplication.shared.mainMenu = mainMenu
     defer { NSApplication.shared.mainMenu = savedMenu }
 
-    try pressKeyThroughApplication(
-      HostedKey.returnCharacters, keyCode: HostedKey.returnKeyCode, in: harness.window)
-    harness.render()
+    try harness.sendKey(.return)
 
     #expect(textView.string.contains("\n"))
     #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
