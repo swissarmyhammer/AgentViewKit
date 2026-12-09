@@ -1,3 +1,4 @@
+import EditorCore
 import EditorInspector
 import EditorSwiftUI
 import Foundation
@@ -209,6 +210,10 @@ extension TerminalEntry: InspectableClientModel {
   /// The command, the exit, the output and the working directory of the
   /// terminal, and its times.
   ///
+  /// The Command row shows the command in plain text, with EditorKit's
+  /// `credential` secrecy: the command can hold a credential, so no log or
+  /// dump of the row holds its text.
+  ///
   /// The command and the exit status of a terminal are read-only values
   /// that are not clear without their names, so the inspector shows the
   /// name of each row, as a row of System Settings does. The host makes the
@@ -220,7 +225,10 @@ extension TerminalEntry: InspectableClientModel {
   /// ```
   public static var inspection: Inspection<InspectedClientModel<TerminalEntry>> {
     .named(inspectionTitle, id: ClientInspectionID.terminal, name: { $0.model.inspectionName }) {
+      // The command line of the agent can hold a credential, such as a token in an argument,
+      // so no log or dump of the row holds its text (EditorKit's `credential`).
       Field(FieldLabel(localized: "Command", bundle: .module)) { $0.model.command }
+        .secrecy(.credential)
       Field(FieldLabel(localized: "Exit Status", bundle: .module)) { entry in
         entry.model.exitStatus.map { TerminalView.ExitSummary(code: $0.exitCode, signal: $0.signal).label }
       }

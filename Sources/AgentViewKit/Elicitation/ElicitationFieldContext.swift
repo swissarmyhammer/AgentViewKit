@@ -27,11 +27,12 @@ public struct ElicitationFieldContext {
   /// the request with `"sensitive": true` in its `_meta`
   /// (``FoundationModelsACPClient/PendingElicitation/isSensitive``).
   ///
-  /// The field stays a plain text field (the user decided against a masked
-  /// field). A field view must not log the answer, keep it after the form
-  /// closes, put it in undo history, or put it on the pasteboard by an
-  /// automatic action. ``ElicitationTextField`` edits a model that keeps no
-  /// undo history for a sensitive answer.
+  /// A field view must not show the answer on the screen, log the answer,
+  /// keep it after the form closes, put it in undo history, or put it on the
+  /// pasteboard. ``ElicitationTextField`` edits an EditorKit model with the
+  /// `secret` secrecy for a sensitive answer
+  /// (``ElicitationTextField/secrecy(of:)``): the field shows a bullet for
+  /// each character, keeps no undo or cancel entry, and copies nothing.
   public let isSensitive: Bool
 
   /// Makes a context.

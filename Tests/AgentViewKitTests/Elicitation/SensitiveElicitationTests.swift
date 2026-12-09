@@ -1,6 +1,8 @@
 @testable import AgentViewKit
 import AgentViewKitTestSupport
+import EditorCore
 import EditorSwiftUI
+import EditorTestSupport
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -47,19 +49,82 @@ import Testing
     #expect(try #require(model.pendingElicitations.first).isSensitive == false)
   }
 
-  @Test func sensitiveFieldModelKeepsNoUndoHistory() {
-    let sensitive = OwnModelSlot(editable: true).model(text: "", recordsUndo: false)
-    sensitive.replaceAll(Self.secret)
-    sensitive.finalizeUndoGroup()
-    #expect(sensitive.text == Self.secret)
-    #expect(!sensitive.canUndo)
-    #expect(sensitive.undoTop == nil)
+  /// The context of the `apiKey` text field of a request.
+  ///
+  /// - Parameters:
+  ///   - isSensitive: Whether the request is sensitive.
+  ///   - box: The answer of the field.
+  /// - Returns: The context.
+  static func apiKeyContext(isSensitive: Bool, box: AnswerBox = AnswerBox()) -> ElicitationFieldContext {
+    ElicitationFieldContext(
+      schema: ElicitationTestFields.field(ElicitationTestFields.text(), name: "apiKey"), value: box.binding,
+      validation: .satisfied, isSensitive: isSensitive)
+  }
 
-    // A field that is not sensitive keeps its undo history.
-    let plain = OwnModelSlot(editable: true).model(text: "")
-    plain.replaceAll("text")
-    plain.finalizeUndoGroup()
-    #expect(plain.canUndo)
+  @Test func theModelOfASensitiveAnswerIsASecret() {
+    let context = Self.apiKeyContext(isSensitive: true)
+    let model = ElicitationTextField.makeModel(text: "", context: context)
+
+    #expect(ElicitationTextField.secrecy(of: context) == .secret)
+    #expect(model.secrecy == .secret)
+    // The id of the field names a key, so the name check of EditorKit fails
+    // when the field has no marking.
+    SecretFieldNames.expectMarked([(key: context.identifier, secrecy: model.secrecy)])
+  }
+
+  @Test func theModelOfAnAnswerThatIsNotSensitiveIsPlain() {
+    let context = Self.apiKeyContext(isSensitive: false)
+    let model = ElicitationTextField.makeModel(text: "", context: context)
+
+    #expect(ElicitationTextField.secrecy(of: context) == .plain)
+    #expect(model.secrecy == .plain)
+  }
+
+  /// The user types the answer, and then presses Esc (Cancel Edit). No undo
+  /// entry holds the typed answer, so ⌘Z does not bring it back.
+  @Test func aCancelledSensitiveAnswerLeavesNoUndoEntry() {
+    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: true))
+    let controller = SingleLineFieldController(model: model)
+    controller.focusDidBegin()
+
+    model.replaceAll(Self.secret, origin: .user)
+    model.finalizeUndoGroup()
+    #expect(!model.canUndo)
+    #expect(model.undoTop == nil)
+    #expect(controller.cancelEdit())
+    model.undo()
+
+    #expect(model.text.isEmpty)
+    #expect(!model.canUndo)
+    #expect(model.undoTop == nil)
+  }
+
+  /// The answer that the user typed stays the text of the model, so the form
+  /// sends it. A dump of the model does not show it.
+  @Test func theSecretModelKeepsTheTypedAnswerAndADumpDoesNotShowIt() {
+    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: true))
+
+    model.replaceAll(Self.secret, origin: .user)
+
+    #expect(model.text == Self.secret)
+    var dumped = ""
+    dump(model, to: &dumped)
+    #expect(!dumped.contains(Self.secret))
+    #expect(!String(describing: model).contains(Self.secret))
+    #expect(!String(reflecting: model).contains(Self.secret))
+  }
+
+  /// A field that is not sensitive keeps its undo history, so the checks of
+  /// the secret field above can fail.
+  @Test func anAnswerThatIsNotSensitiveKeepsItsUndoHistory() {
+    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: false))
+
+    model.replaceAll("text", origin: .user)
+    model.finalizeUndoGroup()
+
+    #expect(model.canUndo)
+    model.undo()
+    #expect(model.text.isEmpty)
   }
 
   @Test func acceptedSensitiveAnswerIsNotInTheModelOrTheLog() async throws {

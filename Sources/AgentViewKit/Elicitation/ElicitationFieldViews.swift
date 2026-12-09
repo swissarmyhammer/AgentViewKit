@@ -207,12 +207,49 @@ public struct ElicitationTextField: View {
   /// The view changes the text of `model` to the answer of the binding, and
   /// writes each edit of `model` to the binding.
   ///
+  /// The field shows `model` with the secrecy of `model`. For a sensitive
+  /// answer (``ElicitationFieldContext/isSensitive``), the host must give a
+  /// model with the secrecy of ``secrecy(of:)``, such as
+  /// `EditorModel(text, secrecy: .secret)`. A plain model shows the answer.
+  ///
   /// - Parameters:
   ///   - context: The context of the field.
   ///   - model: The model to edit, or `nil` to keep an own model.
   public init(context: ElicitationFieldContext, model: EditorModel?) {
     self.context = context
     self.suppliedModel = model
+  }
+
+  /// The secrecy of the answer of a field: EditorKit's `secret` for a
+  /// sensitive answer (``ElicitationFieldContext/isSensitive``), and `plain`
+  /// for each other answer.
+  ///
+  /// - Parameter context: The context of the field.
+  /// - Returns: The secrecy of the model of the field.
+  public static func secrecy(of context: ElicitationFieldContext) -> EditorSecrecy {
+    context.isSensitive ? .secret : .plain
+  }
+
+  /// Makes the model that the view keeps when the host gives no model: a
+  /// model with the secrecy of the answer (``secrecy(of:)``).
+  ///
+  /// The model of a sensitive answer is EditorKit's secret model. Both the
+  /// one-line `SingleLineField` and the multi-line `EditorView` show a bullet
+  /// for each character, and the text never enters the text storage of the
+  /// text view. No undo entry and no cancel entry holds the answer, so ⌘Z
+  /// does not bring it back after Esc. Copy and Cut are not available. The
+  /// field offers no completion and no spell check. The text view is a
+  /// secure text field for accessibility, and the keyboard input is secure
+  /// while the field has the focus. A log, a description or a dump of the
+  /// model shows no answer. The `text` of the model is the answer, so the
+  /// form sends the answer that the user typed.
+  ///
+  /// - Parameters:
+  ///   - text: The text of the new model.
+  ///   - context: The context of the field.
+  /// - Returns: The model.
+  static func makeModel(text: String, context: ElicitationFieldContext) -> EditorModel {
+    EditorModel(text, secrecy: secrecy(of: context))
   }
 
   /// Tells whether a field of `kind` uses a multi-line input.
@@ -228,8 +265,7 @@ public struct ElicitationTextField: View {
 
   public var body: some View {
     let answer = context.value.wrappedValue?.stringValue ?? ""
-    // A sensitive answer keeps no undo history (`ElicitationFieldContext`).
-    let model = suppliedModel ?? ownModel.model(text: answer, recordsUndo: !context.isSensitive)
+    let model = suppliedModel ?? ownModel.model(text: answer) { Self.makeModel(text: $0, context: context) }
     ElicitationFieldChrome(context: context) {
       input(model: model)
         .agentTextInputEdge()

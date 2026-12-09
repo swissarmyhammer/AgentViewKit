@@ -126,11 +126,13 @@ let demoSupportEditorKitProducts: [Target.Dependency] = [
 ]
 
 /// The EditorKit test support products that the model and view tests link:
-/// the recording command system, and the hosted window and accessibility
-/// helpers, such as the accessibility hit test.
+/// the recording command system, the hosted window and accessibility
+/// helpers, such as the accessibility hit test, and the secret name check of
+/// the inspections (`expectSecretRowsMarked()`).
 let editorKitTestSupportProducts: [Target.Dependency] = [
   .product(name: "EditorCommandsTestSupport", package: "EditorKit"),
   .product(name: "EditorTestSupport", package: "EditorKit"),
+  .product(name: "EditorInspectorTestSupport", package: "EditorKit"),
 ]
 
 /// The EditorKit test support product that the style tests link: the hosted
