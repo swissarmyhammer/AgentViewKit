@@ -273,15 +273,10 @@ struct ComposerHookThreadHost: View {
   /// A production change that fails this test: one Esc does not leave the
   /// composer.
   ///
-  /// Known issue: with EditorKit ff782466 (^5ve8yv5) the focused path of the
-  /// editor is the `editor` scope in the scope of the composer. The
-  /// drill-out from that path stops at the scope of the composer, and that
-  /// scope asks for a leaf landing, so the focus goes back to the text view
-  /// of the editor: Esc does not leave the composer. The fix is in
-  /// EditorKit: a drill-out from the `editor` scope of a bare `EditorView`
-  /// must not stop at a scope whose leaf landing is that same text view.
-  /// When this known issue does not occur, the test fails: then remove
-  /// `withKnownIssue`.
+  /// The focused path of the editor is the `editor` scope in the scope of the
+  /// composer. A key that the edit rows do not take walks on from the scope
+  /// of the composer (EditorKit 702891ff, ^n76fx3c), so the drill-out runs
+  /// at the path of the composer and leaves it.
   @Test func oneEscapeWithNothingToCancelLeavesTheComposer() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -299,12 +294,10 @@ struct ComposerHookThreadHost: View {
     thread.harness.render()
 
     let focused = thread.system.geometry.focusedPath(in: thread.harness.window)
-    withKnownIssue("The drill-out from the editor scope lands on the composer again") {
-      #expect(thread.harness.window.firstResponder !== editor, "focused path: \(String(describing: focused))")
-      #expect(
-        focused.map { !$0.segments.contains { $0.id == EditorKitPromptEditor.identifier } } ?? true,
-        "focused path: \(String(describing: focused))")
-    }
+    #expect(thread.harness.window.firstResponder !== editor, "focused path: \(String(describing: focused))")
+    #expect(
+      focused.map { !$0.segments.contains { $0.id == EditorKitPromptEditor.identifier } } ?? true,
+      "focused path: \(String(describing: focused))")
     #expect(composer.plainText == Self.message)
     #expect(session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty)
   }
