@@ -56,7 +56,7 @@ private struct StatusBarContextGallery: View {
               .environment(\.promptText, .constant(AttributedString()))
               .environment(\.promptSubmitAction, PromptSubmitAction(isEnabled: true) {})
             StatusLineGalleryFixtures.header(
-              StatusLineView(session: session, sessionTitle: "Status line", model: StatusLineModel())
+              StatusLineView(session: session, sessionTitle: "Status line", model: StatusLineModel(folderWatcher: nil))
                 .statusLine(contextLine))
           }
         }

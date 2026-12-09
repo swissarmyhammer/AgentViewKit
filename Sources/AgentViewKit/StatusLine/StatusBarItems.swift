@@ -44,7 +44,7 @@ struct StatusBarItems: View {
 
   /// The folder data of the bar. The bar reads the folder only when its
   /// format shows a module that needs it.
-  @State private var model = StatusLineModel()
+  @State private var model = StatusLineModel.viewModel()
 
   /// The accessibility identifier of the item of a module.
   ///

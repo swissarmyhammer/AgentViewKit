@@ -3,6 +3,7 @@ import EditorCommands
 import EditorCommandsUI
 import EditorSwiftUI
 import EditorTheme
+import FolderWatch
 import SwiftUI
 
 /// The AgentViewKit demo app.
@@ -24,6 +25,12 @@ struct AgentViewKitDemoApp: App {
   /// `Commands` cannot read the environment, so the app owns the system.
   @State private var commands = CommandSystem()
 
+  /// The one folder watcher of the process. The app gives it to each
+  /// status line and status bar, so that one FSEvents stream watches the
+  /// folders of all the packages of the app. AgentViewKit makes no watcher
+  /// of its own.
+  private let folderWatcher = FolderWatcher()
+
   /// Makes the app and registers the code block grammars, so that the first
   /// code block does not wait for the load.
   init() {
@@ -41,6 +48,9 @@ struct AgentViewKitDemoApp: App {
         // Return (Submit Answer) on a request card.
         .commandKeyRouting()
         .commandSystem(commands)
+        // The one watcher of the process, for each status line and status
+        // bar of the window.
+        .statusLineFolderWatcher(folderWatcher)
     }
     // With no placement, a new window takes the ideal size of its content,
     // which can be too short for the bars of the ACP tab or taller than the

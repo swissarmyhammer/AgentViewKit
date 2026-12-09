@@ -19,15 +19,6 @@ import os
 /// true when the watched paths change, for example when the first read
 /// finds a repository root above the folder.
 @MainActor @Observable public final class StatusLineModel {
-  /// The watcher of the models that a caller makes with no watcher of its
-  /// own, with the default grouping latency of FolderWatch
-  /// (``FolderWatcher/defaultGroupingLatency``, which has a measured source).
-  /// The kit keeps no value of its own. A host that has a ``FolderWatcher``
-  /// gives it to ``init(probe:walk:displayName:folderWatcher:)`` or to the
-  /// views (`.statusLineFolderWatcher(_:)`), so that one FSEvents stream
-  /// watches the folders of all its packages.
-  public nonisolated static let defaultFolderWatcher = FolderWatcher()
-
   /// The folder that the model follows, or `nil`.
   public private(set) var folder: String?
 
@@ -61,6 +52,12 @@ import os
   /// with ``refresh()`` only, or give a watcher with fake events. A host
   /// changes it through the environment (``use(_:)``).
   @ObservationIgnored private(set) var folderWatcher: FolderWatcher?
+
+  /// Whether the model takes the watcher of the environment when it has no
+  /// watcher. Only the model that a view makes for itself
+  /// (``viewModel()``) takes it. A model of the host with no watcher, or a
+  /// model of fixed data, watches no folder.
+  @ObservationIgnored private(set) var takesHostWatcher = false
 
   @ObservationIgnored private var ignoreSubmodules = false
   @ObservationIgnored private var readCount = 0
@@ -99,18 +96,33 @@ import os
   ///   - displayName: The display name of a folder, or `nil` for the name
   ///     of the folder. The default is the name that Finder shows
   ///     (``StatusLineDirectory/finderDisplayName(of:)``).
-  ///   - folderWatcher: The watcher of the folder, or `nil` to watch no
-  ///     folder. The default is ``defaultFolderWatcher``.
+  ///   - folderWatcher: The watcher of the folder. This argument has no
+  ///     default value: give the one ``FolderWatcher`` of the host process,
+  ///     so that one FSEvents stream watches the folders of all the
+  ///     packages of the host. The kit makes no watcher of its own. `nil`
+  ///     means "no watch": the model reads the folder only when the view
+  ///     asks, such as at the end of each turn.
   public init(
     probe: any StatusLineGitProbing = LibGit2StatusLineProbe(),
     walk: @escaping @Sendable (String) -> [String] = { StatusLineFolderWalk.files(in: $0) },
     displayName: @escaping @Sendable (String) -> String? = { StatusLineDirectory.finderDisplayName(of: $0) },
-    folderWatcher: FolderWatcher? = StatusLineModel.defaultFolderWatcher
+    folderWatcher: FolderWatcher?
   ) {
     self.probe = probe
     self.walk = walk
     self.displayName = displayName
     self.folderWatcher = folderWatcher
+  }
+
+  /// Makes the model that a view makes for itself: it has no watcher, and
+  /// takes the watcher of the environment (`.statusLineFolderWatcher(_:)`)
+  /// through ``use(_:)``.
+  ///
+  /// - Returns: The model.
+  static func viewModel() -> StatusLineModel {
+    let model = StatusLineModel(folderWatcher: nil)
+    model.takesHostWatcher = true
+    return model
   }
 
   isolated deinit {
@@ -140,13 +152,14 @@ import os
   }
 
   /// Watches with a different watcher, for example the shared watcher of
-  /// the host. A model with no watcher, such as a model of fixed data,
-  /// keeps none. The new watches need their own proof, and the proof reads
-  /// the folder again.
+  /// the host. A model that a view makes for itself takes the watcher. A
+  /// model of the host with no watcher, or a model of fixed data, keeps
+  /// none. The new watches need their own proof, and the proof reads the
+  /// folder again.
   ///
   /// - Parameter watcher: The watcher.
   public func use(_ watcher: FolderWatcher) async {
-    guard let current = folderWatcher, current !== watcher else { return }
+    guard folderWatcher != nil || takesHostWatcher, folderWatcher !== watcher else { return }
     folderWatcher = watcher
     stopWatches()
     if let folder {

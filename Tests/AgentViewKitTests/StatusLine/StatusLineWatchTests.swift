@@ -420,16 +420,17 @@ import Testing
   }
 
   /// A probe that counts its reads, and holds a read at a gate while the
-  /// test arms it.
+  /// test arms it. The probe keeps only the entry of the gate, not the gate:
+  /// the test keeps the gate and releases it.
   nonisolated final class GateProbe: StatusLineGitProbing {
     let reads = Mutex(0)
-    let gate = Mutex<TestGate?>(nil)
+    let entry = Mutex<TestGate.Entry?>(nil)
 
     func snapshot(of folder: String, ignoreSubmodules: Bool) async -> StatusLineGitSnapshot? {
       reads.withLock { $0 += 1 }
-      if let gate = gate.withLock({ $0 }) {
-        gate.recordArrival()
-        gate.blockUntilReleased()
+      if let entry = entry.withLock({ $0 }) {
+        entry.recordArrival()
+        entry.blockUntilReleased()
       }
       return nil
     }
@@ -444,7 +445,7 @@ import Testing
     await model.follow(folder.path, ignoreSubmodules: false)
     let gate = TestGate()
     defer { gate.release() }
-    probe.gate.withLock { $0 = gate }
+    probe.entry.withLock { $0 = gate.entry }
     let before = probe.reads.withLock { $0 }
 
     model.requestRead()
@@ -452,7 +453,7 @@ import Testing
     for _ in 0..<5 {
       model.requestRead()
     }
-    probe.gate.withLock { $0 = nil }
+    probe.entry.withLock { $0 = nil }
     gate.release()
     await model.waitForReads()
 
@@ -475,6 +476,82 @@ import Testing
     let fixed = StatusLineModel(fixedFolder: folder.path, git: nil, files: [])
     await fixed.use(host)
     #expect(fixed.folderWatcher == nil)
+  }
+
+  // MARK: - The one watcher of the host process
+
+  /// Records the text of each warning.
+  nonisolated final class RecordedWarnings: Sendable {
+    let texts = Mutex<[String]>([])
+
+    /// The warning that records here.
+    var warning: StatusLineWatcherWarning {
+      StatusLineWatcherWarning { text in self.texts.withLock { $0.append(text) } }
+    }
+  }
+
+  /// The key of the folder task of a line that shows a folder module.
+  static func follow(_ folder: String, watcher: FolderWatcher?) -> StatusLineFollow {
+    StatusLineFollow(folder: folder, ignoreSubmodules: false, watcher: watcher.map(ObjectIdentifier.init))
+  }
+
+  @Test func aStatusLineWithNoWatcherInTheEnvironmentMakesNoWatcherAndWarnsOneTime() async throws {
+    let folder = try TemporaryFolder()
+    let recorded = RecordedWarnings()
+    let warning = recorded.warning
+    let first = StatusLineModel.viewModel()
+    let second = StatusLineModel.viewModel()
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: nil), model: first, hostWatcher: nil, warning: warning)
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: nil), model: second, hostWatcher: nil, warning: warning)
+
+    #expect(first.folderWatcher == nil)
+    #expect(second.folderWatcher == nil)
+    #expect(first.watchState == .off)
+    #expect(first.folder == folder.path)
+    #expect(first.files != nil)
+    let texts = recorded.texts.withLock { $0 }
+    #expect(texts == [StatusLineWatcherWarning.message])
+    #expect(texts.first?.contains("the host gives its FolderWatcher with .statusLineFolderWatcher(_:)") == true)
+  }
+
+  @Test func aStatusLineTakesTheWatcherOfTheEnvironmentAndDoesNotWarn() async throws {
+    let folder = try TemporaryFolder()
+    let recorded = RecordedWarnings()
+    let host = Self.makeWatcher(GivenFolderEvents())
+    let model = StatusLineModel.viewModel()
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: host), model: model, hostWatcher: host, warning: recorded.warning)
+
+    #expect(model.folderWatcher === host)
+    #expect(host.states.count == 1)
+    #expect(recorded.texts.withLock { $0 }.isEmpty)
+  }
+
+  @Test func aModelOfTheHostWithNoWatcherDoesNotWarn() async throws {
+    let folder = try TemporaryFolder()
+    let recorded = RecordedWarnings()
+    let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+
+    await StatusLineFolderFollow.start(
+      Self.follow(folder.path, watcher: nil), model: model, hostWatcher: nil, warning: recorded.warning)
+
+    #expect(model.folderWatcher == nil)
+    #expect(recorded.texts.withLock { $0 }.isEmpty)
+  }
+
+  @Test func aLineWithNoFolderModuleDoesNotWarn() async {
+    let recorded = RecordedWarnings()
+    let model = StatusLineModel.viewModel()
+
+    await StatusLineFolderFollow.start(
+      StatusLineFollow(folder: nil, ignoreSubmodules: false, watcher: nil), model: model, hostWatcher: nil,
+      warning: recorded.warning)
+
+    #expect(recorded.texts.withLock { $0 }.isEmpty)
   }
 
   // MARK: - The case of the audit

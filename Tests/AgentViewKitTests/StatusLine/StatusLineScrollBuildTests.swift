@@ -55,7 +55,7 @@
     /// - Returns: The key.
     static func sessionTextKey(session: SessionModel, connection: ConnectionModel) throws -> String {
       let input = StatusLineView.input(
-        session: session, connection: connection, sessionTitle: title, model: StatusLineModel())
+        session: session, connection: connection, sessionTitle: title, model: StatusLineModel(folderWatcher: nil))
       let rendering = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
       let piece = try #require(rendering.pieces.first { $0.module == .session })
       return StatusLineText.counterKey(for: piece.spans)

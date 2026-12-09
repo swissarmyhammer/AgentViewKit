@@ -63,7 +63,8 @@ public struct StatusLineView: View {
   ///   - sessionTitle: The title of the session, or `nil` for the title of
   ///     the session model.
   ///   - model: The folder data, or `nil` for a model that reads the folder
-  ///     with libgit2.
+  ///     with libgit2 and watches it with the watcher of the environment
+  ///     (`.statusLineFolderWatcher(_:)`).
   ///   - select: Shows a session of the crumbs.
   public init(
     session: SessionModel, connection: ConnectionModel? = nil, sessionTitle: String? = nil,
@@ -73,7 +74,7 @@ public struct StatusLineView: View {
     self.connection = connection
     self.sessionTitle = sessionTitle
     self.select = select
-    _model = State(initialValue: model ?? StatusLineModel())
+    _model = State(initialValue: model ?? StatusLineModel.viewModel())
   }
 
   /// The accessibility identifier of a module.

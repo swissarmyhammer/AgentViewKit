@@ -18,6 +18,7 @@
 		D34A033B5798380AAF3B8033 /* AgentViewKit in Frameworks */ = {isa = PBXBuildFile; productRef = E9FCB420D1A1200B670C1E45 /* AgentViewKit */; };
 		D578EBE08B98BA374F6D64E8 /* FoundationModelsACPClient in Frameworks */ = {isa = PBXBuildFile; productRef = 1057AA3E81C266D008767951 /* FoundationModelsACPClient */; };
 		E0ACDBCF2E4C8F73907172F8 /* EditorCommandsUI in Frameworks */ = {isa = PBXBuildFile; productRef = F1B93880DA7FEFB3D60E9D7A /* EditorCommandsUI */; };
+		4F57A7C1D2E3F4051627384A /* FolderWatch in Frameworks */ = {isa = PBXBuildFile; productRef = 4F57A7C1D2E3F4051627384B /* FolderWatch */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,6 +76,7 @@
 				5E1B05987EE857C1916BEF8C /* EditorCommands in Frameworks */,
 				E0ACDBCF2E4C8F73907172F8 /* EditorCommandsUI in Frameworks */,
 				087802E1188DA4B790ADF7E6 /* EditorInspector in Frameworks */,
+				4F57A7C1D2E3F4051627384A /* FolderWatch in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -164,6 +166,7 @@
 				2D038787C5AE6D0145B3662E /* EditorCommands */,
 				F1B93880DA7FEFB3D60E9D7A /* EditorCommandsUI */,
 				0DB646595F16941239708D2E /* EditorInspector */,
+				4F57A7C1D2E3F4051627384B /* FolderWatch */,
 			);
 			productName = AgentViewKitDemo;
 			productReference = 51AAB427FDA4B0E081F1A4C1 /* AgentViewKitDemo.app */;
@@ -199,6 +202,7 @@
 				91005EF4B6237852C6849A70 /* XCRemoteSwiftPackageReference "FoundationModelsACPClient" */,
 				8B8A6624A6676C3478A78BA5 /* XCRemoteSwiftPackageReference "FoundationModelsACPAgent" */,
 				F765B5F20254AA2A9191C372 /* XCRemoteSwiftPackageReference "EditorKit" */,
+				4F57A7C1D2E3F4051627384C /* XCRemoteSwiftPackageReference "FolderWatch" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3F4BFFF95CDBF03AF8340F3A /* Products */;
@@ -530,6 +534,14 @@
 				kind = branch;
 			};
 		};
+		4F57A7C1D2E3F4051627384C /* XCRemoteSwiftPackageReference "FolderWatch" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "git@github.com:swissarmyhammer/FolderWatch.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -582,6 +594,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F765B5F20254AA2A9191C372 /* XCRemoteSwiftPackageReference "EditorKit" */;
 			productName = EditorStyle;
+		};
+		4F57A7C1D2E3F4051627384B /* FolderWatch */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4F57A7C1D2E3F4051627384C /* XCRemoteSwiftPackageReference "FolderWatch" */;
+			productName = FolderWatch;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

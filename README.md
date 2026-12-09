@@ -204,11 +204,30 @@ enum InProcessQuickStart {
 
 ## The host app
 
-Three things belong in the host. Call `GrammarBundle.register()` at launch, so
+Four things belong in the host. Call `GrammarBundle.register()` at launch, so
 that the first code block does not wait for the grammars to load. Put a
 `RequestDeck(connection:)` at the window level, so that the questions of a
-connection request, such as a sign-in form of `auth/login`, show. Add the
-typed modifiers for the item kinds that your app shows in its own way.
+connection request, such as a sign-in form of `auth/login`, show. Give the
+folder watcher of the process to the views. Add the typed modifiers for the
+item kinds that your app shows in its own way.
+
+The host makes ONE `FolderWatcher` (of the FolderWatch package) for the
+process, and gives it to each package that watches folders, so that one
+FSEvents stream watches the folders of all the packages. AgentViewKit makes
+no watcher of its own. Add the FolderWatch package
+(`git@github.com:swissarmyhammer/FolderWatch.git`, branch `main`) to the
+dependencies of the host, to import `FolderWatch`. Give the watcher to the status line and the status bar
+with `.statusLineFolderWatcher(_:)` on the content of the window, and to a
+`StatusLineModel` that you make with its initializer
+(`StatusLineModel(folderWatcher:)`). With no watcher, the line does not watch
+the folder: it reads the folder only at the end of each turn, and the process
+logs one warning that names the fix.
+
+Migration for hosts: `StatusLineModel(folderWatcher:)` has no default; pass
+the host's watcher (TestudoApp: `HostFolderWatcher.shared` or its own one);
+`.statusLineFolderWatcher(_:)` is required for a watched status line.
+`StatusLineModel.defaultFolderWatcher` is removed. `nil` stays allowed and
+means "no watch": the line reads at the end of each turn.
 
 Esc and Return on a request card are keymap commands (migration: the cards
 have no `.onExitCommand` and no `.keyboardShortcut(.defaultAction)`). A host
@@ -239,6 +258,7 @@ still select a row, but its keys do nothing.
 
 ```swift
 import AgentViewKit
+import FolderWatch
 import FoundationModelsACPClient
 import SwiftUI
 import UniformTypeIdentifiers
@@ -248,6 +268,10 @@ struct HostApp: App {
   /// The connection to the agent. Connect it and open a session with a quick
   /// start above.
   @State private var connection = ConnectionModel()
+
+  /// The one folder watcher of the process. Give the same watcher to each
+  /// package that watches folders.
+  private let folderWatcher = FolderWatcher()
 
   init() {
     // Loads the bundled grammars now, so that the first code block does not wait.
@@ -268,6 +292,9 @@ struct HostApp: App {
           ContentUnavailableView("No session", systemImage: "bubble.left.and.bubble.right")
         }
       }
+      // Each status line and status bar in the window watches its folder
+      // with the one watcher of the process.
+      .statusLineFolderWatcher(folderWatcher)
     }
   }
 }

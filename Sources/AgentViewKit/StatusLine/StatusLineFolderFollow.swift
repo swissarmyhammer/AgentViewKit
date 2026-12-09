@@ -1,6 +1,7 @@
 import FolderWatch
 import FoundationModelsACPClient
 import SwiftUI
+import os
 
 extension StatusLineDefinition {
   /// The modules that show the data of the working folder that a
@@ -20,7 +21,7 @@ extension StatusLineDefinition {
 }
 
 /// The key of the folder task of a status line or a status bar.
-private struct StatusLineFollow: Equatable {
+struct StatusLineFollow: Equatable {
   /// The folder to follow, or `nil` to follow no folder.
   let folder: String?
 
@@ -32,11 +33,53 @@ private struct StatusLineFollow: Equatable {
   let watcher: ObjectIdentifier?
 }
 
+/// The warning that a status line follows a folder with no watcher: the
+/// host gave no ``FolderWatcher`` to the views. The kit makes no watcher of
+/// its own, so the line does not watch the folder. The process logs the
+/// warning one time (``shared``), in a debug build and in a release build.
+nonisolated final class StatusLineWatcherWarning: Sendable {
+  /// The text of the warning. It names the fix.
+  static let message =
+    "A status line follows a folder with no FolderWatcher in the environment, so it does not watch the folder"
+    + " and reads it only at the end of each turn. Fix: the host gives its FolderWatcher with"
+    + " .statusLineFolderWatcher(_:)."
+
+  /// The warning of the process, to the log of the status line.
+  static let shared = StatusLineWatcherWarning { message in
+    Logger(subsystem: "AgentViewKit", category: "StatusLine").warning("\(message, privacy: .public)")
+  }
+
+  /// Whether the warning is in the log.
+  private let isLogged = OSAllocatedUnfairLock(initialState: false)
+
+  /// Writes the text to the log.
+  private let log: @Sendable (String) -> Void
+
+  /// Makes a warning.
+  ///
+  /// - Parameter log: Writes the text to the log. A test records it.
+  init(log: @escaping @Sendable (String) -> Void) {
+    self.log = log
+  }
+
+  /// Logs the warning if it is not in the log.
+  ///
+  /// - Returns: `true` when this call logged the warning.
+  @discardableResult func warn() -> Bool {
+    let isFirst = isLogged.withLock { isLogged in
+      defer { isLogged = true }
+      return !isLogged
+    }
+    if isFirst { log(Self.message) }
+    return isFirst
+  }
+}
+
 /// Keeps the folder data of a status line or a status bar current (D194
 /// (j)): the model follows the working folder of the session while the
 /// definition shows a module that needs it, and reads the folder again at
 /// the end of each turn.
-private struct StatusLineFolderFollow: ViewModifier {
+struct StatusLineFolderFollow: ViewModifier {
   /// The session.
   let session: SessionModel
 
@@ -46,7 +89,7 @@ private struct StatusLineFolderFollow: ViewModifier {
   /// The definition that the view shows.
   let definition: StatusLineDefinition
 
-  /// The watcher of the host, or `nil` for the watcher of the model.
+  /// The watcher of the host, or `nil` when the host gave none.
   @Environment(\.statusLineFolderWatcher) private var folderWatcher
 
   func body(content: Content) -> some View {
@@ -56,16 +99,35 @@ private struct StatusLineFolderFollow: ViewModifier {
       watcher: folderWatcher.map(ObjectIdentifier.init))
     content
       .task(id: follow) {
-        if let folderWatcher {
-          await model.use(folderWatcher)
-        }
-        await model.follow(follow.folder, ignoreSubmodules: follow.ignoreSubmodules)
+        await Self.start(follow, model: model, hostWatcher: folderWatcher, warning: .shared)
       }
       .onChange(of: session.isRunning) { _, isRunning in
         // The end of each turn reads the folder again (D194 (j)).
         guard !isRunning else { return }
         Task { await model.refresh() }
       }
+  }
+
+  /// Starts the folder task: gives the watcher of the host to the model,
+  /// then follows the folder. A model that a view makes for itself and that
+  /// follows a folder with no watcher of the host logs `warning`, and
+  /// watches no folder: the kit makes no ``FolderWatcher`` of its own.
+  ///
+  /// - Parameters:
+  ///   - follow: The key of the task.
+  ///   - model: The folder data.
+  ///   - hostWatcher: The watcher of the environment, or `nil`.
+  ///   - warning: The warning of a line with no watcher.
+  static func start(
+    _ follow: StatusLineFollow, model: StatusLineModel, hostWatcher: FolderWatcher?,
+    warning: StatusLineWatcherWarning
+  ) async {
+    if let hostWatcher {
+      await model.use(hostWatcher)
+    } else if follow.folder != nil, model.takesHostWatcher, model.folderWatcher == nil {
+      warning.warn()
+    }
+    await model.follow(follow.folder, ignoreSubmodules: follow.ignoreSubmodules)
   }
 }
 
@@ -89,7 +151,12 @@ extension View {
 
 extension EnvironmentValues {
   /// The folder watcher of the host for the status line and the status
-  /// bar, or `nil` for ``StatusLineModel/defaultFolderWatcher``.
+  /// bar, or `nil` when the host gave none.
+  ///
+  /// The default is `nil`: no watch. The kit makes no ``FolderWatcher`` of
+  /// its own. A status line that follows a folder with no watcher reads the
+  /// folder only at the end of each turn, and the process logs one warning
+  /// (``StatusLineWatcherWarning``).
   @Entry public var statusLineFolderWatcher: FolderWatcher? = nil
 }
 
@@ -97,6 +164,11 @@ extension View {
   /// Gives the folder watcher of the host to each status line and status
   /// bar in the view, so that one FSEvents stream watches the folders of
   /// all the packages of the host.
+  ///
+  /// A watched status line needs this modifier. The host makes one
+  /// ``FolderWatcher`` for the process and gives it here and to each other
+  /// package. With no watcher, the line reads the folder only at the end of
+  /// each turn.
   ///
   /// - Parameter watcher: The watcher of the host.
   /// - Returns: The view with the watcher.
