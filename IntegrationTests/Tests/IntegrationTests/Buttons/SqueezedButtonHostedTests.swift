@@ -92,6 +92,8 @@ import Testing
 
     #expect(element.label == action.title)
     #expect(element.hint == action.title)
+    // The Dismiss button shows only its symbol at each width, so its title
+    // is always its label and its tooltip, and not only in a squeezed bar.
     #expect(dismiss.label == "Dismiss")
     #expect(dismiss.hint == "Dismiss")
   }

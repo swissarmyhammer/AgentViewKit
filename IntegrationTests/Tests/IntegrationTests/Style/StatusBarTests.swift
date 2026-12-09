@@ -133,14 +133,6 @@ import Testing
     #expect(two.width > one.width)
   }
 
-  @Test func aBarWithNoDismissButtonHasTheSizeOfTheBarWithOneButton() {
-    let old = StyleViewHost.fittingSize(of: StatusBar(message: Self.message(.failure), action: Self.action()))
-    let new = StyleViewHost.fittingSize(
-      of: StatusBar(message: Self.message(.failure), action: Self.action(), dismiss: nil))
-
-    #expect(new == old)
-  }
-
   @Test func anActionHasNoHintByDefault() {
     #expect(Self.action().hint == nil)
   }

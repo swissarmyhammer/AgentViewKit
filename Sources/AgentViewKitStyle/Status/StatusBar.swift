@@ -47,8 +47,9 @@ import SwiftUI
 /// dismissible, such as a refusal with an Open Models Settings button, gives
 /// the button of the host as its `action` and the Dismiss button as its
 /// `dismiss`. The Dismiss button then stands after the button of the host, in
-/// the same style, and VoiceOver and the keyboard reach it after that button.
-/// Each button has its own identifier and runs its own closure. The bar has no
+/// the same style, and VoiceOver reads it after that button. Each button has
+/// its own identifier, which must not be the identifier of the other button,
+/// and runs its own closure. The bar has no
 /// key of its own, such as Esc, for its buttons: a host that removes the bar
 /// with a key gives that key itself.
 ///
@@ -268,10 +269,18 @@ public struct StatusBar: View {
   ///   - action: The button of the bar, or `nil` for no button.
   ///   - dismiss: The Dismiss button after `action`, or `nil` for none. Make
   ///     it with ``Action/makeDismiss(identifier:perform:)``. It has the same
-  ///     style as `action`.
+  ///     style as `action`. Its identifier must not be the identifier of
+  ///     `action`: a style of the environment can give each button a scope
+  ///     named by its identifier, such as the focus scope
+  ///     `agentControl:<identifier>` of AgentViewKit, and two scopes with one
+  ///     name at one path stop a debug build.
   ///   - identifier: The accessibility identifier of the whole bar, or `nil`
   ///     for none. The ``Message/identifier`` of the message names its text.
   public init(message: Message, action: Action?, dismiss: Action?, identifier: String? = nil) {
+    assert(
+      action?.identifier == nil || action?.identifier != dismiss?.identifier,
+      "The button and the Dismiss button of a status bar have the same identifier \"\(action?.identifier ?? "")\". "
+        + "Give each button its own identifier.")
     self.message = message
     self.action = action
     self.dismiss = dismiss
