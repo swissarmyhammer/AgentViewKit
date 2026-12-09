@@ -174,16 +174,20 @@ import Testing
   ///   - text: The text to type.
   ///   - identifier: The accessibility identifier of the field.
   ///   - harness: The harness that shows the field.
+  ///   - replacingAllText: Whether the typing takes the place of all the text
+  ///     of the field, as in ``type(_:intoFieldWith:in:replacingAllText:sourceLocation:)``.
+  ///     The default is `false`.
   ///   - sourceLocation: The location of the caller, for the failure report.
   /// - Returns: The text view.
   /// - Throws: An issue when the field cannot take or give up the focus.
   @discardableResult
   static func typeAndLeaveByFocusLoss(
     _ text: String, intoFieldWith identifier: String, in harness: HostedViewHarness<some View>,
-    sourceLocation: SourceLocation = #_sourceLocation
+    replacingAllText: Bool = false, sourceLocation: SourceLocation = #_sourceLocation
   ) throws -> NSTextView {
     let textView = try type(
-      text, intoFieldWith: identifier, in: harness, sourceLocation: sourceLocation)
+      text, intoFieldWith: identifier, in: harness, replacingAllText: replacingAllText,
+      sourceLocation: sourceLocation)
     try #require(textView.string == text, sourceLocation: sourceLocation)
     try #require(harness.window.makeFirstResponder(nil), sourceLocation: sourceLocation)
     harness.render()

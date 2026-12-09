@@ -217,9 +217,8 @@ import Testing
     defer { mounted.close() }
     let harness = mounted.harness
 
-    try SingleLineFieldChecks.type(
-      "12", intoFieldWith: ElicitationNumberFieldEditingHostedTests.control, in: harness, replacingAllText: true,
-      thenPress: .escape)
+    try SingleLineFieldChecks.typeAndLeaveByFocusLoss(
+      "12", intoFieldWith: ElicitationNumberFieldEditingHostedTests.control, in: harness, replacingAllText: true)
 
     #expect(Self.errors(of: "count", in: harness)?.label?.contains(Self.aboveMaximumMessage) == true)
   }

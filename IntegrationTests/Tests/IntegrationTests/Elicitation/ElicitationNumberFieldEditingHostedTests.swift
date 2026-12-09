@@ -12,9 +12,10 @@ import Testing
 ///
 /// The text view of the input carries the control identifier of the field and
 /// the title of the field as its label. Typing changes only the text: a
-/// commit (Return, Esc, a focus loss) writes the number when the whole text
-/// is one number of the format of the field, and shows the number again in
-/// that format. Other text keeps the last number. Return then presses Submit
+/// commit (Return, a focus loss) writes the number when the whole text is
+/// one number of the format of the field, and shows the number again in that
+/// format. Other text keeps the last number. Esc (Cancel Edit) puts back the
+/// text of the focus-in. Return then presses Submit
 /// when the form is complete, after the number is written.
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationNumberFieldEditingHostedTests {
   /// The control identifier of the `count` field.
@@ -82,7 +83,7 @@ import Testing
   /// input shows that number again.
   @Test(arguments: ["4x", "x"])
   func textThatIsNotANumberKeepsTheLastNumberAndShowsItAgain(text: String) async throws {
-    try await Self.expectEscapeCommit(of: text, writesAndShows: Self.defaultCount)
+    try await Self.expectFocusLossCommit(of: text, writesAndShows: Self.defaultCount)
   }
 
   /// An `integer` field reads its text with an integer format: Foundation's
@@ -90,7 +91,7 @@ import Testing
   /// and shows that whole number. A number format would read 2.5, and the
   /// whole-number write of the field would round it to 3.
   @Test func aFractionInAnIntegerFieldCommitsItsWholePart() async throws {
-    try await Self.expectEscapeCommit(of: "2.5", writesAndShows: "2")
+    try await Self.expectFocusLossCommit(of: "2.5", writesAndShows: "2")
   }
 
   /// `edit.undo` of the window, the command of ⌘Z, takes the typing out of
@@ -132,8 +133,8 @@ import Testing
   }
 
   /// Types `text` in place of the default of a form with the one optional
-  /// field `count` (``countWithDefaultParams``), commits it with Esc, and
-  /// expects that the input shows `number`, and that Submit then sends
+  /// field `count` (``countWithDefaultParams``), commits it with a focus
+  /// loss, and expects that the input shows `number`, and that Submit then sends
   /// `number` as the answer.
   ///
   /// - Parameters:
@@ -142,16 +143,16 @@ import Testing
   ///     as the JSON text of the answer.
   ///   - sourceLocation: The location of the caller, for the failure report.
   /// - Throws: The error of the transport, or an issue when the field cannot
-  ///   take the typing or the Esc.
-  static func expectEscapeCommit(
+  ///   take the typing or give up the focus.
+  static func expectFocusLossCommit(
     of text: String, writesAndShows number: String, sourceLocation: SourceLocation = #_sourceLocation
   ) async throws {
     let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.countWithDefaultParams)
     defer { mounted.form.close() }
 
-    let textView = try SingleLineFieldChecks.type(
+    let textView = try SingleLineFieldChecks.typeAndLeaveByFocusLoss(
       text, intoFieldWith: Self.control, in: mounted.form.harness, replacingAllText: true,
-      thenPress: .escape, sourceLocation: sourceLocation)
+      sourceLocation: sourceLocation)
 
     #expect(textView.string == number, sourceLocation: sourceLocation)
     try mounted.form.harness.perform(.press, on: ElicitationView.submitIdentifier)
