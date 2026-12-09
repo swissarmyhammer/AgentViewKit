@@ -10,8 +10,11 @@ import Testing
 
 /// The window of one test: an ``AgentRowList`` of two rows that open, under
 /// the key router of a host (`.commandKeyRouting()`) and a command system.
-/// A key handler of the host around the router, at the root of the window,
-/// records each key that the router does not use.
+/// A key handler of the host INSIDE the router records each key that the
+/// router does not use. SwiftUI calls the `.onKeyPress` handlers from the
+/// root down (EditorKit 85802faf, the key order of `commandKeyRouting()`):
+/// a handler outside the router sees every key first, so only a handler
+/// inside it shows that a key went on past the router.
 /// `HostedViewHarness.sendKey(_:modifiers:)` sends a key through the
 /// application, which makes the window key.
 @MainActor private struct DeclineBed {
@@ -32,7 +35,7 @@ import Testing
   let opened: ReportRecorder<String>
 
   /// The characters of each key that reaches the key handler of the host
-  /// around the router, in order.
+  /// inside the router, in order: each key that the router did not use.
   let passedKeys: ReportRecorder<String>
 
   /// The runs of the declining command.
@@ -57,11 +60,11 @@ import Testing
     } row: { id in
       Text(id)
     }
-    .commandKeyRouting()
     .onKeyPress(phases: .down) { press in
       reportPassedKey(press.characters)
       return .ignored
     }
+    .commandKeyRouting()
     .commandSystem(system)
     harness = HostedViewHarness(AnyView(list), size: HostedViewHarness<AnyView>.defaultSize)
     await RunLoopBlockFence.afterPendingBlocks()
@@ -110,6 +113,8 @@ import Testing
 
     #expect(bed.declines.runs.map(\.id) == [DeclineBed.declinerID])
     #expect(bed.opened.values == [DeclineBed.ids[1]])
+    // The router used Return, so the handler inside it never saw the key.
+    #expect(bed.passedKeys.values.isEmpty)
   }
 
   @Test func aKeyThatEveryCommandDeclinesGoesOnToTheHost() async throws {
