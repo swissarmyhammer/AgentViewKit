@@ -48,4 +48,13 @@ import Testing
 
     #expect(command.secrecy == .credential)
   }
+
+  /// The input and the output of a tool can hold a credential, so the two
+  /// JSON rows of a tool call have EditorKit's `credential` secrecy.
+  @Test(arguments: ["raw-input", "raw-output"]) func theJSONRowsOfAToolCallAreCredentials(key: String) throws {
+    let fields = ToolCallEntry.inspection.groups.flatMap(\.fields)
+    let row = try #require(fields.first { $0.key == key })
+
+    #expect(row.secrecy == .credential)
+  }
 }

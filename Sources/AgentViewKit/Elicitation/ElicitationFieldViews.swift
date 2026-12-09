@@ -220,20 +220,41 @@ public struct ElicitationTextField: View {
     self.suppliedModel = model
   }
 
-  /// The secrecy of the answer of a field: EditorKit's `secret` for a
-  /// sensitive answer (``ElicitationFieldContext/isSensitive``), and `plain`
-  /// for each other answer.
+  /// The secrecy of the answer of a field
+  /// (``secrecy(key:isSensitive:)`` with the property name of the field).
   ///
   /// - Parameter context: The context of the field.
   /// - Returns: The secrecy of the model of the field.
   public static func secrecy(of context: ElicitationFieldContext) -> EditorSecrecy {
-    context.isSensitive ? .secret : .plain
+    secrecy(key: context.schema.name, isSensitive: context.isSensitive)
+  }
+
+  /// The secrecy of the answer of a field:
+  ///
+  /// - EditorKit's `secret` for a sensitive answer
+  ///   (``ElicitationFieldContext/isSensitive``): the field shows bullets.
+  /// - EditorKit's `credential` when the request is not sensitive, but the
+  ///   key names a secret (``ElicitationSecretKey/namesSecret(_:)``), such as
+  ///   `apiKey` or `password`: the field shows the answer, but no undo
+  ///   entry, cancel entry or log holds it.
+  /// - `plain` for each other answer.
+  ///
+  /// - Parameters:
+  ///   - key: The property name of the field in the schema of the request.
+  ///   - isSensitive: Whether the request is sensitive.
+  /// - Returns: The secrecy of the model of the field.
+  public static func secrecy(key: String, isSensitive: Bool) -> EditorSecrecy {
+    if isSensitive { return .secret }
+    return ElicitationSecretKey.namesSecret(key) ? .credential : .plain
   }
 
   /// Makes the model that the view keeps when the host gives no model: a
   /// model with the secrecy of the answer (``secrecy(of:)``).
   ///
-  /// The model of a sensitive answer is EditorKit's secret model. Both the
+  /// The model of an answer whose key names a secret is EditorKit's
+  /// credential model: the field shows the answer, but no undo entry, cancel
+  /// entry or log holds it. The model of a sensitive answer is EditorKit's
+  /// secret model. Both the
   /// one-line `SingleLineField` and the multi-line `EditorView` show a bullet
   /// for each character, and the text never enters the text storage of the
   /// text view. No undo entry and no cancel entry holds the answer, so ⌘Z

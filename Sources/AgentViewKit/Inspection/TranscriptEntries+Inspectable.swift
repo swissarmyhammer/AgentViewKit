@@ -184,6 +184,10 @@ extension ToolCallEntry: InspectableClientModel {
   /// two groups have a JSON row, the row has the identifier `id`, and the
   /// scheme id of the row does not come from its label.
   ///
+  /// The row shows the JSON, with EditorKit's `credential` secrecy: the
+  /// input or the output of a tool can hold a credential, so no undo entry,
+  /// cancel entry or log holds the text of the row.
+  ///
   /// - Parameters:
   ///   - id: The field part of the scheme id of the row, such as
   ///     `raw-input`. It never follows the locale.
@@ -196,6 +200,8 @@ extension ToolCallEntry: InspectableClientModel {
       json(entry.model).map(InspectionPreview.json)
     }
     .identifier(id)
+    // The input and the output of a tool can hold a credential, such as a token in an argument.
+    .secrecy(.credential)
   }
 }
 

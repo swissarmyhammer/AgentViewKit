@@ -49,16 +49,65 @@ import Testing
     #expect(try #require(model.pendingElicitations.first).isSensitive == false)
   }
 
-  /// The context of the `apiKey` text field of a request.
+  /// The property names of the text fields of the name check: keys that
+  /// name a secret by EditorKit's word rule, and keys that do not.
+  nonisolated static let fieldKeys = [
+    "apiKey", "APIKey", "password", "authTokens", "client_secret", "sshKeys", "name", "email", "keyboard",
+    "monkey", "tokenizer", "notes", "x2Token", "secretive",
+  ]
+
+  /// The context of a text field of a request.
   ///
   /// - Parameters:
+  ///   - name: The property name of the field.
   ///   - isSensitive: Whether the request is sensitive.
   ///   - box: The answer of the field.
   /// - Returns: The context.
-  static func apiKeyContext(isSensitive: Bool, box: AnswerBox = AnswerBox()) -> ElicitationFieldContext {
+  static func context(
+    name: String, isSensitive: Bool, box: AnswerBox = AnswerBox()
+  ) -> ElicitationFieldContext {
     ElicitationFieldContext(
-      schema: ElicitationTestFields.field(ElicitationTestFields.text(), name: "apiKey"), value: box.binding,
+      schema: ElicitationTestFields.field(ElicitationTestFields.text(), name: name), value: box.binding,
       validation: .satisfied, isSensitive: isSensitive)
+  }
+
+  /// The context of the `apiKey` text field of a request.
+  ///
+  /// - Parameter isSensitive: Whether the request is sensitive.
+  /// - Returns: The context.
+  static func apiKeyContext(isSensitive: Bool) -> ElicitationFieldContext {
+    context(name: "apiKey", isSensitive: isSensitive)
+  }
+
+  /// The name check of EditorKit passes for each text field, sensitive or
+  /// not: a field whose key names a secret has a marking.
+  @Test(arguments: [true, false]) func eachTextFieldWhoseKeyNamesASecretIsMarked(isSensitive: Bool) {
+    let fields = Self.fieldKeys.map { key in
+      let model = ElicitationTextField.makeModel(text: "", context: Self.context(name: key, isSensitive: isSensitive))
+      return (key: key, secrecy: model.secrecy)
+    }
+
+    SecretFieldNames.expectMarked(fields)
+  }
+
+  /// The rule of the kit is the word rule of EditorKit.
+  @Test(arguments: fieldKeys) func theKeyRuleOfTheKitIsTheWordRuleOfEditorKit(key: String) {
+    #expect(ElicitationSecretKey.namesSecret(key) == SecretFieldNames.namesSecret(key))
+  }
+
+  /// A key that names a secret, in a request that is not sensitive, gives a
+  /// credential: the field shows the answer, but keeps no undo history.
+  @Test func aKeyThatNamesASecretGivesACredentialWhenTheRequestIsNotSensitive() {
+    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: false))
+
+    #expect(ElicitationTextField.secrecy(key: "apiKey", isSensitive: false) == .credential)
+    #expect(model.secrecy == .credential)
+    model.replaceAll(Self.secret, origin: .user)
+    model.finalizeUndoGroup()
+    #expect(!model.canUndo)
+    var dumped = ""
+    dump(model, to: &dumped)
+    #expect(!dumped.contains(Self.secret))
   }
 
   @Test func theModelOfASensitiveAnswerIsASecret() {
@@ -73,7 +122,7 @@ import Testing
   }
 
   @Test func theModelOfAnAnswerThatIsNotSensitiveIsPlain() {
-    let context = Self.apiKeyContext(isSensitive: false)
+    let context = Self.context(name: "name", isSensitive: false)
     let model = ElicitationTextField.makeModel(text: "", context: context)
 
     #expect(ElicitationTextField.secrecy(of: context) == .plain)
@@ -114,10 +163,10 @@ import Testing
     #expect(!String(reflecting: model).contains(Self.secret))
   }
 
-  /// A field that is not sensitive keeps its undo history, so the checks of
-  /// the secret field above can fail.
+  /// A field that is not sensitive, and whose key names no secret, keeps its
+  /// undo history, so the checks of the marked fields above can fail.
   @Test func anAnswerThatIsNotSensitiveKeepsItsUndoHistory() {
-    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: false))
+    let model = ElicitationTextField.makeModel(text: "", context: Self.context(name: "name", isSensitive: false))
 
     model.replaceAll("text", origin: .user)
     model.finalizeUndoGroup()
