@@ -210,6 +210,19 @@ that the first code block does not wait for the grammars to load. Put a
 connection request, such as a sign-in form of `auth/login`, show. Add the
 typed modifiers for the item kinds that your app shows in its own way.
 
+Esc and Return on a request card are keymap commands (migration: the cards
+have no `.onExitCommand` and no `.keyboardShortcut(.defaultAction)`). A host
+that shows `PermissionView`, `ElicitationView`, `ElicitationURLConsentView`
+or a `RequestDeck` needs three things in the window for these keys: an
+EditorKit command system (`.commandSystem(_:)`), the agent command scope of
+the session around the deck (`.agentCommandScope(session:)`, or an
+`AgentThreadView` that holds the deck in its composer slot), and the key
+router (`.commandKeyRouting()`). In the agent command scope, the deck gives
+each card its own scope (`agentRequest:<id>`, `agentElicitation:<id>`). Esc
+is Cancel (`edit.cancel`) of the card, and Return is Submit Answer
+(`agent.submitElicitation`) of a complete form. A card out of the scope of
+its own card binds no key, and its buttons stay.
+
 ```swift
 import AgentViewKit
 import FoundationModelsACPClient

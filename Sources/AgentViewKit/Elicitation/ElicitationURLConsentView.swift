@@ -46,8 +46,12 @@ import os
 ///
 /// Before the press, the card shows Cancel, Decline, and Open in Browser.
 /// Cancel and Esc call `cancelElicitation(_:)`. Esc is Cancel of the keymap
-/// (`edit.cancel`), which the card binds at its scope with
-/// `.cancelCommand(isActive:_:)`. In the waiting state, the card
+/// (`edit.cancel`), which the card binds at the scope of the card
+/// (`agentElicitation:<id>`, the item scope that the ``RequestDeck`` gives
+/// the card in an agent command scope), with Decline Request
+/// (`agent.declineElicitation`) before the press. Out of that scope, or with
+/// no command system and no key router in the window, Esc binds nothing. In
+/// the waiting state, the card
 /// shows Cancel and Retry. Retry opens the browser again, and it does not
 /// send a second answer. In the waiting state, Cancel and Esc stop the
 /// browser session of the card and call `stopWaiting(_:)`, which sends
@@ -212,8 +216,13 @@ public struct ElicitationURLConsentView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
     // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
-    // card. The card is on screen only while its request is pending.
-    .cancelCommand(didPressEscape)
+    // card, and only there. The card is on screen only while its request is
+    // pending.
+    .elicitationCommands(
+      card: AgentScopeKind.elicitation(request.id),
+      ElicitationCommandBlocks(
+        cancel: didPressEscape, canDecline: { phase == .idle },
+        decline: { owner.declineElicitation(request.id) }))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.identifier)
     .accessibilityFocusTarget(Self.identifier)

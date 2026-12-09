@@ -27,8 +27,11 @@ import Testing
   /// elicitation. The permission requests take the next ids.
   static let firstRequestID = RequestDeckHostedTests.firstRequestID
 
-  /// Shows the deck of a session with `announcer` and `reporter`, and with
-  /// no command scope, so that the keys go to the cards.
+  /// Shows the deck of a session with `announcer` and `reporter` in the
+  /// agent command scope of the session, under a command system and the key
+  /// router of the window, as ``RequestCardKeysHostedTests/mount(_:system:)``
+  /// does. Each card has its own scope, so Esc goes key → keymap → Cancel
+  /// (`edit.cancel`) of the card that has the focus.
   ///
   /// - Parameters:
   ///   - session: The scripted session.
@@ -39,13 +42,18 @@ import Testing
     of session: ScriptedSession, announcer: RecordingAnnouncer = RecordingAnnouncer(),
     reporter: RecordingFocusReporter = RecordingFocusReporter()
   ) -> HostedViewHarness<some View> {
+    let system = CommandSystem()
     let harness = HostedViewHarness(size: size) {
       VStack {
         RequestDeck(session: session.model)
         Spacer()
       }
+      .agentCommandScope(session: session.model)
+      .environment(\.sessionModel, session.model)
       .environment(\.announcer, announcer)
       .environment(\.focusReporter, reporter)
+      .commandKeyRouting()
+      .commandSystem(system)
       .transaction { $0.disablesAnimations = true }
     }
     harness.render()

@@ -28,14 +28,16 @@ import SwiftUI
 /// names the agent, the layout slot shows the fields, and the footer slot
 /// shows Submit, Decline, and Cancel. Submit is disabled until
 /// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`. The form
-/// binds two keymap commands at the scope of its card
-/// (`elicitationCommands(canSubmit:submit:cancel:)`): Esc is Cancel
+/// binds its keymap commands at the scope of its card, the item scope
+/// `agentElicitation:<id>` that the ``RequestDeck`` gives the card in an
+/// agent command scope (`elicitationCommands(card:_:)`): Esc is Cancel
 /// (`edit.cancel`), which cancels the elicitation, and Return is Submit
 /// Answer (`agent.submitElicitation`), which sends the answers while the form
-/// is complete. A text input in the form keeps the text meaning of each key:
-/// Return in a multi-line input makes a new line. With no command scope or no
-/// command system around the form, the two keys bind nothing, and the
-/// buttons stay. Each answer goes to the reply method of the
+/// is complete. Decline Request (`agent.declineElicitation`) has no key. A
+/// text input in the form keeps the text meaning of each key: Return in a
+/// multi-line input makes a new line. Out of the scope of the card, or with
+/// no command system and no key router (`.commandKeyRouting()`) in the
+/// window, the keys bind nothing, and the buttons stay. Each answer goes to the reply method of the
 /// ``PendingElicitationOwner`` that holds the elicitation:
 /// `acceptElicitation(_:content:)` with the answers as ACP JSON,
 /// `declineElicitation(_:)` or `cancelElicitation(_:)`. The owner removes the
@@ -203,9 +205,11 @@ public struct ElicitationView: View {
     // Esc and Return are keys of the keymap: Cancel (`edit.cancel`) and
     // Submit Answer (`agent.submitElicitation`) at the scope of the card.
     .elicitationCommands(
-      canSubmit: { ElicitationValidator.isComplete(values: values, schemas: fields) },
-      submit: submit,
-      cancel: { owner.cancelElicitation(request.id) })
+      card: AgentScopeKind.elicitation(request.id),
+      ElicitationCommandBlocks(
+        cancel: { owner.cancelElicitation(request.id) }, canDecline: { true },
+        decline: { owner.declineElicitation(request.id) },
+        canSubmit: { ElicitationValidator.isComplete(values: values, schemas: fields) }, submit: submit))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.formIdentifier)
     .accessibilityFocusTarget(Self.formIdentifier)

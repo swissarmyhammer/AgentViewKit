@@ -1,4 +1,5 @@
 import AgentViewKitDemoSupport
+import AgentViewKitStyle
 import AgentViewKitTestSupport
 import AppKit
 import EditorCommands
@@ -58,12 +59,17 @@ import Testing
   /// - Parameters:
   ///   - session: The scripted session.
   ///   - system: The command system of the window.
+  ///   - focus: The probe that gets the focused path of the window, the path
+  ///     that the menu bar reads (`@FocusedValue(\.commandPath)`).
   /// - Returns: The harness.
-  static func mount(_ session: ScriptedSession, system: CommandSystem) -> HostedViewHarness<some View> {
+  static func mount(
+    _ session: ScriptedSession, system: CommandSystem, focus: FocusedPathProbe = FocusedPathProbe()
+  ) -> HostedViewHarness<some View> {
     let harness = HostedViewHarness(size: AgentCommandScopeHostedTests.windowSize) {
       VStack {
         AgentThreadView(session: session.model, connection: session.connection)
         RequestDeck(session: session.model)
+        FocusedPathReader(probe: focus)
       }
       .accessibilityFocusScope()
       .agentCommandScope(session: session.model)
@@ -111,6 +117,40 @@ import Testing
     return pending
   }
 
+  /// The response frames that the agent received for the request
+  /// ``requestID``.
+  ///
+  /// - Parameter session: The scripted session.
+  /// - Returns: The frames, in arrival order.
+  static func responses(in session: ScriptedSession, to id: Int = requestID) -> [JSONValue] {
+    session.agent.received.filter { $0["method"] == nil && $0["id"] == .number(Double(id)) }
+  }
+
+  /// Gives the first responder to the text view of the field named `name`,
+  /// and types `text` into it.
+  ///
+  /// - Parameters:
+  ///   - text: The text to type, or `nil` to type nothing.
+  ///   - name: The property name of the field.
+  ///   - harness: The harness that shows the deck.
+  /// - Returns: The text view.
+  /// - Throws: An issue when no text view carries the control identifier of
+  ///   the field, or it cannot take the first responder.
+  static func focusField(
+    _ name: String, typing text: String? = nil, in harness: HostedViewHarness<some View>
+  ) throws -> NSTextView {
+    let textView = try SingleLineFieldChecks.textView(
+      identifier: ElicitationFieldView.controlIdentifier(for: name), in: harness)
+    try #require(harness.window.makeFirstResponder(textView))
+    harness.render()
+    if let text {
+      harness.type(text)
+      harness.render()
+      try #require(textView.string == text)
+    }
+    return textView
+  }
+
   // MARK: - Esc
 
   /// A production change that fails this test: the permission card binds no
@@ -148,6 +188,108 @@ import Testing
 
     let result = try await session.resultOfAnsweredElicitation(ofRequest: Self.requestID)
     #expect(result == (try JSONValue(json: #"{"action": "cancel"}"#)))
+  }
+
+  /// A production change that fails this test: Esc in a one-line field with
+  /// an open edit reaches Cancel of the card, so it cancels the elicitation
+  /// in place of Cancel Edit of the field.
+  @Test func escapeWithAnOpenFieldEditKeepsTheCard() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session, system: system)
+    defer { harness.close() }
+    let pending = try await Self.receiveElicitation(
+      ElicitationFieldErrorsHostedTests.requiredNameParams, in: session, rendering: harness)
+    _ = try Self.focusField("name", typing: Self.name, in: harness)
+
+    try harness.sendKey(.escape)
+    harness.render()
+
+    #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
+    #expect(Self.responses(in: session).isEmpty)
+  }
+
+  /// A production change that fails this test: each card binds Cancel at one
+  /// shared path, so Esc on the focused form card cancels the other card.
+  @Test func withTwoCardsEscapeCancelsOnlyTheFocusedFormCard() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session, system: system)
+    defer { harness.close() }
+    let permissionID = Self.requestID + 1
+    _ = try await session.sendPermissionRequest(id: permissionID, rendering: harness)
+    let pending = try await Self.receiveElicitation(
+      ElicitationFieldErrorsHostedTests.requiredNameParams, in: session, rendering: harness)
+    try harness.perform(.press, on: RequestDeck.nextIdentifier)
+    harness.render()
+    try #require(session.model.frontRequestID == pending.id)
+    try Self.focusCard(AgentScopeKind.elicitation(pending.id), of: session, system: system, in: harness)
+
+    try harness.sendKey(.escape)
+
+    let result = try await session.resultOfAnsweredElicitation(ofRequest: Self.requestID)
+    #expect(result == (try JSONValue(json: #"{"action": "cancel"}"#)))
+    #expect(session.model.pendingPermissions.count == 1)
+    #expect(Self.responses(in: session, to: permissionID).isEmpty)
+  }
+
+  // MARK: - Host scope
+
+  /// A production change that fails this test: a card in a host scope that
+  /// is not the scope of the card binds Cancel or Submit Answer at the path
+  /// of the host. Then the last card takes the keys of each other card, and
+  /// the Cancel of the host goes away.
+  @Test func cardsInAHostScopeBindNothingAndKeepTheCancelOfTheHost() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let hostCancels = HostCancelCount()
+    let permission = try await session.receivePermissionRequest(
+      id: Self.requestID + 1, params: PermissionViewHostedTests.makeParams())
+    let elicitation = try await session.receiveElicitation(id: Self.requestID, params: Self.completeParams)
+    let harness = HostedViewHarness(size: AgentCommandScopeHostedTests.windowSize) {
+      VStack {
+        PermissionView(request: permission, session: session.model)
+        ElicitationView(request: elicitation, owner: session.model)
+      }
+      .cancelCommand { hostCancels.count += 1 }
+      .commandScope(segment: SingleLineFieldChecks.hostSegment)
+      .commandKeyRouting()
+      .commandSystem(system)
+      .transaction { $0.disablesAnimations = true }
+    }
+    defer { harness.close() }
+    harness.render()
+    let host = SingleLineFieldChecks.hostPath
+
+    let ranHostCancel = system.registry.perform(.cancel, at: host)
+    harness.render()
+
+    #expect(ranHostCancel)
+    #expect(hostCancels.count == 1)
+    #expect(!system.registry.availability(of: .submitElicitation, at: host).isAvailable)
+    #expect(session.model.pendingPermissions.count == 1)
+    #expect(session.model.pendingElicitations.count == 1)
+  }
+
+  // MARK: - Context menu
+
+  /// A production change that fails this test: the scope of an elicitation
+  /// card shows no row in its context menu.
+  @Test func theContextMenuOfAnElicitationCardShowsItsCommands() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session, system: system)
+    defer { harness.close() }
+    let pending = try await Self.receiveElicitation(Self.completeParams, in: session, rendering: harness)
+    let card = AgentCommandScopeHostedTests.path(of: AgentScopeKind.elicitation(pending.id), in: session.model)
+
+    let ids = system.registry.contextMenuMirror(at: card, unavailable: .agentItem).map(\.id)
+
+    #expect(ids == [.submitElicitation, .declineElicitation])
   }
 
   // MARK: - Return
@@ -213,5 +355,103 @@ import Testing
     #expect(textView.string.replacingOccurrences(of: "\n", with: "") == Self.note)
     #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
     #expect(session.agent.response(to: Double(Self.requestID)) == nil)
+  }
+
+  /// A production change that fails this test: Return in a one-line field
+  /// of the deck runs both Commit Edit of the field and Submit Answer of the
+  /// card, so the agent gets two answers, or none.
+  @Test func returnInAOneLineFieldSubmitsTheFormOnce() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session, system: system)
+    defer { harness.close() }
+    _ = try await Self.receiveElicitation(
+      ElicitationFieldErrorsHostedTests.requiredNameParams, in: session, rendering: harness)
+    _ = try Self.focusField("name", typing: Self.name, in: harness)
+
+    try harness.sendKey(.return)
+    harness.render()
+
+    let result = try await session.resultOfAnsweredElicitation(ofRequest: Self.requestID)
+    #expect(result == (try JSONValue(json: #"{"action": "accept", "content": {"name": "\#(Self.name)"}}"#)))
+    #expect(Self.responses(in: session).count == 1)
+  }
+
+  /// Return in a multi-line answer of a complete form, with the Session menu
+  /// of the command system in the menu bar of the application, built at the
+  /// focused path of the window, as `EditorMenuCommands` builds it. The key
+  /// press goes through the application, as a real key press does, so the
+  /// menu bar sees it before the text view.
+  ///
+  /// A production change that fails this test: the menu bar takes Return
+  /// before the text view, so Return in the answer submits the form.
+  @Test func returnInAMultiLineAnswerWithTheMenuBarInsertsANewLine() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let focus = FocusedPathProbe()
+    let harness = Self.mount(session, system: system, focus: focus)
+    defer { harness.close() }
+    let pending = try await Self.receiveElicitation(Self.noteParams, in: session, rendering: harness)
+    let textView = try Self.focusField("note", in: harness)
+    try #require(textView.string == Self.note)
+    let focusedPath = try #require(focus.path)
+    let mirror = NSMenuMirror(system: system, menuPath: .session) { focusedPath }
+    let sessionMenu = NSMenu(title: MenuPath.session.rawValue)
+    sessionMenu.delegate = mirror
+    mirror.menuNeedsUpdate(sessionMenu)
+    try #require(sessionMenu.items.contains { $0.title == "Submit Answer" })
+    let mainMenu = NSMenu(title: "Main")
+    let sessionItem = NSMenuItem(title: MenuPath.session.rawValue, action: nil, keyEquivalent: "")
+    sessionItem.submenu = sessionMenu
+    mainMenu.addItem(sessionItem)
+    let savedMenu = NSApplication.shared.mainMenu
+    NSApplication.shared.mainMenu = mainMenu
+    defer { NSApplication.shared.mainMenu = savedMenu }
+
+    try pressKeyThroughApplication(
+      HostedKey.returnCharacters, keyCode: HostedKey.returnKeyCode, in: harness.window)
+    harness.render()
+
+    #expect(textView.string.contains("\n"))
+    #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
+    #expect(Self.responses(in: session).isEmpty)
+    withExtendedLifetime(mirror) {}
+  }
+}
+
+/// The count of the runs of the Cancel of a host scope.
+@MainActor final class HostCancelCount {
+  /// The number of runs.
+  var count = 0
+}
+
+/// The focused path of a window, as the menu bar reads it.
+@MainActor final class FocusedPathProbe {
+  /// The path of the focused command scope, or `nil` when no scope has the
+  /// focus.
+  var path: FocusPath?
+
+  /// Keeps the newest focused path.
+  ///
+  /// - Parameter path: The focused path, or `nil`.
+  func record(_ path: FocusPath?) {
+    self.path = path
+  }
+}
+
+/// A view with no size that writes the focused path of its window
+/// (`@FocusedValue(\.commandPath)`) to its probe.
+private struct FocusedPathReader: View {
+  /// The probe that gets the path.
+  let probe: FocusedPathProbe
+
+  /// The path of the focused command scope of the window.
+  @FocusedValue(\.commandPath) private var focusedPath
+
+  var body: some View {
+    let _ = probe.record(focusedPath)
+    Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
   }
 }

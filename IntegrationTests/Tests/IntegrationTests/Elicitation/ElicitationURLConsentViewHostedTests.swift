@@ -159,10 +159,10 @@ import Testing
   }
 
   /// Gets the URL mode elicitation of ``makeParams(url:)`` from the agent and
-  /// shows its card in the root command scope
-  /// ``SingleLineFieldChecks/hostSegment`` of `system`, under the key router
-  /// of the window (`.commandKeyRouting()`), with the focus in that scope.
-  /// Esc goes key → keymap → Cancel (`edit.cancel`) of the card.
+  /// shows its card in its own root command scope
+  /// (`agentElicitation:<id>`) of `system`, under the key router of the
+  /// window (`.commandKeyRouting()`), with the focus in that scope. Esc goes
+  /// key → keymap → Cancel (`edit.cancel`) of the card.
   ///
   /// - Parameter system: The command system of the window.
   /// - Returns: The mounted card.
@@ -172,11 +172,11 @@ import Testing
     let session = try await ScriptedSession.open()
     let pending = try await session.receiveElicitation(id: agentRequestID, params: makeParams())
     let card = ElicitationURLConsentView(request: pending, owner: session.model)
-      .commandScope(segment: SingleLineFieldChecks.hostSegment)
+      .commandScope(segment: AgentScopeKind.elicitation(pending.id))
       .commandKeyRouting()
       .commandSystem(system)
     let mounted = mount(card, of: session, size: cardSize)
-    try #require(system.geometry.requestFocus(at: SingleLineFieldChecks.hostPath))
+    try #require(system.geometry.requestFocus(at: .root(AgentScopeKind.elicitation(pending.id))))
     mounted.harness.render()
     return mounted
   }

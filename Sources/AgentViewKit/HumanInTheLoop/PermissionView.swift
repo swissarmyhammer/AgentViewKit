@@ -51,8 +51,10 @@ import SwiftUI
 /// Cancel of the keymap (`edit.cancel`): the card binds it at the scope of
 /// the card with `.cancelCommand(isActive:_:)`, and the command calls
 /// `cancelPermission(_:)`. Thus Esc cancels the request only while the focus
-/// is in the scope of the card. With no command scope or no command system
-/// around the card, Esc binds nothing.
+/// is in the scope of the card. The scope of the card is the item scope
+/// `agentRequest:<id>` that the ``RequestDeck`` gives the card in an agent
+/// command scope. Out of that scope, or with no command system and no key
+/// router (`.commandKeyRouting()`) in the window, Esc binds nothing.
 ///
 /// The "switch to auto" button selects the `allow_once` option, then sets the
 /// mode option to ``PermissionPresentation/autoModeValue``. This is the order
@@ -198,8 +200,11 @@ public struct PermissionView: View {
     .requestCardOwnSurface { $0.inlineEdge(radius: edgeRadius) }
     .requestCardFocus(takesDefaultFocus: true)
     // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
-    // card. The card is on screen only while its request is pending.
-    .cancelCommand { session.startCancelPermission(request.id) }
+    // card, and only there. The card is on screen only while its request is
+    // pending.
+    .requestCardCancelCommand(card: AgentScopeKind.request(request.id)) {
+      session.startCancelPermission(request.id)
+    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(request.request.title)
     .accessibilityIdentifier(Self.identifier)

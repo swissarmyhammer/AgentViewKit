@@ -341,7 +341,10 @@ struct ACPTabView: View, DemoStartingTab {
   ///
   /// The deck shows the request-scoped elicitations of the connection model,
   /// such as a sign-in form of `auth/login`. It takes no space while no
-  /// question waits.
+  /// question waits. While a session is selected, the deck is in the agent
+  /// command scope of the session, so each card has its own scope, where Esc
+  /// and Return bind. With no selected session, the deck has no agent command
+  /// scope, and its cards bind no keys: the buttons stay.
   private var detail: some View {
     VStack(spacing: 0) {
       if let agent {
@@ -349,6 +352,13 @@ struct ACPTabView: View, DemoStartingTab {
       }
       detailContent
     }
+    .agentCommandScope(ifSession: selectedSession)
+  }
+
+  /// The selected session of the running agent, or `nil`.
+  private var selectedSession: SessionModel? {
+    guard case .started(.running(_, let session)) = phase else { return nil }
+    return session
   }
 
   /// The selected session, the sign-in card, or the state of the start.

@@ -268,10 +268,13 @@ struct GalleryTabView: View, DemoStartingTab {
       case .opened(let opened):
         // The deck of the connection shows the request-scoped elicitations,
         // such as a sign-in form. It takes no space while no question waits.
+        // The deck is in the agent command scope of the session, so each card
+        // has its own scope, where Esc and Return bind.
         VStack(spacing: 0) {
           RequestDeck(connection: opened.connection)
           SessionThreadColumn(session: opened.session, connection: opened.connection) {}
         }
+        .agentCommandScope(session: opened.session)
       case .failed(let error):
         DemoFailureLabel(error: error, identifier: Self.stateFailureIdentifier)
       case .empty:

@@ -39,3 +39,19 @@ struct SessionThreadColumn<Composer: View>: View {
     .id(ObjectIdentifier(session))
   }
 }
+
+extension View {
+  /// Puts this view in the agent command scope of `session`, or leaves it as
+  /// it is when `session` is `nil`.
+  ///
+  /// - Parameter session: The session model of the scope, or `nil` for no
+  ///   scope.
+  /// - Returns: The view.
+  @ViewBuilder func agentCommandScope(ifSession session: SessionModel?) -> some View {
+    if let session {
+      agentCommandScope(session: session)
+    } else {
+      self
+    }
+  }
+}

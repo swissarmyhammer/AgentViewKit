@@ -766,6 +766,16 @@
         }
       }
     },
+    "Decline Request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decline Request"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "en" : {
@@ -3324,6 +3334,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The reasoning was too long"
+          }
+        }
+      }
+    },
+    "The request cannot be declined now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request cannot be declined now."
           }
         }
       }

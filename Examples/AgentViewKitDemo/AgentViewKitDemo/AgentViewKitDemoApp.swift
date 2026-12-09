@@ -36,6 +36,10 @@ struct AgentViewKitDemoApp: App {
         // Every color of the kit views comes from this EditorKit theme. A
         // host can give an imported Zed or VS Code theme here.
         .editorTheme(.system)
+        // The key router of the window: each key that is not a typed
+        // character goes key → keymap → command, such as Esc (Cancel) and
+        // Return (Submit Answer) on a request card.
+        .commandKeyRouting()
         .commandSystem(commands)
     }
     // With no placement, a new window takes the ideal size of its content,
