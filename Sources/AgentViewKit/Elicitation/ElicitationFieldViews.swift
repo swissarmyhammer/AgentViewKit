@@ -207,10 +207,12 @@ public struct ElicitationTextField: View {
   /// The view changes the text of `model` to the answer of the binding, and
   /// writes each edit of `model` to the binding.
   ///
-  /// The field shows `model` with the secrecy of `model`. For a sensitive
-  /// answer (``ElicitationFieldContext/isSensitive``), the host must give a
-  /// model with the secrecy of ``secrecy(of:)``, such as
-  /// `EditorModel(text, secrecy: .secret)`. A plain model shows the answer.
+  /// The host must give a model with the secrecy of ``secrecy(of:)``, or a
+  /// stronger secrecy, such as `EditorModel(text, secrecy: .secret)` for a
+  /// sensitive answer (``ElicitationFieldContext/isSensitive``). The view
+  /// does not use a model with a weaker secrecy: it stops a debug build with
+  /// an assertion, and in a release build it edits its own model with the
+  /// secrecy of ``secrecy(of:)``.
   ///
   /// - Parameters:
   ///   - context: The context of the field.
@@ -234,8 +236,8 @@ public struct ElicitationTextField: View {
   /// - EditorKit's `secret` for a sensitive answer
   ///   (``ElicitationFieldContext/isSensitive``): the field shows bullets.
   /// - EditorKit's `credential` when the request is not sensitive, but the
-  ///   key names a secret (``ElicitationSecretKey/namesSecret(_:)``), such as
-  ///   `apiKey` or `password`: the field shows the answer, but no undo
+  ///   key names a secret by the word rule of EditorKit's `SecretFieldNames`,
+  ///   such as `apiKey` or `password`: the field shows the answer, but no undo
   ///   entry, cancel entry or log holds it.
   /// - `plain` for each other answer.
   ///
@@ -248,29 +250,72 @@ public struct ElicitationTextField: View {
     return ElicitationSecretKey.namesSecret(key) ? .credential : .plain
   }
 
-  /// Makes the model that the view keeps when the host gives no model: a
-  /// model with the secrecy of the answer (``secrecy(of:)``).
+  /// The model that the field edits: `supplied` when its secrecy is as
+  /// strong as ``secrecy(of:)`` (plain, then credential, then secret), and
+  /// otherwise the model of `slot` with the secrecy of ``secrecy(of:)``.
   ///
   /// The model of an answer whose key names a secret is EditorKit's
   /// credential model: the field shows the answer, but no undo entry, cancel
   /// entry or log holds it. The model of a sensitive answer is EditorKit's
-  /// secret model. Both the
-  /// one-line `SingleLineField` and the multi-line `EditorView` show a bullet
-  /// for each character, and the text never enters the text storage of the
-  /// text view. No undo entry and no cancel entry holds the answer, so ⌘Z
-  /// does not bring it back after Esc. Copy and Cut are not available. The
-  /// field offers no completion and no spell check. The text view is a
-  /// secure text field for accessibility, and the keyboard input is secure
-  /// while the field has the focus. A log, a description or a dump of the
-  /// model shows no answer. The `text` of the model is the answer, so the
-  /// form sends the answer that the user typed.
+  /// secret model. Both the one-line `SingleLineField` and the multi-line
+  /// `EditorView` show a bullet for each character, and the text never
+  /// enters the text storage of the text view. No undo entry and no cancel
+  /// entry holds the answer, so ⌘Z does not bring it back after Esc. Copy and
+  /// Cut are not available. The field offers no completion and no spell
+  /// check. The text view is a secure text field for accessibility, and the
+  /// keyboard input is secure while the field has the focus. A log, a
+  /// description or a dump of the model shows no answer. The `text` of the
+  /// model is the answer, so the form sends the answer that the user typed.
   ///
   /// - Parameters:
-  ///   - text: The text of the new model.
+  ///   - supplied: The model that the host gives, or `nil`.
+  ///   - slot: The slot of the own model of the view.
+  ///   - text: The text of a new own model.
   ///   - context: The context of the field.
   /// - Returns: The model.
-  static func makeModel(text: String, context: ElicitationFieldContext) -> EditorModel {
-    EditorModel(text, secrecy: secrecy(of: context))
+  static func model(
+    supplied: EditorModel?, own slot: OwnModelSlot, text: String, context: ElicitationFieldContext
+  ) -> EditorModel {
+    if let supplied, isStrongEnough(supplied.secrecy, for: context) {
+      return supplied
+    }
+    return slot.model(text: text, secrecy: secrecy(of: context))
+  }
+
+  /// Whether a model of `secrecy` is secret enough for the answer of
+  /// `context`: its secrecy is as strong as ``secrecy(of:)``.
+  ///
+  /// - Parameters:
+  ///   - secrecy: The secrecy of a model.
+  ///   - context: The context of the field.
+  /// - Returns: `true` when the model can hold the answer.
+  static func isStrongEnough(_ secrecy: EditorSecrecy, for context: ElicitationFieldContext) -> Bool {
+    strength(of: secrecy) >= strength(of: Self.secrecy(of: context))
+  }
+
+  /// The order of the secrecies: plain, then credential, then secret.
+  ///
+  /// - Parameter secrecy: A secrecy.
+  /// - Returns: 0 for plain, 1 for credential, and 2 for secret.
+  private static func strength(of secrecy: EditorSecrecy) -> Int {
+    switch secrecy {
+    case .plain: 0
+    case .credential: 1
+    case .secret: 2
+    }
+  }
+
+  /// The model that the body edits (``model(supplied:own:text:context:)``).
+  /// A debug build stops with an assertion when the host gives a model that
+  /// is not secret enough.
+  ///
+  /// - Parameter answer: The current answer.
+  /// - Returns: The model.
+  private func editedModel(answer: String) -> EditorModel {
+    if let suppliedModel, !Self.isStrongEnough(suppliedModel.secrecy, for: context) {
+      assertionFailure("The model of the field \(context.schema.name) is not secret enough for its answer")
+    }
+    return Self.model(supplied: suppliedModel, own: ownModel, text: answer, context: context)
   }
 
   /// Tells whether a field of `kind` uses a multi-line input.
@@ -286,7 +331,7 @@ public struct ElicitationTextField: View {
 
   public var body: some View {
     let answer = context.value.wrappedValue?.stringValue ?? ""
-    let model = suppliedModel ?? ownModel.model(text: answer) { Self.makeModel(text: $0, context: context) }
+    let model = editedModel(answer: answer)
     ElicitationFieldChrome(context: context) {
       input(model: model)
         .agentTextInputEdge()
@@ -393,6 +438,18 @@ public struct ElicitationNumberField: View {
 
   /// The model of the text of the number input.
   @State private var inputModel = OwnModelSlot(editable: true)
+
+  /// The model of the text of the number input: the model of `slot`, with
+  /// the secrecy of the answer (``ElicitationTextField/secrecy(of:)``), so a
+  /// sensitive number, such as a PIN, shows bullets and keeps no undo entry.
+  ///
+  /// - Parameters:
+  ///   - slot: The slot of the input model of the view.
+  ///   - context: The context of the field.
+  /// - Returns: The model.
+  static func inputModel(in slot: OwnModelSlot, context: ElicitationFieldContext) -> EditorModel {
+    slot.model(text: "", secrecy: ElicitationTextField.secrecy(of: context))
+  }
 
   /// The action of Return and Command-Return in the number input: Submit of
   /// the nearest ``ElicitationView``, or `nil` outside a form.
@@ -520,7 +577,7 @@ public struct ElicitationNumberField: View {
   private func stepperField(
     _ number: Binding<Double>, integer: Bool, minimum: Double?, maximum: Double?
   ) -> some View {
-    let model = inputModel.model(text: "")
+    let model = Self.inputModel(in: inputModel, context: context)
     if integer {
       stepperField(
         StepperField(
@@ -662,6 +719,18 @@ public struct ElicitationDateField: View {
   /// The model of the text of the date input.
   @State private var inputModel = OwnModelSlot(editable: true)
 
+  /// The model of the text of the date input: the model of `slot`, with the
+  /// secrecy of the answer (``ElicitationTextField/secrecy(of:)``), so a
+  /// sensitive date shows bullets and keeps no undo entry.
+  ///
+  /// - Parameters:
+  ///   - slot: The slot of the input model of the view.
+  ///   - context: The context of the field.
+  /// - Returns: The model.
+  static func inputModel(in slot: OwnModelSlot, context: ElicitationFieldContext) -> EditorModel {
+    slot.model(text: "", secrecy: ElicitationTextField.secrecy(of: context))
+  }
+
   /// The action of Return and Command-Return in the date input: Submit of
   /// the nearest ``ElicitationView``, or `nil` outside a form.
   @Environment(\.elicitationReturnAction) private var returnAction
@@ -688,7 +757,7 @@ public struct ElicitationDateField: View {
   /// - Returns: The input.
   private func input(dateTime: Bool) -> some View {
     DateField(
-      model: inputModel.model(text: ""), id: context.controlIdentifier,
+      model: Self.inputModel(in: inputModel, context: context), id: context.controlIdentifier,
       selection: dateBinding(ElicitationDateCoding(calendar: localCalendar, dateTime: dateTime)),
       components: dateTime ? .dateAndTime : .date
     )

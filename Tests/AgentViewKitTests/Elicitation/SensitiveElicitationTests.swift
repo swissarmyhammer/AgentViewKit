@@ -71,6 +71,92 @@ import Testing
       validation: .satisfied, isSensitive: isSensitive)
   }
 
+  /// The own model of a text field of `context` (the model that the field
+  /// edits when the host gives no model).
+  ///
+  /// - Parameter context: The context of the field.
+  /// - Returns: The model.
+  static func ownModel(_ context: ElicitationFieldContext) -> EditorModel {
+    ElicitationTextField.model(supplied: nil, own: OwnModelSlot(editable: true), text: "", context: context)
+  }
+
+  /// The context of a field of `kind` in a sensitive request.
+  ///
+  /// - Parameters:
+  ///   - kind: The kind of the field.
+  ///   - name: The property name of the field.
+  /// - Returns: The context.
+  static func sensitiveContext(_ kind: ElicitationFieldSchema.Kind, name: String) -> ElicitationFieldContext {
+    ElicitationFieldContext(
+      schema: ElicitationTestFields.field(kind, name: name), value: AnswerBox().binding, validation: .satisfied,
+      isSensitive: true)
+  }
+
+  /// A sensitive request makes a secret field, also when the key names no
+  /// secret.
+  @Test func aSensitiveAnswerWithANeutralKeyIsASecret() {
+    #expect(ElicitationTextField.secrecy(key: "answer", isSensitive: true) == .secret)
+    #expect(Self.ownModel(Self.context(name: "answer", isSensitive: true)).secrecy == .secret)
+  }
+
+  /// A sensitive number, such as a PIN, is a secret in the number input.
+  @Test func theNumberInputOfASensitiveAnswerIsASecret() {
+    let context = Self.sensitiveContext(.number(integer: true, minimum: nil, maximum: 9_999), name: "pin")
+
+    #expect(ElicitationNumberField.inputModel(in: OwnModelSlot(editable: true), context: context).secrecy == .secret)
+  }
+
+  @Test func theDateInputOfASensitiveAnswerIsASecret() {
+    let context = Self.sensitiveContext(.date(dateTime: false), name: "birthday")
+
+    #expect(ElicitationDateField.inputModel(in: OwnModelSlot(editable: true), context: context).secrecy == .secret)
+  }
+
+  /// A host gives a plain model for a sensitive answer: the field does not
+  /// edit it, and edits its own secret model.
+  @Test func aSuppliedModelThatIsNotSecretEnoughIsNotUsed() {
+    let context = Self.apiKeyContext(isSensitive: true)
+    let plain = EditorModel("")
+
+    let model = ElicitationTextField.model(
+      supplied: plain, own: OwnModelSlot(editable: true), text: "", context: context)
+
+    #expect(model !== plain)
+    #expect(model.secrecy == .secret)
+    #expect(!ElicitationTextField.isStrongEnough(.plain, for: context))
+    #expect(!ElicitationTextField.isStrongEnough(.credential, for: context))
+  }
+
+  /// A supplied model with the secrecy of the answer, or a stronger one, is
+  /// the model that the field edits.
+  @Test func aSuppliedModelThatIsSecretEnoughIsUsed() {
+    let secret = EditorModel("", secrecy: .secret)
+    let credentialContext = Self.apiKeyContext(isSensitive: false)
+
+    let model = ElicitationTextField.model(
+      supplied: secret, own: OwnModelSlot(editable: true), text: "", context: credentialContext)
+
+    #expect(model === secret)
+  }
+
+  /// A slot that SwiftUI keeps for the field of another request makes a new
+  /// model when the secrecy changes, and keeps its model otherwise.
+  @Test func theSlotMakesANewModelWhenTheSecrecyChanges() {
+    let slot = OwnModelSlot(editable: true)
+    let plain = slot.model(text: "", secrecy: .plain)
+
+    let secret = slot.model(text: "", secrecy: .secret)
+
+    #expect(secret !== plain)
+    #expect(secret.secrecy == .secret)
+    #expect(slot.model(text: "", secrecy: .secret) === secret)
+  }
+
+  /// The secret words of the kit are the secret words of EditorKit.
+  @Test func theSecretWordsOfTheKitAreTheSecretWordsOfEditorKit() {
+    #expect(ElicitationSecretKey.secretWords == SecretFieldNames.secretWords)
+  }
+
   /// The context of the `apiKey` text field of a request.
   ///
   /// - Parameter isSensitive: Whether the request is sensitive.
@@ -83,7 +169,7 @@ import Testing
   /// not: a field whose key names a secret has a marking.
   @Test(arguments: [true, false]) func eachTextFieldWhoseKeyNamesASecretIsMarked(isSensitive: Bool) {
     let fields = Self.fieldKeys.map { key in
-      let model = ElicitationTextField.makeModel(text: "", context: Self.context(name: key, isSensitive: isSensitive))
+      let model = Self.ownModel(Self.context(name: key, isSensitive: isSensitive))
       return (key: key, secrecy: model.secrecy)
     }
 
@@ -98,7 +184,7 @@ import Testing
   /// A key that names a secret, in a request that is not sensitive, gives a
   /// credential: the field shows the answer, but keeps no undo history.
   @Test func aKeyThatNamesASecretGivesACredentialWhenTheRequestIsNotSensitive() {
-    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: false))
+    let model = Self.ownModel(Self.apiKeyContext(isSensitive: false))
 
     #expect(ElicitationTextField.secrecy(key: "apiKey", isSensitive: false) == .credential)
     #expect(model.secrecy == .credential)
@@ -112,7 +198,7 @@ import Testing
 
   @Test func theModelOfASensitiveAnswerIsASecret() {
     let context = Self.apiKeyContext(isSensitive: true)
-    let model = ElicitationTextField.makeModel(text: "", context: context)
+    let model = Self.ownModel(context)
 
     #expect(ElicitationTextField.secrecy(of: context) == .secret)
     #expect(model.secrecy == .secret)
@@ -123,7 +209,7 @@ import Testing
 
   @Test func theModelOfAnAnswerThatIsNotSensitiveIsPlain() {
     let context = Self.context(name: "name", isSensitive: false)
-    let model = ElicitationTextField.makeModel(text: "", context: context)
+    let model = Self.ownModel(context)
 
     #expect(ElicitationTextField.secrecy(of: context) == .plain)
     #expect(model.secrecy == .plain)
@@ -132,7 +218,7 @@ import Testing
   /// The user types the answer, and then presses Esc (Cancel Edit). No undo
   /// entry holds the typed answer, so ⌘Z does not bring it back.
   @Test func aCancelledSensitiveAnswerLeavesNoUndoEntry() {
-    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: true))
+    let model = Self.ownModel(Self.apiKeyContext(isSensitive: true))
     let controller = SingleLineFieldController(model: model)
     controller.focusDidBegin()
 
@@ -151,7 +237,7 @@ import Testing
   /// The answer that the user typed stays the text of the model, so the form
   /// sends it. A dump of the model does not show it.
   @Test func theSecretModelKeepsTheTypedAnswerAndADumpDoesNotShowIt() {
-    let model = ElicitationTextField.makeModel(text: "", context: Self.apiKeyContext(isSensitive: true))
+    let model = Self.ownModel(Self.apiKeyContext(isSensitive: true))
 
     model.replaceAll(Self.secret, origin: .user)
 
@@ -166,7 +252,7 @@ import Testing
   /// A field that is not sensitive, and whose key names no secret, keeps its
   /// undo history, so the checks of the marked fields above can fail.
   @Test func anAnswerThatIsNotSensitiveKeepsItsUndoHistory() {
-    let model = ElicitationTextField.makeModel(text: "", context: Self.context(name: "name", isSensitive: false))
+    let model = Self.ownModel(Self.context(name: "name", isSensitive: false))
 
     model.replaceAll("text", origin: .user)
     model.finalizeUndoGroup()

@@ -1,3 +1,4 @@
+import EditorCore
 import EditorSwiftUI
 
 /// The model that a view keeps in its state when the host gives no model.
@@ -36,6 +37,25 @@ final class OwnModelSlot {
       return model
     }
     let model = make(text)
+    self.model = model
+    return model
+  }
+
+  /// The editable model of the slot, with `secrecy`. The first read makes a
+  /// model that holds `text`. A later read makes a new model when the model
+  /// of the slot has another secrecy, for example when SwiftUI keeps the
+  /// state of a view for the field of another request, so a model never
+  /// holds an answer with a weaker secrecy than the answer needs.
+  ///
+  /// - Parameters:
+  ///   - text: The text of a new model.
+  ///   - secrecy: The secrecy of the model (EditorKit's `EditorSecrecy`).
+  /// - Returns: The model.
+  func model(text: String, secrecy: EditorSecrecy) -> EditorModel {
+    if let model, model.secrecy == secrecy {
+      return model
+    }
+    let model = EditorModel(text, secrecy: secrecy)
     self.model = model
     return model
   }

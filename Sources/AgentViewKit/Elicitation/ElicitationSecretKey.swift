@@ -7,10 +7,10 @@
 ///
 /// ``ElicitationTextField/secrecy(key:isSensitive:)`` gives EditorKit's
 /// `credential` secrecy to the field of a key that names a secret.
-public nonisolated enum ElicitationSecretKey {
+nonisolated enum ElicitationSecretKey {
   /// The words that name a secret. A word of a key that is one of them, or
   /// that ends in one of them (`apikey`, `authtoken`), names a secret.
-  public static let secretWords = ["token", "key", "secret", "password"]
+  static let secretWords = ["token", "key", "secret", "password"]
 
   /// The plural ending of a word: `apiKeys` names a secret as `apiKey` does.
   private static let pluralEnding = "s"
@@ -20,7 +20,7 @@ public nonisolated enum ElicitationSecretKey {
   ///
   /// - Parameter key: The property name of a field.
   /// - Returns: Whether the key names a secret.
-  public static func namesSecret(_ key: String) -> Bool {
+  static func namesSecret(_ key: String) -> Bool {
     words(of: key).contains { word in
       let singular = word.hasSuffix(pluralEnding) ? String(word.dropLast()) : word
       return secretWords.contains { singular.hasSuffix($0) }

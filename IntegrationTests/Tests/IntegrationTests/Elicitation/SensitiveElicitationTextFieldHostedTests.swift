@@ -25,20 +25,21 @@ import Testing
   /// The control identifier of the `apiKey` field.
   static let control = ElicitationFieldView.controlIdentifier(for: "apiKey")
 
-  /// The params of a sensitive request with the one required text field
-  /// `apiKey`.
+  /// The params of a sensitive request with one required text field.
   ///
-  /// - Parameter maxLength: The `maxLength` of the field: one-line at
-  ///   ``ElicitationTextField/multiLineThreshold`` or less, and multi-line
-  ///   with `nil`.
+  /// - Parameters:
+  ///   - maxLength: The `maxLength` of the field: one-line at
+  ///     ``ElicitationTextField/multiLineThreshold`` or less, and multi-line
+  ///     with `nil`.
+  ///   - key: The property name of the field. The default is `apiKey`.
   /// - Returns: The JSON text of the params.
-  static func params(maxLength: Int?) -> String {
+  static func params(maxLength: Int?, key: String = "apiKey") -> String {
     let length = maxLength.map { #", "maxLength": \#($0)"# } ?? ""
     return #"""
       {"sessionId": "\#(ScriptedSession.sessionID)", "message": "The API key of the server?", "mode": "form",
        "_meta": {"sensitive": true},
-       "requestedSchema": {"type": "object", "properties": {"apiKey": {"type": "string"\#(length)}},
-                           "required": ["apiKey"]}}
+       "requestedSchema": {"type": "object", "properties": {"\#(key)": {"type": "string"\#(length)}},
+                           "required": ["\#(key)"]}}
       """#
   }
 
@@ -58,14 +59,18 @@ import Testing
   ///
   /// - Parameters:
   ///   - textView: The text view of the field.
+  ///   - control: The control identifier of the field. The default is the
+  ///     identifier of the `apiKey` field.
   ///   - harness: The harness that shows the field.
   ///   - sourceLocation: The location of the caller, for the failure report.
+  /// - Throws: An issue when no accessibility element carries `control`.
   static func expectTheAnswerIsNotShown(
-    in textView: NSTextView, harness: HostedViewHarness<some View>,
+    in textView: NSTextView, control: String = Self.control, harness: HostedViewHarness<some View>,
     sourceLocation: SourceLocation = #_sourceLocation
-  ) {
+  ) throws {
     #expect(!textView.string.contains(secret), sourceLocation: sourceLocation)
-    #expect(harness.element(identifier: control)?.value?.contains(secret) != true, sourceLocation: sourceLocation)
+    let element = try #require(harness.element(identifier: control), sourceLocation: sourceLocation)
+    #expect(element.value?.contains(secret) != true, sourceLocation: sourceLocation)
   }
 
   @Test func theOneLineFieldShowsNoAnswerAndReturnSendsTheAnswer() async throws {
@@ -75,7 +80,7 @@ import Testing
 
     let textView = try SingleLineFieldChecks.type(Self.secret, intoFieldWith: Self.control, in: harness)
 
-    Self.expectTheAnswerIsNotShown(in: textView, harness: harness)
+    try Self.expectTheAnswerIsNotShown(in: textView, harness: harness)
     #expect(!textView.string.isEmpty)
     #expect(!mounted.window.stack.canUndo)
     try harness.sendKey(.return)
@@ -103,6 +108,21 @@ import Testing
     #expect(mounted.form.session.model.pendingElicitations.count == 1)
   }
 
+  /// A sensitive request makes a secret field also when the key of the
+  /// field names no secret.
+  @Test func aFieldWithANeutralKeyInASensitiveRequestShowsNoAnswer() async throws {
+    let control = ElicitationFieldView.controlIdentifier(for: "answer")
+    let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.params(maxLength: 100, key: "answer"))
+    defer { mounted.form.close() }
+    let harness = mounted.form.harness
+
+    let textView = try SingleLineFieldChecks.type(Self.secret, intoFieldWith: control, in: harness)
+
+    try Self.expectTheAnswerIsNotShown(in: textView, control: control, harness: harness)
+    #expect(!textView.string.isEmpty)
+    #expect(!mounted.window.stack.canUndo)
+  }
+
   @Test func theMultiLineFieldShowsNoAnswerAndSubmitSendsTheAnswer() async throws {
     let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.multiLineParams)
     defer { mounted.form.close() }
@@ -110,7 +130,7 @@ import Testing
 
     let textView = try SingleLineFieldChecks.type(Self.secret, intoFieldWith: Self.control, in: harness)
 
-    Self.expectTheAnswerIsNotShown(in: textView, harness: harness)
+    try Self.expectTheAnswerIsNotShown(in: textView, harness: harness)
     #expect(!textView.string.isEmpty)
     #expect(!mounted.window.stack.canUndo)
     try harness.perform(.press, on: ElicitationView.submitIdentifier)
