@@ -32,8 +32,10 @@ import EditorCommands
 /// `nav.firstSibling`, `nav.lastSibling` of EditorKit). A prompt is a group
 /// of the transcript, so Previous and Next Prompt are the keys of the role
 /// previous and next group (`previousGroupKeys`, `nextGroupKeys`). Scroll to
-/// Bottom has no key, so End stays the last item; it has its pill and its
-/// menu item. The request deck is a horizontal list, so Previous and Next
+/// Top and Scroll to Bottom have no key, so Home and End stay the first and
+/// the last item, and Command-Up Arrow stays Enclosing. Scroll to Top has its
+/// menu item and its palette row; Scroll to Bottom has its pill too. The
+/// request deck is a horizontal list, so Previous and Next
 /// Request are `backKeys` and `forwardKeys`. The crumb bar of the session
 /// path is a horizontal list too: the Left and Right Arrows are the
 /// previous and the next crumb (`nav.left`, `nav.right` of EditorKit), and

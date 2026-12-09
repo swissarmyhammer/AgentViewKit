@@ -611,6 +611,49 @@ import Testing
     let secondUserMessage = try #require(keys.dropFirst(Self.secondUserMessagePosition).first)
     #expect(anchors.anchorID == secondUserMessage)
   }
+
+  /// A window that is shorter than one page of the Scroll to Top test, so
+  /// the first loaded row is not in view at the bottom.
+  static let shortSize = CGSize(width: 480, height: 200)
+
+  /// Scroll to Top in a window (card ^gvwfnbd): the list goes to the first
+  /// loaded row, and loads no earlier page. The conversation shows the last
+  /// page of a transcript of more than one page, so the Load Earlier row is
+  /// above the first loaded row.
+  ///
+  /// The scroll to an item applies in the next layout pass, as the Show
+  /// Error button of the state banner (`ConversationViewHostedTests`), so
+  /// the test checks after one ``HostedViewHarness/render()`` pass, with no
+  /// wait.
+  @Test func scrollToTopShowsTheFirstLoadedRowAndLoadsNoEarlierPage() async throws {
+    let pageSize = ConversationViewHostedTests.smallPageSize
+    let count = ConversationViewHostedTests.smallEntryCount
+    let session = try await ConversationViewHostedTests.openSession(messages: count)
+    defer { session.close() }
+    let model = session.model
+    let system = CommandSystem()
+    let anchors = ScrollAnchorManager()
+    let harness = HostedViewHarness(size: Self.shortSize) {
+      ConversationView(session: model, anchors: anchors)
+        .conversationPageSize(pageSize)
+        .agentCommandScope(session: model, anchors: anchors)
+        .commandSystem(system)
+    }
+    defer { harness.close() }
+    harness.render()
+    let keys = model.transcript.map(\.rowKey)
+    let firstLoaded = keys[keys.count - pageSize]
+    let lastPage = ConversationLayout.listValue(shown: pageSize, count: count)
+    try #require(ConversationViewHostedTests.listValue(in: harness) == lastPage)
+    try #require(!ConversationViewHostedTests.showsRow(firstLoaded, in: harness))
+
+    try #require(system.registry.perform(AgentCommandVerb.scrollToTop.id, at: Self.path(of: model)))
+    harness.render()
+
+    #expect(ConversationViewHostedTests.showsRow(firstLoaded, in: harness))
+    #expect(ConversationViewHostedTests.listValue(in: harness) == lastPage)
+    #expect(!ConversationViewHostedTests.showsRow(keys[0], in: harness))
+  }
 }
 
 /// Tells if ``ScopeVisibilityHost`` shows its thread view.

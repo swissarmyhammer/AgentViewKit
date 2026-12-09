@@ -29,7 +29,7 @@ import Testing
   /// The navigation verbs that act on the list of the transcript. The
   /// unavailable state stops them, because no list shows.
   nonisolated static let listVerbs: [AgentCommandVerb] = [
-    .jumpToNext, .jumpToPrevious, .scrollToBottom, .toggleExpandAll,
+    .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom, .toggleExpandAll,
   ]
 
   /// The navigation verbs that act on the session tree. The unavailable

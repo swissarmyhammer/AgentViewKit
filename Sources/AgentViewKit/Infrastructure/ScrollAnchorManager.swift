@@ -102,6 +102,18 @@ public final class ScrollAnchorManager {
   /// the manager already knows the last item of the transcript.
   @ObservationIgnored private(set) var lastItemID: String?
 
+  /// The identifier of the first item that the list loaded, or `nil` when
+  /// the list did not report it.
+  ///
+  /// A ``ConversationView`` loads only the last pages of a long thread. It
+  /// gives the first item of these pages through
+  /// ``noteFirstLoadedItem(_:)``. Scroll to Top
+  /// (``AgentCommandVerb/scrollToTop``) goes to this item, and does not
+  /// load the earlier pages. The read is not tracked: the menu-bar mirror of
+  /// EditorKit evaluates the availability of the verb in its body (card
+  /// ^xvc9wg2).
+  @ObservationIgnored private(set) var firstLoadedItemID: String?
+
   /// The item of the last jump, until a report of rows with the item, a
   /// scroll of the user or a scroll to the bottom that the manager sends,
   /// or `nil` when the manager does not wait for the rows of a jump.
@@ -264,6 +276,17 @@ public final class ScrollAnchorManager {
       followNewEnd(from: old, to: [id])
       requestScrollToBottom()
     }
+  }
+
+  /// Records the first item that the list loaded, after a change of the
+  /// items or of the loaded pages.
+  ///
+  /// The call sends no scroll and does not change the pin.
+  ///
+  /// - Parameter id: The identifier of the first loaded item, or `nil` for
+  ///   a list with no item.
+  func noteFirstLoadedItem(_ id: String?) {
+    firstLoadedItemID = id
   }
 
   // MARK: - Scroll

@@ -18,7 +18,7 @@ import Testing
     .compose: [.send, .focusComposer, .insertMention],
     .control: [.cancel, .approvePending, .rejectPending],
     .navigate: [
-      .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToBottom, .toggleExpandAll,
+      .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom, .toggleExpandAll,
       .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession,
     ],
     .clipboard: [.copyMessage, .copyThread, .copyCodeBlock],

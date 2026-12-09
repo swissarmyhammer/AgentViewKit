@@ -33,7 +33,7 @@ extension View {
   /// available, with the reason "The session is not available.": Copy
   /// Message, Copy Thread, Copy Code Block, Export as Markdown…, Find Next
   /// Hit, Find Previous Hit, Clear Search Hits, Next Prompt, Previous
-  /// Prompt, Scroll to Bottom and Expand or Collapse All
+  /// Prompt, Scroll to Top, Scroll to Bottom and Expand or Collapse All
   /// (``AgentCommandVerb/needsTranscript``). The verbs of the session tree
   /// stay.
   ///

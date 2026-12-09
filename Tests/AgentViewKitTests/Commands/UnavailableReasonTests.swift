@@ -80,6 +80,18 @@ import Testing
     #expect(Self.reason(of: .scrollToBottom, in: fixture) == "The thread has no items.")
   }
 
+  /// A production change that fails this test: Scroll to Top in an empty
+  /// thread gives the reason of the top rule, which is not true there.
+  @Test func scrollToTopInAnEmptyListTellsThatTheThreadHasNoItems() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let fixture = AgentCommandsTests.makeFixture(session: session.model) {
+      $0.anchors = ScrollAnchorManager()
+    }
+
+    #expect(Self.reason(of: .scrollToTop, in: fixture) == "The thread has no items.")
+  }
+
   @Test func mentionInAClosedSessionTellsThatTheSessionIsClosed() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }

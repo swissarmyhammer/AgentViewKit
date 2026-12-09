@@ -210,6 +210,40 @@ import Testing
     #expect(AgentKeymap.defaultKeys[.scrollToBottom] == nil)
   }
 
+  /// A production change that fails this test: Scroll to Top gets a key.
+  /// Home is the first item, and Command-Up Arrow is Enclosing (decision of
+  /// the user, 2026-12-08), so the verb has its menu item and its palette
+  /// row and no key.
+  @Test func scrollToTopHasNoKey() {
+    #expect(AgentKeymap.defaultKeys[.scrollToTop] == nil)
+  }
+
+  /// The id of the command that stands for `nav.firstSibling` of the window
+  /// in the first item test.
+  static let navFirstSiblingID: CommandID = "nav.firstSibling"
+
+  /// A production change that fails this test: the first item key of a
+  /// keymap mode, Home in CUA, `g g` in Vim and Meta-< in Emacs, runs Scroll
+  /// to Top in the transcript and not `nav.firstSibling` of the window. The
+  /// test makes Scroll to Top available, so a binding of the key to the
+  /// verb takes the key.
+  @Test(arguments: AgentKeymap.modes)
+  func theFirstItemKeyGoesOnToNavInTheTranscript(mode: KeymapMode) throws {
+    var fixture = Self.makeFixture()
+    let anchors = ScrollAnchorManager()
+    anchors.noteVisible(ids: [try #require(fixture.target.session?.transcript.last?.rowKey)])
+    fixture.target.anchors = anchors
+    try #require(fixture.target.availability(of: .scrollToTop, payload: nil).isAvailable)
+    let log = CommandRunLog()
+    let first = try #require(StandardChords.firstKeys[mode])
+    fixture.registry.register(
+      .makeRecording(id: Self.navFirstSiblingID, keys: [mode: first], log: log), at: fixture.thread)
+
+    try #require(fixture.registry.performKey(KeySequence(canonical: first.rawValue), mode: mode, at: fixture.message))
+
+    #expect(log.runs.map(\.id) == [Self.navFirstSiblingID])
+  }
+
   /// A production change that fails this test: a key of a list verb that is
   /// not available stops at the list, so `nav.*` of the window does not get
   /// it. With no scroll anchors, Previous Prompt is not available, and the

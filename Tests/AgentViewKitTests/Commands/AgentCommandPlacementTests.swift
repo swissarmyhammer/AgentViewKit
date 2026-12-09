@@ -25,7 +25,7 @@ import Testing
 
   /// The verbs of the View menu.
   static let viewMenuVerbs: Set<AgentCommandVerb> = [
-    .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .toggleExpandAll, .scrollToBottom,
+    .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .toggleExpandAll, .scrollToTop, .scrollToBottom,
     .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession, .showContextUse,
   ]
 

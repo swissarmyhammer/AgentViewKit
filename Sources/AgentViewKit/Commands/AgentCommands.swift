@@ -83,6 +83,15 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// are expanded.
   case toggleExpandAll
 
+  /// Scrolls the thread list to the first loaded item. It does not load
+  /// the earlier items that Load Earlier did not load: in a long thread,
+  /// the list goes to the first item of the loaded pages, below the Load
+  /// Earlier row. It does not move the focus, as Scroll to Bottom. It has
+  /// no key: Home stays the first item. It is not available when the
+  /// thread has no items, or when the first loaded item is already at the
+  /// top of the list.
+  case scrollToTop
+
   /// Scrolls the thread list to the end and follows new items.
   case scrollToBottom
 
@@ -173,6 +182,7 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .copyMessage: String(localized: "Copy Message", bundle: .module)
     case .copyCodeBlock: String(localized: "Copy Code Block", bundle: .module)
     case .toggleExpandAll: String(localized: "Expand or Collapse All", bundle: .module)
+    case .scrollToTop: String(localized: "Scroll to Top", bundle: .module)
     case .scrollToBottom: String(localized: "Scroll to Bottom", bundle: .module)
     case .focusComposer: String(localized: "Focus Composer", bundle: .module)
     case .insertMention: String(localized: "Mention…", bundle: .module)

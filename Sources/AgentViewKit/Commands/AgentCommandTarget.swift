@@ -359,6 +359,7 @@ final class AgentCommandTarget {
       ?? missingPartReason(of: verb, payload: payload)
       ?? hostReason(of: verb, payload: payload, in: session)
       ?? textInputReason(of: verb)
+      ?? emptyThreadReason(of: verb, in: session)
     {
       return .unavailable(reason: reason)
     }
@@ -422,7 +423,7 @@ final class AgentCommandTarget {
   /// - Returns: The reason, or `nil`.
   private func missingPartReason(of verb: AgentCommandVerb, payload: CommandPayload?) -> String? {
     switch verb {
-    case .jumpToNext, .jumpToPrevious, .scrollToBottom:
+    case .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom:
       anchors == nil ? Self.listNotShownReason : nil
     case .toggleExpandAll: expandedBlocks == nil ? Self.listNotShownReason : nil
     case .focusComposer, .insertMention: composer == nil ? Self.composerNotShownReason : nil
@@ -459,6 +460,29 @@ final class AgentCommandTarget {
     guard verb == .forkFromHere else { return nil }
     guard let forkFromHere else { return Self.noForkActionReason }
     return forkFromHere.unavailableReason(for: messageEntry(payload: payload, in: session))
+  }
+
+  /// The reason when `verb` acts on the items of the thread and the thread
+  /// has no items, or `nil`.
+  ///
+  /// Scroll to Top has two rules: the thread has items, and the first
+  /// loaded item is not at the top. Each rule has its own reason, so this
+  /// check gives the reason of the first rule, and ``reason(for:)`` gives
+  /// the reason of the second rule.
+  ///
+  /// - Parameters:
+  ///   - verb: The verb.
+  ///   - session: The session model of the scope.
+  /// - Returns: ``noItemsReason`` for Scroll to Top in a thread with no
+  ///   items, else `nil`.
+  private func emptyThreadReason(of verb: AgentCommandVerb, in session: SessionModel) -> String? {
+    guard verb == .scrollToTop, session.transcript.isEmpty else { return nil }
+    return Self.noItemsReason
+  }
+
+  /// The reason when the thread has no items.
+  private static var noItemsReason: String {
+    String(localized: "The thread has no items.", bundle: .module)
   }
 
   /// The reason when the host gave no fork action.
@@ -518,6 +542,7 @@ final class AgentCommandTarget {
     case .copyMessage: messageMarkdown(payload: payload, in: session)?.isEmpty == false
     case .copyCodeBlock: AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) != nil
     case .toggleExpandAll, .scrollToBottom: !session.transcript.isEmpty
+    case .scrollToTop: topRowKey(in: session).map { $0 != anchors?.untrackedVisibleIDs.first } ?? false
     case .focusComposer: true
     case .insertMention: !session.isClosed
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
@@ -553,8 +578,8 @@ final class AgentCommandTarget {
     case .forkFromHere: String(localized: "No message is selected.", bundle: .module)
     case .copyMessage: String(localized: "The message has no text.", bundle: .module)
     case .copyCodeBlock: String(localized: "The caret is not in a code block.", bundle: .module)
-    case .toggleExpandAll, .scrollToBottom:
-      String(localized: "The thread has no items.", bundle: .module)
+    case .toggleExpandAll, .scrollToBottom: noItemsReason
+    case .scrollToTop: String(localized: "The first loaded item is at the top.", bundle: .module)
     case .focusComposer: composerNotShownReason
     case .insertMention: String(localized: "The session is closed.", bundle: .module)
     case .goToParent: String(localized: "This session has no parent.", bundle: .module)
@@ -657,6 +682,7 @@ final class AgentCommandTarget {
       pasteboard.copyText(
         AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) ?? "")
     case .toggleExpandAll: toggleExpandAll(session)
+    case .scrollToTop: scrollToTop(in: session)
     case .scrollToBottom: anchors?.pinToBottom()
     case .focusComposer:
       cancelPromptFocus()
@@ -1004,6 +1030,37 @@ final class AgentCommandTarget {
   private func cancelPromptFocus() {
     promptFocus?.cancel()
     promptFocus = nil
+  }
+
+  // MARK: - Scroll to Top
+
+  /// The row key of the item that Scroll to Top goes to, or `nil` when the
+  /// thread has no items.
+  ///
+  /// The item is the first item that the list loaded
+  /// (``ScrollAnchorManager/firstLoadedItemID``). Scroll to Top does not
+  /// load the earlier items that Load Earlier did not load. A list that
+  /// reported no first loaded item, such as a list of the host, shows each
+  /// item, so the item is the first item of the transcript.
+  ///
+  /// - Parameter session: The session model of the scope.
+  /// - Returns: The row key, or `nil`.
+  private func topRowKey(in session: SessionModel) -> String? {
+    guard !session.transcript.isEmpty else { return nil }
+    return anchors?.firstLoadedItemID ?? session.transcript.first?.rowKey
+  }
+
+  /// Scrolls the list to the first loaded item, as a jump to that item.
+  ///
+  /// The focus stays where it is, as for Scroll to Bottom. The manager keeps
+  /// the item as its anchor, and the rows in view are that item until the
+  /// list reports its rows (``ScrollAnchorManager/noteJump(to:)``).
+  ///
+  /// - Parameter session: The session model of the scope.
+  private func scrollToTop(in session: SessionModel) {
+    guard let anchors, let rowKey = topRowKey(in: session) else { return }
+    anchors.noteJump(to: rowKey)
+    anchors.onScroll(.item(rowKey))
   }
 
   // MARK: - Expand

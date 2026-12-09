@@ -35,6 +35,7 @@ import Testing
     case send, dismiss, open, sendToChat, openSideQuestion
     case usage, usageFull
     case back, forward, conversation
+    case scrollToTop, scrollToBottom, loadEarlier
   }
 
   /// One place of the kit that shows a symbol.
@@ -326,12 +327,26 @@ import Testing
     return verbs.map { Use(concept: $1, place: "side card \($0)", name: $0.icon) } + [needsInput]
   }
 
+  /// The symbols of the scrolls of the transcript: the Scroll to Top and
+  /// Scroll to Bottom commands, the scroll-to-bottom pill, the Load Earlier
+  /// row and the Send command, whose plain up arrow Scroll to Top must not
+  /// share.
+  static func scrollUses() -> [Use] {
+    [
+      Use(concept: .scrollToTop, place: "Scroll to Top command", name: AgentCommandVerb.scrollToTop.icon),
+      Use(concept: .scrollToBottom, place: "Scroll to Bottom command", name: AgentCommandVerb.scrollToBottom.icon),
+      Use(concept: .scrollToBottom, place: "scroll-to-bottom pill", name: ScrollToBottomPill.symbolName),
+      Use(concept: .loadEarlier, place: "Load Earlier row", name: ConversationLayout.loadEarlierSymbolName),
+      Use(concept: .send, place: "Send command", name: AgentCommandVerb.send.icon),
+    ]
+  }
+
   /// Each use that the tests read.
   static func allUses() throws -> [Use] {
     toolUses() + (try stateBannerUses()) + stopReasonUses() + otherBannerUses() + planUses() + priorityUses()
       + connectionStatusUses() + diffUses() + commandOutputUses() + messageActionUses() + sendStateUses() + cardUses()
       + permissionOptionUses() + actionButtonUses() + requestButtonUses() + usageRingUses() + historyUses()
-      + conversationUses() + sideCardUses()
+      + conversationUses() + sideCardUses() + scrollUses()
   }
 
   // MARK: - The checks

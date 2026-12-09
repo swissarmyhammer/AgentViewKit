@@ -149,6 +149,24 @@ public enum ConversationLayout {
     return max(shownPages, pageCount(toShow: position, count: count, pageSize: pageSize))
   }
 
+  /// The row key of the first item that the list loaded: the first item of
+  /// the last pages that the list shows. Scroll to Top
+  /// (``AgentCommandVerb/scrollToTop``) goes to this item, and does not load
+  /// the earlier pages.
+  ///
+  /// - Parameters:
+  ///   - shown: The entries that the list can show, with no hidden entry.
+  ///   - pageSize: The number of items on one page. A value less than one
+  ///     counts as one.
+  ///   - pageCount: The number of pages that the list shows. A value less
+  ///     than one counts as one.
+  /// - Returns: The row key, or `nil` when `shown` is empty.
+  static func firstLoadedRowKey(in shown: [TranscriptEntry], pageSize: Int, pageCount: Int) -> String? {
+    let loaded = shownCount(count: shown.count, pageSize: pageSize, pageCount: pageCount)
+    guard loaded > 0 else { return nil }
+    return shown[shown.count - loaded].rowKey
+  }
+
   /// Applies a scroll target of the ``ScrollAnchorManager`` to the scroll
   /// position of the list.
   ///
@@ -495,8 +513,10 @@ extension View {
 /// The view is the scope of the transcript (``AgentKeyScope/transcript``):
 /// the item scopes of the rows are in it. In an agent command scope, the
 /// keys of Previous and Next Prompt bind there (``AgentKeymap``), and so
-/// does the Copy role of Copy Message. Scroll to Bottom has no key: End
-/// stays the last item. The scope
+/// does the Copy role of Copy Message. Scroll to Top and Scroll to Bottom
+/// have no key: Home and End stay the first and the last item. Scroll to Top
+/// goes to the first loaded item, and does not load the earlier pages. The
+/// scope
 /// is no jump target and no nav stop, so the rows stay the targets.
 public struct ConversationView<EmptyState: View>: View {
   /// The session model whose transcript the view shows.
@@ -796,6 +816,12 @@ public struct ConversationView<EmptyState: View>: View {
       releaseFirstScrollRow()
       noteLastItem()
     }
+    .onChange(
+      of: ConversationLayout.firstLoadedRowKey(in: shown, pageSize: pageSize, pageCount: pageCount),
+      initial: true
+    ) { _, key in
+      anchors.noteFirstLoadedItem(key)
+    }
     .onChange(of: pageCount) {
       anchors.restoreAnchor()
     }
@@ -806,8 +832,8 @@ public struct ConversationView<EmptyState: View>: View {
       revealSearchHit()
     }
     // The transcript is the scope of its keys: Previous and Next Prompt
-    // (`AgentKeymap`). Scroll to Bottom has no key. It is no nav stop, so
-    // the rows stay the targets.
+    // (`AgentKeymap`). Scroll to Top and Scroll to Bottom have no key. It
+    // is no nav stop, so the rows stay the targets.
     .agentKeyScope(.transcript)
   }
 

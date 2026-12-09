@@ -258,7 +258,7 @@ nonisolated extension AgentCommandVerb {
   /// | Menu | Verbs |
   /// | --- | --- |
   /// | ``EditorCommands/MenuPath/session`` | Send Message, Stop, Focus Composer, Mention…, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
-  /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
+  /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Top, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
   /// | Edit | Copy Message, Copy Code Block, Find Next Hit, Find Previous Hit, Clear Search Hits |
   ///
   /// EditorKit puts the rows of the Edit path right after the Cut, Copy and
@@ -285,7 +285,8 @@ nonisolated extension AgentCommandVerb {
     case .nextRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.first)
     case .previousRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.second)
     case .toggleExpandAll: MenuPlacement(path: .view, group: "agentThread", order: Slot.first)
-    case .scrollToBottom: MenuPlacement(path: .view, group: "agentThread", order: Slot.second)
+    case .scrollToTop: MenuPlacement(path: .view, group: "agentThread", order: Slot.second)
+    case .scrollToBottom: MenuPlacement(path: .view, group: "agentThread", order: Slot.third)
     case .copyMessage: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.first)
     case .copyCodeBlock: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.second)
     case .goToParent: MenuPlacement(path: .view, group: "agentSessions", order: Slot.first)
@@ -338,6 +339,7 @@ nonisolated extension AgentCommandVerb {
     case .forkFromHere: AgentSymbol.fork
     case .copyMessage, .copyCodeBlock: AgentSymbol.copy
     case .toggleExpandAll: AgentSymbol.expandAll
+    case .scrollToTop: AgentSymbol.scrollToTop
     case .scrollToBottom: AgentSymbol.scrollToBottom
     case .focusComposer: AgentSymbol.focusComposer
     case .insertMention: AgentSymbol.mention

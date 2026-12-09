@@ -2170,6 +2170,16 @@
         }
       }
     },
+    "Scroll to Top" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll to Top"
+          }
+        }
+      }
+    },
     "Search" : {
       "localizations" : {
         "en" : {
@@ -3142,6 +3152,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file does not exist."
+          }
+        }
+      }
+    },
+    "The first loaded item is at the top." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first loaded item is at the top."
           }
         }
       }

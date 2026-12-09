@@ -237,6 +237,10 @@ nonisolated enum AgentSymbol {
   /// The symbol of the button that loads the earlier messages.
   static let loadEarlier = "arrow.up.to.line"
 
+  /// The symbol of Scroll to Top: the thread list goes to its first loaded
+  /// item. The plain up arrow is the symbol of Send.
+  static let scrollToTop = "arrow.up.circle"
+
   /// The symbol of the button that scrolls to the bottom of the thread.
   static let scrollToBottom = "arrow.down"
 

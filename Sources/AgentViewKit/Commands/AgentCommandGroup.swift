@@ -13,7 +13,7 @@ import SwiftUI
 /// | --- | --- |
 /// | ``compose`` | Send Message, Focus Composer |
 /// | ``control`` | Stop, Approve Request, Reject Request |
-/// | ``navigate`` | Next Prompt, Previous Prompt, Next Request, Previous Request, Scroll to Bottom, Expand or Collapse All, Go to Parent Session, Open Child Session, Next Sibling Session, Previous Sibling Session, Jump to Session |
+/// | ``navigate`` | Next Prompt, Previous Prompt, Next Request, Previous Request, Scroll to Top, Scroll to Bottom, Expand or Collapse All, Go to Parent Session, Open Child Session, Next Sibling Session, Previous Sibling Session, Jump to Session |
 /// | ``clipboard`` | Copy Message, Copy Thread, Copy Code Block |
 /// | ``export`` | Export as Markdown… |
 /// | ``fork`` | Fork from Here |
@@ -134,8 +134,8 @@ nonisolated extension AgentCommandVerb {
   ///
   /// The verbs of the groups ``AgentCommandGroup/clipboard``,
   /// ``AgentCommandGroup/export`` and ``AgentCommandGroup/find`` read the
-  /// text of the session. Next Prompt, Previous Prompt, Scroll to Bottom and
-  /// Expand or Collapse All of ``AgentCommandGroup/navigate`` act on the
+  /// text of the session. Next Prompt, Previous Prompt, Scroll to Top,
+  /// Scroll to Bottom and Expand or Collapse All of ``AgentCommandGroup/navigate`` act on the
   /// list. While a thread view shows the unavailable message of the host
   /// (``SwiftUI/View/threadUnavailable(_:)``), no list shows, and these verbs
   /// are not available (``AgentCommandTarget/isSessionUnavailable``).
@@ -147,7 +147,8 @@ nonisolated extension AgentCommandVerb {
   public var needsTranscript: Bool {
     switch self {
     case .copyMessage, .copyThread, .copyCodeBlock, .exportMarkdown, .findNextHit, .findPreviousHit,
-      .clearSearchHits, .jumpToNext, .jumpToPrevious, .scrollToBottom, .toggleExpandAll:
+      .clearSearchHits, .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom,
+      .toggleExpandAll:
       true
     case .send, .focusComposer, .insertMention, .cancel, .approvePending, .rejectPending,
       .nextRequest, .previousRequest, .goToParent, .openChild, .nextSibling, .previousSibling,
@@ -161,8 +162,8 @@ nonisolated extension AgentCommandVerb {
     switch self {
     case .send, .focusComposer, .insertMention: .compose
     case .cancel, .approvePending, .rejectPending: .control
-    case .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToBottom, .toggleExpandAll,
-      .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
+    case .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom,
+      .toggleExpandAll, .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
       .navigate
     case .copyMessage, .copyThread, .copyCodeBlock: .clipboard
     case .exportMarkdown: .export

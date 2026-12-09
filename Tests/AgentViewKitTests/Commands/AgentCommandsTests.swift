@@ -29,7 +29,7 @@ final class CallCounter {
 
   /// The number of verbs of the kit. The registration of a thread scope
   /// makes one definition for each verb, and no EditorKit Cancel.
-  static let verbCount = 26
+  static let verbCount = 27
 
   /// The number of turns that ``sendTurns(to:)`` sends.
   static let turnCount = 3
@@ -411,6 +411,7 @@ final class CallCounter {
     let fixture = Self.makeFixture(session: session.model)
 
     #expect(try !Self.isAvailable(.jumpToNext, in: fixture))
+    #expect(try !Self.isAvailable(.scrollToTop, in: fixture))
     #expect(try !Self.isAvailable(.scrollToBottom, in: fixture))
     #expect(try !Self.isAvailable(.toggleExpandAll, in: fixture))
     #expect(try !Self.isAvailable(.focusComposer, in: fixture))
