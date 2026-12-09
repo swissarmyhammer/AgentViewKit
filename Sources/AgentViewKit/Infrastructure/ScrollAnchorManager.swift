@@ -111,8 +111,8 @@ public final class ScrollAnchorManager {
   /// (``AgentCommandVerb/scrollToTop``) goes to this item, and does not
   /// load the earlier pages. The value is `nil` also when the list shows no
   /// item, such as when the host hides each entry
-  /// (``reportsFirstLoadedItem`` tells the two cases apart). The read is not
-  /// tracked: the menu-bar mirror of EditorKit evaluates the availability of
+  /// (``reportsFirstLoadedItem`` tells the two cases apart), and after the
+  /// view goes away (``forgetLoadedRows()``). The read is not tracked: the menu-bar mirror of EditorKit evaluates the availability of
   /// the verb in its body (card ^xvc9wg2).
   @ObservationIgnored private(set) var firstLoadedItemID: String?
 
@@ -316,6 +316,20 @@ public final class ScrollAnchorManager {
   ///   the list in view, or when the top edge of the content is in view.
   func noteTopEdge(_ isAtTopEdge: Bool) {
     self.isAtTopEdge = isAtTopEdge
+  }
+
+  /// Clears the values that a ``ConversationView`` gave about its loaded
+  /// rows, after the view goes away: ``firstLoadedItemID``,
+  /// ``reportsFirstLoadedItem`` and ``isAtTopEdge``.
+  ///
+  /// A later list of the host that feeds the same manager and gives no first
+  /// loaded item shows each item of the transcript. Without this call, Scroll
+  /// to Top uses the stale item of the gone view, and the stale top edge
+  /// stops the jump. The call sends no scroll and does not change the pin.
+  func forgetLoadedRows() {
+    firstLoadedItemID = nil
+    reportsFirstLoadedItem = false
+    isAtTopEdge = false
   }
 
   // MARK: - Scroll

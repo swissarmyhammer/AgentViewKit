@@ -407,6 +407,17 @@ import Testing
     #expect(others.isEmpty, "\(others)")
   }
 
+  /// A production change that fails this test: Scroll to Top and Scroll to
+  /// Bottom show arrows of two different looks, such as a circled up arrow
+  /// and a plain down arrow.
+  @Test func scrollToTopAndScrollToBottomShowAPairOfArrows() {
+    let top = AgentCommandVerb.scrollToTop.icon
+    let bottom = AgentCommandVerb.scrollToBottom.icon
+
+    #expect(top.replacingOccurrences(of: "arrow.up", with: "arrow.down") == bottom)
+    #expect(top != bottom)
+  }
+
   @Test func eachMCPServerStatusShowsADifferentSymbol() {
     NameChecks.expectDistinctNames(Self.connectionStatusUses().map(\.name))
   }

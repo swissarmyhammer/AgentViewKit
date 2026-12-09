@@ -155,6 +155,24 @@ import Testing
     #expect(fixture.targets.values == [.item(fixture.session.transcript[0].rowKey)])
   }
 
+  /// A production change that fails this test: after the conversation view
+  /// goes away, the manager keeps the first loaded item or the top edge of
+  /// that view. A later list of the host that gives no first loaded item
+  /// then gets the stale item, or no jump.
+  @Test func aListAfterTheConversationWentAwayGoesToTheFirstItemOfTheTranscript() throws {
+    let fixture = PromptJumpTests.makeFixture()
+    let anchors = try #require(fixture.target.anchors)
+    anchors.noteFirstLoadedItem(fixture.session.transcript[3].rowKey)
+    anchors.noteTopEdge(true)
+
+    anchors.forgetLoadedRows()
+    try #require(fixture.base.system.perform(Self.verb.id))
+
+    #expect(!anchors.reportsFirstLoadedItem)
+    #expect(anchors.firstLoadedItemID == nil)
+    #expect(fixture.targets.values == [.item(fixture.session.transcript[0].rowKey)])
+  }
+
   /// A production change that fails this test: a run from a focused row
   /// moves the focus, as Previous and Next Prompt do. Scroll to Top moves no
   /// focus, as Scroll to Bottom.

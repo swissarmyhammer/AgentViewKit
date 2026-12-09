@@ -238,11 +238,13 @@ nonisolated enum AgentSymbol {
   static let loadEarlier = "arrow.up.to.line"
 
   /// The symbol of Scroll to Top: the thread list goes to its first loaded
-  /// item. The plain up arrow is the symbol of Send.
+  /// item. The symbol is the pair of ``scrollToBottom``. The plain up arrow
+  /// is the symbol of Send.
   static let scrollToTop = "arrow.up.circle"
 
-  /// The symbol of the button that scrolls to the bottom of the thread.
-  static let scrollToBottom = "arrow.down"
+  /// The symbol of Scroll to Bottom: the command and the scroll-to-bottom
+  /// pill. The symbol is the pair of ``scrollToTop``.
+  static let scrollToBottom = "arrow.down.circle"
 
   /// The symbol of Show Context Use: a donut chart of the use of the
   /// context window.

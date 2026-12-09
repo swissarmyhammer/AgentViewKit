@@ -846,6 +846,16 @@ public struct ConversationView<EmptyState: View>: View {
     ) { _, key in
       anchors.noteFirstLoadedItem(key)
     }
+    // The manager can outlive the view, and a later list of the host can
+    // feed it. The values of the loaded rows go with the view, and come
+    // back when the same view shows again.
+    .onAppear {
+      anchors.noteFirstLoadedItem(
+        ConversationLayout.firstLoadedRowKey(in: shown, pageSize: pageSize, pageCount: pageCount))
+    }
+    .onDisappear {
+      anchors.forgetLoadedRows()
+    }
     .onChange(of: pageCount) {
       anchors.restoreAnchor()
     }
@@ -967,6 +977,7 @@ public struct ConversationView<EmptyState: View>: View {
     }
     .onAppear {
       anchors.onScroll = { target in scroll(to: target) }
+      anchors.noteTopEdge(contentFitsInView || topEdgeInView)
       anchors.noteLastItemChanged(to: lastRowKey)
       if !anchors.isPinnedToBottom {
         isStarting = false

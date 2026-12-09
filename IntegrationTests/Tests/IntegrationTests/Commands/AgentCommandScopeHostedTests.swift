@@ -662,6 +662,123 @@ import Testing
     #expect(ConversationViewHostedTests.listValue(in: harness) == lastPage)
     #expect(!ConversationViewHostedTests.showsRow(keys[0], in: harness))
   }
+
+  /// Scrolls the list of `harness` to the top edge of its content, as a
+  /// scroll of the user with the scroller does, and lays out the result.
+  ///
+  /// The helper moves the clip view of the list to the negative of the top
+  /// inset. The document view of a SwiftUI scroll view is flipped, so that
+  /// point puts the top edge of the content under the top inset.
+  ///
+  /// - Parameter harness: The harness that shows the conversation.
+  /// - Throws: An issue when the list has no scroll view, or its document
+  ///   view is not flipped.
+  static func scrollListToTopEdge(in harness: HostedViewHarness<some View>) throws {
+    let scrollView = try ThreadFloatingControlsHostedTests.listScrollView(in: harness)
+    try #require(scrollView.documentView?.isFlipped == true)
+    scrollView.contentView.scroll(to: NSPoint(x: 0, y: -scrollView.contentInsets.top))
+    scrollView.reflectScrolledClipView(scrollView.contentView)
+    harness.render()
+  }
+
+  /// Scroll to Top at the top edge of the list (card ^kjtk4d0): the list
+  /// cannot move up, so the run keeps no anchor and sends no scroll target.
+  /// A jump there would keep an anchor that no scroll clears, and the list
+  /// would stop following the bottom.
+  ///
+  /// The conversation loads each entry (one page), and the content is taller
+  /// than the window. So the list reads the top edge from its offset
+  /// (``ConversationLayout/showsTopEdge(offset:topInset:tolerance:)``), and
+  /// not from a content that fits in view. The test scrolls the list to the
+  /// top with its scroll view (``scrollListToTopEdge(in:)``), after two
+  /// ``HostedViewHarness/render()`` passes, so the scroll to the bottom of
+  /// the mount is already applied.
+  @Test func scrollToTopAtTheTopEdgeKeepsNoAnchorAndSendsNoScroll() async throws {
+    let count = ConversationViewHostedTests.smallPageSize
+    let session = try await ConversationViewHostedTests.openSession(messages: count)
+    defer { session.close() }
+    let model = session.model
+    let system = CommandSystem()
+    let anchors = ScrollAnchorManager()
+    let harness = HostedViewHarness(size: Self.shortSize) {
+      ConversationView(session: model, anchors: anchors)
+        .conversationPageSize(count)
+        .agentCommandScope(session: model, anchors: anchors)
+        .commandSystem(system)
+    }
+    defer { harness.close() }
+    harness.render()
+    harness.render()
+    let firstKey = try #require(model.transcript.first?.rowKey)
+    let allLoaded = ConversationLayout.listValue(shown: count, count: count)
+    try #require(ConversationViewHostedTests.listValue(in: harness) == allLoaded)
+    try #require(!ConversationViewHostedTests.showsRow(firstKey, in: harness))
+    try #require(!anchors.isAtTopEdge)
+
+    try Self.scrollListToTopEdge(in: harness)
+    try #require(anchors.isAtTopEdge)
+    try #require(anchors.anchorID == nil)
+    let targets = ConversationViewHostedTests.recordScrollTargets(of: anchors)
+    try #require(system.registry.perform(AgentCommandVerb.scrollToTop.id, at: Self.path(of: model)))
+    harness.render()
+
+    #expect(anchors.anchorID == nil)
+    #expect(targets.values.isEmpty)
+  }
+
+  /// A conversation that goes away (card ^kjtk4d0) clears the first loaded
+  /// row and the top edge that it gave to the manager. A later list of the
+  /// host that feeds the same manager and gives no first loaded row then
+  /// does not get the stale row of the gone view.
+  @Test func aConversationThatGoesAwayClearsItsLoadedRowsInTheManager() async throws {
+    let pageSize = ConversationViewHostedTests.smallPageSize
+    let count = ConversationViewHostedTests.smallEntryCount
+    let session = try await ConversationViewHostedTests.openSession(messages: count)
+    defer { session.close() }
+    let model = session.model
+    let anchors = ScrollAnchorManager()
+    let visibility = ScopeVisibilityModel()
+    let harness = HostedViewHarness(size: Self.shortSize) {
+      ConversationVisibilityHost(model: visibility, session: model, anchors: anchors, pageSize: pageSize)
+    }
+    defer { harness.close() }
+    harness.render()
+    let keys = model.transcript.map(\.rowKey)
+    try #require(anchors.reportsFirstLoadedItem)
+    try #require(anchors.firstLoadedItemID == keys[keys.count - pageSize])
+
+    visibility.isShown = false
+    harness.render()
+
+    #expect(!anchors.reportsFirstLoadedItem)
+    #expect(anchors.firstLoadedItemID == nil)
+    #expect(!anchors.isAtTopEdge)
+  }
+}
+
+/// A host that shows a conversation while its model tells it to. The
+/// manager stays after the conversation goes away.
+struct ConversationVisibilityHost: View {
+  /// The model that tells if the conversation shows.
+  let model: ScopeVisibilityModel
+
+  /// The session model of the conversation.
+  let session: SessionModel
+
+  /// The manager of the scroll position, which the host keeps.
+  let anchors: ScrollAnchorManager
+
+  /// The number of entries in one page of the conversation.
+  let pageSize: Int
+
+  var body: some View {
+    if model.isShown {
+      ConversationView(session: session, anchors: anchors)
+        .conversationPageSize(pageSize)
+    } else {
+      Color.clear
+    }
+  }
 }
 
 /// Tells if ``ScopeVisibilityHost`` shows its thread view.

@@ -359,12 +359,11 @@ final class AgentCommandTarget {
       ?? missingPartReason(of: verb, payload: payload)
       ?? hostReason(of: verb, payload: payload, in: session)
       ?? textInputReason(of: verb)
-      ?? emptyThreadReason(of: verb, in: session)
     {
       return .unavailable(reason: reason)
     }
     guard isAvailable(verb, payload: payload, at: origin, in: session) else {
-      return .unavailable(reason: Self.reason(for: verb))
+      return .unavailable(reason: Self.reason(for: verb, in: session))
     }
     return .available
   }
@@ -414,7 +413,7 @@ final class AgentCommandTarget {
   /// The parts are the scroll anchors of the thread list, the store of the
   /// expanded items, the composer, and the navigation of the thread view.
   /// The check of the parts comes before the rule of the verb, so that the
-  /// reason tells the part that is missing, and ``reason(for:)`` tells the
+  /// reason tells the part that is missing, and ``reason(for:in:)`` tells the
   /// reason of the rule only when each part is there.
   ///
   /// - Parameters:
@@ -462,22 +461,19 @@ final class AgentCommandTarget {
     return forkFromHere.unavailableReason(for: messageEntry(payload: payload, in: session))
   }
 
-  /// The reason when `verb` acts on the items of the thread and the thread
-  /// has no items, or `nil`.
+  /// The reason when the rule of `verb` stops it in `session`.
   ///
   /// Scroll to Top has two rules: the thread has items, and the list shows
-  /// an item. Each rule has its own reason, so this check gives the reason
-  /// of the first rule, and ``reason(for:)`` gives the reason of the second
-  /// rule, for a thread whose entries the host hides.
+  /// an item. Each rule has its own reason: ``noItemsReason`` for a thread
+  /// with no items, and ``reason(for:)`` for a thread whose entries the host
+  /// hides. Each other verb has one reason, ``reason(for:)``.
   ///
   /// - Parameters:
   ///   - verb: The verb.
   ///   - session: The session model of the scope.
-  /// - Returns: ``noItemsReason`` for Scroll to Top in a thread with no
-  ///   items, else `nil`.
-  private func emptyThreadReason(of verb: AgentCommandVerb, in session: SessionModel) -> String? {
-    guard verb == .scrollToTop, session.transcript.isEmpty else { return nil }
-    return Self.noItemsReason
+  /// - Returns: The reason.
+  private static func reason(for verb: AgentCommandVerb, in session: SessionModel) -> String {
+    verb == .scrollToTop && session.transcript.isEmpty ? noItemsReason : reason(for: verb)
   }
 
   /// The reason when the thread has no items.
@@ -559,6 +555,8 @@ final class AgentCommandTarget {
   ///
   /// Each reason is true for each case that the rule of the verb stops. A
   /// part that is missing has its own reason (`missingPartReason(of:payload:)`).
+  /// For Scroll to Top in a thread with no items, ``reason(for:in:)`` gives
+  /// the reason of that rule.
   ///
   /// - Parameter verb: The verb.
   /// - Returns: The reason.
