@@ -70,8 +70,9 @@
       harness = HostedViewHarness(
         AnyView(ScrollView { block.recordFrame(into: recorder) }),
         size: CGSize(width: Self.width, height: windowHeight))
-      // The recorder takes the frame in a layout pass, and is not observable.
-      #expect(await harness.renderUntil { (recorder.frame?.height ?? 0) > 0 }, "the block has no first layout")
+      // The first layout of the block. The recorder takes the frame in a layout
+      // pass, and is not observable.
+      await harness.renderUntil { (recorder.frame?.height ?? 0) > 0 }
     }
 
     /// The height of the block, or zero before its first layout.
@@ -85,7 +86,10 @@
       let recorder = recorder
       let windowHeight = windowHeight
       let hosting = harness.hostingView
-      return await harness.renderUntil { (recorder.frame?.height ?? 0) > windowHeight && hosting.scrollsAsOne }
+      let outcome = await harness.renderUntilOutcome {
+        (recorder.frame?.height ?? 0) > windowHeight && hosting.scrollsAsOne
+      }
+      return outcome == .passed
     }
 
     /// The height of `block` when it shows alone in a bed, once its layout
@@ -112,7 +116,7 @@
       let bed = await ContentSizedBed(block)
       defer { bed.harness.close() }
       let recorder = bed.recorder
-      return await bed.harness.renderUntil { (recorder.frame?.height ?? 0) > reference }
+      return await bed.harness.renderUntilOutcome { (recorder.frame?.height ?? 0) > reference } == .passed
     }
 
     /// Mounts `block`, runs `grow`, which gives the block ``tallText``, and

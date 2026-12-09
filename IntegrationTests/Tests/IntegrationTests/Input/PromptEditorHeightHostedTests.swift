@@ -61,7 +61,7 @@
 
       // The scroll views take their size in the layout passes of the mount,
       // which no observable value reports.
-      #expect(await harness.renderUntil { hosting.scrollsAsOne })
+      await harness.renderUntil { hosting.scrollsAsOne }
     }
 
     /// A production change that fails this test: the line of the caret leaves
@@ -80,7 +80,7 @@
       let hosting = harness.hostingView
       // The host scrolls the line of the caret into view in the layout
       // passes after the typed text, which no observable value reports.
-      #expect(await harness.renderUntil { textView.isCaretVisible(inHostScrollOf: hosting) })
+      await harness.renderUntil { textView.isCaretVisible(inHostScrollOf: hosting) }
     }
   }
 #endif
