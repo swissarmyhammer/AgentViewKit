@@ -95,6 +95,21 @@ import Testing
     #expect(!availability.isAvailable)
   }
 
+  /// A production change that fails this test: Paste as Attachment takes
+  /// ⌘V while the pasteboard holds text together with an image of the
+  /// same selection, so the person gets a picture in place of the text.
+  @Test func pasteAsAttachmentIsNotAvailableWithTextAndAnImageOnThePasteboard() throws {
+    let fixture = Self.makeFixture()
+    fixture.pasteboard.declareTypes([.string, .png], owner: nil)
+    fixture.pasteboard.setString(Self.text, forType: .string)
+    fixture.pasteboard.setData(try TestImage.makePNGData(), forType: .png)
+
+    let availability = try CommandTestSupport.availability(
+      of: .pasteAttachment, at: fixture.composer, in: fixture.registry)
+
+    #expect(!availability.isAvailable)
+  }
+
   @Test func commandVIsPasteAsAttachmentWhileThePasteboardHoldsAFile() {
     let fixture = Self.makeFixture()
     fixture.pasteboard.writeObjects([Self.file as NSURL])

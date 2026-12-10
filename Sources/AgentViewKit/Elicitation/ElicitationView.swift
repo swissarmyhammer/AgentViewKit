@@ -85,7 +85,7 @@ public struct ElicitationView: View {
   public static let headlineIdentifier = "elicitation-headline"
   /// The start of the accessibility identifier of each field tab.
   public static let tabIdentifierPrefix = "elicitation-tab-"
-  /// The accessibility identifier of the Submit button.
+  /// The accessibility identifier of the Send Answer button.
   public static let submitIdentifier = "elicitation-submit"
   /// The accessibility identifier of the Decline button.
   public static let declineIdentifier = "elicitation-decline"
@@ -95,7 +95,7 @@ public struct ElicitationView: View {
   /// cannot accept the answer.
   public static let failureIdentifier = "elicitation-failure"
 
-  /// The symbol of the Submit button, which accepts the elicitation.
+  /// The symbol of the Send Answer button, which accepts the elicitation.
   static let submitSymbol = AgentSymbol.accept
   /// The symbol of the Decline button, which rejects the elicitation.
   static let declineSymbol = AgentSymbol.reject
@@ -402,7 +402,7 @@ public struct ElicitationView: View {
 
   /// Announces at `.medium` the errors of each field whose default is not
   /// empty and not valid, in the order of the form, when the form appears.
-  /// These fields show their errors at once, so the user learns why Submit
+  /// These fields show their errors at once, so the user learns why Send Answer
   /// is disabled. A form with no such field announces nothing.
   private func announceInvalidDefaults() {
     let text = errorText(of: fields.filter(Self.hasInvalidDefault))
@@ -471,8 +471,8 @@ public struct ElicitationView: View {
   ///
   /// When a field does not pass validation, the view sends nothing. It shows
   /// the errors of each field and announces them
-  /// (``showErrorsOfIncompleteForm()``). The default footer disables Submit
-  /// in that state, so only a custom footer that keeps its Submit enabled
+  /// (``showErrorsOfIncompleteForm()``). The default footer disables Send Answer
+  /// in that state, so only a custom footer that keeps its Send Answer button enabled
   /// calls this function then.
   ///
   /// The check before the send is `PendingElicitation.validationIssue(of:)`:
@@ -615,7 +615,7 @@ struct ElicitationHeaderSlot: View {
 ///
 /// A custom footer must offer the three actions (plan.md §13.4).
 public struct ElicitationFooterContext {
-  /// Whether each field passes validation. Enable Submit only when this is
+  /// Whether each field passes validation. Enable Send Answer only when this is
   /// `true`.
   public let canSubmit: Bool
 

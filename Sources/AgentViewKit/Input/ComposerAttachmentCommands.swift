@@ -84,12 +84,18 @@ enum ComposerAttachmentCommands {
     ]
   }
 
-  /// Tells if `pasteboard` holds a file URL or an image.
+  /// Tells if `pasteboard` holds a file URL, or an image with no text.
+  ///
+  /// An app that copies text (for example cells of a spreadsheet, or rich
+  /// text) can also write an image of the same selection. Then the person
+  /// means to paste the text, so an image with text is no attachment, and
+  /// ⌘V goes on to the paste of the editor.
   ///
   /// - Parameter pasteboard: The pasteboard.
   /// - Returns: `true` when Paste as Attachment has something to add.
   static func hasAttachment(on pasteboard: NSPasteboard) -> Bool {
-    pasteboard.canReadObject(forClasses: [NSURL.self], options: fileURLsOnly) || imageType(on: pasteboard) != nil
+    if pasteboard.canReadObject(forClasses: [NSURL.self], options: fileURLsOnly) { return true }
+    return imageType(on: pasteboard) != nil && pasteboard.availableType(from: [.string]) == nil
   }
 
   /// The items of `pasteboard` that Paste as Attachment adds: each file
@@ -146,8 +152,8 @@ extension EnvironmentValues {
 
 nonisolated extension Availability {
   /// The availability of Paste as Attachment while the pasteboard holds no
-  /// file and no image.
+  /// file, and no image without text.
   static var noAttachmentToPaste: Availability {
-    .unavailable(reason: String(localized: "The pasteboard holds no file and no image.", bundle: .module))
+    .unavailable(reason: String(localized: "The Clipboard has no file or image.", bundle: .module))
   }
 }

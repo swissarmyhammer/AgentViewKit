@@ -241,7 +241,12 @@ struct ReasoningHeader: View {
         EditorToolbarButton(command: .toggleReasoning)
           .editorButtonCaptions(.hidden)
       } unbound: {
-        EditorPlainButton(String(localized: "Show reasoning", bundle: .module), action: toggle) {
+        EditorPlainButton(
+          isExpanded
+            ? String(localized: "Hide Reasoning", bundle: .module)
+            : String(localized: "Show Reasoning", bundle: .module),
+          action: toggle
+        ) {
           RowChevron(isExpanded: isExpanded)
             .contentShape(Rectangle())
         }

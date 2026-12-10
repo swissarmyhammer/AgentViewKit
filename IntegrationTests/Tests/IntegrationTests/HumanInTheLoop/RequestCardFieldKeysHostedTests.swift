@@ -35,7 +35,7 @@ import Testing
 /// field.
 ///
 /// The keymap: Return is Send Answer at the scope of the card, also in a
-/// one-line or a multi-line field. Command-Return is a second key of Submit
+/// one-line or a multi-line field. Command-Return is a second key of Send
 /// Answer. Shift-Return is Insert New Line. Esc is Cancel Edit, and with no
 /// edit in progress it goes on to Cancel Request. A landing on the card gives
 /// the keyboard focus to the card, and not to a field.
@@ -196,7 +196,7 @@ import Testing
 
   // MARK: - The commands of the card, with no key
 
-  /// A production change that fails this test: the card binds no Submit
+  /// A production change that fails this test: the card binds no Send
   /// Answer at its scope, so the command sends nothing.
   @Test func submitAnswerSendsTheAnswers() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
@@ -251,7 +251,7 @@ import Testing
     #expect(result == (try JSONValue(json: #"{"action": "decline"}"#)))
   }
 
-  /// A production change that fails this test: the Submit button runs its
+  /// A production change that fails this test: the Send Answer button runs its
   /// own action, and not Send Answer of the card, so the button and the
   /// command can differ.
   @Test func theSubmitButtonRunsSubmitAnswer() async throws {

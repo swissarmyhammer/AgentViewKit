@@ -583,8 +583,9 @@ final class PermissionCommandsMount {
     }
   }
 
-  /// Registers Cancel Request, Reject with Comment… and the terminal command
-  /// at the scope of the card.
+  /// Registers the commands of the card at its scope: the five answer
+  /// verbs, Select Answer, Cancel Request, Reject with Comment… and the
+  /// terminal command.
   ///
   /// - Parameters:
   ///   - registry: The registry of the mount.
@@ -614,7 +615,9 @@ final class PermissionCommandsMount {
   }
 
   /// Select Answer: runs Approve Request at `invocation` with the option of
-  /// a kind that the kit does not know. Such an option is an allow option.
+  /// a kind that the kit does not know. The kit puts such an option on the
+  /// allow side of the answer filter; that is a convention of the kit, not a
+  /// meaning that the agent gives.
   ///
   /// - Parameters:
   ///   - option: The id of the option.

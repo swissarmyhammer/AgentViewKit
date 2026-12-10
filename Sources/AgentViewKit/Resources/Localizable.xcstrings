@@ -1772,16 +1772,6 @@
         }
       }
     },
-    "No session is selected." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No session is selected."
-          }
-        }
-      }
-    },
     "No Sessions" : {
       "localizations" : {
         "en" : {
@@ -1960,6 +1950,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No session is selected in the path bar."
+          }
+        }
+      }
+    },
+    "No session matches the filter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session matches the filter."
           }
         }
       }
@@ -2942,16 +2942,6 @@
         }
       }
     },
-    "Show reasoning" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show reasoning"
-          }
-        }
-      }
-    },
     "Showing the last %lld of %lld lines" : {
       "localizations" : {
         "en" : {
@@ -3325,22 +3315,12 @@
         }
       }
     },
-    "The jump list cannot close." : {
+    "The Clipboard has no file or image." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The jump list cannot close."
-          }
-        }
-      }
-    },
-    "The jump list is not shown." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The jump list is not shown."
+            "value" : "The Clipboard has no file or image."
           }
         }
       }
@@ -3798,6 +3778,26 @@
         }
       }
     },
+    "The jump list cannot close." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The jump list cannot close."
+          }
+        }
+      }
+    },
+    "The jump list is not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The jump list is not shown."
+          }
+        }
+      }
+    },
     "The last option is selected." : {
       "localizations" : {
         "en" : {
@@ -3914,16 +3914,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The output stopped at the token limit."
-          }
-        }
-      }
-    },
-    "The pasteboard holds no file and no image." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pasteboard holds no file and no image."
           }
         }
       }

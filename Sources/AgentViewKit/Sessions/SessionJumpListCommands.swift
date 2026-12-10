@@ -221,10 +221,10 @@ nonisolated extension Availability {
     .unavailable(reason: String(localized: "The jump list is not shown.", bundle: .module))
   }
 
-  /// The availability of Go to Session when the list has no session to
-  /// show.
+  /// The availability of Go to Session when no session of the list
+  /// matches the filter.
   static var noSessionToShow: Availability {
-    .unavailable(reason: String(localized: "No session is selected.", bundle: .module))
+    .unavailable(reason: String(localized: "No session matches the filter.", bundle: .module))
   }
 
   /// The availability of Close Jump List when the host gives no close
