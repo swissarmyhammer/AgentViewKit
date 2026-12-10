@@ -145,8 +145,22 @@ extension EditorSlotComposing {
   func agentOneLineInput(
     identifier: String, placeholder: String, onSubmit: @escaping (String) -> Void
   ) -> Self {
-    onFieldSubmit(onSubmit)
-      .editorSizingMode(.intrinsic)
+    onFieldSubmit(onSubmit).agentOneLineInput(identifier: identifier, placeholder: placeholder)
+  }
+
+  /// This EditorKit one-line field with the slots of a one-line input of the
+  /// kit, as ``agentOneLineInput(identifier:placeholder:onSubmit:)`` gives
+  /// them, and no commit action: a commit keeps the edit and calls nothing.
+  /// Return and Command-Return go to the keymap of the enclosing scope, such
+  /// as Submit Answer of an elicitation card.
+  ///
+  /// - Parameters:
+  ///   - identifier: The accessibility identifier of the text view.
+  ///   - placeholder: The text that the empty field shows, and the
+  ///     accessibility label of the text view.
+  /// - Returns: The same field, with the slots set.
+  func agentOneLineInput(identifier: String, placeholder: String) -> Self {
+    editorSizingMode(.intrinsic)
       .editorPlaceholder(placeholder)
       .editorTextAccessibilityIdentifier(identifier)
       .editorTextAccessibilityLabel(placeholder)

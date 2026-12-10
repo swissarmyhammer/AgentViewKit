@@ -21,8 +21,9 @@ import Testing
 /// action of an elicitation form (`StandardRole.defaultAction`) at the scope of
 /// its card, and it is available only while the form is complete. While the
 /// form is not complete, Return goes on to the default action of an enclosing
-/// scope. A text input in the form keeps the text meaning of its keys: Return
-/// in a multi-line answer field makes a new line.
+/// scope. In a text field of the form, Return also runs Submit Answer, and
+/// Shift-Return makes a new line in a multi-line answer field (TestudoApp
+/// decision D255 (c), card ^jsjt7y8).
 @Suite(.serialized, .hostedSerially) @MainActor struct RequestCardKeysHostedTests {
   /// The JSON-RPC id of the request of the agent.
   static let requestID = 100
@@ -413,15 +414,15 @@ import Testing
   }
 
   /// A production change that fails this test: Return in a multi-line answer
-  /// field reaches Submit Answer of the card, so it sends the form and makes
-  /// no new line.
-  @Test func returnInAMultiLineAnswerFieldInsertsANewLine() async throws {
+  /// field stays in the field as Commit Edit or Insert New Line, so it does
+  /// not run Submit Answer of the card (card ^jsjt7y8).
+  @Test func returnInAMultiLineAnswerFieldSubmitsTheAnswers() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
     let harness = Self.mount(session, system: system)
     defer { harness.close() }
-    let pending = try await Self.receiveElicitation(Self.noteParams, in: session, rendering: harness)
+    _ = try await Self.receiveElicitation(Self.noteParams, in: session, rendering: harness)
     let textView = try SingleLineFieldChecks.textView(
       identifier: ElicitationFieldView.controlIdentifier(for: "note"), in: harness)
     try #require(harness.window.makeFirstResponder(textView))
@@ -429,12 +430,9 @@ import Testing
     try #require(textView.string == Self.note)
 
     try harness.sendKey(.return)
-    harness.render()
 
-    #expect(textView.string.contains("\n"))
-    #expect(textView.string.replacingOccurrences(of: "\n", with: "") == Self.note)
-    #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
-    #expect(session.agent.response(to: Double(Self.requestID)) == nil)
+    let result = try await session.resultOfAnsweredElicitation(ofRequest: Self.requestID)
+    #expect(result == (try JSONValue(json: #"{"action": "accept", "content": {"note": "\#(Self.note)"}}"#)))
   }
 
   /// A production change that fails this test: Return in a one-line field
@@ -464,17 +462,18 @@ import Testing
   /// press goes through the application, as a real key press does, so the
   /// menu bar sees it before the text view.
   ///
-  /// A production change that fails this test: the menu bar takes Return
-  /// before the text view, so Return in the answer submits the form, or the
-  /// Submit Answer row shows Return inside the answer field.
-  @Test func returnInAMultiLineAnswerWithTheMenuBarInsertsANewLine() async throws {
+  /// A production change that fails this test: Return in the answer field
+  /// does not reach Submit Answer of the card through the keymap, or the menu
+  /// bar takes Return before the key router and sends the form a second
+  /// time.
+  @Test func returnInAMultiLineAnswerWithTheMenuBarSubmitsTheAnswersOnce() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let system = CommandSystem()
     let focus = FocusedPathProbe()
     let harness = Self.mount(session, system: system, focus: focus)
     defer { harness.close() }
-    let pending = try await Self.receiveElicitation(Self.noteParams, in: session, rendering: harness)
+    _ = try await Self.receiveElicitation(Self.noteParams, in: session, rendering: harness)
     let textView = try Self.focusField("note", in: harness)
     try #require(textView.string == Self.note)
     let focusedPath = try #require(focus.path)
@@ -485,10 +484,9 @@ import Testing
     let submitItem = try #require(sessionMenu.items.first { $0.title == "Submit Answer" })
     // With the caret in the multi-line answer, the focused path of the
     // window (`@FocusedValue(\.commandPath)`, which the menu bar reads) is
-    // the scope of the editor (`<card>/editor`), where Return is Insert New
-    // Line. So the key walk of the row does not resolve Return to the
-    // default action of the card, and the row shows no Return.
-    #expect(submitItem.keyEquivalent.isEmpty, "focused path: \(focusedPath)")
+    // the scope of the editor (`<card>/editor`), where Return resolves to
+    // the default action of the card. The row shows the key of its command.
+    #expect(submitItem.keyEquivalent == "\r", "focused path: \(focusedPath)")
     let mainMenu = NSMenu(title: "Main")
     let sessionItem = NSMenuItem(title: MenuPath.session.rawValue, action: nil, keyEquivalent: "")
     sessionItem.submenu = sessionMenu
@@ -499,9 +497,9 @@ import Testing
 
     try harness.sendKey(.return)
 
-    #expect(textView.string.contains("\n"))
-    #expect(session.model.pendingElicitations.map(\.id) == [pending.id])
-    #expect(Self.responses(in: session).isEmpty)
+    let result = try await session.resultOfAnsweredElicitation(ofRequest: Self.requestID)
+    #expect(result == (try JSONValue(json: #"{"action": "accept", "content": {"note": "\#(Self.note)"}}"#)))
+    #expect(Self.responses(in: session).count == 1)
     withExtendedLifetime(mirror) {}
   }
 }

@@ -79,6 +79,24 @@ import Testing
     #expect(try await mounted.form.result() == Self.accepted(count: Self.typedCount))
   }
 
+  /// A typed 0 in a field with no answer and no minimum is an answer of 0,
+  /// although the input shows 0 with no answer (``noAnswerText``).
+  ///
+  /// A production change that fails this test: the field reads the text
+  /// that it shows with no answer as no answer, so the typed 0 writes
+  /// nothing, Submit Answer is not available, and one Return sends nothing.
+  @Test(.disabled("waits for EditorKit StepperField with an optional value"))
+  func returnWritesATypedZeroAndSubmitsTheForm() async throws {
+    let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.requiredCountParams)
+    defer { mounted.form.close() }
+
+    try SingleLineFieldChecks.type(
+      Self.noAnswerText, intoFieldWith: Self.control, in: mounted.form.harness, replacingAllText: true,
+      thenPress: .return)
+
+    #expect(try await mounted.form.result() == Self.accepted(count: Self.noAnswerText))
+  }
+
   /// A commit of text that is not one number keeps the last number, and the
   /// input shows that number again.
   @Test(arguments: ["4x", "x"])

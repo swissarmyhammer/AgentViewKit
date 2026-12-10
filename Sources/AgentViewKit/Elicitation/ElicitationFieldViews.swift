@@ -191,10 +191,6 @@ public struct ElicitationTextField: View {
   /// The model that the view keeps when the host gives no model.
   @State private var ownModel = OwnModelSlot(editable: true)
 
-  /// The action of Return and Command-Return in a one-line input: Submit of
-  /// the nearest ``ElicitationView``, or `nil` outside a form.
-  @Environment(\.elicitationReturnAction) private var returnAction
-
   /// Makes a text field that keeps its own model.
   ///
   /// - Parameter context: The context of the field.
@@ -349,18 +345,31 @@ public struct ElicitationTextField: View {
     }
   }
 
+  /// The commit callback of the multi-line input. EditorKit opens an in-place
+  /// edit only for an editor with a commit callback, so the callback gives
+  /// the input Commit Edit and Cancel Edit (D255 (c)). The callback presses
+  /// no action of the form: Commit Edit keeps the edit, and each edit already
+  /// writes the answer to the binding. Submit Answer of the card sends the
+  /// form (^jsjt7y8).
+  ///
+  /// - Parameter commit: The end of the edit, which keeps the answer.
+  static func keepsMultiLineCommit(_ commit: EditorCommit) {}
+
   /// The EditorKit input for `model`. The text view of the input carries
   /// the control identifier of the field, and the title of the field as its
-  /// accessibility label. Return and Command-Return in a one-line input run
-  /// ``returnAction`` (`EditorSlotComposing.onFieldSubmit(_:)`): in an
-  /// ``ElicitationView``, they press Submit. Esc (Cancel Edit) puts back the
-  /// answer that the field had when it got the focus, and a focus loss keeps
-  /// the answer. Both end the edit and press no action of the form.
+  /// accessibility label. Both inputs edit in place (TestudoApp decision
+  /// D255 (c)). Commit Edit keeps the edit and presses no action of the
+  /// form. Esc (Cancel Edit) puts back the answer that the field had when it
+  /// got the focus, and leaves the input; a focus loss keeps the answer. In
+  /// an ``ElicitationView``, Return and Command-Return are Submit Answer of
+  /// the card, through the keymap of the card. Shift-Return is Insert New
+  /// Line in the multi-line input.
   ///
-  /// EditorKit holds the commit callback of the one-line input in the
-  /// mounted view, not in the model, so the callback keeps no model alive
-  /// after the field leaves the window: the own model of the view goes with
-  /// its state, and the typing of the field leaves the window undo stack.
+  /// The multi-line input is a bare `EditorView`, which opens an in-place
+  /// edit only with a commit callback (``keepsMultiLineCommit(_:)``). Its
+  /// text view is no focus target of the scope of the card
+  /// (`.editorTakesScopeFocus(false)`), so a landing on the card, such as a
+  /// jump, gives the keyboard focus to the card and not to the input.
   ///
   /// - Parameter model: The model to edit.
   /// - Returns: A one-line field or a multi-line editor.
@@ -368,6 +377,8 @@ public struct ElicitationTextField: View {
   private func input(model: EditorModel) -> some View {
     if Self.isMultiLine(context.schema.kind) {
       EditorView(model: model)
+        .onEditorCommit(Self.keepsMultiLineCommit)
+        .editorTakesScopeFocus(false)
         .editorSizingMode(.intrinsic)
         .editorWrapMode(.viewportWidth)
         .editorTextAccessibilityIdentifier(context.controlIdentifier)
@@ -378,7 +389,6 @@ public struct ElicitationTextField: View {
         .frame(minHeight: Self.multiLineMinimumHeight * fontScale)
     } else {
       SingleLineField(model: model, id: context.identifier)
-        .onFieldSubmit { _ in returnAction?() }
         .editorSizingMode(.intrinsic)
         .editorTextAccessibilityIdentifier(context.controlIdentifier)
         .editorTextAccessibilityLabel(context.schema.title)
@@ -401,15 +411,21 @@ public struct ElicitationTextField: View {
 /// with the slots of a kit one-line input, in the `ui` font role of
 /// EditorKit. Its text view carries
 /// the control identifier of the field and the title of the field as its
-/// label. Typing changes only the text. Esc (Cancel Edit) puts back the text
-/// of the focus-in. A commit (Return, a focus loss)
-/// writes the number when the whole text is one number of the format of the
-/// field in the locale of the environment, and shows the number again in
-/// that format; other text keeps the last number. An integer field reads its
-/// text with the integer format, which reads a fraction as its whole part.
-/// Return and Command-Return then press Submit of the nearest
-/// ``ElicitationView`` when the form is complete, as in a one-line text
-/// field.
+/// label. Each edit writes the number that the typed text spells to the
+/// answer, as a text field writes its text: the number when the whole text
+/// is one number of the format of the field in the locale of the
+/// environment, and no answer for an empty text or for a text that is no
+/// number, so the form shows the field as not valid. The text that the
+/// input shows for its committed number keeps the answer of that number, so
+/// the number that the input shows with no answer is no answer, and an
+/// answer from outside the input, which the input cannot show, stays. An
+/// integer field reads its text with the integer format, which reads a
+/// fraction as its whole part. Esc (Cancel Edit) puts back the text of the
+/// focus-in. A commit (Commit Edit, a focus loss) finishes the edit: it shows
+/// the number again in the format of the field; other text keeps the last
+/// number. In an ``ElicitationView``, Return and Command-Return are Submit
+/// Answer of the card, which is available at once when the typed number
+/// completes the form, as in a one-line text field.
 ///
 /// The readout beside the slider is EditorKit's `NumberText`, in the same
 /// role and locale.
@@ -434,10 +450,19 @@ public struct ElicitationNumberField: View {
   let context: ElicitationFieldContext
 
   @Environment(\.editorStyle) private var editorStyle
+  @Environment(\.locale) private var locale
   @ThemeFontScale(.ui) private var fontScale
 
   /// The model of the text of the number input.
   @State private var inputModel = OwnModelSlot(editable: true)
+
+  /// The number of the last commit or step of the number input, which
+  /// EditorKit's `StepperField` binds: `nil` while the field has no such
+  /// number. Typing writes the answer (``typedAnswer(_:integer:minimum:)``),
+  /// not this number, so the edit of the field starts from the number of the
+  /// focus-in, Esc puts that number back, and a commit of a text that is no
+  /// number shows that number again.
+  @State private var committedNumber: Double?
 
   /// The model of the text of the number input: the model of `slot`, with
   /// the secrecy of the answer (``ElicitationTextField/secrecy(of:)``), so a
@@ -451,15 +476,12 @@ public struct ElicitationNumberField: View {
     slot.model(text: "", secrecy: ElicitationTextField.secrecy(of: context))
   }
 
-  /// The action of Return and Command-Return in the number input: Submit of
-  /// the nearest ``ElicitationView``, or `nil` outside a form.
-  @Environment(\.elicitationReturnAction) private var returnAction
-
   /// Makes a number field.
   ///
   /// - Parameter context: The context of the field.
   public init(context: ElicitationFieldContext) {
     self.context = context
+    _committedNumber = State(initialValue: context.value.wrappedValue?.doubleValue)
   }
 
   public var body: some View {
@@ -573,40 +595,93 @@ public struct ElicitationNumberField: View {
   ///   - minimum: The `minimum` of the schema.
   ///   - maximum: The `maximum` of the schema.
   /// - Returns: The stepper field.
-  @ViewBuilder
   private func stepperField(
     _ number: Binding<Double>, integer: Bool, minimum: Double?, maximum: Double?
   ) -> some View {
     let model = Self.inputModel(in: inputModel, context: context)
-    if integer {
-      stepperField(
-        StepperField(
-          model: model, id: context.controlIdentifier,
-          value: Binding(
-            get: { Self.wholeNumber(nearest: number.wrappedValue) },
-            set: { number.wrappedValue = Double($0) }),
-          in: Self.integerStepperRange(minimum: minimum, maximum: maximum), step: Int(Self.step),
-          typedValues: .keep))
-    } else {
-      stepperField(
-        StepperField(
-          model: model, id: context.controlIdentifier, value: number,
-          in: Self.stepperRange(minimum: minimum, maximum: maximum), step: Self.step,
-          typedValues: .keep))
+    let committed = Binding<Double>(
+      get: { committedNumber ?? minimum ?? 0 },
+      set: { newValue in
+        number.wrappedValue = newValue
+        committedNumber = context.value.wrappedValue?.doubleValue
+      })
+    return Group {
+      if integer {
+        stepperField(
+          StepperField(
+            model: model, id: context.controlIdentifier,
+            value: Binding(
+              get: { Self.wholeNumber(nearest: committed.wrappedValue) },
+              set: { committed.wrappedValue = Double($0) }),
+            in: Self.integerStepperRange(minimum: minimum, maximum: maximum), step: Int(Self.step),
+            typedValues: .keep))
+      } else {
+        stepperField(
+          StepperField(
+            model: model, id: context.controlIdentifier, value: committed,
+            in: Self.stepperRange(minimum: minimum, maximum: maximum), step: Self.step,
+            typedValues: .keep))
+      }
+    }
+    .onChange(of: model.text) { _, text in
+      let answer = typedAnswer(text, integer: integer, minimum: minimum)
+      if context.value.wrappedValue != answer {
+        context.value.wrappedValue = answer
+      }
+    }
+    .onChange(of: context.value.wrappedValue) { _, answer in
+      // A change of the answer from outside the input, such as a host
+      // that writes the answer, is a new committed number.
+      if answer != typedAnswer(model.text, integer: integer, minimum: minimum) {
+        committedNumber = answer?.doubleValue
+      }
     }
   }
 
+  /// The answer that the text of the number input gives. The text that the
+  /// input shows for the committed number (``committedNumber``, or the
+  /// minimum or zero with no committed number) gives the committed answer.
+  /// Other text gives the number that it spells in the format of the
+  /// stepper, or no answer for a text that is no number.
+  ///
+  /// - Parameters:
+  ///   - text: The text of the number input.
+  ///   - integer: Whether the field takes whole numbers only.
+  ///   - minimum: The `minimum` of the schema.
+  /// - Returns: The answer.
+  private func typedAnswer(_ text: String, integer: Bool, minimum: Double?) -> JSONValue? {
+    if text == shownText(integer: integer, minimum: minimum) {
+      return committedNumber.map { .number($0) }
+    }
+    if integer {
+      return ValueFieldFormat<Int>.integer.parse(text, locale: locale).map { .number(Double($0)) }
+    }
+    return ValueFieldFormat<Double>.floatingPoint.parse(text, locale: locale).map { .number($0) }
+  }
+
+  /// The text that the number input shows for the committed number, or for
+  /// the minimum or zero with no committed number, in the format of the
+  /// stepper.
+  ///
+  /// - Parameters:
+  ///   - integer: Whether the field takes whole numbers only.
+  ///   - minimum: The `minimum` of the schema.
+  /// - Returns: The text.
+  private func shownText(integer: Bool, minimum: Double?) -> String {
+    let number = committedNumber ?? minimum ?? 0
+    guard integer else { return ValueFieldFormat<Double>.floatingPoint.format(number, locale: locale) }
+    return ValueFieldFormat<Int>.integer.format(Self.wholeNumber(nearest: number), locale: locale)
+  }
+
   /// `field` with the slots of a kit one-line input, in the edge of a kit
-  /// text input. Return and Command-Return run ``returnAction`` after the
-  /// commit writes the value.
+  /// text input. A commit finishes the edit and presses no action of the
+  /// form.
   ///
   /// - Parameter field: EditorKit's `StepperField` of the field.
   /// - Returns: The stepper field.
   private func stepperField<Value>(_ field: StepperField<Value>) -> some View {
     field
-      .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title) { _ in
-        returnAction?()
-      }
+      .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title)
       .agentTextInputEdge()
   }
 
@@ -703,21 +778,31 @@ public struct ElicitationToggleField: View {
 /// the date with the system date picker. Its text view carries the control
 /// identifier of the field and the title of the field as its label.
 ///
-/// An empty input is no answer: a commit of the empty input removes the
-/// answer, so an optional date can stay empty. A commit of a date, or a pick,
-/// writes the answer: `YYYY-MM-DD` for a `date` field, and an RFC 3339 time
-/// in UTC for a `date-time` field. Return and Command-Return then press
-/// Submit of the nearest ``ElicitationView`` when the form is complete, as in
-/// a one-line text field.
+/// Each edit writes the date that the typed text spells to the answer, as a
+/// text field writes its text, and a pick writes the picked date: `YYYY-MM-DD` for a `date` field, and an RFC 3339 time in
+/// UTC for a `date-time` field. An empty input is no answer, so an optional
+/// date can stay empty, and a text that is no date of the format of the field
+/// is no answer, so the form shows the field as not valid. A commit finishes
+/// the edit. In an ``ElicitationView``, Return and Command-Return are Submit
+/// Answer of the card, which is available at once when the typed date
+/// completes the form, as in a one-line text field.
 public struct ElicitationDateField: View {
   /// The context of the field.
   let context: ElicitationFieldContext
 
   @Environment(\.calendar) private var calendar
   @Environment(\.timeZone) private var timeZone
+  @Environment(\.locale) private var locale
 
   /// The model of the text of the date input.
   @State private var inputModel = OwnModelSlot(editable: true)
+
+  /// The answer of the last commit or pick of the date input, which
+  /// EditorKit's `DateField` binds, or `nil` for none. Typing writes the
+  /// answer (``typedAnswer(_:format:coding:)``), not this answer, so the edit
+  /// of the field starts from the date of the focus-in, and Esc puts that
+  /// date back.
+  @State private var committedAnswer: JSONValue?
 
   /// The model of the text of the date input: the model of `slot`, with the
   /// secrecy of the answer (``ElicitationTextField/secrecy(of:)``), so a
@@ -731,15 +816,12 @@ public struct ElicitationDateField: View {
     slot.model(text: "", secrecy: ElicitationTextField.secrecy(of: context))
   }
 
-  /// The action of Return and Command-Return in the date input: Submit of
-  /// the nearest ``ElicitationView``, or `nil` outside a form.
-  @Environment(\.elicitationReturnAction) private var returnAction
-
   /// Makes a date field.
   ///
   /// - Parameter context: The context of the field.
   public init(context: ElicitationFieldContext) {
     self.context = context
+    _committedAnswer = State(initialValue: context.value.wrappedValue)
   }
 
   public var body: some View {
@@ -756,19 +838,56 @@ public struct ElicitationDateField: View {
   /// - Parameter dateTime: Whether the field has a time.
   /// - Returns: The input.
   private func input(dateTime: Bool) -> some View {
-    DateField(
-      model: Self.inputModel(in: inputModel, context: context), id: context.controlIdentifier,
-      selection: dateBinding(ElicitationDateCoding(calendar: localCalendar, dateTime: dateTime)),
-      components: dateTime ? .dateAndTime : .date
+    let model = Self.inputModel(in: inputModel, context: context)
+    let coding = ElicitationDateCoding(calendar: localCalendar, dateTime: dateTime)
+    let components: DateFieldComponents = dateTime ? .dateAndTime : .date
+    let selection = dateBinding(coding)
+    return DateField(
+      model: model, id: context.controlIdentifier, selection: selection, components: components
     )
-    .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title) { _ in
-      returnAction?()
-    }
+    .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title)
     .agentTextInputEdge()
+    .onChange(of: model.text) { _, text in
+      let answer = typedAnswer(text, format: components.format, coding: coding)
+      if context.value.wrappedValue != answer {
+        context.value.wrappedValue = answer
+      }
+    }
+    .onChange(of: context.value.wrappedValue) { _, answer in
+      // A change of the answer from outside the input, such as a host
+      // that writes the answer, is a new committed answer.
+      if answer != typedAnswer(model.text, format: components.format, coding: coding) {
+        committedAnswer = answer
+      }
+    }
   }
 
-  /// A binding that reads the answer as a date through `coding`, and writes
-  /// the text of a date, or no answer for no date.
+  /// The answer that the text of the date input gives. The text that the
+  /// input shows for the committed answer (``committedAnswer``) gives the
+  /// committed answer, also an answer that the input cannot show, such as a
+  /// time that is no date. Other text gives the date that it spells through
+  /// `coding`, or no answer for an empty text or a text that is no date.
+  ///
+  /// - Parameters:
+  ///   - text: The text of the date input.
+  ///   - format: The format of the input.
+  ///   - coding: The conversion between a date and the answer.
+  /// - Returns: The answer.
+  private func typedAnswer(
+    _ text: String, format: ValueFieldFormat<Date>, coding: ElicitationDateCoding
+  ) -> JSONValue? {
+    let shown = committedAnswer?.stringValue.flatMap(coding.date(from:))
+    let shownText = shown.map { format.format($0, locale: locale, timeZone: timeZone) } ?? ""
+    if text == shownText {
+      return committedAnswer
+    }
+    return format.parse(text, locale: locale, timeZone: timeZone).map { .string(coding.string(from: $0)) }
+  }
+
+  /// The binding of EditorKit's `DateField`: it reads the committed answer
+  /// (``committedAnswer``) as a date through `coding`, and a commit or a pick
+  /// writes the text of a date, or no answer for no date, to the committed
+  /// answer and to the answer.
   ///
   /// - Parameter coding: The conversion between a date and the answer.
   /// - Returns: The binding. It reads `nil` when there is no answer, or when
@@ -776,8 +895,12 @@ public struct ElicitationDateField: View {
   private func dateBinding(_ coding: ElicitationDateCoding) -> Binding<Date?> {
     let value = context.value
     return Binding(
-      get: { value.wrappedValue?.stringValue.flatMap(coding.date(from:)) },
-      set: { value.wrappedValue = $0.map { .string(coding.string(from: $0)) } }
+      get: { committedAnswer?.stringValue.flatMap(coding.date(from:)) },
+      set: { newValue in
+        let answer = newValue.map { JSONValue.string(coding.string(from: $0)) }
+        committedAnswer = answer
+        value.wrappedValue = answer
+      }
     )
   }
 

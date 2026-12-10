@@ -45,8 +45,8 @@ import os
 ///    the waiting state, so that the user presses Retry.
 ///
 /// Before the press, the card shows Cancel, Decline, and Open in Browser.
-/// Cancel and Esc call `cancelElicitation(_:)`. Esc is Cancel of the keymap
-/// (`edit.cancel`), which the card binds at the scope of the card
+/// Cancel and Esc call `cancelElicitation(_:)`. Esc is Cancel Request of the
+/// keymap (`edit.cancel`), which the card binds at the scope of the card
 /// (`agentElicitation:<id>`, the item scope that the ``RequestDeck`` gives
 /// the card in an agent command scope), with Decline Request
 /// (`agent.declineElicitation`) before the press. Out of that scope, or with
@@ -215,8 +215,8 @@ public struct ElicitationURLConsentView: View {
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
-    // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
-    // card, and only there. The card is on screen only while its request is
+    // Esc is a key of the keymap: Cancel Request (`edit.cancel`) at the scope
+    // of the card, and only there. The card is on screen only while its request is
     // pending.
     .elicitationCommands(
       card: AgentScopeKind.elicitation(request.id),

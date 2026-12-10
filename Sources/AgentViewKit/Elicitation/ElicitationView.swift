@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorCommandsUI
 import EditorStyle
 import EditorSwiftUI
@@ -27,20 +28,29 @@ import SwiftUI
 /// them at `.high` (`fieldErrorText(title:validation:locale:)`). The header
 /// slot names the agent, the layout slot shows the fields, and the footer slot
 /// shows Submit, Decline, and Cancel. Submit is disabled until
-/// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`. The form
-/// binds its keymap commands at the scope of its card, the item scope
-/// `agentElicitation:<id>` that the ``RequestDeck`` gives the card in an agent
-/// command scope (`elicitationCommands(card:_:)`): Esc is Cancel
-/// (`edit.cancel`), which cancels the elicitation, and Return is Submit Answer
-/// (`agent.submitElicitation`), the default action of the card
-/// (`StandardRole.defaultAction`), which sends the answers while the form is
-/// complete. While the form is not complete, Return goes on to the default
-/// action of an enclosing scope, or to the next binding. Decline Request
-/// (`agent.declineElicitation`) has no key. A text input in the form keeps the
-/// text meaning of each key: Return in a multi-line input makes a new line. Out
-/// of the scope of the card, or with no command system and no key router
-/// (`.commandKeyRouting()`) in the window, the keys bind nothing, and the
-/// buttons stay. Each answer goes to the reply method of the
+/// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`.
+///
+/// The form binds the commands of its card at the scope of the card, the
+/// item scope `agentElicitation:<id>` that the ``RequestDeck`` gives the card
+/// in an agent command scope (`elicitationCommands(card:_:)`). Submit Answer
+/// (`agent.submitElicitation`) is available while the form is complete: it
+/// commits the in-place edit of the field that has the focus, and then sends
+/// the answers. Cancel Request (`edit.cancel`) is always available: it
+/// dismisses the request (action `cancel`). Decline Request
+/// (`agent.declineElicitation`) says no (action `decline`). The buttons of the
+/// footer run the same commands, and show their keys in their tooltips. Then
+/// the keymap binds the keys to the commands: Return and Command-Return are
+/// Submit Answer, the default action of the card
+/// (`StandardRole.defaultAction`), also in a field of the card. While the form
+/// is not complete, Return goes on to the default action of an enclosing
+/// scope, or to the next binding. In a multi-line field, Shift-Return is
+/// Insert New Line. Esc is Cancel Edit of a field while an edit is in
+/// progress, and with no edit in progress it goes on to Cancel Request.
+/// Decline Request has no key. A landing on the card, such as a jump, gives
+/// the keyboard focus to the card, and not to a field. Out of the scope of the
+/// card, or with no command system and no key router (`.commandKeyRouting()`)
+/// in the window, the keys bind nothing, and the buttons run their actions
+/// directly. Each answer goes to the reply method of the
 /// ``PendingElicitationOwner`` that holds the elicitation:
 /// `acceptElicitation(_:content:)` with the answers as ACP JSON,
 /// `declineElicitation(_:)` or `cancelElicitation(_:)`. The owner removes the
@@ -127,6 +137,8 @@ public struct ElicitationView: View {
   @Environment(\.elicitationTabThreshold) private var tabThreshold
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.announcer) private var announcer
+  @Environment(\.commandSystem) private var commandSystem
+  @Environment(\.commandScopePath) private var scopePath
 
   /// Makes the form of a pending elicitation.
   ///
@@ -205,9 +217,11 @@ public struct ElicitationView: View {
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
-    // Esc and Return are keys of the keymap: Cancel (`edit.cancel`), and
-    // Submit Answer (`agent.submitElicitation`) as the default action of the
-    // card (`StandardRole.defaultAction`), at the scope of the card.
+    // The commands of the card at the scope of the card: Cancel Request
+    // (`edit.cancel`), Decline Request, and Submit Answer
+    // (`agent.submitElicitation`), the default action of the card
+    // (`StandardRole.defaultAction`). The keymap binds Esc, Return and
+    // Command-Return to them.
     .elicitationCommands(
       card: AgentScopeKind.elicitation(request.id),
       ElicitationCommandBlocks(
@@ -223,8 +237,7 @@ public struct ElicitationView: View {
 
   // MARK: Slots
 
-  /// The layout override, or the default layout. Return in a one-line text
-  /// field or a number input of the layout runs ``submitOnReturn()``.
+  /// The layout override, or the default layout.
   private var layout: some View {
     let context = ElicitationLayoutContext(
       fields: fields.map(fieldContext), tabThreshold: tabThreshold)
@@ -235,7 +248,6 @@ public struct ElicitationView: View {
         ElicitationLayout(context: context)
       }
     }
-    .environment(\.elicitationReturnAction, ElicitationReturnAction(run: submitOnReturn))
   }
 
   /// The text that tells why the agent cannot accept the answer, when the
@@ -256,14 +268,15 @@ public struct ElicitationView: View {
   private var footer: some View {
     let context = ElicitationFooterContext(
       canSubmit: ElicitationValidator.isComplete(values: values, schemas: fields),
-      submit: submit,
-      decline: { owner.declineElicitation(request.id) },
-      cancel: { owner.cancelElicitation(request.id) }
+      submit: { runCardCommand(.submitElicitation, else: submit) },
+      decline: { runCardCommand(.declineElicitation) { owner.declineElicitation(request.id) } },
+      cancel: { runCardCommand(.cancel) { owner.cancelElicitation(request.id) } }
     )
     if let footerOverride {
       footerOverride(context)
     } else {
       ElicitationFooter(context: context)
+        .environment(\.elicitationCardCommandsBound, cardCommands != nil)
     }
   }
 
@@ -444,14 +457,26 @@ public struct ElicitationView: View {
     }
   }
 
-  /// Presses Submit for Return in a one-line text field or a number input,
-  /// after the input wrote its answer: sends the answers
-  /// with ``submit()`` when the form is complete, as the enabled Submit
-  /// button does. While the form is not complete, Submit is disabled, and
-  /// Return does nothing.
-  private func submitOnReturn() {
-    guard ElicitationValidator.isComplete(values: values, schemas: fields) else { return }
-    submit()
+  /// The command system and the path of the scope of the card, while the
+  /// commands of the card are bound there: the nearest enclosing scope is
+  /// the scope of the card (``RequestCardScope``). `nil` otherwise.
+  private var cardCommands: (system: CommandSystem, path: FocusPath)? {
+    guard let commandSystem, let scopePath,
+      RequestCardScope.isOwn(scopePath, card: AgentScopeKind.elicitation(request.id))
+    else { return nil }
+    return (commandSystem, scopePath)
+  }
+
+  /// Runs the command `id` of the card at the scope of the card. When the
+  /// commands of the card are not bound, or the command does not run, such
+  /// as Submit Answer of a form that is not complete, runs `fallback`.
+  ///
+  /// - Parameters:
+  ///   - id: The command of the card.
+  ///   - fallback: The action of a card with no bound command.
+  private func runCardCommand(_ id: CommandID, else fallback: () -> Void) {
+    if let cardCommands, cardCommands.system.registry.perform(id, at: cardCommands.path) { return }
+    fallback()
   }
 }
 
@@ -589,9 +614,15 @@ public struct ElicitationFooterContext {
 ///
 /// The footer shows Cancel, Decline, and Submit. Submit is the primary action,
 /// and it is disabled until each field passes validation. It stays last in the
-/// row. Return runs Submit Answer (`agent.submitElicitation`), the default
-/// action of the form (`StandardRole.defaultAction`), which does what Submit
-/// does. Each button is an EditorKit `EditorButton`: Cancel and Decline in the
+/// row. In the scope of its card (``ElicitationView``), each button is the
+/// button of a command of the card (EditorKit `EditorButton(command:)`):
+/// Cancel runs Cancel Request (`edit.cancel`), Decline runs Decline Request
+/// (`agent.declineElicitation`), and Submit runs Submit Answer
+/// (`agent.submitElicitation`), the default action of the form
+/// (`StandardRole.defaultAction`). The registry gives each button its enabled
+/// state, and a tooltip with the full title of the command and its key. Out of
+/// that scope, each button runs the action of the context. Each button is an
+/// EditorKit `EditorButton`: Cancel and Decline in the
 /// system style of their place, and Submit in the action look, which is the
 /// glass style in content and the bordered style on the glass of a
 /// ``RequestDeck`` in a bar of floating controls. Submit has no prominent
@@ -604,6 +635,9 @@ public struct ElicitationFooter: View {
 
   @Environment(\.editorStyle) private var editorStyle
 
+  /// Whether the commands of the card are bound at the enclosing scope.
+  @Environment(\.elicitationCardCommandsBound) private var commandsBound
+
   /// Makes the default footer.
   ///
   /// - Parameter context: The context of the footer.
@@ -614,21 +648,41 @@ public struct ElicitationFooter: View {
   public var body: some View {
     HStack(spacing: editorStyle.spacing.s) {
       Spacer(minLength: 0)
-      EditorButton(
-        String(localized: "Cancel", bundle: .module), systemImage: ElicitationView.cancelSymbol,
-        role: .cancel
-      ) { context.cancel() }
-        .accessibilityIdentifier(ElicitationView.cancelIdentifier)
-      EditorButton(
-        String(localized: "Decline", bundle: .module), systemImage: ElicitationView.declineSymbol
-      ) { context.decline() }
-        .accessibilityIdentifier(ElicitationView.declineIdentifier)
-      EditorButton(
-        String(localized: "Submit", bundle: .module), systemImage: ElicitationView.submitSymbol, look: .action
-      ) { context.submit() }
-        .disabled(!context.canSubmit)
-        .accessibilityIdentifier(ElicitationView.submitIdentifier)
+      if commandsBound {
+        commandButtons
+      } else {
+        actionButtons
+      }
     }
+  }
+
+  /// The buttons of the commands of the card, which the registry presents.
+  @ViewBuilder private var commandButtons: some View {
+    EditorButton(command: .cancel, role: .cancel)
+      .accessibilityIdentifier(ElicitationView.cancelIdentifier)
+    EditorButton(command: .declineElicitation)
+      .accessibilityIdentifier(ElicitationView.declineIdentifier)
+    EditorButton(command: .submitElicitation, look: .action)
+      .accessibilityIdentifier(ElicitationView.submitIdentifier)
+  }
+
+  /// The buttons that run the actions of the context, out of the scope of a
+  /// card.
+  @ViewBuilder private var actionButtons: some View {
+    EditorButton(
+      String(localized: "Cancel", bundle: .module), systemImage: ElicitationView.cancelSymbol,
+      role: .cancel
+    ) { context.cancel() }
+      .accessibilityIdentifier(ElicitationView.cancelIdentifier)
+    EditorButton(
+      String(localized: "Decline", bundle: .module), systemImage: ElicitationView.declineSymbol
+    ) { context.decline() }
+      .accessibilityIdentifier(ElicitationView.declineIdentifier)
+    EditorButton(
+      String(localized: "Submit", bundle: .module), systemImage: ElicitationView.submitSymbol, look: .action
+    ) { context.submit() }
+      .disabled(!context.canSubmit)
+      .accessibilityIdentifier(ElicitationView.submitIdentifier)
   }
 }
 
@@ -654,29 +708,10 @@ extension EnvironmentValues {
   /// ``ElicitationFooter``.
   @Entry public var elicitationFooterOverride: ElicitationFooterRenderer? = nil
 
-  /// The action that Return in a one-line text field or a number input of
-  /// the nearest ``ElicitationView`` runs, or `nil` outside a form.
-  ///
-  /// The form gives the action of Submit, so Return presses Submit as the
-  /// footer says. Like Submit, the action does nothing while the form is
-  /// not complete.
-  @Entry var elicitationReturnAction: ElicitationReturnAction? = nil
-}
-
-/// The action that Return in a one-line text field or a number input of an
-/// ``ElicitationView`` runs (``SwiftUI/EnvironmentValues/elicitationReturnAction``).
-///
-/// The function is in a struct, not in the environment value itself: an
-/// environment value that holds a closure can invalidate its dependents on
-/// each update.
-struct ElicitationReturnAction {
-  /// The function that Return runs.
-  let run: @MainActor () -> Void
-
-  /// Runs the function.
-  func callAsFunction() {
-    run()
-  }
+  /// Whether the commands of the nearest ``ElicitationView`` are bound at the
+  /// scope of its card, so its default footer shows the buttons of the
+  /// commands.
+  @Entry var elicitationCardCommandsBound: Bool = false
 }
 
 extension View {

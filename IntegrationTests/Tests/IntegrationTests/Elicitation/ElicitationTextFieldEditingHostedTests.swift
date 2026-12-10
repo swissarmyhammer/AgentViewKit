@@ -8,12 +8,14 @@ import SwiftUI
 import Testing
 
 /// Hosted tests of the editing of a one-line ``ElicitationTextField``: an
-/// EditorKit field (`SingleLineField`) in an ``ElicitationView`` under a root
-/// command scope, so the window has its undo stack.
+/// EditorKit field (`SingleLineField`) in an ``ElicitationView`` in the scope
+/// of its card (`agentElicitation:<id>`), under a root command scope, so the
+/// window has its undo stack.
 ///
 /// The field carries the control identifier of the field on its text view.
-/// Typing writes the answer, and Return or Command-Return presses Submit as
-/// the footer says. Esc (Cancel Edit) puts back the answer of the focus-in,
+/// Typing writes the answer, and Return or Command-Return runs Submit Answer,
+/// the default action of the card, which the card binds at the scope of the
+/// card (card ^jsjt7y8). Esc (Cancel Edit) puts back the answer of the focus-in,
 /// and a focus loss keeps the answer. Both end the edit and leave the request
 /// open (EditorKit commits the edit with `.cancel` or `.focusLoss`).
 /// `edit.undo` of the window takes the typing out. The field reads the title
@@ -34,7 +36,8 @@ import Testing
     let window: MountedThread<AnyView>
   }
 
-  /// Shows a form in the root command scope of a new command system.
+  /// Shows a form in the scope of its card, in the root command scope of a
+  /// new command system.
   ///
   /// - Parameter params: The JSON text of the params of the request. The
   ///   default is a request with the one required text field `name`.
@@ -45,8 +48,9 @@ import Testing
     _ params: String = ElicitationFieldErrorsHostedTests.requiredNameParams
   ) async throws -> MountedForm {
     let system = CommandSystem()
-    let form = try await ElicitationViewHostedTests.mount(params) {
-      SingleLineFieldChecks.scoped($0, in: system)
+    let form = try await ElicitationViewHostedTests.mount(params) { form in
+      SingleLineFieldChecks.scoped(
+        form.commandScope(segment: AgentScopeKind.elicitation(form.request.id)), in: system)
     }
     return MountedForm(form: form, window: try SingleLineFieldChecks.window(of: form.harness, system: system))
   }

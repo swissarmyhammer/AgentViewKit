@@ -9,12 +9,13 @@ import SwiftUI
 import Testing
 
 /// Hosted tests of the editing of the input of an ``ElicitationDateField``:
-/// EditorKit's `DateField`, in an ``ElicitationView`` under a root command
-/// scope, in the `en_US` locale and in UTC.
+/// EditorKit's `DateField`, in an ``ElicitationView`` in the scope of its
+/// card, under a root command scope, in the `en_US` locale and in UTC.
 ///
-/// A commit writes the date that the whole text names. Return then presses
-/// Submit when the form is complete, after the date is written, as in a
-/// one-line text field.
+/// Each edit writes the date that the whole text names, so the form is
+/// complete as soon as the typed date is, and one Return (or Command-Return)
+/// runs Submit Answer of the card, as in a one-line text field and in a Mac
+/// dialog (card ^jsjt7y8).
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationDateFieldEditingHostedTests {
   /// The control identifier of the `day` field.
   static let control = ElicitationFieldView.controlIdentifier(for: "day")
@@ -25,17 +26,22 @@ import Testing
       properties: ["day": #"{"type": "string", "title": "Day", "format": "date"}"#], required: ["day"])
   }
 
-  @Test func returnWritesTheTypedDateAndSubmitsTheForm() async throws {
+  /// A production change that fails this test: the date field writes its
+  /// answer only at a commit, so Submit Answer is not available at the first
+  /// Return, and the field keeps that Return as its Commit Edit.
+  @Test(arguments: SingleLineFieldChecks.submitModifiers)
+  func returnWritesTheTypedDateAndSubmitsTheForm(modifiers: SwiftUI.EventModifiers) async throws {
     let system = CommandSystem()
-    let form = try await ElicitationViewHostedTests.mount(Self.requiredDayParams) {
+    let form = try await ElicitationViewHostedTests.mount(Self.requiredDayParams) { form in
       SingleLineFieldChecks.scoped(
-        $0.environment(\.locale, ElicitationFieldViewsHostedTests.dateLocale).environment(\.timeZone, .gmt),
+        form.commandScope(segment: AgentScopeKind.elicitation(form.request.id))
+          .environment(\.locale, ElicitationFieldViewsHostedTests.dateLocale).environment(\.timeZone, .gmt),
         in: system)
     }
     defer { form.close() }
 
     try form.harness.inspectorDriver.replace(with: ElicitationFieldViewsHostedTests.dayText, in: Self.control)
-    try form.harness.inspectorDriver.commit(Self.control)
+    try form.harness.sendKey(.return, modifiers: modifiers)
 
     let accepted = try JSONValue(
       json: #"{"action": "accept", "content": {"day": "\#(ElicitationFieldViewsHostedTests.dayAnswer)"}}"#)

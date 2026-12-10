@@ -84,7 +84,7 @@ import Testing
   /// Answer binds Return of its own, next to the role, so Return has two
   /// bindings at the card.
   @Test func submitAnswerHasNoKeyOfItsOwn() {
-    let definition = CommandDefinition.submitElicitation(isAvailable: { true }) {}
+    let definition = CommandDefinition.submitElicitation(isAvailable: { true }) { _ in }
 
     #expect(definition.keys.isEmpty)
   }
@@ -155,10 +155,11 @@ import Testing
     #expect(row.keyHint.map(KeyChord.init) == KeyChord.return)
   }
 
-  /// A production change that fails this test: the Session menu row of
-  /// Submit Answer shows Return inside a multi-line answer field, where
-  /// Return makes a new line.
-  @Test func theSessionMenuRowShowsNoReturnInAMultiLineField() throws {
+  /// A production change that fails this test: the card binds Submit Answer
+  /// with no `takesReturnInFields`, so the field keeps Return as its Commit
+  /// Edit, Return in the field sends nothing, and the Session menu row of
+  /// Submit Answer shows no Return in the field.
+  @Test func returnInAMultiLineFieldRunsSubmitAnswer() throws {
     let bed = ElicitationDefaultActionBed(isComplete: true, multiLineField: true)
     defer { bed.mount.detach() }
 
@@ -166,9 +167,20 @@ import Testing
     let row = try #require(session?.items.first { $0.id == .submitElicitation })
 
     #expect(row.isEnabled)
-    #expect(row.keyEquivalent == nil)
+    #expect(row.keyEquivalent == KeyChord.return)
     #expect(bed.pressReturn(at: bed.fieldPath))
-    #expect(bed.runs == ["insertNewline"])
+    #expect(bed.runs == ["submit"])
+  }
+
+  /// A production change that fails this test: Submit Answer takes Return
+  /// from the field while the form is not complete, so Return in the field
+  /// does not run the Commit Edit of the field.
+  @Test func returnInAFieldOfAnIncompleteFormRunsTheCommitOfTheField() {
+    let bed = ElicitationDefaultActionBed(isComplete: false, multiLineField: true)
+    defer { bed.mount.detach() }
+
+    #expect(bed.pressReturn(at: bed.fieldPath))
+    #expect(bed.runs == ["commitEdit"])
   }
 
   /// A production change that fails this test: a card with no submit block,
@@ -210,6 +222,9 @@ import Testing
   /// The path of the scope of a multi-line answer field in the card.
   let fieldPath: FocusPath
 
+  /// The id of the stand-in of `edit.commit` in the field scope.
+  static let commitStandIn = CommandID("test.commitEdit")
+
   /// The names of the actions that ran, in order.
   private(set) var runs: [String] = []
 
@@ -221,7 +236,8 @@ import Testing
   ///   - hostDefaultAction: Tells if the host binds a default action of its
   ///     own.
   ///   - multiLineField: Tells if the field scope binds Return to a stand-in
-  ///     of `edit.insertNewline`, as a multi-line answer field does.
+  ///     of `edit.commit` that yields to the default action of the card, as
+  ///     an EditorKit text field does.
   init(
     isComplete: Bool, submits: Bool = true, hostDefaultAction: Bool = false,
     multiLineField: Bool = false
@@ -240,10 +256,14 @@ import Testing
       }, at: windowPath)
     if multiLineField {
       registry.register(
-        CommandDefinition(
-          id: "test.insertNewline", title: .static("Insert New Line"), keys: StandardChords.defaultActionKeys
-        ) { [unowned self] _ in ElicitationDefaultActionStandIn { self.runs.append("insertNewline") } },
-        at: fieldPath)
+        CommandDefinition(id: Self.commitStandIn, title: .static("Commit Edit")) { [unowned self] _ in
+          ElicitationDefaultActionStandIn { self.runs.append("commitEdit") }
+        }, at: fieldPath)
+      for (mode, chord) in StandardChords.defaultActionKeys {
+        registry.bindKey(
+          chord.asSequence, to: .command(Self.commitStandIn), mode: mode, at: fieldPath,
+          source: Self.commitStandIn, yieldsTo: .defaultAction)
+      }
     }
     if hostDefaultAction {
       registry.bindDefaultAction(
