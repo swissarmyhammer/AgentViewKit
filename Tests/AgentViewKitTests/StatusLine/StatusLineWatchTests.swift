@@ -162,7 +162,9 @@ import Testing
 
   /// A fake FSEvents service that refuses each start until the test accepts
   /// starts, the same as FSEvents that has too many streams and then has
-  /// fewer. An accepted start gives a stream of ``QuietFolderEvents``.
+  /// fewer. An accepted start gives a stream of ``QuietFolderEvents``, from
+  /// the start that the watcher asks for; that stream gives no events, also
+  /// at a flush (`FolderEventStream.flush()`).
   nonisolated final class RefusingThenAcceptingEvents: FolderEventService {
     let quiet = QuietFolderEvents()
     let accepts = Mutex(false)
@@ -177,11 +179,12 @@ import Testing
     }
 
     func startStream(
-      watching paths: [String], groupingLatency: Duration, on queue: DispatchQueue,
+      watching paths: [String], from start: FolderStreamStart, groupingLatency: Duration, on queue: DispatchQueue,
       delivering deliver: @escaping @Sendable ([FolderEvent]) -> Void
     ) -> (any FolderEventStream)? {
       guard accepts.withLock({ $0 }) else { return nil }
-      return quiet.startStream(watching: paths, groupingLatency: groupingLatency, on: queue, delivering: deliver)
+      return quiet.startStream(
+        watching: paths, from: start, groupingLatency: groupingLatency, on: queue, delivering: deliver)
     }
 
     func writeMarker(atFolder path: String, keeping access: FolderAccess) {}

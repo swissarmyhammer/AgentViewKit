@@ -13,7 +13,10 @@ import Foundation
 ///
 /// - ``StatusLineWatchState/failed(_:)`` shows the sign: FSEvents could not
 ///   start the watch, so the folder is not watched, and the line reads the
-///   folder only at the end of each turn.
+///   folder only at the end of each turn. The error
+///   `FolderWatchError.stopped` shows no sign: the app stopped the watcher
+///   on purpose (`FolderWatcher.stop()`), so it is no fault that a person
+///   must act on.
 /// - ``StatusLineWatchState/notWatched(markerError:)`` with an error shows the
 ///   sign: the system refused the marker of the folder, for example for a
 ///   folder of a different owner or on a read-only volume. The stream still
@@ -66,7 +69,8 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// - Parameter state: The watch state of the model
   ///   (``StatusLineModel/watchState``).
   /// - Returns: The sign, or `nil` when the folder is watched, is not
-  ///   followed, or waits for the proof of a new watch.
+  ///   followed, waits for the proof of a new watch, or has a watcher that
+  ///   the app stopped.
   public static func sign(for state: StatusLineWatchState) -> StatusLineWatchSign? {
     switch state {
     case .off, .live, .notWatched(markerError: nil):
@@ -82,18 +86,26 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
           comment: "The first sentence of the tooltip of the status line sign when a change can show late."),
         reason: reason(ofMarkerError: code))
     case .failed(let error):
-      StatusLineWatchSign(
-        label: String(
-          localized: "Folder not watched", bundle: .module,
-          comment: "The VoiceOver label of the warning sign of the status line when the folder is not watched."),
-        lead: String(
-          localized: "This folder is not watched for changes.", bundle: .module,
-          comment: "The first sentence of the tooltip of the status line sign when the folder is not watched."),
-        reason: reason(of: error),
-        end: String(
-          localized: "The status line reads the folder again at the end of each turn.", bundle: .module,
-          comment: "The last sentence of the tooltip of the status line sign when the folder is not watched."))
+      reason(of: error).map(failedSign(reason:))
     }
+  }
+
+  /// The sign of a watch that FSEvents could not start.
+  ///
+  /// - Parameter reason: Why the watch could not start (``reason(of:)``).
+  /// - Returns: The sign.
+  private static func failedSign(reason: String) -> StatusLineWatchSign {
+    StatusLineWatchSign(
+      label: String(
+        localized: "Folder not watched", bundle: .module,
+        comment: "The VoiceOver label of the warning sign of the status line when the folder is not watched."),
+      lead: String(
+        localized: "This folder is not watched for changes.", bundle: .module,
+        comment: "The first sentence of the tooltip of the status line sign when the folder is not watched."),
+      reason: reason,
+      end: String(
+        localized: "The status line reads the folder again at the end of each turn.", bundle: .module,
+        comment: "The last sentence of the tooltip of the status line sign when the folder is not watched."))
   }
 
   /// The position of the sign in the parts of a line: after the last part
@@ -150,8 +162,9 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// Why FSEvents could not start the watch.
   ///
   /// - Parameter error: The error of the start.
-  /// - Returns: The reason.
-  static func reason(of error: FolderWatchError) -> String {
+  /// - Returns: The reason, or `nil` when the error is no fault that a
+  ///   person must act on, so the line shows no sign.
+  static func reason(of error: FolderWatchError) -> String? {
     switch error {
     case .streamNotStarted(let path):
       String(
@@ -161,6 +174,9 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
           """,
         bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line: the path of the folder.")
+    case .stopped:
+      // The app stopped the watcher on purpose, for example at its end.
+      nil
     }
   }
 }

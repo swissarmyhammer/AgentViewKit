@@ -22,7 +22,7 @@ import Testing
   /// sign.
   nonisolated static let states: [StatusLineWatchState] = [
     .off, .live, .notWatched(markerError: nil), .notWatched(markerError: EPERM), .notWatched(markerError: EROFS),
-    .failed(.streamNotStarted(path: failedPath)),
+    .failed(.streamNotStarted(path: failedPath)), .failed(.stopped),
   ]
 
   /// The value that a lookup in the catalog gives when the catalog has no
@@ -67,6 +67,14 @@ import Testing
   /// normal, so it shows no sign.
   @Test func aWatchThatWaitsForItsProofHasNoSign() {
     #expect(StatusLineWatchSign.sign(for: .notWatched(markerError: nil)) == nil)
+  }
+
+  /// The app stopped the watcher on purpose (`FolderWatcher.stop()`), for
+  /// example at its end: that is no fault that a person must act on, so it
+  /// shows no sign. A production change that fails this test: the sign
+  /// shows for each error of a watch that could not start.
+  @Test func aWatcherThatTheAppStoppedHasNoSign() {
+    #expect(StatusLineWatchSign.sign(for: .failed(.stopped)) == nil)
   }
 
   /// A refused marker does not stop the watch: the help tells that a change
