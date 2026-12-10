@@ -51,7 +51,7 @@ extension ScriptedSession {
 
   /// The method of a login request.
   ///
-  /// ``openWithLoginElicitation(id:)`` holds this method, and
+  /// ``openWithLoginElicitation(id:requestedSchema:)`` holds this method, and
   /// `PendingRequestsSessionModelHostedTests` compares the request method of
   /// the login elicitation with it.
   public static let loginMethod = "auth/login"
@@ -66,7 +66,7 @@ extension ScriptedSession {
     authMethods: #"[{"type": "agent", "methodId": "agent-login", "name": "Sign in"}]"#)
 
   /// The message of the form elicitation that the agent of
-  /// ``openWithLoginElicitation(id:)`` sends during the login.
+  /// ``openWithLoginElicitation(id:requestedSchema:)`` sends during the login.
   public static let loginElicitationMessage = "Your code?"
 
   /// The `session/resume` request of the scripted session that replays the
@@ -78,15 +78,25 @@ extension ScriptedSession {
       replayFrom: .start(ReplayFromStart()))
   }
 
+  /// The JSON text of the `requestedSchema` of the login elicitation of
+  /// ``openWithLoginElicitation(id:requestedSchema:)``: one optional text
+  /// field `code` with no `maxLength`, which is a multi-line field.
+  public static let loginRequestedSchema = #"{"type": "object", "properties": {"code": {"type": "string"}}}"#
+
   /// Opens a session whose agent holds its answer to `auth/login`. Before it
   /// holds the answer, the agent sends a form elicitation that names the
   /// login request, with the message ``loginElicitationMessage``. The
   /// connection model then holds the elicitation while the login runs.
   ///
-  /// - Parameter id: The JSON-RPC id of the elicitation request.
+  /// - Parameters:
+  ///   - id: The JSON-RPC id of the elicitation request.
+  ///   - requestedSchema: The JSON text of the `requestedSchema` of the form.
+  ///     The default is ``loginRequestedSchema``.
   /// - Returns: The helper with the open session.
   /// - Throws: The error of `initialize` or of `session/new`.
-  public static func openWithLoginElicitation(id: Int) async throws -> ScriptedSession {
+  public static func openWithLoginElicitation(
+    id: Int, requestedSchema: String = loginRequestedSchema
+  ) async throws -> ScriptedSession {
     try await open { agent in
       agent.results["initialize"] = loginInitializeResult
       agent.heldMethods = [loginMethod]
@@ -94,7 +104,7 @@ extension ScriptedSession {
         let loginID = request["id"]?.jsonString ?? "null"
         let params = #"""
           {"requestId": \#(loginID), "message": "\#(loginElicitationMessage)", "mode": "form",
-           "requestedSchema": {"type": "object", "properties": {"code": {"type": "string"}}}}
+           "requestedSchema": \#(requestedSchema)}
           """#
         return [requestFrame(elicitationMethod, id: id, params: params)]
       }

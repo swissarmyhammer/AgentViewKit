@@ -41,17 +41,23 @@ struct SessionThreadColumn<Composer: View>: View {
 }
 
 extension View {
-  /// Puts this view in the agent command scope of `session`, or leaves it as
-  /// it is when `session` is `nil`.
+  /// Puts this view in the agent command scope of `session`. When `session`
+  /// is `nil`, puts it in the agent command scope of the connection with the
+  /// id `connectionID`.
   ///
-  /// - Parameter session: The session model of the scope, or `nil` for no
-  ///   scope.
-  /// - Returns: The view.
-  @ViewBuilder func agentCommandScope(ifSession session: SessionModel?) -> some View {
+  /// The view is in one of the two scopes, never in both. Thus the two
+  /// scopes never mount the same path.
+  ///
+  /// - Parameters:
+  ///   - session: The session model of the scope, or `nil` while no session
+  ///     is selected.
+  ///   - connectionID: The id of the connection scope.
+  /// - Returns: The view in the scope.
+  @ViewBuilder func agentCommandScope(session: SessionModel?, connectionID: String) -> some View {
     if let session {
       agentCommandScope(session: session)
     } else {
-      self
+      agentCommandScope(connection: connectionID)
     }
   }
 }

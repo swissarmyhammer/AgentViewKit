@@ -35,6 +35,12 @@ import FoundationModelsACPClient
 /// path, so the attachment verbs work also in an inspector of the host,
 /// outside each thread scope.
 ///
+/// ``SwiftUI/View/agentCommandScope(connection:)`` adds
+/// `agentConnection:<id>`, with the id that the host gives. The scope has no
+/// subject and registers no command. It is the parent of the request deck of
+/// a connection while no session scope is in the window, so that each card
+/// of the deck gets its own scope.
+///
 /// Each ``SideQuestionCard`` adds `agentSideCard:<sessionId>` (D205). The id
 /// is the `sessionId` of the fork that the card shows. The card registers
 /// the ``SideCardVerb`` commands at its own path, and the subject of its
@@ -79,6 +85,10 @@ import FoundationModelsACPClient
 nonisolated extension AgentScopeKind {
   /// The kind of the scope of a thread.
   public static let thread = "agentThread"
+
+  /// The kind of the agent command scope of a connection
+  /// (``SwiftUI/View/agentCommandScope(connection:)``).
+  public static let connection = "agentConnection"
 
   /// The kind of the scope of a message row.
   public static let message = "agentMessage"
@@ -142,6 +152,14 @@ nonisolated extension AgentScopeKind {
     message, request, elicitation, toolCall, attachment, sideCard, thought, terminal, plan, compaction, error,
     sessionMessage, unknownUpdate,
   ]
+
+  /// The segment of the agent command scope of a connection.
+  ///
+  /// - Parameter id: The id of the connection that the host gives.
+  /// - Returns: The segment `agentConnection:<id>`.
+  static func connection(_ id: String) -> FocusSegment {
+    FocusSegment(kind: connection, id: id)
+  }
 
   /// The segment of the scope of a message row.
   ///

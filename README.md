@@ -256,6 +256,14 @@ card (EditorKit `StandardRole.defaultAction`). While the form is not
 complete, Return goes on to the default action of an enclosing scope. A card
 out of the scope of its own card binds no key, and its buttons stay.
 
+While no session shows, for example during the sign-in of `auth/login`,
+put the connection deck (`RequestDeck(connection:)`) in the agent command
+scope of the connection (`.agentCommandScope(connection: "<id>")`). This
+scope adds the segment `agentConnection:<id>` and registers no command, so
+no verb of a session shows in the menus. In an agent command scope of a
+session, it does nothing. Use one id for each connection in a window, and
+while a session shows, use the scope of the session in place of it.
+
 The keys of an `AgentRowList` and of the session list (the arrows, Home
 and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need
 the same two things at the root of the window: a command system and the

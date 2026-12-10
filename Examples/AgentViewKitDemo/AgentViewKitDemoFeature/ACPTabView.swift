@@ -68,6 +68,10 @@ struct ACPTabView: View, DemoStartingTab {
   /// session went to the Trash.
   static let noSessionIdentifier = "demo-acp-no-session"
 
+  /// The id of the agent command scope of the connection, while no session
+  /// is selected. The tab has one connection, so the id is stable.
+  static let connectionScopeID = "demo-acp"
+
   /// The accessibility identifier of the progress view of the start.
   static let startingIdentifier = "demo-acp-starting"
 
@@ -342,9 +346,10 @@ struct ACPTabView: View, DemoStartingTab {
   /// The deck shows the request-scoped elicitations of the connection model,
   /// such as a sign-in form of `auth/login`. It takes no space while no
   /// question waits. While a session is selected, the deck is in the agent
-  /// command scope of the session, so each card has its own scope, where Esc
-  /// and Return bind. With no selected session, the deck has no agent command
-  /// scope, and its cards bind no keys: the buttons stay.
+  /// command scope of the session. With no selected session, for example
+  /// during the sign-in, the deck is in the agent command scope of the
+  /// connection. In each case, each card has its own scope, where Esc
+  /// (Cancel) and Return (Submit Answer) bind.
   private var detail: some View {
     VStack(spacing: 0) {
       if let agent {
@@ -352,7 +357,7 @@ struct ACPTabView: View, DemoStartingTab {
       }
       detailContent
     }
-    .agentCommandScope(ifSession: selectedSession)
+    .agentCommandScope(session: selectedSession, connectionID: Self.connectionScopeID)
   }
 
   /// The selected session of the running agent, or `nil`.
