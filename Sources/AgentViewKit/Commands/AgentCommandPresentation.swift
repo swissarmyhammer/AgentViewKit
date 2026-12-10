@@ -55,12 +55,15 @@ extension CommandDefinition {
   ///   - target: The target of the scope that registers the definition.
   ///   - title: The title that the surfaces show, or `nil` for the fixed
   ///     title of the presentation.
+  ///   - buttonTitle: A button title that the context gives, in place of the
+  ///     button title of the presentation, or `nil`.
   ///   - isVisible: Tells if the command shows in a surface. The default
   ///     shows the command in each surface.
   ///   - make: Makes the command from the target, or `nil` when the target
   ///     is gone, and the payload of the invocation.
   nonisolated init<Target: AnyObject & Sendable>(
     _ presentation: AgentCommandPresentation, target: Target, title: CommandTitle? = nil,
+    buttonTitle: CommandTitle? = nil,
     isVisible: @escaping @Sendable (CommandContext) -> Bool = { _ in true },
     make: @escaping @Sendable (_ target: Target?, _ payload: CommandPayload?) -> any Command
   ) {
@@ -69,7 +72,7 @@ extension CommandDefinition {
     self.init(
       id: presentation.id,
       title: title ?? .static(presentation.title),
-      buttonTitle: presentation.buttonTitle.map(CommandTitle.static),
+      buttonTitle: buttonTitle ?? presentation.buttonTitle.map(CommandTitle.static),
       icon: presentation.icon,
       role: presentation.role,
       menu: presentation.menu,

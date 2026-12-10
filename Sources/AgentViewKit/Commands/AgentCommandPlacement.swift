@@ -259,6 +259,36 @@ nonisolated extension AgentScopeKind {
   }
 }
 
+/// The order of each command of a permission card in the group
+/// `agentRequest` of the Session menu, and in the item group of the context
+/// menu of the card. A lower value comes first.
+///
+/// The approve commands come first and the reject commands after them, each
+/// one-time answer before its other forms. Each value is below 2, so the
+/// commands of an elicitation card (Submit Answer, Decline Request, Cancel
+/// Request, from order 2 in the same group) come after them.
+nonisolated enum PermissionSlot {
+  /// The group of the commands of a request card in the Session menu.
+  static let menuGroup = "agentRequest"
+  /// The context menu group of the commands of a permission card: the group
+  /// of the actions on the item.
+  static let contextMenuGroup = Slot.itemGroup
+  /// Approve Request.
+  static let approve: Double = 0
+  /// Approve Always.
+  static let approveAlways: Double = 0.25
+  /// Approve and Switch to Auto Mode.
+  static let approveAndSwitchToAuto: Double = 0.5
+  /// Reject Request.
+  static let reject: Double = 1
+  /// Reject Always.
+  static let rejectAlways: Double = 1.25
+  /// Reject with Comment… (``PermissionCommandsMount``).
+  static let rejectWithComment: Double = 1.5
+  /// Show Terminal or Hide Terminal (``PermissionCommandsMount``).
+  static let toggleTerminal: Double = 1.75
+}
+
 /// The named group and order values of the menu and context menu places of
 /// the verbs. A lower value comes first.
 nonisolated private enum Slot {
@@ -286,7 +316,7 @@ nonisolated extension AgentCommandVerb {
   ///
   /// | Menu | Verbs |
   /// | --- | --- |
-  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Move Focus to Composer, Mention…, Leave Composer, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
+  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Move Focus to Composer, Mention…, Leave Composer, Approve Request, Approve Always, Approve and Switch to Auto Mode, Reject Request, Reject Always, Copy Thread, Export as Markdown…, Fork from Here |
   /// | View | Previous Prompt, Next Prompt, Previous Request, Next Request, Expand All, Scroll to Top, Scroll to Bottom, Show Details, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
   /// | Edit | Copy Message, Copy Code Block, Copy Tool Call, Copy Request, Copy Session Title, Find Next, Find Previous, Clear Search Hits |
   ///
@@ -308,8 +338,17 @@ nonisolated extension AgentCommandVerb {
     case .focusComposer: MenuPlacement(path: .session, group: "agentComposer", order: Slot.first)
     case .insertMention: MenuPlacement(path: .session, group: "agentComposer", order: Slot.second)
     case .leaveComposer: MenuPlacement(path: .session, group: "agentComposer", order: Slot.third)
-    case .approvePending: MenuPlacement(path: .session, group: "agentRequest", order: Slot.first)
-    case .rejectPending: MenuPlacement(path: .session, group: "agentRequest", order: Slot.second)
+    case .approvePending:
+      MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: PermissionSlot.approve)
+    case .approveAlways:
+      MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: PermissionSlot.approveAlways)
+    case .approveAndSwitchToAuto:
+      MenuPlacement(
+        path: .session, group: PermissionSlot.menuGroup, order: PermissionSlot.approveAndSwitchToAuto)
+    case .rejectPending:
+      MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: PermissionSlot.reject)
+    case .rejectAlways:
+      MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: PermissionSlot.rejectAlways)
     case .copyThread: MenuPlacement(path: .session, group: "agentThread", order: Slot.first)
     case .exportMarkdown: MenuPlacement(path: .session, group: "agentThread", order: Slot.second)
     case .forkFromHere: MenuPlacement(path: .session, group: "agentThread", order: Slot.third)
@@ -343,12 +382,13 @@ nonisolated extension AgentCommandVerb {
   ///
   /// The context menu of a message shows Copy Message and Fork from Here,
   /// then Previous Prompt and Next Prompt. The context menu of a permission
-  /// request card shows Approve Request, Reject Request and Copy Request, and
-  /// the context menu of an elicitation card shows Copy Request. The context
-  /// menu of a tool call shows Copy Tool Call, and the context menu of an
-  /// error row shows Show Details. ``itemKinds`` tells the item. The context
-  /// menu of a fenced code block in rendered Markdown shows Copy Code Block
-  /// (``isVisible(in:)``).
+  /// request card shows Approve Request, Approve Always, Approve and Switch to
+  /// Auto Mode, Reject Request, Reject Always (``PermissionSlot``) and Copy
+  /// Request, and the context menu of an elicitation card shows Copy Request.
+  /// The context menu of a tool call shows Copy Tool Call, and the context
+  /// menu of an error row shows Show Details. ``itemKinds`` tells the item.
+  /// The context menu of a fenced code block in rendered Markdown shows Copy
+  /// Code Block (``isVisible(in:)``).
   public var contextMenu: ContextMenuPlacement? {
     switch self {
     case .copyMessage: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
@@ -357,8 +397,17 @@ nonisolated extension AgentCommandVerb {
     case .insertMention: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
     case .jumpToPrevious: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.first)
     case .jumpToNext: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.second)
-    case .approvePending: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
-    case .rejectPending: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.second)
+    case .approvePending:
+      ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: PermissionSlot.approve)
+    case .approveAlways:
+      ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: PermissionSlot.approveAlways)
+    case .approveAndSwitchToAuto:
+      ContextMenuPlacement(
+        group: PermissionSlot.contextMenuGroup, order: PermissionSlot.approveAndSwitchToAuto)
+    case .rejectPending:
+      ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: PermissionSlot.reject)
+    case .rejectAlways:
+      ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: PermissionSlot.rejectAlways)
     case .copyRequest: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.third)
     case .copyToolCall, .toggleErrorDetails: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
     default: nil
@@ -371,7 +420,10 @@ nonisolated extension AgentCommandVerb {
     case .send, .sendNow: AgentSymbol.send
     case .cancel: AgentSymbol.stop
     case .approvePending: AgentSymbol.accept
+    case .approveAlways: AgentSymbol.acceptAlways
+    case .approveAndSwitchToAuto: EditorSymbol.tool(.switchMode).systemImage
     case .rejectPending: AgentSymbol.reject
+    case .rejectAlways: AgentSymbol.rejectAlways
     case .previousRequest, .previousSibling: EditorSymbol.action(.back).systemImage
     case .nextRequest, .nextSibling: EditorSymbol.action(.forward).systemImage
     case .jumpToNext: AgentSymbol.nextPrompt
@@ -419,7 +471,8 @@ nonisolated extension AgentCommandVerb {
   var itemKinds: Set<String> {
     switch self {
     case .copyMessage, .forkFromHere, .jumpToNext, .jumpToPrevious: [AgentScopeKind.message]
-    case .approvePending, .rejectPending: [AgentScopeKind.request]
+    case .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways:
+      [AgentScopeKind.request]
     case .copyRequest: [AgentScopeKind.request, AgentScopeKind.elicitation]
     case .copyToolCall: [AgentScopeKind.toolCall]
     case .toggleErrorDetails: [AgentScopeKind.error]
@@ -433,7 +486,8 @@ nonisolated extension AgentCommandVerb {
   var itemPayloadKey: String? {
     switch self {
     case .copyMessage, .forkFromHere: AgentCommandPayload.messageKey
-    case .approvePending, .rejectPending, .copyRequest: AgentCommandPayload.requestKey
+    case .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways, .copyRequest:
+      AgentCommandPayload.requestKey
     case .copyToolCall: AgentCommandPayload.toolCallKey
     case .toggleErrorDetails: AgentCommandPayload.entryKey
     case .copySessionTitle: AgentCommandPayload.sessionKey

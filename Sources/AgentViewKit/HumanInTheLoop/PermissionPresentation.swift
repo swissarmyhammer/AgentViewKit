@@ -23,26 +23,35 @@ public nonisolated enum PermissionPresentation {
   public static let autoModeValue = SetSessionConfigOptionRequest.Value.id(
     SessionConfigValueId(rawValue: autoModeID))
 
-  /// The known kinds in the order that the card shows them.
+  /// The known kinds in the order that the card shows them, from the
+  /// leading edge to the trailing edge.
   ///
-  /// The one-time answers come first in each pair, as the prompts of Claude
-  /// Code and Codex show them.
+  /// This is the Mac order (D259): the answer that people are most likely to
+  /// choose, the one-time allow, is on the trailing side (HIG Alerts: "place
+  /// the button people are most likely to choose on the trailing side in a
+  /// row of buttons"). The kept reject, the least likely answer, is on the
+  /// leading side.
   private static let displayOrder: [PermissionOptionKind] = [
-    .allowOnce, .allowAlways, .rejectOnce, .rejectAlways,
+    .rejectAlways, .rejectOnce, .allowAlways, .allowOnce,
   ]
 
-  /// The position of the first kind in ``displayOrder``. The decision table
-  /// counts from one.
-  private static let firstPosition = 1
+  /// The position of each unknown kind. The decision table counts from one.
+  /// A kind that the kit does not know is secondary, so it goes on the
+  /// leading side, before each known kind.
+  private static let unknownPosition = 1
+
+  /// The position of the first kind in ``displayOrder``: the position after
+  /// ``unknownPosition``.
+  private static let firstKnownPosition = unknownPosition + 1
 
   /// Gives the place of a kind on the card.
   ///
   /// - Parameter kind: The kind of an option.
   /// - Returns: The position that the decision table gives the kind. Each
-  ///   unknown kind has the position after the last known kind.
+  ///   unknown kind has the position before the first known kind.
   public static func position(of kind: PermissionOptionKind) -> Int {
-    let index = displayOrder.firstIndex(of: kind) ?? displayOrder.endIndex
-    return index + firstPosition
+    guard let index = displayOrder.firstIndex(of: kind) else { return unknownPosition }
+    return index + firstKnownPosition
   }
 
   /// Puts the kinds of the options of a request in the order that the card

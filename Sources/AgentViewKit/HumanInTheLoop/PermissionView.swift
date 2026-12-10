@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorCommandsUI
 import EditorCore
 import EditorStyle
@@ -32,33 +33,52 @@ import SwiftUI
 ///   entry. The command and the working directory use the code font: the
 ///   `codeFont` of the EditorKit theme (the `code` font role).
 /// - One button for each option of the request, in the order of
-///   `PermissionPresentation.order(of:)`. Each button shows the name of its
-///   option and the symbol of its kind (``optionSymbol(for:)``). The
-///   `allow_once` button is the primary action, with no prominent style. The
-///   kept answers and the unknown kinds are subdued
-///   (``PermissionPresentation/isSecondary(kind:)``).
-/// - A "switch to auto" button when
+///   `PermissionPresentation.order(of:)`: the Mac order, with the answer that
+///   people are most likely to choose, Approve, on the trailing side (D259,
+///   HIG Alerts). The row is trailing-aligned. Each button shows the name of
+///   its option. The kept answers and the unknown kinds are subdued
+///   (``PermissionPresentation/isSecondary(kind:)``). No button is the
+///   default button, and no button has a prominent style.
+/// - A Reject with Comment… button before the Reject button, when the request
+///   has a `reject_once` option. It shows the comment row: a comment field
+///   and a Reject with Comment button.
+/// - An Approve and Switch to Auto Mode button when
 ///   ``PermissionPresentation/autoModeOption(in:)`` gives an option for the
 ///   `configOptions` of the session model, and the request has an
 ///   `allow_once` option.
 ///
-/// A press on an `allow` option calls `selectPermission(_:option:)` on the
-/// session model at once. A press on a `reject` option shows a comment field.
-/// The Send button of the field, or Return or Command-Return in the field,
-/// selects the option.
-/// The wire has no field for a comment, so a comment that is not empty then
-/// goes out as the next prompt (`Docs/decisions/permission-ux.md`). Esc is
-/// Cancel of the keymap (`edit.cancel`): the card binds it at the scope of
-/// the card with `.cancelCommand(isActive:_:)`, and the command calls
-/// `cancelPermission(_:)`. Thus Esc cancels the request only while the focus
-/// is in the scope of the card. The scope of the card is the item scope
-/// `agentRequest:<id>` that the ``RequestDeck`` gives the card in an agent
-/// command scope. Out of that scope, or with no command system and no key
-/// router (`.commandKeyRouting()`) in the window, Esc binds nothing.
+/// Each button runs a command (TestudoApp D137, D255, D258, D259). In the
+/// scope of the card, the item scope `agentRequest:<id>` that the
+/// ``RequestDeck`` gives the card in an agent command scope, each button is
+/// an EditorKit `EditorButton(command:)`, so the menus, the palette and the
+/// button run the same command:
 ///
-/// The "switch to auto" button selects the `allow_once` option, then sets the
-/// mode option to ``PermissionPresentation/autoModeValue``. This is the order
-/// of `Docs/decisions/permission-ux.md`.
+/// - The button of an option stands in the scope of its option
+///   (`agentPermissionOption:<optionId>`) and runs the answer verb of its kind
+///   (``PermissionPresentation/answerVerb(for:)``): Approve Request, Approve
+///   Always, Reject Request or Reject Always. The verb selects the option of
+///   the button at once, also a reject option: Reject sends no comment.
+/// - Reject with Comment… (`agent.rejectWithComment`) shows the comment row
+///   and moves the focus into its field. In the comment row, Reject with
+///   Comment selects the `reject_once` option. A comment that is not empty
+///   then goes out as the next prompt, because the wire has no field for a
+///   comment (`Docs/decisions/permission-ux.md`).
+/// - Approve and Switch to Auto Mode (`agent.approveAndSwitchToAuto`)
+///   selects the `allow_once` option, then sets the mode option to
+///   ``PermissionPresentation/autoModeValue``. This is the order of
+///   `Docs/decisions/permission-ux.md`.
+/// - Show Terminal or Hide Terminal (`agent.toggleTerminal`) shows or hides
+///   the terminal of a command subject.
+///
+/// Then the keymap binds the keys. The card has no default action (D259): a
+/// permission request is a choice that a person must read before it acts,
+/// so Return on the card answers nothing. Return and Command-Return in the
+/// comment field run Reject with Comment, the default action of the comment
+/// row. Esc is Cancel Edit while an edit of the field is in progress, and
+/// with no edit it is Cancel Request (`edit.cancel`): it cancels the request
+/// (outcome `cancelled`). The answer commands have no key. Out of the scope
+/// of the card, or with no command system, the keys bind nothing, and each
+/// button runs its action directly.
 ///
 /// The session model removes the request when it resolves, so the host
 /// removes the card. The card answers only while the session model holds the
@@ -83,8 +103,12 @@ public struct PermissionView: View {
   public static let optionIdentifierPrefix = "permission-option-"
   /// The accessibility identifier of the text view of the comment field.
   public static let commentIdentifier = "permission-comment"
-  /// The accessibility identifier of the Send button of the comment field.
+  /// The accessibility identifier of the Reject with Comment button of the
+  /// comment row.
   public static let commentSubmitIdentifier = "permission-comment-submit"
+  /// The accessibility identifier of the Reject with Comment… button, which
+  /// shows the comment row.
+  public static let rejectWithCommentIdentifier = "permission-reject-with-comment"
   /// The accessibility identifier of the "switch to auto" button.
   public static let switchToAutoIdentifier = "permission-switch-auto"
   /// The accessibility identifier of the button that shows the terminal.
@@ -100,18 +124,18 @@ public struct PermissionView: View {
   static let directorySymbol = AgentSymbol.folder
   /// The symbol of the button that shows or hides the terminal.
   static let terminalLinkSymbol = EditorSymbol.tool(.execute).systemImage
-  /// The symbol of the Send button of the comment field. The comment goes
-  /// out as the next prompt, so the button shows the symbol of a send.
-  static let commentSubmitSymbol = AgentSymbol.send
+  /// The symbol of Reject with Comment… and of Reject with Comment: a
+  /// rejection that says something.
+  static let rejectWithCommentSymbol = "text.bubble"
   /// The text that the empty comment field shows, the accessibility label of
   /// the field, and its accessibility hint while it is empty, from the String
   /// Catalog of the kit.
   static var commentPlaceholder: String {
     String(localized: "Tell the agent what to do instead", bundle: .module)
   }
-  /// The symbol of the "switch to auto" button, which changes the session
-  /// mode.
-  static let switchToAutoSymbol = EditorSymbol.tool(.switchMode).systemImage
+  /// The symbol of the Approve and Switch to Auto Mode button, which changes
+  /// the session mode: the symbol of its command.
+  static let switchToAutoSymbol = AgentCommandVerb.approveAndSwitchToAuto.icon
 
   /// The symbol of the button of an option.
   ///
@@ -143,9 +167,13 @@ public struct PermissionView: View {
   /// The session model that holds the request.
   let session: SessionModel
 
-  /// The reject option that the user selected, or `nil`. While it has a
-  /// value, the card shows the comment field.
-  @State private var selectedReject: FoundationModelsACP.PermissionOption?
+  /// Whether the card shows the comment row.
+  @State private var showsComment = false
+
+  /// The path of the scope of the comment field that Reject with Comment…
+  /// gives the focus to when the field is in the window, or `nil` when no
+  /// such move waits.
+  @State private var pendingCommentFocus: FocusPath?
 
   /// The model of the text of the comment field.
   @State private var comment = OwnModelSlot(editable: true)
@@ -158,9 +186,19 @@ public struct PermissionView: View {
   @Environment(\.placedSecondary) private var placedSecondary
   @Environment(\.permissionAnswerReport) private var reportAnswer
 
-  /// The report that gets the method of each request that the "switch to
-  /// auto" button starts, or `nil`.
+  /// The report that gets the method of each request that the Approve and
+  /// Switch to Auto Mode button starts, or `nil`.
   @Environment(\.requestStartReport) private var reportRequestStart
+
+  /// The command system of the window, or `nil`.
+  @Environment(\.commandSystem) private var commandSystem
+
+  /// The agent command system of the enclosing agent command scope, or
+  /// `nil` out of such a scope.
+  @Environment(\.agentCommandSystem) private var agentCommandSystem
+
+  /// The path of the nearest enclosing scope, or `nil` above each scope.
+  @Environment(\.commandScopePath) private var scopePath
 
   /// Makes the card of a pending permission request.
   ///
@@ -184,11 +222,12 @@ public struct PermissionView: View {
         subjectView(for: subject)
       }
       optionButtons(for: options)
-      if let selectedReject {
-        commentRow(for: selectedReject)
+      if showsComment, let reject = rejectOnceOption {
+        commentRow(for: reject)
       }
       switchToAutoButton(for: options)
     }
+    .permissionCommands(at: cardSegment, place: .card, commandBlocks)
     .contentTile()
     .frame(maxWidth: .infinity, alignment: .leading)
     // The card is a focusable view of its item scope, so a jump or a move
@@ -199,12 +238,6 @@ public struct PermissionView: View {
     // host does not draw the edge.
     .requestCardOwnSurface { $0.inlineEdge(radius: edgeRadius) }
     .requestCardFocus(takesDefaultFocus: true)
-    // Esc is a key of the keymap: Cancel (`edit.cancel`) at the scope of the
-    // card, and only there. The card is on screen only while its request is
-    // pending.
-    .requestCardCancelCommand(card: AgentScopeKind.request(request.id)) {
-      session.startCancelPermission(request.id)
-    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(request.request.title)
     .accessibilityIdentifier(Self.identifier)
@@ -309,8 +342,14 @@ public struct PermissionView: View {
   /// - Returns: The link and, while it is open, the ``TerminalView``.
   private func terminalLink(to entry: TerminalEntry) -> some View {
     VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
-      EditorButton(terminalLinkTitle, systemImage: Self.terminalLinkSymbol, look: .action) {
-        showsTerminal.toggle()
+      Group {
+        if commandsBound {
+          EditorButton(command: .toggleTerminal, look: .action)
+        } else {
+          EditorButton(terminalLinkTitle, systemImage: Self.terminalLinkSymbol, look: .action) {
+            showsTerminal.toggle()
+          }
+        }
       }
       .accessibilityIdentifier(Self.terminalLinkIdentifier)
       if showsTerminal {
@@ -331,98 +370,230 @@ public struct PermissionView: View {
 
   // MARK: Options
 
-  /// One button for each option.
+  /// One button for each option, and the Reject with Comment… button before
+  /// the button of the `reject_once` option, in a trailing-aligned row.
   ///
   /// - Parameter options: The ACP options in display order.
   /// - Returns: The row of buttons.
   private func optionButtons(for options: [FoundationModelsACP.PermissionOption]) -> some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      ForEach(options, id: \.optionId) { option in
+    let split = options.firstIndex { $0.kind == .rejectOnce } ?? options.endIndex
+    return HStack(spacing: editorStyle.spacing.s) {
+      Spacer(minLength: 0)
+      ForEach(options[..<split], id: \.optionId) { option in
+        optionButton(for: option)
+      }
+      if rejectOnceOption != nil {
+        rejectWithCommentButton
+      }
+      ForEach(options[split...], id: \.optionId) { option in
         optionButton(for: option)
       }
     }
   }
 
-  /// The button of one option, with the symbol and the weight of its kind:
-  /// a kept answer or an unknown kind is subdued
+  /// The button of one option, with the weight of its kind: a kept answer
+  /// or an unknown kind is subdued
   /// (``PermissionPresentation/isSecondary(kind:)``).
+  ///
+  /// In the scope of the card, the button runs the answer verb of the kind
+  /// of its option in the scope of that option, and shows the name of the
+  /// option. Out of that scope, it selects the option directly.
   ///
   /// - Parameter option: The ACP option.
   /// - Returns: The button.
+  @ViewBuilder
   private func optionButton(for option: FoundationModelsACP.PermissionOption) -> some View {
-    EditorButton(
-      option.name, systemImage: Self.optionSymbol(for: option.kind), look: .action,
-      emphasis: PermissionPresentation.isSecondary(kind: option.kind) ? .subdued : .normal
-    ) { didPress(option: option) }
-      .accessibilityIdentifier(Self.optionIdentifier(for: option.optionId))
-  }
-
-  /// The comment field of a reject option, and its Send button.
-  ///
-  /// The field is a kit one-line field (``AgentOneLineField``). Return and
-  /// Command-Return in the field select the option, as the Send button does.
-  /// Esc (Cancel Edit) puts back the comment that the field had when it got
-  /// the focus, and a focus loss keeps the comment. Both end the edit and
-  /// select nothing, so Esc in the field never answers the request.
-  ///
-  /// - Parameter option: The reject option that the user selected.
-  /// - Returns: The row.
-  private func commentRow(for option: FoundationModelsACP.PermissionOption) -> some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      AgentOneLineField(
-        model: commentModel, identifier: Self.commentIdentifier, placeholder: Self.commentPlaceholder
-      ) { _ in
-        sendReject(option: option)
+    let emphasis: EditorButton.Emphasis = PermissionPresentation.isSecondary(kind: option.kind) ? .subdued : .normal
+    let identifier = Self.optionIdentifier(for: option.optionId)
+    if commandsBound {
+      let choice = PermissionOptionChoice(option)
+      EditorButton(command: PermissionPresentation.answerVerb(for: option.kind).id, look: .action, emphasis: emphasis)
+        .accessibilityIdentifier(identifier)
+        .commandScope(segment: AgentScopeKind.permissionOption(option.optionId)) { $0.permissionOption = choice }
+        .targetable(.targetable)
+    } else {
+      EditorButton(option.name, systemImage: Self.optionSymbol(for: option.kind), look: .action, emphasis: emphasis) {
+        answer(with: option, comment: nil)
       }
-      EditorButton(String(localized: "Send", bundle: .module), systemImage: Self.commentSubmitSymbol, look: .action) {
-        sendReject(option: option)
-      }
-        .accessibilityIdentifier(Self.commentSubmitIdentifier)
+      .accessibilityIdentifier(identifier)
     }
   }
 
-  /// The "switch to auto" button, when the card offers it.
+  /// The Reject with Comment… button, which shows the comment row.
+  private var rejectWithCommentButton: some View {
+    Group {
+      if commandsBound {
+        EditorButton(command: .rejectWithComment, look: .action, emphasis: .subdued)
+      } else {
+        EditorButton(
+          String(localized: "Reject with Comment…", bundle: .module), systemImage: Self.rejectWithCommentSymbol,
+          look: .action, emphasis: .subdued
+        ) { showsComment = true }
+      }
+    }
+    .accessibilityIdentifier(Self.rejectWithCommentIdentifier)
+  }
+
+  /// The comment row of the `reject_once` option: the comment field and its
+  /// Reject with Comment button.
+  ///
+  /// The field is a kit one-line field (``AgentOneLineField``). In the scope
+  /// of the card, the row has its own scope (`agentPermissionComment:<id>`),
+  /// whose default action is Reject with Comment, with
+  /// `takesReturnInFields`: Return and Command-Return in the field run it,
+  /// and the commit of the field only keeps the text. Esc (Cancel Edit) puts
+  /// back the comment that the field had when it got the focus, and a focus
+  /// loss keeps the comment. Both end the edit and select nothing, so Esc in
+  /// the field never answers the request.
+  ///
+  /// - Parameter option: The `reject_once` option of the request.
+  /// - Returns: The row.
+  @ViewBuilder
+  private func commentRow(for option: FoundationModelsACP.PermissionOption) -> some View {
+    let row = HStack(spacing: editorStyle.spacing.s) {
+      AgentOneLineField(model: commentModel, identifier: Self.commentIdentifier, placeholder: Self.commentPlaceholder)
+      Group {
+        if commandsBound {
+          EditorButton(command: .rejectWithComment, look: .action)
+        } else {
+          EditorButton(
+            String(localized: "Reject with Comment", bundle: .module), systemImage: Self.rejectWithCommentSymbol,
+            look: .action
+          ) { answer(with: option, comment: commentText) }
+        }
+      }
+      .accessibilityIdentifier(Self.commentSubmitIdentifier)
+    }
+    if commandsBound {
+      let segment = AgentScopeKind.permissionComment(request.id)
+      row
+        .permissionCommands(at: segment, place: .commentRow, commandBlocks)
+        .commandScope(segment: segment)
+        .targetable(.childrenOnly)
+        .task(id: pendingCommentFocus) { await focusCommentField() }
+    } else {
+      row
+    }
+  }
+
+  /// The Approve and Switch to Auto Mode button, when the card offers it.
   ///
   /// - Parameter options: The ACP options in display order.
-  /// - Returns: The button, or no view.
+  /// - Returns: The button in a trailing-aligned row, or no view.
   @ViewBuilder
   private func switchToAutoButton(for options: [FoundationModelsACP.PermissionOption]) -> some View {
     if let modeOption = PermissionPresentation.autoModeOption(in: session.configOptions ?? []),
       let allow = options.first(where: { $0.kind == .allowOnce })
     {
-      EditorButton(
-        String(localized: "Allow and Switch to Auto Mode", bundle: .module),
-        systemImage: Self.switchToAutoSymbol, look: .action
-      ) {
-        switchToAuto(allow: allow, modeOption: modeOption)
+      HStack {
+        Spacer(minLength: 0)
+        Group {
+          if commandsBound {
+            EditorButton(command: AgentCommandVerb.approveAndSwitchToAuto.id, look: .action)
+          } else {
+            EditorButton(
+              AgentCommandVerb.approveAndSwitchToAuto.title, systemImage: Self.switchToAutoSymbol, look: .action
+            ) { switchToAuto(allow: allow, modeOption: modeOption) }
+          }
+        }
+        .accessibilityIdentifier(Self.switchToAutoIdentifier)
       }
-      .accessibilityIdentifier(Self.switchToAutoIdentifier)
     }
+  }
+
+  // MARK: Commands
+
+  /// The segment of the scope of the card, `agentRequest:<id>`.
+  private var cardSegment: FocusSegment {
+    AgentScopeKind.request(request.id)
+  }
+
+  /// Whether the card is in its own scope in an agent command scope, so its
+  /// buttons run the commands of the registry. Out of that scope, each
+  /// button runs its action directly.
+  private var commandsBound: Bool {
+    agentCommandSystem != nil && RequestCardScope.isOwn(scopePath, card: cardSegment)
+  }
+
+  /// The `reject_once` option of the request, which Reject with Comment
+  /// selects, or `nil`.
+  private var rejectOnceOption: FoundationModelsACP.PermissionOption? {
+    request.request.options.first { $0.kind == .rejectOnce }
+  }
+
+  /// The blocks of the commands that the card binds at its scope and at the
+  /// scope of its comment row.
+  private var commandBlocks: PermissionCommandBlocks {
+    var blocks = PermissionCommandBlocks()
+    blocks.cancel = { [session, request] in session.startCancelPermission(request.id) }
+    blocks.canRejectWithComment = { rejectOnceOption != nil && isPending }
+    blocks.showComment = { card in showComment(at: card) }
+    blocks.sendComment = { invocation in sendComment(at: invocation) }
+    blocks.hasTerminal = { hasTerminalLink }
+    blocks.showsTerminal = { showsTerminal }
+    blocks.toggleTerminal = { showsTerminal.toggle() }
+    return blocks
+  }
+
+  /// Whether the card shows a link to the terminal of its command subject.
+  private var hasTerminalLink: Bool {
+    guard case .command(let command) = request.request.subject, let terminalId = command.terminalId else {
+      return false
+    }
+    return session.transcript.entry(withID: .wire(.terminal(terminalId)))?.terminal != nil
+  }
+
+  /// The longest time that Reject with Comment… waits for the field of the
+  /// comment row to be in the window before it gives the field the focus.
+  static let commentFocusBound = Duration.seconds(1)
+
+  /// Reject with Comment… at the scope of the card: shows the comment row,
+  /// and asks the row to move the focus into its field
+  /// (``focusCommentField()``).
+  ///
+  /// - Parameter card: The path of the scope of the card.
+  private func showComment(at card: FocusPath) {
+    showsComment = true
+    pendingCommentFocus = card.appending(AgentScopeKind.permissionComment(request.id))
+      .appending(.editor(id: Self.commentIdentifier))
+  }
+
+  /// Moves the focus into the comment field that Reject with Comment… asked
+  /// for, when the field is in the window within ``commentFocusBound``. The
+  /// task of the comment row runs it, so the wait ends when the row leaves
+  /// the window.
+  private func focusCommentField() async {
+    guard let field = pendingCommentFocus, let geometry = commandSystem?.geometry else { return }
+    _ = await geometry.requestFocus(at: field, within: Self.commentFocusBound)
+    pendingCommentFocus = nil
+  }
+
+  /// Reject with Comment at the scope of the comment row: commits the
+  /// in-place edit of the field (`edit.commit`, when the field has an edit in
+  /// progress), and then runs Reject Request with the `reject_once` option and
+  /// the comment.
+  ///
+  /// - Parameter invocation: The path where the command runs, such as the
+  ///   path of the field.
+  private func sendComment(at invocation: FocusPath) {
+    guard let registry = commandSystem?.registry, let reject = rejectOnceOption else { return }
+    _ = registry.perform(.commitEdit, at: invocation)
+    let payload = AgentCommandPayload.permission(request: request.id, option: reject.optionId, comment: commentText)
+    _ = registry.perform(AgentCommandVerb.rejectPending.id, at: invocation, payload: payload)
   }
 
   // MARK: Actions
 
-  /// Selects `option`, or shows the comment field for a reject option.
-  ///
-  /// - Parameter option: The option that the user pressed.
-  private func didPress(option: FoundationModelsACP.PermissionOption) {
-    if PermissionPresentation.isReject(kind: option.kind) {
-      selectedReject = option
-    } else {
-      answer(with: option, comment: nil)
-    }
-  }
-
-  /// Selects the reject option with the text of the comment field.
-  ///
-  /// - Parameter option: The reject option.
-  private func sendReject(option: FoundationModelsACP.PermissionOption) {
+  /// The text of the comment field with no white space at its ends, or
+  /// `nil` when it is empty.
+  private var commentText: String? {
     let text = commentModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
-    answer(with: option, comment: text.isEmpty ? nil : text)
+    return text.isEmpty ? nil : text
   }
 
   /// Selects `option` on the session model, then sends the comment as the
   /// next prompt, with `SessionModel.answerPermission(_:option:comment:reporting:)`.
+  /// Out of the scope of the card, the buttons call it.
   ///
   /// The card makes one ``PermissionAnswer``, gives its option and comment to
   /// the session model, and reports the same value through
@@ -439,6 +610,7 @@ public struct PermissionView: View {
   }
 
   /// Selects `allow` on the session model, then sets the mode option to auto.
+  /// Out of the scope of the card, the button calls it.
   ///
   /// - Parameters:
   ///   - allow: The `allow_once` option of the request.
@@ -446,9 +618,8 @@ public struct PermissionView: View {
   ///     ``PermissionPresentation/autoModeOption(in:)`` gave.
   private func switchToAuto(allow: FoundationModelsACP.PermissionOption, modeOption: SessionConfigOption) {
     guard isPending else { return }
-    session.startSelectPermission(request.id, option: allow.optionId, reporting: reportRequestStart)
-    session.startSetConfigOption(
-      modeOption.configId, to: PermissionPresentation.autoModeValue, reporting: reportRequestStart)
+    session.startApproveAndSwitchToAuto(
+      request.id, option: allow.optionId, modeOption: modeOption, reporting: reportRequestStart)
   }
 
   /// The model of the text of the comment field. The first read makes an

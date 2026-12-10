@@ -29,11 +29,32 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// and the requests that wait for the user.
   case cancel
 
-  /// Selects an allow option of a pending permission request.
+  /// Approve Request: selects the `allow_once` option of a pending
+  /// permission request. In the scope of an option button of a
+  /// ``PermissionView``, it selects the option of that button, which can be
+  /// an option of a kind that the kit does not know.
   case approvePending
 
-  /// Selects a reject option of a pending permission request.
+  /// Approve Always: selects the `allow_always` option of a pending
+  /// permission request. It is not available for a request with no such
+  /// option.
+  case approveAlways
+
+  /// Approve and Switch to Auto Mode: selects the `allow_once` option of a
+  /// pending permission request, and then sets the `mode` config option of
+  /// the session to auto mode (``PermissionPresentation/autoModeOption(in:)``).
+  /// It is available only when the request has an `allow_once` option and
+  /// the session can switch to auto mode.
+  case approveAndSwitchToAuto
+
+  /// Reject Request: selects the `reject_once` option of a pending permission
+  /// request. It sends no comment, unless the payload has one.
   case rejectPending
+
+  /// Reject Always: selects the `reject_always` option of a pending
+  /// permission request. It is not available for a request with no such
+  /// option.
+  case rejectAlways
 
   /// Brings the request before the front request of the ``RequestDeck`` to
   /// the front. It is not available at the first request, or with one
@@ -201,6 +222,26 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     self == .send || self == .sendNow
   }
 
+  /// The kind of the permission option that the verb selects when its
+  /// payload and its context name no option, or `nil` when the verb does not
+  /// answer a permission request.
+  ///
+  /// Each answer verb selects the option of its own kind, so the order of the
+  /// buttons of the card (``PermissionPresentation/order(of:)``) does not
+  /// change the answer. An option that the payload or the scope of an option
+  /// button names must be of the same side: a reject option for a reject
+  /// verb, and an allow option or an option of a kind that the kit does not
+  /// know for an approve verb.
+  var permissionKind: PermissionOptionKind? {
+    switch self {
+    case .approvePending, .approveAndSwitchToAuto: .allowOnce
+    case .approveAlways: .allowAlways
+    case .rejectPending: .rejectOnce
+    case .rejectAlways: .rejectAlways
+    default: nil
+    }
+  }
+
   /// The command id of the verb, `agent.<verb>`.
   public var id: CommandID {
     CommandID(Self.idPrefix + rawValue)
@@ -216,7 +257,10 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .sendNow: String(localized: "Send Now", bundle: .module)
     case .cancel: String(localized: "Stop", bundle: .module)
     case .approvePending: String(localized: "Approve Request", bundle: .module)
+    case .approveAlways: String(localized: "Approve Always", bundle: .module)
+    case .approveAndSwitchToAuto: String(localized: "Approve and Switch to Auto Mode", bundle: .module)
     case .rejectPending: String(localized: "Reject Request", bundle: .module)
+    case .rejectAlways: String(localized: "Reject Always", bundle: .module)
     case .previousRequest: String(localized: "Previous Request", bundle: .module)
     case .nextRequest: String(localized: "Next Request", bundle: .module)
     case .jumpToNext: String(localized: "Next Prompt", bundle: .module)
@@ -411,26 +455,53 @@ nonisolated struct AgentCommand: EditorCommands.Command {
     CommandTargetAccess.run(at: target) { $0.run(verb, payload: payload(in: context), at: context.path) }
   }
 
-  /// The payload of the dispatch, with the item of the scope and the code
-  /// of the code block of the context, when the payload does not name them.
+  /// The payload of the dispatch, with the item of the scope, the code of
+  /// the code block of the context and the permission option of the context,
+  /// when the payload does not name them.
   ///
   /// The scope of a ``CodeBlockView`` of an answer writes its code to
   /// `CommandContext.codeBlockCode`. EditorKit writes the fenced code block
   /// of the caret, or of the point of a context menu, to
   /// `CommandContext.codeBlock`. Thus Copy Code Block copies that block. The
-  /// code of a code block view comes first. A payload that names the code
-  /// wins.
+  /// code of a code block view comes first.
+  ///
+  /// The scope of an option button of a ``PermissionView`` writes its option
+  /// to `CommandContext.permissionOption`. Thus the answer verb of that
+  /// button selects that option, and another verb in that scope does not. A
+  /// payload that names the code or the option wins.
   ///
   /// - Parameter context: The context of the invocation.
   /// - Returns: The payload.
   @MainActor private func payload(in context: CommandContext) -> CommandPayload? {
     let payload = itemPayload(at: context.path)
-    guard verb == .copyCodeBlock,
-      AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) == nil,
-      let code = context.codeBlockCode ?? context.codeBlock?.text
-    else { return payload }
+    if verb == .copyCodeBlock {
+      return Self.payload(
+        payload, adding: context.codeBlockCode ?? context.codeBlock?.text, for: AgentCommandPayload.codeKey)
+    }
+    return Self.payload(payload, adding: optionOfButton(in: context)?.id.rawValue, for: AgentCommandPayload.optionKey)
+  }
+
+  /// The option of the option button whose scope holds the context, when
+  /// the button runs this verb, or `nil`.
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The option, or `nil`.
+  private func optionOfButton(in context: CommandContext) -> PermissionOptionChoice? {
+    context.permissionOption.flatMap { $0.verb == verb ? $0 : nil }
+  }
+
+  /// `payload` with `value` for `key`, when the payload has no value for
+  /// `key`.
+  ///
+  /// - Parameters:
+  ///   - payload: The payload, or `nil`.
+  ///   - value: The value to add, or `nil` to add nothing.
+  ///   - key: The key of the value.
+  /// - Returns: The payload.
+  private static func payload(_ payload: CommandPayload?, adding value: String?, for key: String) -> CommandPayload? {
+    guard let value, AgentCommandPayload.string(key, in: payload) == nil else { return payload }
     var values = payload?.values ?? [:]
-    values[AgentCommandPayload.codeKey] = code
+    values[key] = value
     return CommandPayload(values: values, objects: payload?.objects ?? [:])
   }
 
@@ -446,12 +517,8 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// - Parameter path: The invocation path.
   /// - Returns: The payload.
   private func itemPayload(at path: FocusPath) -> CommandPayload? {
-    guard let key = verb.itemPayloadKey, AgentCommandPayload.string(key, in: payload) == nil,
-      let id = verb.itemSegment(in: path)?.id
-    else { return payload }
-    var values = payload?.values ?? [:]
-    values[key] = id
-    return CommandPayload(values: values, objects: payload?.objects ?? [:])
+    guard let key = verb.itemPayloadKey else { return payload }
+    return Self.payload(payload, adding: verb.itemSegment(in: path)?.id, for: key)
   }
 
   /// The EditorKit definition of `verb` for `target`.
@@ -489,7 +556,7 @@ nonisolated struct AgentCommand: EditorCommands.Command {
     var presentation = verb.presentation
     presentation.key = key
     return CommandDefinition(
-      presentation, target: target, title: title(of: verb, for: target),
+      presentation, target: target, title: title(of: verb, for: target), buttonTitle: buttonTitle(of: verb),
       isVisible: { [weak target] context in isVisible(verb, at: target, in: context) },
       make: { target, payload in AgentCommand(verb: verb, target: target, payload: payload) })
   }
@@ -521,6 +588,24 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// - Returns: The title.
   @MainActor func stateTitle(at path: FocusPath) -> String {
     target?.title(of: verb, payload: itemPayload(at: path)) ?? verb.title
+  }
+
+  /// The button title of `verb` that the context gives, or `nil` for the
+  /// button title of its presentation.
+  ///
+  /// The button of an answer verb (``AgentCommandVerb/permissionKind``) in
+  /// the scope of an option of a ``PermissionView`` that runs the verb shows
+  /// the name that the agent gives that option
+  /// (`CommandContext.permissionOption`), such as "Yes, and don't ask again".
+  /// Out of such a scope, it shows the title of the verb.
+  ///
+  /// - Parameter verb: The verb.
+  /// - Returns: The templated button title, or `nil`.
+  static func buttonTitle(of verb: AgentCommandVerb) -> CommandTitle? {
+    guard verb.permissionKind != nil else { return nil }
+    return .templated { context in
+      context.permissionOption.flatMap { $0.verb == verb ? $0.name : nil } ?? verb.title
+    }
   }
 
   /// Tells if the menus, the context menus and the palette show `verb` in

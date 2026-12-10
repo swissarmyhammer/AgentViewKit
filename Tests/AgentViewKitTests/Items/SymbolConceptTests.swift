@@ -32,7 +32,7 @@ import Testing
     case time
     case accept, acceptAlways, reject, rejectAlways
     case details, loadMore, showAll, signIn, signOut, suggestion
-    case send, dismiss, open, sendToChat, openSideQuestion
+    case send, dismiss, open, sendToChat, openSideQuestion, rejectWithComment
     case usage, usageFull
     case back, forward, conversation
     case scrollToTop, scrollToBottom, loadEarlier
@@ -273,11 +273,13 @@ import Testing
   }
 
   /// The symbols of the buttons that answer a request and that showed text
-  /// only before: the Send button of the permission comment row, the switch
-  /// to auto button, and the buttons of the elicitation cards.
+  /// only before: Reject with Comment of the permission card, the switch to
+  /// auto button, and the buttons of the elicitation cards.
   static func requestButtonUses() -> [Use] {
     [
-      Use(concept: .send, place: "permission comment Send", name: PermissionView.commentSubmitSymbol),
+      Use(
+        concept: .rejectWithComment, place: "permission Reject with Comment",
+        name: PermissionView.rejectWithCommentSymbol),
       Use(concept: .switchMode, place: "permission switch to auto", name: PermissionView.switchToAutoSymbol),
     ] + elicitationFormButtonUses() + urlConsentButtonUses()
   }

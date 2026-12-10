@@ -12,7 +12,7 @@ import SwiftUI
 /// | Group | Verbs |
 /// | --- | --- |
 /// | ``compose`` | Send Message, Move Focus to Composer |
-/// | ``control`` | Stop, Approve Request, Reject Request |
+/// | ``control`` | Stop, Approve Request, Approve Always, Approve and Switch to Auto Mode, Reject Request, Reject Always |
 /// | ``navigate`` | Next Prompt, Previous Prompt, Next Request, Previous Request, Scroll to Top, Scroll to Bottom, Expand All, Show Details, Go to Parent Session, Open Child Session, Next Sibling Session, Previous Sibling Session, Jump to Session |
 /// | ``clipboard`` | Copy Message, Copy Thread, Copy Code Block, Copy Tool Call, Copy Request, Copy Session Title |
 /// | ``export`` | Export as Markdown… |
@@ -151,7 +151,8 @@ nonisolated extension AgentCommandVerb {
       .clearSearchHits, .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom,
       .toggleExpandAll, .copyToolCall, .toggleErrorDetails:
       true
-    case .send, .sendNow, .focusComposer, .insertMention, .leaveComposer, .cancel, .approvePending, .rejectPending,
+    case .send, .sendNow, .focusComposer, .insertMention, .leaveComposer, .cancel, .approvePending, .approveAlways,
+      .approveAndSwitchToAuto, .rejectPending, .rejectAlways,
       .nextRequest, .previousRequest, .goToParent, .openChild, .nextSibling, .previousSibling,
       .jumpToSession, .forkFromHere, .showContextUse, .copyRequest, .copySessionTitle:
       false
@@ -162,7 +163,7 @@ nonisolated extension AgentCommandVerb {
   public var group: AgentCommandGroup {
     switch self {
     case .send, .sendNow, .focusComposer, .insertMention, .leaveComposer: .compose
-    case .cancel, .approvePending, .rejectPending: .control
+    case .cancel, .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways: .control
     case .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom,
       .toggleExpandAll, .toggleErrorDetails, .goToParent, .openChild, .nextSibling, .previousSibling,
       .jumpToSession:
