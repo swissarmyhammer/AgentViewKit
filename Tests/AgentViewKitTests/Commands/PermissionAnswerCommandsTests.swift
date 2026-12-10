@@ -195,10 +195,9 @@ import Testing
     let always = try #require(request.request.options.first { $0.kind == .allowAlways })
     let harness = Self.optionScopeHarness(session: session.model, request: request, option: always)
     let path = try #require(harness.system.focused)
-    let definition = try #require(
-      harness.system.registry.definition(for: AgentCommandVerb.approveAlways.id, at: path))
+    let row = try #require(harness.system.registry.row(of: AgentCommandVerb.approveAlways.id, at: path))
 
-    #expect(definition.buttonTitle?.resolve(in: harness.system.context()) == Self.name(of: .allowAlways))
+    #expect(row.buttonTitle == Self.name(of: .allowAlways))
   }
 
   // MARK: - Approve and Switch to Auto Mode
