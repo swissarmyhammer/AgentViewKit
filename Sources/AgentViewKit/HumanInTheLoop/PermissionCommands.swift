@@ -508,7 +508,7 @@ struct PermissionCommandBlocks {
 /// runs them, so new blocks take effect with no new registration. The mount
 /// is the holder of its path in `CommandSystem.mount(at:by:register:)`, the
 /// one mount of the path. The card mount registers its own Cancel Request
-/// (`CommandDefinition.cancelRequest(_:)`), because a second mount at the same
+/// (`CommandDefinition.cancelRequest(isAvailable:_:)`), because a second mount at the same
 /// path, such as the mount of `.cancelCommand(isActive:_:)`, would stop the
 /// registration of the first.
 @MainActor
@@ -598,7 +598,10 @@ final class PermissionCommandsMount {
       .selectPermissionOption(isPending: { [weak self] in self?.blocks.isPending() ?? false }) {
         [weak self] invocation, option in self?.selectOption(option, at: invocation)
       }, at: path)
-    registry.register(.cancelRequest { [weak self] in self?.blocks.cancel() }, at: path)
+    registry.register(
+      .cancelRequest(isAvailable: { [weak self] in self?.blocks.isPending() ?? false }) { [weak self] in
+        self?.blocks.cancel()
+      }, at: path)
     registry.register(
       .rejectWithCommentOpener(
         inMenus: inMenus, isAvailable: { [weak self] in self?.blocks.canRejectWithComment() ?? false }
