@@ -758,6 +758,12 @@ holds the review gallery. It runs locally, and no CI job runs it. Each nested
 package depends on the root package by path and has its own `.build`. Use
 `--filter` to run one test.
 
+The pins of the dependencies are tracked: `Package.resolved` and
+`IntegrationTests/Package.resolved` hold the versions that the tests passed
+with, while `Package.swift` follows `branch: "main"`. A pin move is a commit
+after its tests: run `swift package update <name>` in both packages, run the
+tests, and commit the two files with the same pins.
+
 ### The test rule
 
 A test does not wait on a clock: no sleep, no poll, no time limit, and no

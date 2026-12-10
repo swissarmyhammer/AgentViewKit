@@ -4,9 +4,11 @@
 DerivedData/
 # The per-user state of Xcode. The Xcode project of the demo app is committed.
 xcuserdata/
-# Dependency pins are not committed, also not the pins of the demo app
-# project. Xcode resolves the packages on the first build.
-Package.resolved
+# The pins of the root package and of IntegrationTests are committed. The pins
+# of ScreenshotTests and of the demo app stay untracked until they build
+# (card gnpwppt: ACPAgent).
+ScreenshotTests/Package.resolved
+Examples/**/Package.resolved
 # The per-session state of the ralph Stop hook.
 .ralph/
 # Logs of local tools.
