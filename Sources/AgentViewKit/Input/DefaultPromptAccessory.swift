@@ -51,9 +51,12 @@ import SwiftUI
 /// ``SwiftUI/EnvironmentValues/promptSubmitAction``. The submit button keeps
 /// the enable rule of that action. The Stop button shows while the one cancel
 /// rule of the kit, ``AgentCommandTarget/canCancel(_:)``, is true: while the
-/// agent runs, and while the session is idle with a pending request. It sends
+/// agent runs, and while the session is idle with a pending request. It runs
+/// Stop (``AgentCommandVerb/cancel``) through the stop action of the
+/// composer (``SwiftUI/EnvironmentValues/promptStopAction``), which sends
 /// `session/cancel` with `SessionModel.cancel(meta:)` (plan.md §3.2 "Other
-/// requests"). The
+/// requests"). While the host turns the group of Stop off, the button stops
+/// nothing. The
 /// attachment chips come in their own task. This row has no control for them
 /// yet.
 public struct DefaultPromptAccessory: View {
@@ -81,9 +84,8 @@ public struct DefaultPromptAccessory: View {
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.composerShowsTranscriptItem) private var showItem
 
-  /// The report that gets the method of the cancel that the Stop button
-  /// starts, or `nil`.
-  @Environment(\.requestStartReport) private var reportRequestStart
+  /// The stop action of the composer: Stop (``AgentCommandVerb/cancel``).
+  @Environment(\.promptStopAction) private var stop
 
   /// Makes the accessory row.
   public init() {}
@@ -178,7 +180,7 @@ public struct DefaultPromptAccessory: View {
     circleActionButton(
       title: String(localized: "Stop", bundle: .module), symbol: AgentSymbol.stop, identifier: Self.stopIdentifier
     ) {
-      session?.startCancel(reporting: reportRequestStart)
+      stop()
     }
   }
 

@@ -107,8 +107,9 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
 
   /// Moves the keyboard focus out of the editor of the composer, and keeps
   /// the draft (D137 (d)). It runs `nav.drillOut` when the window has it,
-  /// and else the editor gives up the focus itself. It is available while a
-  /// text input has the focus. Its key is Escape in the composer, so Escape
+  /// and else the editor gives up the focus itself. It is available only
+  /// while the editor of the composer has the focus, so it never takes the
+  /// focus from another text input, such as a field of a request card. Its key is Escape in the composer, so Escape
   /// there never goes on to Stop.
   case leaveComposer
 

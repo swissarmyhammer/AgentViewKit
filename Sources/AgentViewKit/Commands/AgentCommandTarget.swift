@@ -33,6 +33,10 @@ struct AgentComposerHook {
   /// for completions there.
   var insert: @MainActor (String) -> Void = { _ in }
 
+  /// Tells if the editor of the composer is the first responder of its
+  /// window, so Leave Composer has the editor to leave.
+  var isEditing: @MainActor () -> Bool = { false }
+
   /// Moves the focus out of the editor of the composer, and keeps the
   /// draft. Returns `true` when the focus moved.
   var leave: @MainActor () -> Bool = { false }
@@ -513,10 +517,10 @@ final class AgentCommandTarget {
     String(localized: "The context gauge is not shown.", bundle: .module)
   }
 
-  /// The reason when no text input has the focus, so Leave Composer has no
-  /// editor to leave.
-  private static var noTextInputReason: String {
-    String(localized: "No text input has the focus.", bundle: .module)
+  /// The reason when the editor of the composer does not have the focus, so
+  /// Leave Composer has no editor to leave.
+  private static var composerNotFocusedReason: String {
+    String(localized: "The composer does not have the focus.", bundle: .module)
   }
 
   /// The reason when the composer is not in the scope.
@@ -564,7 +568,7 @@ final class AgentCommandTarget {
     case .toggleExpandAll, .scrollToBottom: !session.transcript.isEmpty
     case .scrollToTop: topRowKey(in: session) != nil
     case .focusComposer: true
-    case .leaveComposer: textInputHasFocus
+    case .leaveComposer: composer?.isEditing() == true
     case .insertMention: !session.isClosed
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
       canNavigate(verb, payload: payload, in: session)
@@ -604,7 +608,7 @@ final class AgentCommandTarget {
     case .toggleExpandAll, .scrollToBottom: noItemsReason
     case .scrollToTop: String(localized: "The thread has no shown items.", bundle: .module)
     case .focusComposer: composerNotShownReason
-    case .leaveComposer: noTextInputReason
+    case .leaveComposer: composerNotFocusedReason
     case .insertMention: String(localized: "The session is closed.", bundle: .module)
     case .goToParent: String(localized: "This session has no parent.", bundle: .module)
     case .openChild: String(localized: "This session has no child.", bundle: .module)

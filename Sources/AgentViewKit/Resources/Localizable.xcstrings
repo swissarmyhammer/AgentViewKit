@@ -1694,16 +1694,6 @@
         }
       }
     },
-    "No text input has the focus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No text input has the focus."
-          }
-        }
-      }
-    },
     "No turn of the agent is running." : {
       "localizations" : {
         "en" : {
@@ -3141,6 +3131,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The caret is not in a code block."
+          }
+        }
+      }
+    },
+    "The composer does not have the focus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The composer does not have the focus."
           }
         }
       }

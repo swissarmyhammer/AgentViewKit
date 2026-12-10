@@ -14,21 +14,23 @@ import Testing
 /// the window is a seam of the target, so a test gives an editable text
 /// view, or no text input, with no window. No test waits.
 @MainActor struct LeaveComposerCommandTests {
-  /// Makes a thread scope whose composer counts its leaves, with an editable
-  /// text view as the first responder when `editing` is `true`.
+  /// Makes a thread scope whose composer counts its leaves. An editable
+  /// text view is the first responder of the window: the editor of the
+  /// composer when `editing` is `true`, else a field of another view, such
+  /// as a request card.
   ///
   /// - Parameters:
-  ///   - editing: Whether a text input has the focus.
+  ///   - editing: Whether the editor of the composer has the focus.
   ///   - leaves: The count of the leaves of the composer.
   /// - Returns: The fixture.
   static func makeFixture(editing: Bool, leaves: CallCounter = CallCounter()) -> AgentCommandsTests.Fixture {
     let model = SessionModel.preview(requestSender: PreviewSessionRequestSender())
     let textView = NSTextView()
     return AgentCommandsTests.makeFixture(session: model) { target in
-      target.firstResponder = { editing ? textView : nil }
+      target.firstResponder = { textView }
       target.composer = AgentComposerHook(
         owner: ObjectIdentifier(target), canSubmit: { false }, submit: { nil }, load: { _ in },
-        focus: { true },
+        focus: { true }, isEditing: { editing },
         leave: {
           leaves.count += 1
           return true
@@ -44,10 +46,24 @@ import Testing
     #expect(leaves.count == 1)
   }
 
-  @Test func leaveComposerIsNotAvailableWhileNoTextInputHasTheFocus() throws {
+  /// A field of a request card has the focus, not the editor of the
+  /// composer: Leave Composer is not available, and the field keeps the
+  /// focus.
+  ///
+  /// A production change that fails this test: Leave Composer reads any
+  /// text input that has the focus.
+  @Test func leaveComposerIsNotAvailableWhileAnotherTextInputHasTheFocus() throws {
     let fixture = Self.makeFixture(editing: false)
 
     #expect(try !AgentCommandsTests.isAvailable(.leaveComposer, in: fixture))
+  }
+
+  @Test func leaveComposerDoesNotLeaveWhileAnotherTextInputHasTheFocus() {
+    let leaves = CallCounter()
+    let fixture = Self.makeFixture(editing: false, leaves: leaves)
+
+    #expect(!fixture.system.perform(AgentCommandVerb.leaveComposer.id))
+    #expect(leaves.count == 0)
   }
 
   @Test func theTitleOfLeaveComposerIsLeaveComposer() {

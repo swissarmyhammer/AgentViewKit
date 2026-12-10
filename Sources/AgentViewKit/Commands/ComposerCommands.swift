@@ -30,7 +30,8 @@ import EditorCommandsUI
 ///
 /// Escape is Stop only outside a text input (D137). The thread scope binds
 /// Escape to Stop, so the composer binds Escape to Leave Composer at its
-/// scope. Leave Composer is available while a text input has the focus, and
+/// scope, in each group that the host turns on or off. Leave Composer is
+/// available while the editor of the composer has the focus, and
 /// it always moves the focus out: it runs `nav.drillOut` when the window has
 /// it, and else the editor gives up the focus itself. Thus the key never
 /// goes on to Stop. A focus in a control scope inside the composer scope,
@@ -43,7 +44,8 @@ import EditorCommandsUI
 /// verb of a group that the host turns off
 /// (``SwiftUI/View/agentCommandGroups(off:)``), and no verb that the target
 /// does not register (``AgentCommandTarget/registers(_:)``), such as Stop of
-/// a read-only session.
+/// a read-only session. Leave Composer is the one exception to the groups:
+/// it is how the text input is left, so it stays while its group is off.
 ///
 /// The scope of the editor is `agentControl:prompt-editor` in a thread, the
 /// scope of a host around the composer, or the own scope of the composer
@@ -79,7 +81,9 @@ enum ComposerCommandRegistration {
     if isBound(.cancel) {
       registry.register(AgentCommand.definition(of: .cancel, for: target, key: StandardChords.stop), at: path)
     }
-    if isBound(.leaveComposer) {
+    // Leave Composer is how the text input is left (D137 (d)), not a verb
+    // of a group: a group that the host turns off never gives Escape to Stop.
+    if target.registers(.leaveComposer) {
       registry.register(AgentCommand.definition(of: .leaveComposer, for: target, key: nil), at: path)
       bindEscape(at: path, into: &registry)
     }

@@ -134,6 +134,13 @@ extension EnvironmentValues {
   /// The default is disabled and does nothing.
   @Entry public var promptSubmitAction = PromptSubmitAction(isEnabled: false) {}
 
+  /// The stop action of the nearest ``PromptInputView``: it runs Stop
+  /// (``AgentCommandVerb/cancel``) through the commands of the composer. The
+  /// Stop button of ``DefaultPromptAccessory`` calls it.
+  ///
+  /// The default is disabled and does nothing.
+  @Entry public var promptStopAction = PromptSubmitAction(isEnabled: false) {}
+
   /// The text of the nearest ``PromptInputView``: the same binding as
   /// ``PromptEditorContext/text``.
   ///

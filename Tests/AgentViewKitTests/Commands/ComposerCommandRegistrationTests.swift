@@ -53,7 +53,7 @@ import Testing
         submits.count += 1
         return nil
       },
-      load: { _ in }, focus: { true }, leave: { true })
+      load: { _ in }, focus: { true }, isEditing: { true }, leave: { true })
     target.firstResponder = { NSTextView() }
     let thread = FocusPath.root(AgentCommandTarget.segment(for: session))
     let composer = thread.appending(AgentScopeKind.control(EditorKitPromptEditor.identifier))
@@ -177,6 +177,23 @@ import Testing
       fixture.target, at: fixture.composer, into: &fixture.registry, groupsOff: [.compose])
 
     #expect(fixture.registry.definition(for: verb.id, at: fixture.composer) == nil)
+  }
+
+  /// Leave Composer is how a text input is left (D137 (d)), not a verb of
+  /// the group `compose`: with that group off and Stop on, Esc in the editor
+  /// still leaves the composer, and does not go on to Stop.
+  ///
+  /// A production change that fails this test: the Esc of the composer
+  /// goes with the group `compose`.
+  @Test func escapeIsLeaveComposerWhileTheHostTurnsTheComposeGroupOff() {
+    var fixture = Self.makeFixture(state: Self.running)
+
+    ComposerCommandRegistration.register(
+      fixture.target, at: fixture.composer, into: &fixture.registry, groupsOff: [.compose])
+
+    #expect(
+      Self.resolve(.escape, in: fixture)
+        == .command(AgentCommandVerb.leaveComposer.id, scope: fixture.composer))
   }
 
   /// A production change that fails this test: the composer of a read-only

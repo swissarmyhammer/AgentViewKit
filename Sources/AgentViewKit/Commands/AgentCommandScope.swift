@@ -741,6 +741,7 @@ struct ComposerCommandProbe: NSViewRepresentable {
     target.composer = AgentComposerHook(
       owner: ObjectIdentifier(probe), canSubmit: canSubmit, submit: submit, load: load,
       focus: { [weak probe] in probe?.requestFocus() ?? false }, insert: insert,
+      isEditing: { [weak probe] in Self.editorHasFocus(behind: probe) },
       leave: { [weak probe, system, path] in Self.leave(from: probe, system: system, path: path) })
     guard let system, let path else {
       coordinator.scopeMount.unmount()
@@ -752,6 +753,24 @@ struct ComposerCommandProbe: NSViewRepresentable {
     coordinator.scopeMount.mount(at: path, in: system) { [target, groupsOff] registry in
       ComposerCommandRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
     }
+  }
+
+  /// Tells if the editor of the composer is the first responder of its
+  /// window: an editable text view that is the first responder, whose
+  /// visible center is in the probe, which has the size of the editor.
+  ///
+  /// A text input of another view, such as a field of a request card, is
+  /// not in the probe, so Leave Composer does not take its focus.
+  ///
+  /// - Parameter probe: The probe behind the editor, or `nil` when it is
+  ///   gone.
+  /// - Returns: `true` while the editor has the focus.
+  private static func editorHasFocus(behind probe: GeometryProbeView?) -> Bool {
+    guard let probe, let window = probe.window, TextInputFocus.isEditing(window.firstResponder),
+      let textView = window.firstResponder as? NSView
+    else { return false }
+    let visible = textView.convert(textView.visibleRect, to: nil)
+    return probe.convert(probe.bounds, to: nil).contains(CGPoint(x: visible.midX, y: visible.midY))
   }
 
   /// Moves the focus out of the editor of the composer, the action of Leave

@@ -109,9 +109,9 @@ import EditorCommands
 /// The keys of the composer are not in this table: Return, Command-Return,
 /// Command-Period and Escape bind at the scope of the composer
 /// (``ComposerCommandRegistration``). Return is Send Message, the default
-/// action of the composer, and Command-Return is Send Now. Thus Escape in the
-/// composer keeps its text meaning, and Escape is Stop only outside a text
-/// input (D137).
+/// action of the composer, and Command-Return is Send Now. Escape in the
+/// composer runs Leave Composer, which moves the focus out of the editor and
+/// keeps the draft, so Escape is Stop only outside a text input (D137).
 ///
 /// The keys use the EditorKit chord spelling, with the modifier glyphs in the
 /// order `⌃⌥⇧⌘`. A key that the focused view uses first does not get to the

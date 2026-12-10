@@ -271,6 +271,71 @@ import Testing
     }
   }
 
+  // MARK: - The Stop button
+
+  /// The newest stop action that the accessory of a composer got.
+  final class CapturedStop {
+    /// The action, or `nil` before the accessory got one.
+    var action: PromptSubmitAction?
+  }
+
+  /// An accessory that keeps the stop action of its environment, which the
+  /// Stop button of ``DefaultPromptAccessory`` runs.
+  struct StopCapture: View {
+    /// Where the action goes.
+    let captured: CapturedStop
+
+    @Environment(\.promptStopAction) private var stop
+
+    var body: some View {
+      let _ = captured.action = stop
+      Color.clear
+    }
+  }
+
+  /// Runs the stop action of the accessory of a composer in a thread of a
+  /// running session, with the groups of `groupsOff` turned off.
+  ///
+  /// - Parameter groupsOff: The groups that the host turns off.
+  /// - Returns: The methods of the requests that the run started.
+  /// - Throws: An error when the accessory got no stop action.
+  static func pressStop(groupsOff: Set<AgentCommandGroup>) throws -> [String] {
+    let session = SessionModel.preview(requestSender: PreviewSessionRequestSender())
+    session.apply(.stateUpdate(Self.running))
+    let starts = ReportRecorder<String>()
+    let captured = CapturedStop()
+    let draft = Draft()
+    let thread = AgentThreadView(session: session) {
+      PromptInputView(text: draft.binding, onSubmit: {}) { EditorKitPromptEditor(context: $0) } accessory: {
+        StopCapture(captured: captured)
+      }
+    }
+    let hosting = NSHostingView(
+      rootView: thread.agentCommandGroups(off: groupsOff)
+        .environment(\.requestStartReport, starts.report)
+        .commandSystem(CommandSystem())
+        .frame(width: ThreadSlotChainTests.width, height: ThreadSlotChainTests.height))
+    StyleViewHost.layOut(hosting)
+    try withExtendedLifetime(hosting) {
+      try #require(captured.action).callAsFunction()
+    }
+    return starts.values
+  }
+
+  /// The Stop button runs Stop (`agent.cancel`), so it cancels the turn.
+  @Test func theStopActionOfTheAccessoryRunsStop() throws {
+    #expect(try Self.pressStop(groupsOff: []) == [ScriptedSession.cancelMethod])
+  }
+
+  /// With the group `control` off, the thread has no Stop, so the Stop
+  /// button cannot stop.
+  ///
+  /// A production change that fails this test: the Stop button cancels the
+  /// session directly, around the command.
+  @Test func theStopActionOfTheAccessoryDoesNotStopWhileTheHostTurnsTheControlGroupOff() throws {
+    #expect(try Self.pressStop(groupsOff: [.control]).isEmpty)
+  }
+
   // MARK: - In a thread
 
   @Test(arguments: [AgentCommandVerb.send, .sendNow, .cancel])

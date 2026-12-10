@@ -325,6 +325,8 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     .attachmentDropDestination(attachments)
     .environment(
       \.promptSubmitAction, PromptSubmitAction(isEnabled: canSubmit, action: submitCommand))
+    .environment(
+      \.promptStopAction, PromptSubmitAction(isEnabled: Self.offersCancel(in: session), action: stopCommand))
     .environment(\.promptText, $text)
     .environment(\.attachmentRemovalUndo, attachmentUndo)
     .onChange(of: refusesAttachmentUndo, initial: true) { _, refuses in
