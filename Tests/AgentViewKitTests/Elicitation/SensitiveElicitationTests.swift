@@ -6,7 +6,8 @@ import EditorTestSupport
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
-import OSLog
+import Logging
+import TelemetryTestSupport
 import Testing
 
 /// A sensitive elicitation: the agent asks for a secret with
@@ -252,8 +253,38 @@ import Testing
     #expect(model.text.isEmpty)
   }
 
+  /// The label of the swift-log logger that writes the marker of the log
+  /// check.
+  static let markerLogLabel = "AgentViewKitTests.SensitiveElicitation"
+
+  /// The user accepts a sensitive request. The secret goes to the agent, and
+  /// to no other place: not the model, and no swift-log record, span or
+  /// metric.
+  ///
+  /// The client models log only through swift-log, because
+  /// FoundationModelsACPClient forbids the `os` module in its sources. Thus
+  /// the test captures the swift-log records at the source with
+  /// `TelemetryCapture`, and does not read the OSLog store. The capture gets
+  /// each record before the call that writes it returns. The unified log
+  /// gets an entry asynchronously, so a read of the store just after a write
+  /// can lack the entry.
   @Test func acceptedSensitiveAnswerIsNotInTheModelOrTheLog() async throws {
-    let start = Date()
+    try await TelemetryCapture.run(forbidding: [Self.secret]) { context in
+      try await Self.acceptTheSecret(capturedIn: context)
+    }
+  }
+
+  /// Opens a session, accepts the sensitive request with the secret, and
+  /// checks the model and the log records of `context`.
+  ///
+  /// The session opens in the capture, so that the tasks of the connection
+  /// write their records to the capture. After this function,
+  /// `TelemetryCapture` records an issue for each record that holds the
+  /// secret.
+  ///
+  /// - Parameter context: The capture of the test.
+  /// - Throws: The error of the session or of a required value.
+  static func acceptTheSecret(capturedIn context: TelemetryCapture.Context) async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let model = session.model
@@ -263,22 +294,27 @@ import Testing
 
     model.acceptElicitation(request.id, content: .object(["apiKey": .string(Self.secret)]))
     await ObservationWait.until { model.pendingElicitations.isEmpty }
+    await ObservationWait.until { session.agent.response(to: Double(Self.requestID)) != nil }
 
-    var dumped = ""
-    dump(model, to: &dumped)
-    #expect(!dumped.contains(Self.secret))
-    // The marker shows that the read of the log works, so that the check of
-    // the secret is not a check of an empty list.
+    // The secret went to the agent, so the checks below examine an answer
+    // that went through the client, and not an answer that did not go.
+    #expect(Self.dumpText(of: session.agent.response(to: Double(Self.requestID))).contains(Self.secret))
+    #expect(!Self.dumpText(of: model).contains(Self.secret))
+    // The marker shows that a swift-log record of this task gets to the
+    // capture, so that the leak check of the capture does not examine an
+    // empty list.
     let marker = "sensitive-elicitation-marker-\(UUID().uuidString)"
-    Logger(subsystem: "AgentViewKitTests", category: "SensitiveElicitation").error("\(marker, privacy: .public)")
-    let messages = try Self.logMessages(since: start)
-    #expect(messages.contains { $0.contains(marker) })
-    #expect(messages.allSatisfy { !$0.contains(Self.secret) })
+    Logging.Logger(label: Self.markerLogLabel).error("\(marker)")
+    #expect(context.logRecords.contains { "\($0.message)".contains(marker) })
   }
 
-  /// The log messages of this process since a time.
-  static func logMessages(since date: Date) throws -> [String] {
-    let store = try OSLogStore(scope: .currentProcessIdentifier)
-    return try store.getEntries(at: store.position(date: date)).compactMap { ($0 as? OSLogEntryLog)?.composedMessage }
+  /// The `dump` text of a value.
+  ///
+  /// - Parameter value: The value.
+  /// - Returns: The text.
+  static func dumpText(of value: some Any) -> String {
+    var text = ""
+    dump(value, to: &text)
+    return text
   }
 }

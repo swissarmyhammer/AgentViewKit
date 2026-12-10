@@ -26,7 +26,9 @@ and the products that AgentViewKit uses.
   direct dependencies. FoundationModelsExtras is in the package graph because
   the library target of FoundationModelsACPClient depends on it.
   FoundationModelsRouter and FoundationModelsExtras are also in the graph
-  through the demo-only package below. The kit does not import them.
+  through the demo-only package below. The kit does not import them. The
+  unit tests link one product of FoundationModelsExtras (see "The test-only
+  packages" below).
 
 ## The demo-only package
 
@@ -55,6 +57,34 @@ not a dependency of the kit. Thus the table above does not list it.
   package as a remote package reference on the `main` branch.
 - The kit target does not import `FoundationModelsACPAgent`. A host of the
   kit links only the `AgentViewKit` product, so it does not build the agent.
+
+## The test-only packages
+
+FoundationModelsExtras and swift-log are package dependencies of
+`Package.swift` for the unit tests only. No library target links them. Thus
+the first table does not list them.
+
+| Package | URL | Requirement | Product | Target that links it |
+|---|---|---|---|---|
+| FoundationModelsExtras | git@github.com:swissarmyhammer/FoundationModelsExtras.git | branch main | `TelemetryTestSupport` | `AgentViewKitTests` |
+| swift-log | https://github.com/apple/swift-log.git | from 1.15.1 | `Logging` | `AgentViewKitTests` |
+
+- `TelemetryTestSupport` is the content-safety check of the telemetry of the
+  family (`TelemetryCapture`). A test that proves that a secret goes to no
+  log runs in a capture. The capture gets each swift-log record, span and
+  metric of the task of the test before the call that writes it returns, and
+  records an issue for each place that holds the secret
+  (`SensitiveElicitationTests`, ^9kjgjxy).
+- The client models of FoundationModelsACPClient log only through swift-log,
+  so the capture sees their records. The test does not read the OSLog store:
+  the unified log gets an entry asynchronously, so a read of the store just
+  after a write can lack the entry.
+- The test writes its marker with the swift-log `Logger`, so it links
+  `Logging`.
+- FoundationModelsACPClient already puts both packages into the graph. The
+  URL, the requirement and the floor are the ones of FoundationModelsACPClient.
+- The capture bootstraps the swift-log logging system one time for each
+  process. No other code of the unit test process bootstraps it.
 
 ## Textual and swiftui-math (removed)
 

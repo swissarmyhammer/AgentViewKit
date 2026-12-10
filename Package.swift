@@ -170,6 +170,17 @@ let folderWatchTestSupportProducts: [Target.Dependency] = [
   .product(name: "FolderWatchTestSupport", package: "FolderWatch")
 ]
 
+/// The content-safety check of the telemetry of the family, for the tests
+/// that prove that a secret goes to no log: the capture of the swift-log
+/// records, the spans and the metrics of a test (`TelemetryCapture`), and the
+/// swift-log API that writes the marker of the check. The client models of
+/// FoundationModelsACPClient log only through swift-log. No library target
+/// links these products.
+let telemetryTestSupportProducts: [Target.Dependency] = [
+  .product(name: "TelemetryTestSupport", package: "FoundationModelsExtras"),
+  .product(name: "Logging", package: "swift-log"),
+]
+
 let package = Package(
   name: "AgentViewKit",
   // The language of the source strings of the string catalog of the kit.
@@ -196,6 +207,13 @@ let package = Package(
     .package(url: "git@github.com:swissarmyhammer/FoundationModelsACPAgent.git", branch: "main"),
     // The shared folder watcher (coordinator decision, 2026-12-07).
     .package(url: "git@github.com:swissarmyhammer/FolderWatch.git", branch: "main"),
+    // The content-safety check of the telemetry of the family, for the unit
+    // tests only (`telemetryTestSupportProducts`). The kit targets do not
+    // link FoundationModelsExtras. FoundationModelsACPClient already puts
+    // both packages into the graph; the URL, the branch and the floor are
+    // the ones of FoundationModelsACPClient.
+    .package(url: "git@github.com:swissarmyhammer/FoundationModelsExtras.git", branch: "main"),
+    .package(url: "https://github.com/apple/swift-log.git", from: "1.15.1"),
     // The template engine is a 0.x package, so the pin is exact. It is the
     // same package and version as the template engine of
     // FoundationModelsExtras, which the skills use.
@@ -278,7 +296,7 @@ let package = Package(
         .product(name: "EditorTrash", package: "EditorKit"),
       ]
         + acpProducts + editorKitTestSupportProducts + gitProducts + folderWatchProducts
-        + folderWatchTestSupportProducts,
+        + folderWatchTestSupportProducts + telemetryTestSupportProducts,
       swiftSettings: mainActorIsolated
     ),
     // The unit tests of the public API of the style library. No file imports
