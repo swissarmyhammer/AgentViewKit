@@ -261,9 +261,16 @@ import Testing
   /// to no other place: not the model, and no swift-log record, span or
   /// metric.
   ///
-  /// The client models log only through swift-log, because
-  /// FoundationModelsACPClient forbids the `os` module in its sources. Thus
-  /// the test captures the swift-log records at the source with
+  /// The secret goes through FoundationModelsACPClient and the wire of
+  /// FoundationModelsACP. Neither logs through the `os` module:
+  /// - FoundationModelsACPClient logs only through swift-log.
+  ///   `ACPClientTelemetryVocabularyTests` of that package fails on an
+  ///   import of `os` in its sources.
+  /// - The library of FoundationModelsACP has no `os` logger. Its wire
+  ///   logger (`ACPLogger`) is a closure that the host gives, and the
+  ///   connection of `ScriptedSession` gives `.disabled`.
+  ///
+  /// Thus the test captures the swift-log records at the source with
   /// `TelemetryCapture`, and does not read the OSLog store. The capture gets
   /// each record before the call that writes it returns. The unified log
   /// gets an entry asynchronously, so a read of the store just after a write
@@ -278,9 +285,12 @@ import Testing
   /// checks the model and the log records of `context`.
   ///
   /// The session opens in the capture, so that the tasks of the connection
-  /// write their records to the capture. After this function,
-  /// `TelemetryCapture` records an issue for each record that holds the
-  /// secret.
+  /// write their records to the capture: the capture sends each record to
+  /// the capture of the task that writes it, and the client makes each
+  /// swift-log `Logger` at the call that writes the record, not before the
+  /// capture. The session closes in the capture, so that the records of its
+  /// end are also checked. After this function, `TelemetryCapture` records
+  /// an issue for each record that holds the secret.
   ///
   /// - Parameter context: The capture of the test.
   /// - Throws: The error of the session or of a required value.
@@ -300,9 +310,10 @@ import Testing
     // that went through the client, and not an answer that did not go.
     #expect(Self.dumpText(of: session.agent.response(to: Double(Self.requestID))).contains(Self.secret))
     #expect(!Self.dumpText(of: model).contains(Self.secret))
-    // The marker shows that a swift-log record of this task gets to the
-    // capture, so that the leak check of the capture does not examine an
-    // empty list.
+    session.close()
+    // The marker shows that the logging system sends a swift-log record of
+    // this task to this capture. It does not show that the client wrote a
+    // record: on this path the client can write none.
     let marker = "sensitive-elicitation-marker-\(UUID().uuidString)"
     Logging.Logger(label: Self.markerLogLabel).error("\(marker)")
     #expect(context.logRecords.contains { "\($0.message)".contains(marker) })

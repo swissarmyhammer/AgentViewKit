@@ -209,9 +209,10 @@ let package = Package(
     .package(url: "git@github.com:swissarmyhammer/FolderWatch.git", branch: "main"),
     // The content-safety check of the telemetry of the family, for the unit
     // tests only (`telemetryTestSupportProducts`). The kit targets do not
-    // link FoundationModelsExtras. FoundationModelsACPClient already puts
-    // both packages into the graph; the URL, the branch and the floor are
-    // the ones of FoundationModelsACPClient.
+    // link FoundationModelsExtras. A host resolves both packages in any case,
+    // because FoundationModelsACPClient puts them into the graph, so these
+    // lines add no package to the graph of a host. The URL, the branch and
+    // the floor are the ones of FoundationModelsACPClient.
     .package(url: "git@github.com:swissarmyhammer/FoundationModelsExtras.git", branch: "main"),
     .package(url: "https://github.com/apple/swift-log.git", from: "1.15.1"),
     // The template engine is a 0.x package, so the pin is exact. It is the
