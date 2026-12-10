@@ -109,8 +109,8 @@ nonisolated extension AgentScopeKind {
   public static let control = "agentControl"
 
   /// The kind of the own scope of a composer that is in no agent command
-  /// scope (``PromptInputView``). The scope holds Send Message, Send Now and
-  /// Stop of the composer (``ComposerCommandRegistration``).
+  /// scope (``PromptInputView``). The scope holds Send Message, Send Now,
+  /// Stop and Leave Composer of the composer (``ComposerCommandRegistration``).
   public static let composer = "agentComposer"
 
   /// The kind of the scope of a side card of `/btw` (``SideQuestionCard``).
@@ -286,7 +286,7 @@ nonisolated extension AgentCommandVerb {
   ///
   /// | Menu | Verbs |
   /// | --- | --- |
-  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Focus Composer, Mention…, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
+  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Focus Composer, Mention…, Leave Composer, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
   /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Top, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
   /// | Edit | Copy Message, Copy Code Block, Find Next Hit, Find Previous Hit, Clear Search Hits |
   ///
@@ -305,6 +305,7 @@ nonisolated extension AgentCommandVerb {
     case .cancel: MenuPlacement(path: .session, group: "agentPrompt", order: Slot.third)
     case .focusComposer: MenuPlacement(path: .session, group: "agentComposer", order: Slot.first)
     case .insertMention: MenuPlacement(path: .session, group: "agentComposer", order: Slot.second)
+    case .leaveComposer: MenuPlacement(path: .session, group: "agentComposer", order: Slot.third)
     case .approvePending: MenuPlacement(path: .session, group: "agentRequest", order: Slot.first)
     case .rejectPending: MenuPlacement(path: .session, group: "agentRequest", order: Slot.second)
     case .copyThread: MenuPlacement(path: .session, group: "agentThread", order: Slot.first)
@@ -372,6 +373,7 @@ nonisolated extension AgentCommandVerb {
     case .scrollToTop: AgentSymbol.scrollToTop
     case .scrollToBottom: AgentSymbol.scrollToBottom
     case .focusComposer: AgentSymbol.focusComposer
+    case .leaveComposer: EditorSymbol.action(.back).systemImage
     case .insertMention: AgentSymbol.mention
     case .goToParent: AgentSymbol.parentSession
     case .openChild: AgentSymbol.childSession

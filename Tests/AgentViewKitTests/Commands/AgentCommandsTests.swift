@@ -29,7 +29,7 @@ final class CallCounter {
 
   /// The number of verbs of the kit. The registration of a thread scope
   /// makes one definition for each verb, and no EditorKit Cancel.
-  static let verbCount = 28
+  static let verbCount = 29
 
   /// The number of turns that ``sendTurns(to:)`` sends.
   static let turnCount = 3

@@ -19,7 +19,7 @@ import Testing
 @MainActor struct AgentCommandPlacementTests {
   /// The verbs of the Session menu.
   static let sessionMenuVerbs: Set<AgentCommandVerb> = [
-    .send, .sendNow, .cancel, .focusComposer, .insertMention, .copyThread, .exportMarkdown, .forkFromHere,
+    .send, .sendNow, .cancel, .focusComposer, .insertMention, .leaveComposer, .copyThread, .exportMarkdown, .forkFromHere,
     .approvePending, .rejectPending,
   ]
 

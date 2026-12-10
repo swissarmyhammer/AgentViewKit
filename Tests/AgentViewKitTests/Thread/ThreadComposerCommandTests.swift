@@ -30,7 +30,9 @@ import Testing
   static let prompt = "Run the tests again."
 
   /// The verbs of the group `compose`, which the composer of the host runs.
-  nonisolated static let composeVerbs: [AgentCommandVerb] = [.send, .sendNow, .focusComposer, .insertMention]
+  nonisolated static let composeVerbs: [AgentCommandVerb] = [
+    .send, .sendNow, .focusComposer, .insertMention, .leaveComposer,
+  ]
 
   /// The verbs that change the session with no composer. A read-only thread
   /// does not register them, also with the composer of the host.

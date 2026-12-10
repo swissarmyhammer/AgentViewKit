@@ -1,5 +1,6 @@
 @testable import AgentViewKit
 import AgentViewKitTestSupport
+import AppKit
 import EditorCommands
 import EditorCommandsTestSupport
 import FoundationModelsACP
@@ -33,9 +34,6 @@ import Testing
     let target: AgentCommandTarget
   }
 
-  /// The id of `nav.drillOut` of EditorKit.
-  static let drillOutID: CommandID = "nav.drillOut"
-
   /// Makes a thread scope and the composer scope in it, with a session in
   /// `state` and a composer that has a draft when `hasDraft` is `true`.
   ///
@@ -55,7 +53,8 @@ import Testing
         submits.count += 1
         return nil
       },
-      load: { _ in }, focus: { true })
+      load: { _ in }, focus: { true }, leave: { true })
+    target.firstResponder = { NSTextView() }
     let thread = FocusPath.root(AgentCommandTarget.segment(for: session))
     let composer = thread.appending(AgentScopeKind.control(EditorKitPromptEditor.identifier))
     var registry = CommandRegistry()
@@ -144,12 +143,14 @@ import Testing
         == .command(AgentCommandVerb.cancel.id, scope: fixture.composer))
   }
 
-  /// Esc in the editor of the composer is the text Esc: it leaves the
-  /// editor, and the draft stays (D137). It does not stop the turn.
-  @Test func escapeInTheEditorIsTheDrillOutWhileATurnRuns() {
+  /// Esc in the editor of the composer is Leave Composer: it leaves the
+  /// editor, and the draft stays (D137 (d)). It does not stop the turn.
+  @Test func escapeInTheEditorIsLeaveComposerWhileATurnRuns() {
     let fixture = Self.makeFixture(state: Self.running)
 
-    #expect(Self.resolve(.escape, in: fixture) == .command(Self.drillOutID, scope: fixture.composer))
+    #expect(
+      Self.resolve(.escape, in: fixture)
+        == .command(AgentCommandVerb.leaveComposer.id, scope: fixture.composer))
   }
 
   /// A control in the scope of the composer, such as the Stop button in the

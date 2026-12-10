@@ -269,12 +269,14 @@ struct ComposerHookThreadHost: View {
   ///   - composer: The text of the composer.
   ///   - starts: The report of the requests that the commands start.
   ///   - inHostScope: Whether the composer is in a command scope of the host.
+  ///   - hasNavCommands: Whether the window has the `nav.*` commands of
+  ///     EditorKit, as the window of a host has.
   /// - Returns: The mounted thread.
   /// - Throws: The error of the transport, or an error when the editor does
   ///   not get the focus.
   static func mountRunningThread(
     _ session: ScriptedSession, composer: PromptInputHostedTestModel, starts: ReportRecorder<String>,
-    inHostScope: Bool = false
+    inHostScope: Bool = false, hasNavCommands: Bool = true
   ) async throws -> MountedThread<some View> {
     let thread = try ComposerHarness.mountThread(of: session.model) {
       Group {
@@ -286,6 +288,13 @@ struct ComposerHookThreadHost: View {
       }
       .environment(\.sessionModel, session.model)
       .environment(\.requestStartReport, starts.report)
+    }
+    // The window of a host has the `nav.*` commands of EditorKit, so Leave
+    // Composer runs the drill-out there.
+    if hasNavCommands {
+      registerNavCommands(
+        controller: NavModeController(system: thread.system), layer: thread.path,
+        into: &thread.system.registry)
     }
     try await Self.startRunning(session, in: thread.harness)
     try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
@@ -314,8 +323,8 @@ struct ComposerHookThreadHost: View {
     #expect(composer.plainText == Self.message)
   }
 
-  /// Esc in the editor is the Esc of a text input, not Stop (D137): while a
-  /// turn runs, it starts no cancel, and the draft stays.
+  /// Esc in the editor is Leave Composer, the Esc of a text input, not Stop
+  /// (D137 (d)): while a turn runs, it starts no cancel, and the draft stays.
   ///
   /// A production change that fails this test: Esc in the composer runs
   /// Stop again.
@@ -332,6 +341,33 @@ struct ComposerHookThreadHost: View {
     // A Stop would start the cancel in the same step as the key.
     #expect(starts.values.isEmpty)
     #expect(composer.plainText == Self.message)
+    // The drill-out took Esc: the editor left the focus.
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    #expect(thread.harness.window.firstResponder !== editor)
+  }
+
+  /// With no `nav.drillOut` in the window, Esc in the editor is still Leave
+  /// Composer: the editor gives up the focus itself, the draft stays, and
+  /// Esc does not go on to Stop.
+  ///
+  /// A production change that fails this test: Esc in the composer goes on
+  /// to Stop when no drill-out takes it.
+  @Test func escapeInTheEditorWithNoNavCommandsLeavesTheComposerAndDoesNotStop() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let starts = ReportRecorder<String>()
+    let thread = try await Self.mountRunningThread(
+      session, composer: composer, starts: starts, hasNavCommands: false)
+    defer { thread.harness.close() }
+
+    try thread.harness.sendKey(.escape)
+
+    // A Stop would start the cancel in the same step as the key.
+    #expect(starts.values.isEmpty)
+    #expect(composer.plainText == Self.message)
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    #expect(thread.harness.window.firstResponder !== editor)
   }
 
   /// In a command scope of the host around the composer, as Testudo puts
@@ -352,6 +388,9 @@ struct ComposerHookThreadHost: View {
 
     #expect(starts.values.isEmpty)
     #expect(composer.plainText == Self.message)
+    // The drill-out took Esc: the editor left the focus.
+    let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
+    #expect(thread.harness.window.firstResponder !== editor)
   }
 
   /// Return in the editor in a command scope of the host runs Send
@@ -377,11 +416,11 @@ struct ComposerHookThreadHost: View {
     #expect(session.promptTexts == [Self.message])
   }
 
-  /// Esc in the editor is `nav.drillOut`, which moves the focus out of the
-  /// editor. The draft stays, and no cancel goes to the agent. The test
+  /// Esc in the editor is Leave Composer, which runs `nav.drillOut` of the
+  /// window. The draft stays, and no cancel goes to the agent. The test
   /// window has no `nav.drillOut` of a host, so the test registers a
-  /// stand-in that records its runs at the scope of the thread, where the
-  /// binding of the composer finds it.
+  /// stand-in that records its runs at the scope of the thread, where Leave
+  /// Composer finds it.
   @Test func escapeWithNothingToCancelGoesOnToTheDrillOutAndKeepsTheDraft() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }

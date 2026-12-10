@@ -13,7 +13,7 @@ import EditorCommandsUI
 /// | Command-Return | Send Now (``AgentCommandVerb/sendNow``) while a turn runs, else Send Message |
 /// | Shift-Return | Insert New Line of the editor (EditorKit) |
 /// | Command-Period | Stop (``AgentCommandVerb/cancel``) |
-/// | Escape | `nav.drillOut`: the editor loses the focus, and the draft stays |
+/// | Escape | Leave Composer (``AgentCommandVerb/leaveComposer``): the editor loses the focus, and the draft stays |
 ///
 /// Send Message is the default action of the scope, with
 /// `takesReturnInFields` (EditorKit `bindDefaultAction`). While Send Message
@@ -29,11 +29,15 @@ import EditorCommandsUI
 /// Command-Return goes on to Send Message.
 ///
 /// Escape is Stop only outside a text input (D137). The thread scope binds
-/// Escape to Stop, so the composer binds Escape to `nav.drillOut` at its
-/// scope, and the key does not get to Stop. A focus in a control scope
-/// inside the composer scope, such as the Stop button in the scope of a
-/// host, is outside the text input: there the binding does not apply, and
-/// Escape goes on to Stop.
+/// Escape to Stop, so the composer binds Escape to Leave Composer at its
+/// scope. Leave Composer is available while a text input has the focus, and
+/// it always moves the focus out: it runs `nav.drillOut` when the window has
+/// it, and else the editor gives up the focus itself. Thus the key never
+/// goes on to Stop. A focus in a control scope inside the composer scope,
+/// such as the Stop button in the scope of a host, is outside the text
+/// input: there the binding does not apply, and Escape goes on to Stop. In
+/// the Vim keymap, the editor takes Escape first in insert mode (Leave
+/// Insert Mode).
 ///
 /// The registration follows the rules of the thread scope: it writes no
 /// verb of a group that the host turns off
@@ -47,8 +51,8 @@ import EditorCommandsUI
 /// act on the target of the agent command scope, or on the own target of
 /// the composer.
 enum ComposerCommandRegistration {
-  /// The id of the drill-out of EditorKit, which moves the focus out of the
-  /// scope.
+  /// The id of the drill-out of EditorKit, which Leave Composer runs when
+  /// the window has it.
   static let drillOutID: CommandID = "nav.drillOut"
 
   /// Registers the commands and the keys of the composer at `path`.
@@ -74,6 +78,9 @@ enum ComposerCommandRegistration {
     }
     if isBound(.cancel) {
       registry.register(AgentCommand.definition(of: .cancel, for: target, key: StandardChords.stop), at: path)
+    }
+    if isBound(.leaveComposer) {
+      registry.register(AgentCommand.definition(of: .leaveComposer, for: target, key: nil), at: path)
       bindEscape(at: path, into: &registry)
     }
     if isBound(.send) {
@@ -85,7 +92,7 @@ enum ComposerCommandRegistration {
   /// Removes what ``register(_:at:into:groupsOff:)`` wrote at `path`.
   ///
   /// `CommandRegistry.unregister` removes the keys of each command too, and
-  /// the Escape binding has the id of Stop as its source.
+  /// the Escape binding has the id of Leave Composer as its source.
   ///
   /// - Parameters:
   ///   - path: The path of the scope of the editor of the composer.
@@ -94,6 +101,7 @@ enum ComposerCommandRegistration {
     registry.unbindDefaultAction(AgentCommandVerb.send.id, at: path)
     registry.unregister(AgentCommandVerb.sendNow.id, at: path)
     registry.unregister(AgentCommandVerb.cancel.id, at: path)
+    registry.unregister(AgentCommandVerb.leaveComposer.id, at: path)
   }
 
   /// Registers Send Now at `path`, with Command-Return in each keymap mode
@@ -115,17 +123,17 @@ enum ComposerCommandRegistration {
     }
   }
 
-  /// Binds Escape to `nav.drillOut` at `path`, for a focus in the text
-  /// input of the scope. The source of the binding is the id of Stop, so the
-  /// next registration of Stop at `path` removes it.
+  /// Binds Escape to Leave Composer at `path`, for a focus in the text
+  /// input of the scope. The source of the binding is the id of Leave
+  /// Composer, so its next registration at `path` removes it.
   ///
   /// - Parameters:
   ///   - path: The path of the scope.
   ///   - registry: The registry to bind into.
   private static func bindEscape(at path: FocusPath, into registry: inout CommandRegistry) {
     registry.bindKey(
-      StandardChords.leave.asSequence, to: .command(drillOutID), mode: .cua, at: path,
-      when: { context in !isInNestedControl(context) }, source: AgentCommandVerb.cancel.id)
+      StandardChords.leave.asSequence, to: .command(AgentCommandVerb.leaveComposer.id), mode: .cua,
+      at: path, when: { context in !isInNestedControl(context) }, source: AgentCommandVerb.leaveComposer.id)
   }
 
   /// Tells if the focus of `context` is in a control scope inside the scope

@@ -16,7 +16,7 @@ import Testing
 /// window, under a command system of the test, and keeps the hosting view
 /// while it reads the registry. With no agent command scope, the composer
 /// makes a scope of its own (``AgentScopeKind/composer``) and registers
-/// Send Message, Send Now and Stop there. In a thread, the composer
+/// Send Message, Send Now, Stop and Leave Composer there. In a thread, the composer
 /// registers them at the scope of its editor. The session is a preview
 /// model whose state `apply(_:)` folds at once. A send clears the draft in
 /// the same step, and a cancel reports its method in the same step, so no

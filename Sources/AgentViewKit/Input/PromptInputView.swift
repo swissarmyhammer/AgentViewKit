@@ -70,10 +70,11 @@ import SwiftUI
 ///   the work of the session while the agent runs, while it requires
 ///   action, and while it is idle with a pending permission request or a
 ///   pending elicitation.
+/// - Leave Composer (``AgentCommandVerb/leaveComposer``) runs on Esc in the
+///   editor: it moves the focus out of the composer, and the draft stays.
+///   Esc is Stop only outside a text input (D137).
 ///
-/// Esc in the editor moves the focus out of the composer, and the draft
-/// stays: Esc is Stop only outside a text input (D137). Shift-Return
-/// inserts a new line.
+/// Shift-Return inserts a new line.
 ///
 /// The model shows the user message at once
 /// with the send state `pending`, so the composer adds no row of its own.
@@ -106,7 +107,7 @@ import SwiftUI
 /// submit the composer and focus its editor
 /// (``AgentCommandVerb/focusComposer``). With no agent command scope, the
 /// composer makes a scope of its own (``AgentScopeKind/composer``), with a
-/// target of its own for its three commands. When no ancestor installs a
+/// target of its own for its four commands. When no ancestor installs a
 /// command system, that scope uses a private system.
 public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// The text of the prompt.

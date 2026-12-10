@@ -1270,6 +1270,16 @@
         }
       }
     },
+    "Leave Composer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave Composer"
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "en" : {
@@ -1680,6 +1690,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No status yet"
+          }
+        }
+      }
+    },
+    "No text input has the focus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text input has the focus."
           }
         }
       }

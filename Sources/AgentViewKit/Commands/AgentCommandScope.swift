@@ -740,17 +740,38 @@ struct ComposerCommandProbe: NSViewRepresentable {
     }
     target.composer = AgentComposerHook(
       owner: ObjectIdentifier(probe), canSubmit: canSubmit, submit: submit, load: load,
-      focus: { [weak probe] in probe?.requestFocus() ?? false }, insert: insert)
+      focus: { [weak probe] in probe?.requestFocus() ?? false }, insert: insert,
+      leave: { [weak probe, system, path] in Self.leave(from: probe, system: system, path: path) })
     guard let system, let path else {
       coordinator.scopeMount.unmount()
       return
     }
     if let ownScope {
-      apply(ownScope, at: path, in: system)
+      apply(ownScope, to: probe, at: path, in: system)
     }
     coordinator.scopeMount.mount(at: path, in: system) { [target, groupsOff] registry in
       ComposerCommandRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
     }
+  }
+
+  /// Moves the focus out of the editor of the composer, the action of Leave
+  /// Composer (``AgentCommandVerb/leaveComposer``). The draft stays.
+  ///
+  /// The drill-out of the window (`nav.drillOut`) runs at the scope of the
+  /// editor when the window has it, so the focus goes to the enclosing
+  /// scope. Else the window of the probe takes the first responder from the
+  /// editor.
+  ///
+  /// - Parameters:
+  ///   - probe: The probe behind the editor, or `nil` when it is gone.
+  ///   - system: The command system of the scope of the editor, or `nil`.
+  ///   - path: The path of the scope of the editor, or `nil`.
+  /// - Returns: `true` when the focus moved.
+  private static func leave(from probe: GeometryProbeView?, system: CommandSystem?, path: FocusPath?) -> Bool {
+    if let system, let path, system.registry.perform(ComposerCommandRegistration.drillOutID, at: path) {
+      return true
+    }
+    return probe?.window?.makeFirstResponder(nil) ?? false
   }
 
   /// Writes the values of the own scope of the composer to the target, so
@@ -759,11 +780,15 @@ struct ComposerCommandProbe: NSViewRepresentable {
   ///
   /// - Parameters:
   ///   - ownScope: The values of the own scope.
+  ///   - probe: The probe, whose window gives the first responder.
   ///   - path: The path of the own scope.
   ///   - system: The command system of the own scope.
-  private func apply(_ ownScope: OwnScope, at path: FocusPath, in system: CommandSystem) {
+  private func apply(
+    _ ownScope: OwnScope, to probe: GeometryProbeView, at path: FocusPath, in system: CommandSystem
+  ) {
     target.session = ownScope.session
     target.requestStartReport = ownScope.requestStartReport
+    target.firstResponder = { [weak probe] in probe?.window?.firstResponder }
     target.system = system
     target.path = path
   }

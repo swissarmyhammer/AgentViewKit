@@ -172,6 +172,12 @@ public struct EditorKitPromptEditor: View {
     // (`edit.commit`), which only ends the edit of the draft. Shift-,
     // Option- and Control-Return are Insert New Line. An open completion
     // list takes Return first (`edit.completion.accept`).
+    //
+    // The editor edits in place only while it has a commit receiver, and
+    // only an edit in place has Commit Edit. So the receiver keeps Return
+    // with a blank draft as the end of the edit, not a new line. An edit
+    // that ends sends nothing: Send Message is a command of the composer.
+    .onEditorCommit { _ in }
     // The text of the editor is a draft, not a value: the editor has no
     // Cancel Edit, so Esc does not put back the text of the focus-in.
     .editorEditStyle(.draft)

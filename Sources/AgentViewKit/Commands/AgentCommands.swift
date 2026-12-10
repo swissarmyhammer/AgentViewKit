@@ -105,6 +105,13 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// Moves the keyboard focus to the composer.
   case focusComposer
 
+  /// Moves the keyboard focus out of the editor of the composer, and keeps
+  /// the draft (D137 (d)). It runs `nav.drillOut` when the window has it,
+  /// and else the editor gives up the focus itself. It is available while a
+  /// text input has the focus. Its key is Escape in the composer, so Escape
+  /// there never goes on to Stop.
+  case leaveComposer
+
   /// Moves the keyboard focus to the composer, inserts `@` at the caret, and
   /// opens the `@` popup, so that the user picks a file or a mention (D199).
   /// The ``AgentCommandPayload/text(_:)`` payload gives another text to
@@ -198,6 +205,7 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .scrollToTop: String(localized: "Scroll to Top", bundle: .module)
     case .scrollToBottom: String(localized: "Scroll to Bottom", bundle: .module)
     case .focusComposer: String(localized: "Focus Composer", bundle: .module)
+    case .leaveComposer: String(localized: "Leave Composer", bundle: .module)
     case .insertMention: String(localized: "Mention…", bundle: .module)
     case .goToParent: String(localized: "Go to Parent Session", bundle: .module)
     case .openChild: String(localized: "Open Child Session", bundle: .module)
