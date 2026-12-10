@@ -22,6 +22,19 @@ public protocol Pasteboard: AnyObject {
   func copyURLs(_ urls: [URL])
 }
 
+extension Pasteboard {
+  /// Copies the URLs as text: the default for a pasteboard of a host that
+  /// writes text only. Each URL is on a line of its own (the `url-list`
+  /// template), a file URL as its path. `NSPasteboard` writes the URLs
+  /// themselves, so a paste in the Finder gives the files.
+  ///
+  /// - Parameter urls: The URLs to copy, in order.
+  public func copyURLs(_ urls: [URL]) {
+    let texts = urls.map { $0.isFileURL ? $0.path(percentEncoded: false) : $0.absoluteString }
+    copyText(TextTemplates.bundled.render(.urlList, model: ["urls": texts]))
+  }
+}
+
 extension NSPasteboard: Pasteboard {
   /// Clears the pasteboard, then writes `text` as the `.string` type.
   ///

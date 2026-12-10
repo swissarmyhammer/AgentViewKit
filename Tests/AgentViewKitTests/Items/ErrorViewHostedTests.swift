@@ -32,7 +32,7 @@ import Testing
   /// A production change that fails this test: an error with no message
   /// gives a card with an empty title.
   @Test func anEmptyMessageGivesAPlainTitle() {
-    #expect(ErrorView.content(code: Self.acpCode, message: " ").title == "The agent sent an error.")
+    #expect(ErrorView.content(code: Self.acpCode, message: " ").title == "The agent sent an error")
   }
 
   @Test func theSymbolIsTheErrorSymbol() {

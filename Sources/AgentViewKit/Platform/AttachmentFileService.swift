@@ -50,8 +50,11 @@ extension EnvironmentValues {
 /// Open and Reveal in Finder call `NSWorkspace`. Share shows the share
 /// picker of the system at ``anchor``, the view of the scope. Save writes the
 /// files that the scope gives to `fileExporter`. Copy writes the file URLs to
-/// ``pasteboard``. Quick Look shows the files in ``quickLookPanel``, and
-/// closes it on the next Quick Look, as Command-Y does in the Finder.
+/// ``pasteboard``, the pasteboard of the environment of the scope. Quick Look
+/// shows the files in ``quickLookPanel``: a Quick Look of other files while
+/// the panel shows replaces its files, and a Quick Look of the same files
+/// closes it, as Command-Y does in the Finder. The panel of the files of the
+/// scope closes when the scope goes away (``scopeDidGoAway()``).
 ///
 /// A run on several files (card ^zsr2pbf) opens each file, reveals all of
 /// them in one Finder window, shares all of them with one picker, saves all
@@ -75,8 +78,13 @@ final class AttachmentPresenter: AttachmentFileService {
   /// mounts.
   @ObservationIgnored weak var anchor: NSView?
 
-  /// The pasteboard that Copy writes the file URLs to.
+  /// The pasteboard that Copy writes the file URLs to: the pasteboard of
+  /// the environment of the scope (`\.pasteboard`), which the mount of the
+  /// scope writes before it registers the commands.
   @ObservationIgnored var pasteboard: any Pasteboard = NSPasteboard.general
+
+  /// The files of the last Quick Look of this presenter, or none.
+  @ObservationIgnored private var quickLookURLs: [URL] = []
 
   /// The Quick Look panel that Quick Look shows the files in.
   @ObservationIgnored var quickLookPanel: any QuickLookPanel = SystemQuickLookPanel.shared
@@ -132,15 +140,26 @@ final class AttachmentPresenter: AttachmentFileService {
   }
 
   /// Shows the files in the Quick Look panel, or closes the panel when it
-  /// shows files.
+  /// shows these files already. A panel that shows other files shows these
+  /// files in their place.
   ///
   /// - Parameter attachments: The files, in order.
   private func toggleQuickLook(_ attachments: [Attachment]) {
-    if quickLookPanel.isShown {
+    let urls = attachments.map(\.url)
+    if quickLookPanel.shownURLs == urls {
       quickLookPanel.close()
     } else {
-      quickLookPanel.show(attachments.map(\.url))
+      quickLookURLs = urls
+      quickLookPanel.show(urls, in: anchor?.window)
     }
+  }
+
+  /// Closes the Quick Look panel when it shows the files of the last Quick
+  /// Look of this presenter: the scope of the files went away. A panel that
+  /// shows the files of another scope stays.
+  func scopeDidGoAway() {
+    guard !quickLookURLs.isEmpty, quickLookPanel.shownURLs == quickLookURLs else { return }
+    quickLookPanel.close()
   }
 
   /// Opens the file in its default application: the action on a single

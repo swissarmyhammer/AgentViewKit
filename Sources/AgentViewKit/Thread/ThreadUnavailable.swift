@@ -31,11 +31,12 @@ extension View {
   ///
   /// While the message shows, the verbs that need the transcript are not
   /// available, with the reason "The session is not available.": Copy
-  /// Message, Copy Thread, Copy Code Block, Export as Markdown…, Find Next
-  /// Hit, Find Previous, Clear Search Hits, Next Prompt, Previous
-  /// Prompt, Scroll to Top, Scroll to Bottom and Expand All
-  /// (``AgentCommandVerb/needsTranscript``). The verbs of the session tree
-  /// stay.
+  /// Message, Copy Thread, Copy Code Block, Copy Tool Call, Export as
+  /// Markdown…, Find Next, Find Previous, Clear Search Hits, Previous
+  /// Prompt, Next Prompt, Scroll to Top, Scroll to Bottom, Expand All and
+  /// Show Details (``AgentCommandVerb/needsTranscript``). The verbs of the
+  /// session tree stay, and so do Copy Request and Copy Session Title,
+  /// which read a request card and the session path.
   ///
   /// ```swift
   /// AgentThreadView(session: shared) { EmptyView() }

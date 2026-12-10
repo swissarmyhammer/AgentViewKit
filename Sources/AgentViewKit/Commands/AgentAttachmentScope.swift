@@ -56,6 +56,7 @@ struct AgentAttachmentScope: ViewModifier {
   @Environment(\.commandScopePath) private var parentPath
   @Environment(\.agentAttachmentScopeSegment) private var enclosingSegment
   @Environment(\.attachmentFileService) private var hostService
+  @Environment(\.pasteboard) private var pasteboard
   @Environment(\.agentCommandGroupsOff) private var groupsOff
   @Environment(\.attachmentSelect) private var fileSelection
 
@@ -76,12 +77,16 @@ struct AgentAttachmentScope: ViewModifier {
       let system = ambientSystem ?? standaloneSystem
       let registration = AgentAttachmentMount.Registration(
         system: system, path: parentPath?.appending(segment) ?? .root(segment),
-        service: hostService ?? presenter, groupsOff: groupsOff, select: select, selection: commandFiles,
+        service: hostService ?? presenter, pasteboard: pasteboard, groupsOff: groupsOff, select: select,
+        selection: commandFiles,
         inspect: inspect)
       content
         .environment(\.agentAttachmentScopeSegment, segment)
         .background(AgentAttachmentMount(target: target, presenter: presenter, registration: registration))
         .modifier(AttachmentPresentation(presenter: presenter))
+        // The Quick Look panel shows the files of the scope only while the
+        // scope shows them.
+        .onDisappear { presenter.scopeDidGoAway() }
         .agentItemScope(segment, subject: attachment, focusLook: focusLook)
         .environment(\.agentCommandSystem, system)
         .commandSystem(system)
@@ -224,6 +229,9 @@ struct AgentAttachmentMount: View {
     let path: FocusPath
     /// The service that runs the verbs.
     let service: any AttachmentFileService
+    /// The pasteboard of the environment, which Copy of the presenter of
+    /// the scope writes to, as Copy Message does.
+    let pasteboard: any Pasteboard
     /// The groups of the commands that the scope does not register.
     let groupsOff: Set<AgentCommandGroup>
     /// The select action of the file view of the scope, or `nil` when the
@@ -254,7 +262,7 @@ struct AgentAttachmentMount: View {
       unregister: AgentAttachmentRegistration.deregister(at:from:),
       write: { [presenter, registration] target, anchor in
         presenter.anchor = anchor
-        Self.write(registration, to: target)
+        Self.write(registration, to: target, presenter: presenter)
         target.textInputPath = TextInputFocus.editingPathReader(of: anchor) {
           [weak system = registration.system] in system
         }
@@ -265,12 +273,16 @@ struct AgentAttachmentMount: View {
       })
   }
 
-  /// Writes the values of `registration` to `target`.
+  /// Writes the values of `registration` to `target` and to the presenter
+  /// of the scope.
   ///
   /// - Parameters:
   ///   - registration: The registration of the scope.
   ///   - target: The target of the attachment.
-  private static func write(_ registration: Registration, to target: AgentAttachmentTarget) {
+  ///   - presenter: The presenter of the scope, whose Copy writes to the
+  ///     pasteboard of the registration.
+  static func write(_ registration: Registration, to target: AgentAttachmentTarget, presenter: AttachmentPresenter) {
+    presenter.pasteboard = registration.pasteboard
     target.service = registration.service
     target.select = registration.select
     target.selection = registration.selection

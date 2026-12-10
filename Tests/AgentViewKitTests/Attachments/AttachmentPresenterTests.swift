@@ -1,4 +1,6 @@
 import AppKit
+import EditorCommands
+import EditorCommandsUI
 import EditorTestSupport
 import Foundation
 import Testing
@@ -19,11 +21,9 @@ import Testing
   /// window.
   final class RecordingQuickLookPanel: QuickLookPanel {
     /// The URLs that the panel shows, or `nil` while it is closed.
-    private(set) var shownURLs: [URL]?
+    var shownURLs: [URL]?
 
-    var isShown: Bool { shownURLs != nil }
-
-    func show(_ urls: [URL]) {
+    func show(_ urls: [URL], in window: NSWindow?) {
       shownURLs = urls
     }
 
@@ -75,6 +75,24 @@ import Testing
 
   // MARK: - Copy
 
+  /// A production change that fails this test: the mount of a scope does
+  /// not give the pasteboard of the environment to the presenter, so Copy
+  /// of a chip writes to the general pasteboard.
+  @Test func theMountGivesThePasteboardOfTheEnvironmentToThePresenter() async {
+    await NSPasteboard.withIsolatedAsync { pasteboard in
+      let presenter = AttachmentPresenter()
+      let segment = AgentScopeKind.attachment(Self.files[0].id)
+      let registration = AgentAttachmentMount.Registration(
+        system: CommandSystem(), path: .root(segment), service: presenter, pasteboard: pasteboard,
+        groupsOff: [], select: nil, selection: nil)
+      AgentAttachmentMount.write(registration, to: AgentAttachmentTarget(), presenter: presenter)
+
+      _ = presenter.run(.copyAttachment, on: [Self.files[0]])
+
+      #expect(pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] == [Self.files[0].url])
+    }
+  }
+
   /// A production change that fails this test: Copy of an attachment writes
   /// a text, so a paste in the Finder gives no file.
   @Test func copyWritesTheFileURLsToThePasteboard() async {
@@ -102,9 +120,50 @@ import Testing
     #expect(panel.shownURLs == Self.files.map(\.url))
   }
 
-  /// A production change that fails this test: a second Quick Look does not
-  /// close the panel, as the second Command-Y does in the Finder.
-  @Test func aSecondQuickLookClosesThePanel() {
+  /// A production change that fails this test: a Quick Look of other files
+  /// while the panel shows closes the panel, in place of showing them.
+  @Test func aQuickLookOfOtherFilesWhileThePanelShowsShowsThem() {
+    let presenter = AttachmentPresenter()
+    let panel = RecordingQuickLookPanel()
+    presenter.quickLookPanel = panel
+    _ = presenter.run(.quickLookAttachment, on: [Self.files[0]])
+
+    _ = presenter.run(.quickLookAttachment, on: [Self.files[1]])
+
+    #expect(panel.shownURLs == [Self.files[1].url])
+  }
+
+  /// A production change that fails this test: the panel of the files of a
+  /// scope stays when the scope goes away.
+  @Test func theScopeGoingAwayClosesThePanelOfItsFiles() {
+    let presenter = AttachmentPresenter()
+    let panel = RecordingQuickLookPanel()
+    presenter.quickLookPanel = panel
+    _ = presenter.run(.quickLookAttachment, on: Self.files)
+
+    presenter.scopeDidGoAway()
+
+    #expect(panel.shownURLs == nil)
+  }
+
+  /// A production change that fails this test: a scope that goes away
+  /// closes the panel of the files of another scope.
+  @Test func theScopeGoingAwayLeavesThePanelOfOtherFiles() {
+    let presenter = AttachmentPresenter()
+    let panel = RecordingQuickLookPanel()
+    presenter.quickLookPanel = panel
+    _ = presenter.run(.quickLookAttachment, on: [Self.files[0]])
+    panel.shownURLs = [Self.files[2].url]
+
+    presenter.scopeDidGoAway()
+
+    #expect(panel.shownURLs == [Self.files[2].url])
+  }
+
+  /// A production change that fails this test: a second Quick Look of the
+  /// same files does not close the panel, as the second Command-Y does in
+  /// the Finder.
+  @Test func aSecondQuickLookOfTheSameFilesClosesThePanel() {
     let presenter = AttachmentPresenter()
     let panel = RecordingQuickLookPanel()
     presenter.quickLookPanel = panel

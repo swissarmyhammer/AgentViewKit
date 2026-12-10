@@ -144,6 +144,6 @@ import Testing
     let availability = fixture.system.registry.availability(
       of: AgentCommandVerb.copySessionTitle.id, at: fixture.path.appending(crumb))
 
-    #expect(availability == .unavailable(reason: "No crumb of the session path is selected."))
+    #expect(availability == .unavailable(reason: "No session is selected in the path bar."))
   }
 }

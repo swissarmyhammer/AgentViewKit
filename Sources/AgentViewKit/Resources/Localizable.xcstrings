@@ -1654,16 +1654,6 @@
         }
       }
     },
-    "No crumb of the session path is selected." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No crumb of the session path is selected."
-          }
-        }
-      }
-    },
     "No error row is selected." : {
       "localizations" : {
         "en" : {
@@ -1760,6 +1750,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No row is selected."
+          }
+        }
+      }
+    },
+    "No session is selected in the path bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session is selected in the path bar."
           }
         }
       }
@@ -3185,12 +3185,12 @@
         }
       }
     },
-    "The agent sent an error." : {
+    "The agent sent an error" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The agent sent an error."
+            "value" : "The agent sent an error"
           }
         }
       }

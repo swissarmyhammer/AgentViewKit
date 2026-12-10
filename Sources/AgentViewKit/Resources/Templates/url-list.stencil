@@ -1,0 +1,5 @@
+{# The text of a list of URLs (Pasteboard.copyURLs(_:) of a pasteboard
+   that writes text only): each text of `urls` on a line of its own. The
+   texts come from the URLs, so the template has no word of its own. #}
+{%- for url in urls %}{% if not forloop.first %}
+{% endif %}{{ url }}{% endfor -%}

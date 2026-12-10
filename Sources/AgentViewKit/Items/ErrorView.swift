@@ -98,7 +98,7 @@ public struct ErrorView: View {
   public static func content(code: Int, message: String) -> Content {
     let message = message.trimmingCharacters(in: .whitespacesAndNewlines)
     return Content(
-      title: message.isEmpty ? String(localized: "The agent sent an error.", bundle: .module) : message,
+      title: message.isEmpty ? String(localized: "The agent sent an error", bundle: .module) : message,
       detail: String(localized: "Error code: \(String(code))", bundle: .module),
       symbolName: EditorSymbol.severity(.error).systemImage)
   }

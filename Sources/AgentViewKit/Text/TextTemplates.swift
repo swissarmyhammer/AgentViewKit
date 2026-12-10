@@ -16,6 +16,10 @@ enum TextTemplate: String {
   /// The copy text of a thread (`AgentCommandTarget.plainText(of:)`).
   case copyText = "copy-text"
 
+  /// The text of a list of URLs, one on each line
+  /// (``Pasteboard/copyURLs(_:)`` of a pasteboard that writes text only).
+  case urlList = "url-list"
+
   /// The file name of the template in the template folder.
   var fileName: String { rawValue + ".stencil" }
 }

@@ -13,8 +13,9 @@ import SwiftUI
 /// context menu shows the agent commands whose
 /// ``AgentCommandVerb/itemKinds`` hold the kind of the item, and the commands
 /// that a host registers for the item. A command of the context menu runs at
-/// the path of the item, and reads the item with `@FromTarget`, so it acts on
-/// that item. A command that is not available at the item does not show in
+/// the path of the item, and reads the item from the segment of the item in
+/// that path (``AgentCommandVerb/itemSegment(in:)``), so it acts on that
+/// item. A command of another kit can read the subject with `@FromTarget`. A command that is not available at the item does not show in
 /// the context menu (``ContextMenuUnavailablePolicy/agentItem``).
 ///
 /// The item scope is a target of the EditorKit navigation and jump (AVK-7d),

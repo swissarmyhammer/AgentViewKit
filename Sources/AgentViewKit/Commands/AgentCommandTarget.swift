@@ -611,7 +611,7 @@ final class AgentCommandTarget {
     case .copyCodeBlock: String(localized: "The caret is not in a code block.", bundle: .module)
     case .copyToolCall: String(localized: "No tool call is selected.", bundle: .module)
     case .copyRequest: String(localized: "No request is selected.", bundle: .module)
-    case .copySessionTitle: String(localized: "No crumb of the session path is selected.", bundle: .module)
+    case .copySessionTitle: String(localized: "No session is selected in the path bar.", bundle: .module)
     case .toggleErrorDetails: String(localized: "No error row is selected.", bundle: .module)
     case .toggleExpandAll, .scrollToBottom: noItemsReason
     case .scrollToTop: String(localized: "The thread has no shown items.", bundle: .module)
