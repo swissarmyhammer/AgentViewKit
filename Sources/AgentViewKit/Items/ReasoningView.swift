@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorStyle
 import EditorSwiftUI
 import FoundationModelsACPClient
@@ -201,9 +202,20 @@ struct ReasoningBlock<Content: View>: View {
 /// ``ReasoningBlock`` shows it, and the flat form of a static row draws a
 /// picture of it (``TranscriptChromeLine/thoughtHeader(title:)``, card
 /// ^9ync5h3).
+///
+/// In the scope of its thought row (`agentThought:<rowKey>`), the expand
+/// button is the button of Show Reasoning / Hide Reasoning
+/// (`agent.toggleReasoning`), which the header adds at that scope, so a
+/// press, Space, the context menu and the palette run the same command (card
+/// ^y9b0k3f). Out of that scope, such as in the picture of a static row, the
+/// button runs `toggle`.
 struct ReasoningHeader: View {
+  /// The SF Symbol of the expand button while the block is open: the
+  /// chevron of the rows, turned down.
+  static let expandedSymbol = "chevron.down"
+
   /// The id of the reasoning: the row key of the entry. It keys the
-  /// accessibility identifiers.
+  /// accessibility identifiers and the scope of the thought row.
   let id: String
 
   /// The title: "Thought for D", or "Thought" with no shown duration
@@ -214,7 +226,7 @@ struct ReasoningHeader: View {
   let isExpanded: Bool
 
   /// The action of a tap on the header: it opens or closes the block.
-  let toggle: () -> Void
+  let toggle: @MainActor () -> Void
 
   var body: some View {
     RowHeader {
@@ -223,9 +235,16 @@ struct ReasoningHeader: View {
       RowTitle(title, look: .secondary)
         .accessibilityIdentifier(ReasoningView.titleIdentifier(for: id))
     } action: {
-      EditorPlainButton(String(localized: "Show reasoning", bundle: .module), action: toggle) {
-        RowChevron(isExpanded: isExpanded)
-          .contentShape(Rectangle())
+      OwnScopeCommandView(segment: FocusSegment(kind: AgentScopeKind.thought, id: id)) {
+        [.toggleReasoning(isExpanded: { isExpanded }, toggle)]
+      } bound: {
+        EditorToolbarButton(command: .toggleReasoning)
+          .editorButtonCaptions(.hidden)
+      } unbound: {
+        EditorPlainButton(String(localized: "Show reasoning", bundle: .module), action: toggle) {
+          RowChevron(isExpanded: isExpanded)
+            .contentShape(Rectangle())
+        }
       }
       .accessibilityValue(isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
       .accessibilityIdentifier(ReasoningView.toggleIdentifier(for: id))

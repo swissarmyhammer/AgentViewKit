@@ -385,6 +385,26 @@
         }
       }
     },
+    "Attach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach"
+          }
+        }
+      }
+    },
+    "Attach Files…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach Files…"
+          }
+        }
+      }
+    },
     "Attach to prompt" : {
       "localizations" : {
         "en" : {
@@ -836,22 +856,32 @@
         }
       }
     },
-    "Dictate the prompt" : {
+    "Dictation Failed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictate the prompt"
+            "value" : "Dictation Failed"
           }
         }
       }
     },
-    "Dictation is not allowed" : {
+    "Dictation is allowed." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictation is not allowed"
+            "value" : "Dictation is allowed."
+          }
+        }
+      }
+    },
+    "Dictation is not allowed. Allow speech recognition in Privacy & Security settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictation is not allowed. Allow speech recognition in Privacy & Security settings."
           }
         }
       }
@@ -892,6 +922,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Edit Message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Message"
           }
         }
       }
@@ -1175,6 +1215,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide Details"
+          }
+        }
+      }
+    },
+    "Hide Reasoning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Reasoning"
           }
         }
       }
@@ -1894,6 +1944,16 @@
         }
       }
     },
+    "Open Privacy Settings…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Privacy Settings…"
+          }
+        }
+      }
+    },
     "Open Sessions" : {
       "localizations" : {
         "en" : {
@@ -1951,6 +2011,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Output"
+          }
+        }
+      }
+    },
+    "Paste as Attachment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste as Attachment"
           }
         }
       }
@@ -2235,6 +2305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retry"
+          }
+        }
+      }
+    },
+    "Retry Message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry Message"
           }
         }
       }
@@ -2572,6 +2652,16 @@
         }
       }
     },
+    "Show Reasoning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Reasoning"
+          }
+        }
+      }
+    },
     "Show Terminal" : {
       "localizations" : {
         "en" : {
@@ -2772,6 +2862,16 @@
         }
       }
     },
+    "Start Dictation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Dictation"
+          }
+        }
+      }
+    },
     "Started" : {
       "localizations" : {
         "en" : {
@@ -2844,12 +2944,12 @@
         }
       }
     },
-    "Stop dictation" : {
+    "Stop Dictation" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop dictation"
+            "value" : "Stop Dictation"
           }
         }
       }
@@ -3548,6 +3648,16 @@
         }
       }
     },
+    "The pasteboard holds no file and no image." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pasteboard holds no file and no image."
+          }
+        }
+      }
+    },
     "The pattern of this field is not correct." : {
       "localizations" : {
         "en" : {
@@ -3817,6 +3927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text must have %lld or more characters."
+          }
+        }
+      }
+    },
+    "The thread cannot change this message now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The thread cannot change this message now."
           }
         }
       }
@@ -4404,6 +4524,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usage"
+          }
+        }
+      }
+    },
+    "Use Suggestion" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Suggestion"
           }
         }
       }

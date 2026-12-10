@@ -115,10 +115,12 @@ let demoAgentProducts: [Target.Dependency] = [
 /// of the toolbar of the gallery columns and the choice fields
 /// (`EditorSwiftUI`), the scroll view and the style tokens (`EditorStyle`),
 /// the themes of the Gallery look (`EditorTheme`), the spinner of the start
-/// view (`EditorCommandsUI`), and the forms of the settings sheet and of the
-/// Gallery look (`EditorInspector`).
+/// view and the key router of the settings sheet (`EditorCommandsUI`), the
+/// commands of the ACP tab (`EditorCommands`), and the forms of the settings
+/// sheet and of the Gallery look (`EditorInspector`).
 let demoSupportEditorKitProducts: [Target.Dependency] = [
   .product(name: "EditorSwiftUI", package: "EditorKit"),
+  .product(name: "EditorCommands", package: "EditorKit"),
   .product(name: "EditorStyle", package: "EditorKit"),
   .product(name: "EditorTheme", package: "EditorKit"),
   .product(name: "EditorCommandsUI", package: "EditorKit"),

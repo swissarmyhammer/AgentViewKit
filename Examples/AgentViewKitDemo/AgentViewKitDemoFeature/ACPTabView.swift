@@ -23,7 +23,9 @@ import SwiftUI
 ///   connection model,
 /// - a toolbar with the ``ConfigOptionsView`` menu, a button that stops the
 ///   agent, and a button that opens the settings sheet
-///   (``ACPSettingsSheet``).
+///   (``ACPSettingsSheet``). The two buttons are the buttons of Stop Agent
+///   (`demo.stopAgent`) and Settings… (`demo.showSettings`, Command-Comma),
+///   which the tab adds at its own scope (``DemoCommands``).
 ///
 /// The tab holds the two models and nothing that they hold. Each view reads
 /// the connection state, the sessions, the auth methods, the auth state and
@@ -135,6 +137,7 @@ struct ACPTabView: View, DemoStartingTab {
         toolbarItems
       }
     }
+    .acpTabCommands(stopAgent: stopAgent, canShowSettings: { selectedSession != nil }) { showsSettings = true }
     .sheet(isPresented: $showsSettings) {
       settingsSheet
     }
@@ -414,27 +417,29 @@ struct ACPTabView: View, DemoStartingTab {
   /// `DemoAgent.stop()`: the state of the connection model becomes
   /// `.disconnected`, and the thread view shows the connection banner.
   @ViewBuilder private var toolbarItems: some View {
-    if case .started(.running(let agent, let session)) = phase {
+    if case .started(.running(_, let session)) = phase {
       if let session {
         ConfigOptionsView(session: session)
       }
-      EditorToolbarButton("Stop Agent", systemImage: "stop.circle") {
-        Task { await agent.stop() }
-      }
-      .accessibilityIdentifier(Self.stopAgentButtonIdentifier)
+      EditorToolbarButton(command: DemoCommands.stopAgentID)
+        .accessibilityIdentifier(Self.stopAgentButtonIdentifier)
       if session != nil {
-        EditorToolbarButton("Settings", systemImage: "gearshape") {
-          showsSettings = true
-        }
-        .accessibilityIdentifier(Self.settingsButtonIdentifier)
+        EditorToolbarButton(command: DemoCommands.showSettingsID)
+          .accessibilityIdentifier(Self.settingsButtonIdentifier)
       }
     }
+  }
+
+  /// The action of Stop Agent while an agent runs, or `nil` with no agent.
+  private var stopAgent: (@MainActor () -> Void)? {
+    guard let agent else { return nil }
+    return { Task { await agent.stop() } }
   }
 
   /// The settings sheet, with the models of the running agent.
   @ViewBuilder private var settingsSheet: some View {
     if case .started(.running(let agent, let session?)) = phase {
-      ACPSettingsSheet(connection: agent.connection, session: session)
+      ACPSettingsSheet(connection: agent.connection, session: session) { showsSettings = false }
     }
   }
 }

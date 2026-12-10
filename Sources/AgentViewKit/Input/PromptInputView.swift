@@ -138,6 +138,11 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   @Environment(\.composerSubmitHook) private var submitHook
   @Environment(\.promptFileRoot) private var fileRoot
   @Environment(\.isEnabled) private var isEnabled
+  /// The pasteboard that Paste as Attachment reads, when it is an
+  /// `NSPasteboard`.
+  @Environment(\.pasteboard) private var pasteboard
+  /// How Attach Files… asks the person for files.
+  @Environment(\.composerFileChooser) private var fileChooser
   /// The placeholder of the host (``SwiftUI/View/threadComposer(placeholder:onSubmit:)``),
   /// or `nil`.
   @Environment(\.promptPlaceholder) private var hostPlaceholder
@@ -376,7 +381,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
         .background {
           ComposerCommandProbe(
             target: target, ownScope: ownScope, canSubmit: { canSubmit }, submit: submit, load: load,
-            insert: insertions.request)
+            insert: insertions.request, attachments: composerAttachments)
         }
         // The editor is a jump target of its own. A landed jump focuses its
         // text view, the same view that the focus probe above focuses for
@@ -397,6 +402,20 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
         PromptEditorMenuLayer(menu: menu)
       }
     }
+  }
+
+  /// The attachment list of the composer for Attach Files… and Paste as
+  /// Attachment: the pasteboard of the environment, or the general
+  /// pasteboard when that one is no `NSPasteboard`, the file chooser of the
+  /// environment (an open panel), and the add of a drop, which takes the
+  /// undo entries of the remove buttons of the added files off the window
+  /// undo stack.
+  private var composerAttachments: ComposerAttachments {
+    let attachments = attachments
+    let undo = attachmentUndo
+    return ComposerAttachments(
+      pasteboard: pasteboard as? NSPasteboard ?? .general, chooseFiles: fileChooser.choose,
+      add: { drops in undo.add(drops, to: &attachments.wrappedValue) })
   }
 
   /// The values of the own target of the composer, while no agent command

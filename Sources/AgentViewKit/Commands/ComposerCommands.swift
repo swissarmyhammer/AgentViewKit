@@ -14,6 +14,8 @@ import EditorCommandsUI
 /// | Shift-Return | Insert New Line of the editor (EditorKit) |
 /// | Command-Period | Stop (``AgentCommandVerb/cancel``) |
 /// | Escape | Leave Composer (``AgentCommandVerb/leaveComposer``): the editor loses the focus, and the draft stays |
+/// | Shift-Command-A | Attach Files… (`agent.attachFiles`, ``ComposerAttachmentCommands``) |
+/// | Command-V | Paste as Attachment (`agent.pasteAttachment`) while the pasteboard holds a file or an image, else the paste of the editor |
 ///
 /// Send Message is the default action of the scope, with
 /// `takesReturnInFields` (EditorKit `bindDefaultAction`). While Send Message
@@ -69,9 +71,13 @@ enum ComposerCommandRegistration {
   ///   - path: The path of the scope of the editor of the composer.
   ///   - registry: The registry to register into.
   ///   - groupsOff: The groups whose verbs the call does not register.
+  ///   - attachments: The attachment list of the composer, for Attach
+  ///     Files… and Paste as Attachment, or `nil` for no attachment
+  ///     commands. The two commands go with Send Message: the group
+  ///     ``AgentCommandGroup/compose``.
   static func register(
     _ target: AgentCommandTarget, at path: FocusPath, into registry: inout CommandRegistry,
-    groupsOff: Set<AgentCommandGroup> = []
+    groupsOff: Set<AgentCommandGroup> = [], attachments: ComposerAttachments? = nil
   ) {
     let isBound = { (verb: AgentCommandVerb) in target.registers(verb) && !groupsOff.contains(verb.group) }
     deregister(at: path, from: &registry)
@@ -88,6 +94,9 @@ enum ComposerCommandRegistration {
       bindEscape(at: path, into: &registry)
     }
     if isBound(.send) {
+      for definition in attachments.map(ComposerAttachmentCommands.definitions(for:)) ?? [] {
+        registry.register(definition, at: path)
+      }
       registry.bindDefaultAction(
         AgentCommand.definition(of: .send, for: target, key: nil), at: path, takesReturnInFields: true)
     }
@@ -106,6 +115,8 @@ enum ComposerCommandRegistration {
     registry.unregister(AgentCommandVerb.sendNow.id, at: path)
     registry.unregister(AgentCommandVerb.cancel.id, at: path)
     registry.unregister(AgentCommandVerb.leaveComposer.id, at: path)
+    registry.unregister(.attachFiles, at: path)
+    registry.unregister(.pasteAttachment, at: path)
   }
 
   /// Registers Send Now at `path`, with Command-Return in each keymap mode

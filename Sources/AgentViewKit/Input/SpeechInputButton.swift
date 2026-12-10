@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorCommandsUI
 import EditorStyle
 import EditorSwiftUI
@@ -17,6 +18,15 @@ import os
 /// The button writes the text through
 /// ``SwiftUI/EnvironmentValues/promptText``. The button is empty when the
 /// environment has no transcriber, or when it is not in a composer.
+///
+/// In its own scope (`agentControl:prompt-mic`, in an agent command scope),
+/// the button adds its commands there and is the button of one of them, so
+/// a press, Space and the palette run the same command (cards ^y9b0k3f and
+/// ^hntajd7): Start Dictation / Stop Dictation (`agent.toggleDictation`), or
+/// Open Privacy Settings… (`agent.openPrivacySettings`) while the person
+/// denied the permission. Out of an agent command scope, a press runs the
+/// same actions. A session that fails shows its error to the person in an
+/// alert, and the log keeps it too.
 public struct SpeechInputButton: View {
   /// The state of the button.
   enum Phase: Equatable {
@@ -38,6 +48,13 @@ public struct SpeechInputButton: View {
 
   @State private var phase = Phase.idle
   @State private var session: Task<Void, Never>?
+
+  /// The text of the error of the last session that failed, while the alert
+  /// shows it, or `nil`.
+  @State private var failure: String?
+
+  /// Opens the privacy settings for Open Privacy Settings….
+  @Environment(\.openURL) private var openURL
 
   @Environment(\.speechInputPhaseReport) private var reportPhase
 
@@ -64,13 +81,66 @@ public struct SpeechInputButton: View {
 
   public var body: some View {
     if let transcriber, let text {
-      EditorButton(title, systemImage: symbol, variableValue: level, look: .action) {
-        toggle(transcriber: transcriber, text: text)
+      OwnScopeCommandView(segment: AgentScopeKind.control(Self.identifier)) {
+        [
+          .toggleDictation(isRecording: { isRecording }, isAvailable: { phase != .denied }) {
+            toggle(transcriber: transcriber, text: text)
+          },
+          .openPrivacySettings(isAvailable: { phase == .denied }) { openPrivacySettings(at: $0) },
+        ]
+      } bound: {
+        EditorButton(command: phase == .denied ? .openPrivacySettings : .toggleDictation, variableValue: level, look: .action)
+      } unbound: {
+        EditorButton(title, systemImage: symbol, variableValue: level, look: .action) {
+          press(transcriber: transcriber, text: text)
+        }
       }
       .accessibilityValue(Self.valueText(of: phase))
       .circleAction(identifier: Self.identifier)
       .onDisappear { stop(transcriber: transcriber) }
+      .alert(
+        String(localized: "Dictation Failed", bundle: .module), isPresented: isShowingFailure,
+        presenting: failure
+      ) { _ in
+        EditorDialogAction(String(localized: "OK", bundle: .module)) { failure = nil }
+      } message: { failure in
+        Text(failure)
+      }
     }
+  }
+
+  /// Whether the alert of a failed session shows.
+  private var isShowingFailure: Binding<Bool> {
+    Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+  }
+
+  /// Whether a session runs.
+  private var isRecording: Bool {
+    if case .recording = phase { true } else { false }
+  }
+
+  /// The action of a press out of an agent command scope: the action of the
+  /// command of the phase.
+  ///
+  /// - Parameters:
+  ///   - transcriber: The transcriber of the session.
+  ///   - text: The composer text.
+  private func press(transcriber: any SpeechTranscriber, text: Binding<AttributedString>) {
+    guard phase != .denied else {
+      openPrivacySettings(at: DictationCommands.speechRecognitionSettings)
+      return
+    }
+    toggle(transcriber: transcriber, text: text)
+  }
+
+  /// Opens the privacy settings, the way out of a denied permission. The
+  /// button goes back to idle, so the next press asks for the permission
+  /// again, after the person allowed it there.
+  ///
+  /// - Parameter url: The pane of the privacy settings.
+  private func openPrivacySettings(at url: URL) {
+    openURL(url)
+    show(.idle)
   }
 
   /// The symbol of the button in its phase. It has no tint of its own,
@@ -94,9 +164,9 @@ public struct SpeechInputButton: View {
   /// tooltip, because the button shows its symbol alone.
   private var title: String {
     switch phase {
-    case .recording: String(localized: "Stop dictation", bundle: .module)
-    case .idle: String(localized: "Dictate the prompt", bundle: .module)
-    case .denied: String(localized: "Dictation is not allowed", bundle: .module)
+    case .recording: DictationCommands.stopTitle
+    case .idle: DictationCommands.startTitle
+    case .denied: DictationCommands.openPrivacySettingsTitle
     }
   }
 
@@ -168,6 +238,7 @@ public struct SpeechInputButton: View {
       }
     } catch {
       Self.logger.error("Dictation failed: \(error.localizedDescription, privacy: .public)")
+      failure = error.localizedDescription
     }
     guard !Task.isCancelled else { return }
     show(.idle)

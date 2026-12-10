@@ -248,6 +248,8 @@ extension View {
 @MainActor final class PromptEditorLink {
   /// The closures of the connected editor.
   private struct Editor {
+    /// The identity of the editor view that connected.
+    let owner: ObjectIdentifier
     /// Reads the plain text of the editor.
     let text: @MainActor () -> String
     /// Gives the text of the editor to the prompt.
@@ -261,15 +263,32 @@ extension View {
 
   /// Connects the editor, or the newest view value of the editor.
   ///
+  /// A connection replaces the connection of another editor, such as the
+  /// editor that a host builder shows in place of an old one.
+  ///
   /// - Parameters:
+  ///   - owner: The identity of the editor view that connects.
   ///   - text: Reads the plain text of the editor.
   ///   - push: Gives the text of the editor to the prompt.
   ///   - pull: Gives the text of the prompt to the editor.
   func connect(
-    text: @escaping @MainActor () -> String, push: @escaping @MainActor () -> Void,
+    owner: ObjectIdentifier, text: @escaping @MainActor () -> String, push: @escaping @MainActor () -> Void,
     pull: @escaping @MainActor () -> Void
   ) {
-    editor = Editor(text: text, push: push, pull: pull)
+    editor = Editor(owner: owner, text: text, push: push, pull: pull)
+  }
+
+  /// Disconnects the editor of `owner`, when it goes away (card ^czkyymx).
+  ///
+  /// The composer then reads ``PromptEditorContext/text`` only, and not the
+  /// model of an editor that is gone. The call does nothing while another
+  /// editor holds the connection, so an old editor that goes away after a
+  /// new editor connected keeps the new connection.
+  ///
+  /// - Parameter owner: The identity of the editor view that goes away.
+  func disconnect(owner: ObjectIdentifier) {
+    guard editor?.owner == owner else { return }
+    editor = nil
   }
 
   /// The plain text of the editor, or `nil` while no editor is connected.
