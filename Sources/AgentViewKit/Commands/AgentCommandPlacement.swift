@@ -265,7 +265,7 @@ nonisolated extension AgentScopeKind {
 ///
 /// The approve commands come first and the reject commands after them, each
 /// one-time answer before its other forms. Each value is below 2, so the
-/// commands of an elicitation card (Submit Answer, Decline Request, Cancel
+/// commands of an elicitation card (Send Answer, Decline Request, Cancel
 /// Request, from order 2 in the same group) come after them.
 nonisolated enum PermissionSlot {
   /// The group of the commands of a request card in the Session menu.
