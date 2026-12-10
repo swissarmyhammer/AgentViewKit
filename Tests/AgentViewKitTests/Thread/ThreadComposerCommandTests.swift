@@ -37,7 +37,8 @@ import Testing
   /// The verbs that change the session with no composer. A read-only thread
   /// does not register them, also with the composer of the host.
   nonisolated static let sessionChangeVerbs: [AgentCommandVerb] = [
-    .cancel, .approvePending, .rejectPending, .forkFromHere,
+    .cancel, .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways,
+    .forkFromHere,
   ]
 
   /// A thread view of a read-only session under a command system of the

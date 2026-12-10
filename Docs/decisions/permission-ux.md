@@ -136,28 +136,98 @@ Permission presets (the `/permissions` command):
 
 `PermissionPresentation.order(for:)` sorts the kinds by `position`.
 `PermissionPresentation.order(of:)` sorts the options with the same rule, and
-`PermissionView` shows its buttons in that order. The order of the request
-does not decide the order of the buttons.
-`PermissionPresentation.isSecondary(kind:)` gives the `secondary` column.
+`PermissionView` shows its buttons in that order, from the leading edge to
+the trailing edge. The order of the request does not decide the order of the
+buttons. `PermissionPresentation.isSecondary(kind:)` gives the `secondary`
+column.
 
 | kind | position | secondary |
 |---|---|---|
-| `allow_once` | 1 | no |
-| `allow_always` | 2 | yes |
+| `unknown` | 1 | yes |
+| `reject_always` | 2 | yes |
 | `reject_once` | 3 | no |
-| `reject_always` | 4 | yes |
-| `unknown` | 5 | yes |
+| `allow_always` | 4 | yes |
+| `allow_once` | 5 | no |
 
 Rules:
 
-- The order puts each one-time answer before its kept answer. This is the
-  order of the Claude Code and Codex prompts.
+- The order is the Mac order (D259, 2026-12-10). The answer that people are
+  most likely to choose, the one-time allow, is on the trailing side, and the
+  row of buttons is trailing-aligned. HIG Alerts: "Place buttons where people
+  expect. In general, place the button people are most likely to choose on
+  the trailing side in a row of buttons or at the top in a stack of buttons.
+  Always place the default button on the trailing side of a row or at the top
+  of a stack. Cancel buttons are typically on the leading side of a row or at
+  the bottom of a stack."
+- This replaces the earlier order, which put each one-time answer before its
+  kept answer from the leading edge, as the prompts of Claude Code and Codex
+  show them.
+- The card shows a Reject with Comment… button before the Reject button
+  (`reject_once`), when the request has a `reject_once` option. It is a command
+  of the card, not an option of the request.
 - The sort is stable. Options with the same position keep the order of the
   request. The card shows each option that the request sends, also a repeated
   kind.
 - The one-time answers are the primary buttons. A kept answer changes later
   prompts, so the card shows it with less weight.
-- The `unknown` row applies to each kind that the kit does not know.
+- The `unknown` row applies to each kind that the kit does not know. It is the
+  least likely answer, so it is on the leading side.
+
+### No default action (D259)
+
+A permission request is a choice that a person must read before it acts. Thus
+the card has no default action: Return on the card answers nothing, and no
+button is the default button or has a prominent style. HIG Alerts: "If you
+want to encourage people to read an alert and not just automatically press
+Return to dismiss it, avoid making any button the default button." HIG
+Buttons: "Don't assign the primary role to a button that performs a
+destructive action, even if that action is the most likely choice." A tool
+call can delete or change files.
+
+An elicitation card that asks for an answer keeps Submit Answer as its
+default action.
+
+### The commands of the card
+
+Each choice of the card is a command (TestudoApp D137, D255, D258, D259). A
+button, a menu row, the palette and a key run the same command.
+
+| command | id | title of the button | available when |
+|---|---|---|---|
+| Approve Request | `agent.approvePending` | the name of the `allow_once` option | the request has an `allow_once` option |
+| Approve Always | `agent.approveAlways` | the name of the `allow_always` option | the request has an `allow_always` option |
+| Approve and Switch to Auto Mode | `agent.approveAndSwitchToAuto` | Approve and Switch to Auto Mode | the request has an `allow_once` option and the session can switch to auto mode |
+| Reject Request | `agent.rejectPending` | the name of the `reject_once` option | the request has a `reject_once` option |
+| Reject Always | `agent.rejectAlways` | the name of the `reject_always` option | the request has a `reject_always` option |
+| Reject with Comment… | `agent.rejectWithComment` | Reject with Comment… | the request has a `reject_once` option |
+| Reject with Comment | `agent.rejectWithComment`, in the comment row | Reject with Comment | the request has a `reject_once` option |
+| Cancel Request | `edit.cancel` | (no button) | the request waits |
+| Select Answer | `agent.selectPermissionOption` | the name of an option of an unknown kind | in the scope of the button of that option |
+| Show Terminal, Hide Terminal | `agent.toggleTerminal` | Show Terminal, Hide Terminal | the card shows a terminal link |
+
+Rules:
+
+- Each answer command selects the option of its own kind. The button of an
+  option stands in a scope of its option, so it selects that option and shows
+  the name that the agent gives it. The button of an option of an unknown
+  kind runs Select Answer, with a neutral symbol: it selects that option.
+- A card that shows is always answerable. The card registers the answer
+  commands and Reject with Comment… at its own scope, whatever command
+  groups the host turns off. While the host turns off `control`, they have no
+  place in the menus.
+- Reject Request rejects at once, with no comment. Reject with Comment… shows
+  the comment row and moves the focus into its field. The confirm button of
+  the row is Reject with Comment, not "Send": the result is a reject (HIG
+  Alerts: "Aim for a one- or two-word title that describes the result of
+  selecting the button."). The ellipsis tells that the command asks for more
+  input (HIG Menus: "Append an ellipsis to a menu item's label when the action
+  requires more information before it can complete.").
+- Keys: Return and Command-Return in the comment field run Reject with
+  Comment, the default action of the comment row. Esc is Cancel Edit while an
+  edit of the field is in progress, and else Cancel Request, which cancels
+  the request (outcome `cancelled`). No text of the HIG makes Esc reject a
+  request that waits, so Esc stays Cancel and Reject Request has no key. The
+  other commands have no key.
 
 ### Directory-scoped option
 
@@ -201,10 +271,11 @@ Rules:
 - The first config option of category `mode` decides. The kit does not look
   at a second `mode` option.
 - The ids are compared exactly. ACP ids are case-sensitive strings.
-- The action is an extra control on the card, not a `PermissionOption`. When
-  the user selects it, the card sends the `allow_once` option of the request,
-  then sets the mode option to `auto`. When the request has no `allow_once`
-  option, the card does not show the action. `PermissionView` owns that check.
+- The action is the command Approve and Switch to Auto Mode
+  (`agent.approveAndSwitchToAuto`), not a `PermissionOption`. It sends the
+  `allow_once` option of the request, then sets the mode option to `auto`.
+  When the request has no `allow_once` option, the command is not available
+  and the card does not show its button.
 - Claude Code shows the action for Bash prompts only. The kit shows it for
   each request, because the ACP request does not tell the tool type in a
   standard form.

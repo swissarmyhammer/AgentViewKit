@@ -54,9 +54,16 @@ import Testing
   /// The id of the mode config option.
   static let modeID = "mode"
 
-  /// The four known option kinds, in the order of the card.
+  /// The four known option kinds, in the order of a request.
   static let knownKinds: [PermissionOptionKind] = [
     .allowOnce, .allowAlways, .rejectOnce, .rejectAlways,
+  ]
+
+  /// The four known option kinds in the Mac order of the card, from the
+  /// leading edge: the most likely answer, the one-time allow, is last
+  /// (D259).
+  static let macOrder: [PermissionOptionKind] = [
+    .rejectAlways, .rejectOnce, .allowAlways, .allowOnce,
   ]
 
   /// A kind that no ACP option has, as a source-defined fifth option sends.
@@ -200,6 +207,7 @@ import Testing
       PermissionView.optionIdentifier(for: PermissionOptionId(rawValue: "allow_once"))
         == "permission-option-allow_once")
     #expect(PermissionView.commentIdentifier == "permission-comment")
+    #expect(PermissionView.rejectWithCommentIdentifier == "permission-reject-with-comment")
     #expect(PermissionView.switchToAutoIdentifier == "permission-switch-auto")
     #expect(RequestDeck.identifier == "request-deck")
     #expect(RequestDeck.identifier(for: "p-1") == "pending-card-p-1")
@@ -207,7 +215,9 @@ import Testing
 
   // MARK: - Options
 
-  @Test func fourOptionsMountFourButtonsInOrder() async throws {
+  /// A production change that fails this test: the card shows the one-time
+  /// allow on the leading side again, and not in the Mac order (D259).
+  @Test func fourOptionsMountFourButtonsInTheMacOrder() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let harness = try await Self.mountCard(in: session)
@@ -215,7 +225,29 @@ import Testing
 
     #expect(
       Self.optionIdentifiers(harness)
-        == Self.knownKinds.map { PermissionView.optionIdentifier(for: Self.optionID($0)) })
+        == Self.macOrder.map { PermissionView.optionIdentifier(for: Self.optionID($0)) })
+  }
+
+  /// A production change that fails this test: the Reject with Comment…
+  /// button is not between Reject Always and Reject.
+  @Test func rejectWithCommentStandsBeforeTheRejectButton() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let harness = try await Self.mountCard(in: session)
+    defer { harness.close() }
+
+    let identifiers = harness.accessibilityElements().compactMap(\.identifier).filter {
+      $0.hasPrefix(PermissionView.optionIdentifierPrefix) || $0 == PermissionView.rejectWithCommentIdentifier
+    }
+
+    #expect(
+      identifiers == [
+        PermissionView.optionIdentifier(for: Self.optionID(.rejectAlways)),
+        PermissionView.rejectWithCommentIdentifier,
+        PermissionView.optionIdentifier(for: Self.optionID(.rejectOnce)),
+        PermissionView.optionIdentifier(for: Self.optionID(.allowAlways)),
+        PermissionView.optionIdentifier(for: Self.optionID(.allowOnce)),
+      ])
   }
 
   @Test func eachOptionButtonKeepsTheNameOfItsOptionAsItsLabel() async throws {
@@ -242,7 +274,7 @@ import Testing
 
     #expect(
       Self.optionIdentifiers(harness)
-        == (Self.knownKinds + [Self.folderKind]).map {
+        == ([Self.folderKind] + Self.macOrder).map {
           PermissionView.optionIdentifier(for: Self.optionID($0))
         })
   }
@@ -293,9 +325,49 @@ import Testing
     #expect(Self.promptTexts(session).isEmpty)
   }
 
+  // MARK: - Reject
+
+  /// A production change that fails this test: a press on Reject shows the
+  /// comment field again, and does not reject at once (Reject Request).
+  @Test func aRejectPressRejectsAtOnceWithNoComment() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    var answers: [PermissionAnswer] = []
+    let harness = try await Self.mountCard(
+      in: session, answerReport: ObservationReport { answers.append($0) })
+    defer { harness.close() }
+
+    try Self.press(.rejectOnce, in: harness)
+    // The card reports its answer in the same step as it starts the answer
+    // task, so a press that the card did not handle stops the test here.
+    try #require(answers == [PermissionAnswer(option: Self.optionID(.rejectOnce), comment: nil)])
+    let result = await session.result(ofRequest: Self.agentRequestID)
+
+    #expect(result == (try Self.selectedResult(.rejectOnce)))
+    #expect(harness.element(identifier: PermissionView.commentIdentifier) == nil)
+    #expect(Self.promptTexts(session).isEmpty)
+  }
+
+  /// A production change that fails this test: a press on Reject Always
+  /// shows the comment field, and does not reject at once.
+  @Test func aRejectAlwaysPressRejectsAtOnce() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    var answers: [PermissionAnswer] = []
+    let harness = try await Self.mountCard(
+      in: session, answerReport: ObservationReport { answers.append($0) })
+    defer { harness.close() }
+
+    try Self.press(.rejectAlways, in: harness)
+    try #require(answers == [PermissionAnswer(option: Self.optionID(.rejectAlways), comment: nil)])
+    let result = await session.result(ofRequest: Self.agentRequestID)
+
+    #expect(result == (try Self.selectedResult(.rejectAlways)))
+  }
+
   // MARK: - Comment
 
-  @Test func aRejectPressMountsTheCommentAndSubmitSendsIt() async throws {
+  @Test func rejectWithCommentMountsTheCommentAndItsButtonSendsIt() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     var answers: [PermissionAnswer] = []
@@ -304,7 +376,7 @@ import Testing
     defer { harness.close() }
     #expect(harness.element(identifier: PermissionView.commentIdentifier) == nil)
 
-    try Self.press(.rejectOnce, in: harness)
+    try harness.perform(.press, on: PermissionView.rejectWithCommentIdentifier)
     #expect(harness.element(identifier: PermissionView.commentIdentifier) != nil)
     #expect(session.model.pendingPermissions.count == 1)
 
@@ -312,7 +384,7 @@ import Testing
       Self.comment, intoFieldWith: PermissionView.commentIdentifier, in: harness)
     try harness.perform(.press, on: PermissionView.commentSubmitIdentifier)
     // The card reports its answer in the same step as it starts the answer
-    // task, so a Send press that the card did not handle stops the test here.
+    // task, so a press that the card did not handle stops the test here.
     try #require(
       answers == [PermissionAnswer(option: Self.optionID(.rejectOnce), comment: Self.comment)])
     let result = await session.result(ofRequest: Self.agentRequestID)
@@ -324,22 +396,47 @@ import Testing
     #expect(Self.promptTexts(session) == [Self.comment])
   }
 
-  @Test func theSendButtonOfTheCommentKeepsItsTextAsItsLabel() async throws {
+  /// A production change that fails this test: the button of the comment
+  /// row keeps the title "Send", which does not tell the result.
+  @Test func theButtonOfTheCommentIsRejectWithComment() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let harness = try await Self.mountCard(in: session)
     defer { harness.close() }
 
-    try Self.press(.rejectOnce, in: harness)
+    try harness.perform(.press, on: PermissionView.rejectWithCommentIdentifier)
 
-    harness.expectButton(identifier: PermissionView.commentSubmitIdentifier, label: "Send")
+    harness.expectButton(identifier: PermissionView.commentSubmitIdentifier, label: "Reject with Comment")
+  }
+
+  /// A production change that fails this test: the button that shows the
+  /// comment row has no ellipsis, although it asks for more input.
+  @Test func theButtonThatShowsTheCommentHasAnEllipsis() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let harness = try await Self.mountCard(in: session)
+    defer { harness.close() }
+
+    harness.expectButton(identifier: PermissionView.rejectWithCommentIdentifier, label: "Reject with Comment…")
+  }
+
+  /// A production change that fails this test: the card shows Reject with
+  /// Comment… for a request with no `reject_once` option.
+  @Test func aRequestWithNoRejectOnceOptionHasNoRejectWithComment() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let harness = try await Self.mountCard(
+      in: session, params: Self.makeParams(kinds: [.allowOnce, .rejectAlways]))
+    defer { harness.close() }
+
+    #expect(harness.element(identifier: PermissionView.rejectWithCommentIdentifier) == nil)
   }
 
   /// An empty comment selects the reject option and sends no prompt.
   ///
   /// The card reports its answer in the same step as it gives the answer to
-  /// the session model, so the test knows that the card handled the Send
-  /// press and gave no comment. With no comment, the session model sends no
+  /// the session model, so the test knows that the card handled the press
+  /// and gave no comment. With no comment, the session model sends no
   /// prompt, so no prompt frame can come after the check.
   @Test func anEmptyCommentSendsNoPrompt() async throws {
     let session = try await ScriptedSession.open()
@@ -349,12 +446,12 @@ import Testing
       in: session, answerReport: ObservationReport { answers.append($0) })
     defer { harness.close() }
 
-    try Self.press(.rejectAlways, in: harness)
+    try harness.perform(.press, on: PermissionView.rejectWithCommentIdentifier)
     try harness.perform(.press, on: PermissionView.commentSubmitIdentifier)
-    try #require(answers == [PermissionAnswer(option: Self.optionID(.rejectAlways), comment: nil)])
+    try #require(answers == [PermissionAnswer(option: Self.optionID(.rejectOnce), comment: nil)])
     let result = await session.result(ofRequest: Self.agentRequestID)
 
-    #expect(result == (try Self.selectedResult(.rejectAlways)))
+    #expect(result == (try Self.selectedResult(.rejectOnce)))
     #expect(Self.promptTexts(session).isEmpty)
   }
 
@@ -386,7 +483,7 @@ import Testing
     defer { harness.close() }
 
     harness.expectButton(
-      identifier: PermissionView.switchToAutoIdentifier, label: "Allow and Switch to Auto Mode")
+      identifier: PermissionView.switchToAutoIdentifier, label: "Approve and Switch to Auto Mode")
   }
 
   @Test func switchToAutoAllowsThenSetsTheMode() async throws {

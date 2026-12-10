@@ -302,16 +302,6 @@
         }
       }
     },
-    "Allow and Switch to Auto Mode" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow and Switch to Auto Mode"
-          }
-        }
-      }
-    },
     "Answered" : {
       "comment" : "The mark of a field tab with a valid answer.",
       "localizations" : {
@@ -333,12 +323,32 @@
         }
       }
     },
+    "Approve Always" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve Always"
+          }
+        }
+      }
+    },
     "Approve Request" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Approve Request"
+          }
+        }
+      }
+    },
+    "Approve and Switch to Auto Mode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve and Switch to Auto Mode"
           }
         }
       }
@@ -1613,6 +1623,16 @@
         }
       }
     },
+    "No answer is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer is selected."
+          }
+        }
+      }
+    },
     "No app opened it. Choose Reveal in Finder to open it from the Finder." : {
       "localizations" : {
         "en" : {
@@ -2126,6 +2146,16 @@
         }
       }
     },
+    "Reject Always" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reject Always"
+          }
+        }
+      }
+    },
     "Reject Request" : {
       "localizations" : {
         "en" : {
@@ -2142,6 +2172,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reject hunk %lld"
+          }
+        }
+      }
+    },
+    "Reject with Comment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reject with Comment"
+          }
+        }
+      }
+    },
+    "Reject with Comment…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reject with Comment…"
           }
         }
       }
@@ -2376,6 +2426,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select %lld or more items."
+          }
+        }
+      }
+    },
+    "Select Answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Answer"
           }
         }
       }
@@ -3578,6 +3638,36 @@
         }
       }
     },
+    "The request has no Always answer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request has no Always answer."
+          }
+        }
+      }
+    },
+    "The request has no Reject answer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request has no Reject answer."
+          }
+        }
+      }
+    },
+    "The request has no terminal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request has no terminal."
+          }
+        }
+      }
+    },
     "The request was withdrawn" : {
       "localizations" : {
         "en" : {
@@ -3664,6 +3754,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The response was cut off"
+          }
+        }
+      }
+    },
+    "The session cannot switch to Auto Mode." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session cannot switch to Auto Mode."
           }
         }
       }

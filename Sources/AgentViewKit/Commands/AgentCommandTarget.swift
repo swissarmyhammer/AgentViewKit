@@ -87,10 +87,16 @@ final class AgentSessionNavigation {
 /// - Send with a text payload calls `SessionModel.startPrompt(text:reporting:)`
 ///   with ``requestStartReport``. The call starts a task that sends the text
 ///   as `session/prompt`.
-/// - Approve and reject read `SessionModel.pendingPermissions`, and call
+/// - Approve Request, Approve Always, Reject Request and Reject Always read
+///   `SessionModel.pendingPermissions`, and call
 ///   `selectPermission(_:option:)`. With no request in the payload, they
 ///   answer the front request (`SessionModel.frontRequest`) when it is a
-///   permission request, else the first pending permission request.
+///   permission request, else the first pending permission request. Each
+///   one selects the option of its own kind
+///   (``AgentCommandVerb/permissionKind``), or the option that the payload
+///   or the scope of an option button names. Approve and Switch to Auto
+///   Mode selects the `allow_once` option, then sets the `mode` config
+///   option to auto mode (``PermissionPresentation/autoModeOption(in:)``).
 /// - Previous and next read the layout of the ``RequestDeck`` of the session
 ///   (``RequestDeck/layout(requests:front:)``), and call
 ///   `SessionModel.bringToFront(_:)`.
@@ -160,8 +166,8 @@ final class AgentCommandTarget {
 
   /// The report that gets the method of the request that
   /// ``AgentCommandVerb/cancel``, a ``AgentCommandVerb/send`` with a text
-  /// payload, ``AgentCommandVerb/approvePending`` or
-  /// ``AgentCommandVerb/rejectPending`` starts, or `nil`.
+  /// payload or an answer verb of a permission request
+  /// (``AgentCommandVerb/permissionKind``) starts, or `nil`.
   var requestStartReport: ObservationReport<String>?
 
   /// The store of the expanded items, or `nil` when no thread view is shown.
@@ -444,9 +450,9 @@ final class AgentCommandTarget {
     case .findNextHit, .findPreviousHit, .clearSearchHits:
       transcriptSearch == nil ? Self.listNotShownReason : nil
     case .showContextUse: contextUse.hasAnchor ? nil : Self.gaugeNotShownReason
-    case .cancel, .approvePending, .rejectPending, .previousRequest, .nextRequest, .copyThread,
-      .exportMarkdown, .forkFromHere, .copyMessage, .copyCodeBlock, .copyToolCall, .copyRequest,
-      .copySessionTitle:
+    case .cancel, .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways,
+      .previousRequest, .nextRequest, .copyThread, .exportMarkdown, .forkFromHere, .copyMessage, .copyCodeBlock,
+      .copyToolCall, .copyRequest, .copySessionTitle:
       nil
     }
   }
@@ -489,6 +495,10 @@ final class AgentCommandTarget {
     switch verb {
     case .scrollToTop where session.transcript.isEmpty: noItemsReason
     case .sendNow where !isActive(session.agentState): noTurnReason
+    case .approveAlways where session.pendingPermissions.isEmpty,
+      .rejectAlways where session.pendingPermissions.isEmpty:
+      reason(for: .approvePending)
+    case .approveAndSwitchToAuto where autoModeOption(of: session) == nil: noAutoModeReason
     default: reason(for: verb)
     }
   }
@@ -497,6 +507,11 @@ final class AgentCommandTarget {
   /// send into.
   private static var noTurnReason: String {
     String(localized: "No turn of the agent is running.", bundle: .module)
+  }
+
+  /// The reason when the session cannot switch to auto mode.
+  private static var noAutoModeReason: String {
+    String(localized: "The session cannot switch to Auto Mode.", bundle: .module)
   }
 
   /// The reason when the thread has no items.
@@ -556,8 +571,9 @@ final class AgentCommandTarget {
     case .send: canSend(payload: payload)
     case .sendNow: Self.isActive(session.agentState) && canSend(payload: payload)
     case .cancel: Self.canCancel(session)
-    case .approvePending: answer(payload: payload, rejects: false) != nil
-    case .rejectPending: answer(payload: payload, rejects: true) != nil
+    case .approvePending, .approveAlways, .rejectPending, .rejectAlways: answer(payload: payload, by: verb) != nil
+    case .approveAndSwitchToAuto:
+      answer(payload: payload, by: verb) != nil && Self.autoModeOption(of: session) != nil
     case .previousRequest: DeckSource.session(session).layout.previous != nil
     case .nextRequest: DeckSource.session(session).layout.next != nil
     case .jumpToNext: promptJump(forward: true, from: origin) != nil
@@ -597,8 +613,10 @@ final class AgentCommandTarget {
     switch verb {
     case .send, .sendNow: String(localized: "The message is empty.", bundle: .module)
     case .cancel: String(localized: "The agent has no work to stop.", bundle: .module)
-    case .approvePending, .rejectPending:
+    case .approvePending, .rejectPending, .approveAndSwitchToAuto:
       String(localized: "No request waits for an answer.", bundle: .module)
+    case .approveAlways, .rejectAlways:
+      String(localized: "The request has no Always answer.", bundle: .module)
     case .previousRequest:
       String(localized: "No request is before the front request.", bundle: .module)
     case .nextRequest: String(localized: "No request is after the front request.", bundle: .module)
@@ -700,8 +718,8 @@ final class AgentCommandTarget {
     switch verb {
     case .send, .sendNow: send(payload: payload, to: session)
     case .cancel: session.startCancel(reporting: requestStartReport)
-    case .approvePending: respond(payload: payload, rejects: false)
-    case .rejectPending: respond(payload: payload, rejects: true)
+    case .approvePending, .approveAlways, .rejectPending, .rejectAlways: respond(payload: payload, by: verb)
+    case .approveAndSwitchToAuto: approveAndSwitchToAuto(payload: payload, in: session)
     case .previousRequest: DeckSource.session(session).bringToFront(neighbor: \.previous)
     case .nextRequest: DeckSource.session(session).bringToFront(neighbor: \.next)
     case .jumpToNext: jump(forward: true, from: origin)
@@ -927,26 +945,24 @@ final class AgentCommandTarget {
     let option: FoundationModelsACP.PermissionOption
   }
 
-  /// The request and the option that a permission answer selects.
+  /// The request and the option that an answer verb selects.
   ///
   /// With no request key in the payload, the answer is for the front request
   /// when it is a permission request, else for the first pending request.
-  /// With no option key, the answer selects the first option of the
-  /// kind in display order (``PermissionPresentation/order(of:)``). The
-  /// request key of a session model is the `uuidString` of the local id of
-  /// the pending request, and the option key is the `optionId`.
+  /// With no option key, the answer selects the first option of the kind of
+  /// the verb (``AgentCommandVerb/permissionKind``). The request key of a
+  /// session model is the `uuidString` of the local id of the pending
+  /// request, and the option key is the `optionId`.
   ///
   /// - Parameters:
   ///   - payload: The payload of the dispatch, or `nil`.
-  ///   - rejects: `true` for a reject option, `false` for an allow option.
-  ///     An option of an unknown kind is an allow option, as in
-  ///     ``PermissionView``.
+  ///   - verb: The answer verb.
   /// - Returns: The answer, or `nil` when there is none.
-  private func answer(payload: CommandPayload?, rejects: Bool) -> PermissionAnswer? {
-    guard let session else { return nil }
+  private func answer(payload: CommandPayload?, by verb: AgentCommandVerb) -> PermissionAnswer? {
+    guard let session, let kind = verb.permissionKind else { return nil }
     let requestID = AgentCommandPayload.string(AgentCommandPayload.requestKey, in: payload)
     let optionID = AgentCommandPayload.string(AgentCommandPayload.optionKey, in: payload)
-    return Self.answer(in: session, requestID: requestID, optionID: optionID, rejects: rejects)
+    return Self.answer(in: session, requestID: requestID, optionID: optionID, kind: kind)
   }
 
   /// The answer to a pending request of a session model.
@@ -956,21 +972,36 @@ final class AgentCommandTarget {
   ///   - requestID: The `uuidString` of the local id of the request, or
   ///     `nil` for the front request when it is a permission request, else
   ///     for the first one.
-  ///   - optionID: The `optionId` of the option, or `nil` for the first one.
-  ///   - rejects: `true` for a reject option, `false` for an allow option.
+  ///   - optionID: The `optionId` of the option, or `nil` for the first
+  ///     option of `kind`. A named option must be on the side of `kind`: a
+  ///     reject option for a reject kind, and an allow option or an option of
+  ///     a kind that the kit does not know for an allow kind, as in
+  ///     ``PermissionView``.
+  ///   - kind: The kind of the option that the verb selects.
   /// - Returns: The answer, or `nil` when there is none.
   private static func answer(
-    in session: SessionModel, requestID: String?, optionID: String?, rejects: Bool
+    in session: SessionModel, requestID: String?, optionID: String?, kind: PermissionOptionKind
   ) -> PermissionAnswer? {
     let id = requestID ?? frontPermissionID(of: session)
     guard let pending = select(session.pendingPermissions, id: id, key: \.id.uuidString) else {
       return nil
     }
-    let options = PermissionPresentation.order(of: pending.request.options)
-      .filter { PermissionPresentation.isReject(kind: $0.kind) == rejects }
+    let rejects = PermissionPresentation.isReject(kind: kind)
+    let options = pending.request.options.filter {
+      optionID == nil ? $0.kind == kind : PermissionPresentation.isReject(kind: $0.kind) == rejects
+    }
     return select(options, id: optionID, key: \.optionId.rawValue).map {
       PermissionAnswer(id: pending.id, option: $0)
     }
+  }
+
+  /// The `mode` config option that Approve and Switch to Auto Mode sets in
+  /// `session`, or `nil` when the session cannot switch to auto mode.
+  ///
+  /// - Parameter session: The session model.
+  /// - Returns: The option of ``PermissionPresentation/autoModeOption(in:)``.
+  private static func autoModeOption(of session: SessionModel) -> SessionConfigOption? {
+    PermissionPresentation.autoModeOption(in: session.configOptions ?? [])
   }
 
   /// The raw identifier of the front request of a session model, when the
@@ -996,7 +1027,7 @@ final class AgentCommandTarget {
     return items.first { key($0) == id }
   }
 
-  /// Sends the answer that the payload selects.
+  /// Sends the answer that the verb and the payload select.
   ///
   /// The session model gets `selectPermission(_:option:)`, and a comment of
   /// the payload goes out as the next prompt
@@ -1005,12 +1036,29 @@ final class AgentCommandTarget {
   ///
   /// - Parameters:
   ///   - payload: The payload of the dispatch, or `nil`.
-  ///   - rejects: `true` for a reject option, `false` for an allow option.
-  private func respond(payload: CommandPayload?, rejects: Bool) {
-    guard let session, let answer = answer(payload: payload, rejects: rejects) else { return }
+  ///   - verb: The answer verb.
+  private func respond(payload: CommandPayload?, by verb: AgentCommandVerb) {
+    guard let session, let answer = answer(payload: payload, by: verb) else { return }
     let comment = AgentCommandPayload.string(AgentCommandPayload.commentKey, in: payload)
     session.answerPermission(
       answer.id, option: answer.option.optionId, comment: comment, reporting: requestStartReport)
+  }
+
+  /// Approve and Switch to Auto Mode: selects the `allow_once` option of the
+  /// request, and then sets the `mode` config option to auto mode
+  /// (``PermissionPresentation/autoModeValue``). This is the order of
+  /// `Docs/decisions/permission-ux.md`. Both requests start in this step,
+  /// with ``requestStartReport``.
+  ///
+  /// - Parameters:
+  ///   - payload: The payload of the dispatch, or `nil`.
+  ///   - session: The session model of the scope.
+  private func approveAndSwitchToAuto(payload: CommandPayload?, in session: SessionModel) {
+    guard let answer = answer(payload: payload, by: .approveAndSwitchToAuto),
+      let modeOption = Self.autoModeOption(of: session)
+    else { return }
+    session.startApproveAndSwitchToAuto(
+      answer.id, option: answer.option.optionId, modeOption: modeOption, reporting: requestStartReport)
   }
 
   // MARK: - Jump

@@ -66,28 +66,33 @@ import Testing
 
   // MARK: - order(for:)
 
-  @Test func orderPutsTheKnownKindsFirstAndKeepsTheUnknownKindsInRequestOrder() {
+  /// A production change that fails this test: the card puts the one-time
+  /// allow first again, on the leading side, and not on the trailing side
+  /// of the Mac order (D259, HIG Alerts).
+  @Test func orderPutsTheUnknownKindsFirstAndTheKnownKindsInTheMacOrder() {
     let kinds: [PermissionOptionKind] = [
       .rejectAlways, .unknown("second"), .allowOnce, .rejectOnce, .unknown("first"), .allowAlways,
     ]
     let expected: [PermissionOptionKind] = [
-      .allowOnce, .allowAlways, .rejectOnce, .rejectAlways, .unknown("second"), .unknown("first"),
+      .unknown("second"), .unknown("first"), .rejectAlways, .rejectOnce, .allowAlways, .allowOnce,
     ]
     #expect(PermissionPresentation.order(for: kinds) == expected)
   }
 
   @Test func orderKeepsRepeatedKinds() {
     let kinds: [PermissionOptionKind] = [.rejectOnce, .allowOnce, .rejectOnce]
-    #expect(PermissionPresentation.order(for: kinds) == [.allowOnce, .rejectOnce, .rejectOnce])
+    #expect(PermissionPresentation.order(for: kinds) == [.rejectOnce, .rejectOnce, .allowOnce])
   }
 
   @Test func orderOfNoKindsIsEmpty() {
     #expect(PermissionPresentation.order(for: []).isEmpty)
   }
 
-  @Test func orderOfTheCodexShapeKeepsItsOwnOrder() {
+  /// A production change that fails this test: the order puts the most
+  /// likely answer, the one-time allow, anywhere but on the trailing side.
+  @Test func orderOfTheCodexShapePutsTheOneTimeAllowLast() {
     let kinds: [PermissionOptionKind] = [.allowOnce, .allowAlways, .rejectOnce]
-    #expect(PermissionPresentation.order(for: kinds) == kinds)
+    #expect(PermissionPresentation.order(for: kinds) == [.rejectOnce, .allowAlways, .allowOnce])
   }
 
   // MARK: - isSecondary(kind:)

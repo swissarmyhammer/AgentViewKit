@@ -221,13 +221,14 @@
         Self.permissionMethod, id: Self.agentRequestID, params: ScriptedSession.permissionParams)
       await harness.renderAfter { !model.pendingPermissions.isEmpty }
       #expect(harness.element(identifier: PermissionView.identifier) != nil)
-      try harness.perform(.press, on: PermissionView.optionIdentifier(for: Self.rejectOptionID))
+      try harness.perform(.press, on: PermissionView.rejectWithCommentIdentifier)
       try SingleLineFieldChecks.type(
         Self.comment, intoFieldWith: PermissionView.commentIdentifier, in: harness)
       let answeredBeforePrompt = Self.flagAnswerBeforePrompt(withText: Self.comment, in: model)
       try harness.perform(.press, on: PermissionView.commentSubmitIdentifier)
       // The card reports its answer in the same step as it starts the answer
-      // task, so a Send press that the card did not handle stops the test here.
+      // task, so a Reject with Comment press that the card did not handle stops
+      // the test here.
       try #require(
         answers == [PermissionAnswer(option: Self.rejectOptionID, comment: Self.comment)])
       let agent = session.agent

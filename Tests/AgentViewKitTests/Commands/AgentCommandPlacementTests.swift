@@ -20,7 +20,7 @@ import Testing
   /// The verbs of the Session menu.
   static let sessionMenuVerbs: Set<AgentCommandVerb> = [
     .send, .sendNow, .cancel, .focusComposer, .insertMention, .leaveComposer, .copyThread, .exportMarkdown, .forkFromHere,
-    .approvePending, .rejectPending,
+    .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways,
   ]
 
   /// The verbs of the View menu.
@@ -164,7 +164,10 @@ import Testing
     }
   }
 
-  @Test func theContextMenuOfARequestCardShowsApproveRejectAndCopy() async throws {
+  /// The context menu of a card enables the answers of the options of its
+  /// request: the request of the fixture has an `allow_once` and a
+  /// `reject_once` option, and no kept answer and no auto mode.
+  @Test func theContextMenuOfARequestCardEnablesTheAnswersOfItsOptions() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
@@ -173,8 +176,9 @@ import Testing
 
     let items = fixture.system.registry.contextMenuMirror(at: path)
 
-    #expect(items.map(\.id) == [AgentCommandVerb.approvePending, .rejectPending, .copyRequest].map(\.id))
-    #expect(items.allSatisfy { $0.isEnabled })
+    #expect(
+      items.filter(\.isEnabled).map(\.id)
+        == [AgentCommandVerb.approvePending, .rejectPending, .copyRequest].map(\.id))
   }
 
   /// A command of another kit names the tool call scope by its kind text

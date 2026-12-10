@@ -197,8 +197,7 @@ import Testing
       session: session, system: CommandSystem(), outerScope: true)
     defer { harness.close() }
     _ = try await Self.sendDeckOfTwoPermissions(to: session, rendering: harness)
-    let reject = PermissionOptionId(rawValue: AgentCommandFixtures.rejectOptionID)
-    try harness.perform(.press, on: PermissionView.optionIdentifier(for: reject))
+    try harness.perform(.press, on: PermissionView.rejectWithCommentIdentifier)
     try SingleLineFieldChecks.type(
       Self.commentText, intoFieldWith: PermissionView.commentIdentifier, in: harness)
 

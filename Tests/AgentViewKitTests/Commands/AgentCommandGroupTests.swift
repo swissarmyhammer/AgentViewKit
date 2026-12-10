@@ -16,7 +16,7 @@ import Testing
   /// The verbs of each group, as the kits agreed them.
   static let expectedVerbs: [AgentCommandGroup: Set<AgentCommandVerb>] = [
     .compose: [.send, .sendNow, .focusComposer, .insertMention, .leaveComposer],
-    .control: [.cancel, .approvePending, .rejectPending],
+    .control: [.cancel, .approvePending, .approveAlways, .approveAndSwitchToAuto, .rejectPending, .rejectAlways],
     .navigate: [
       .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom, .toggleExpandAll,
       .toggleErrorDetails, .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession,
