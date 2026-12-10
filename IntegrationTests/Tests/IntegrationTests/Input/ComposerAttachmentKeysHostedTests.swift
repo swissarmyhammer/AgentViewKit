@@ -22,9 +22,9 @@ private struct AttachmentThreadHost: View {
   }
 }
 
-/// Hosted tests of the keys of Paste as Attachment (Command-V) and Attach
-/// Files… (Shift-Command-A) in the editor of the composer of a thread,
-/// through the key router of the window (cards ^hntajd7 and ^rzf0y6k).
+/// Hosted tests of Paste as Attachment (Command-V, through the key router
+/// of the window) and Attach Files… (no default key, run by id) in the
+/// composer of a thread (cards ^hntajd7 and ^rzf0y6k).
 ///
 /// Each test gives the composer a pasteboard of its own and a file chooser
 /// that returns fixed files, so that no test reads the general pasteboard
@@ -72,17 +72,20 @@ private struct AttachmentThreadHost: View {
     #expect(model.attachments.map(\.url) == [Self.file])
   }
 
-  /// A production change that fails this test: Shift-Command-A in the
-  /// editor runs no Attach Files….
-  @Test func shiftCommandAInTheEditorAttachesTheChosenFiles() async throws {
+  /// Attach Files… has no default key (D137 (b)), so the test runs it by id
+  /// at the scope of the editor, as its File menu row does.
+  ///
+  /// A production change that fails this test: the composer mount does not
+  /// give its attachment list or its file chooser to Attach Files….
+  @Test func attachFilesAttachesTheChosenFiles() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let model = AttachmentChipsTestModel(attachments: [])
     let thread = try Self.mount(session, model: model, pasteboard: .withUniqueName(), chosen: [Self.file])
     defer { thread.harness.close() }
+    let editor = thread.path.appending(AgentScopeKind.control(EditorKitPromptEditor.identifier))
 
-    try thread.harness.sendKey("a", modifiers: [.command, .shift])
-
+    #expect(thread.system.registry.perform(.attachFiles, at: editor))
     #expect(model.attachments.map(\.url) == [Self.file])
   }
 }

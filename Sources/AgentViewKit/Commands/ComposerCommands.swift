@@ -14,7 +14,6 @@ import EditorCommandsUI
 /// | Shift-Return | Insert New Line of the editor (EditorKit) |
 /// | Command-Period | Stop (``AgentCommandVerb/cancel``) |
 /// | Escape | Leave Composer (``AgentCommandVerb/leaveComposer``): the editor loses the focus, and the draft stays |
-/// | Shift-Command-A | Attach Files… (`agent.attachFiles`, ``ComposerAttachmentCommands``) |
 /// | Command-V | Paste as Attachment (`agent.pasteAttachment`) while the pasteboard holds a file or an image, else the paste of the editor |
 ///
 /// Send Message is the default action of the scope, with

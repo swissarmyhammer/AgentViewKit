@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 //
 // | Command | Id | Key | Available |
 // | --- | --- | --- | --- |
-// | Attach Files… | `agent.attachFiles` | Shift-Command-A | always |
+// | Attach Files… | `agent.attachFiles` | none yet | always |
 // | Paste as Attachment | `agent.pasteAttachment` | Command-V | while the pasteboard holds a file URL or an image |
 //
 // Attach Files… is in the File menu, as in Mail. It shows an open panel
@@ -50,9 +50,6 @@ struct ComposerAttachments {
 /// The values and the definitions of the attachment commands of the
 /// composer.
 enum ComposerAttachmentCommands {
-  /// The key of Attach Files…: Shift-Command-A, as in Mail.
-  static let attachFilesKey: KeyChord = "⇧⌘A"
-
   /// The key of Paste as Attachment: Command-V, at the scope of the editor.
   static let pasteKey: KeyChord = "⌘V"
 
@@ -72,7 +69,11 @@ enum ComposerAttachmentCommands {
       .kitAction(
         KitCommandPresentation(
           id: .attachFiles, title: String(localized: "Attach Files…", bundle: .module), icon: AgentSymbol.attach,
-          menu: attachFilesMenu, key: attachFilesKey)
+          menu: attachFilesMenu,
+          // Open choice, which waits for the user's decision: ⇧⌘A as in Mail,
+          // at the composer scope only. A kit key with ⌃⌘ is not free (D137 (b);
+          // ⌃⌘A is Archive of KanbanViewKit).
+          key: nil)
       ) { _ = attachments.add(attachments.chooseFiles().map(AttachmentDrop.file)) },
       .kitAction(
         KitCommandPresentation(

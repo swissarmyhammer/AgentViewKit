@@ -133,12 +133,14 @@ import Testing
     #expect(fixture.added.drops.isEmpty)
   }
 
-  @Test func shiftCommandAIsAttachFilesInTheComposer() {
+  /// Attach Files… has no default key: the key is the choice of the user
+  /// (D137 (b)). A production change that fails this test: a default key
+  /// comes back before that decision.
+  @Test func attachFilesHasNoDefaultKey() throws {
     let fixture = Self.makeFixture()
 
-    #expect(
-      fixture.registry.resolveKey(ComposerAttachmentCommands.attachFilesKey.asSequence, mode: .cua, at: fixture.composer)
-        == .command(.attachFiles, scope: fixture.composer))
+    let definition = try #require(fixture.registry.definition(for: .attachFiles, at: fixture.composer))
+    #expect(definition.keys.isEmpty)
   }
 
   /// A production change that fails this test: the composer registers the
