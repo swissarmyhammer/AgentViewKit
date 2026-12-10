@@ -221,9 +221,10 @@ public struct ElicitationURLConsentView: View {
     .elicitationCommands(
       card: AgentScopeKind.elicitation(request.id),
       ElicitationCommandBlocks(
-        cancel: didPressEscape, canDecline: { phase == .idle },
+        canCancel: { true }, cancel: didPressEscape, canDecline: { phase == .idle },
         decline: { owner.declineElicitation(request.id) }))
     .accessibilityElement(children: .contain)
+    .accessibilityLabel(request.request.message)
     .accessibilityIdentifier(Self.identifier)
     .accessibilityFocusTarget(Self.identifier)
     .onDisappear(perform: stopBrowser)

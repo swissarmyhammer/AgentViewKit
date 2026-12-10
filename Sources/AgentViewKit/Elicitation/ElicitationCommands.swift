@@ -11,13 +11,14 @@ import SwiftUI
 // The commands of the card. An elicitation card (a form card or a URL card)
 // binds them at the scope of its card:
 //
-// - Submit Answer (`agent.submitElicitation`), on a form card only. It is
+// - Send Answer (`agent.submitElicitation`), on a form card only. It is
 //   available while each field of the form passes validation. It first
 //   commits the in-place edit of the field that has the focus (`edit.commit`
 //   at the path of the invocation), and then sends the answers.
 // - Cancel Request (`edit.cancel`, the one standard Cancel command of
-//   EditorKit). It is always available on a waiting card. It dismisses the
-//   request (action `cancel`), or stops the wait of a URL card.
+//   EditorKit). It is available while the card can cancel its request: on
+//   each card that shows a request. It dismisses the request (action
+//   `cancel`), or stops the wait of a URL card.
 // - Decline Request (`agent.declineElicitation`). It says no to the request
 //   (action `decline`).
 //
@@ -35,22 +36,21 @@ import SwiftUI
 //
 // The keymap:
 //
-// - Return is Submit Answer: the mount binds it as the default action of the
+// - Return is Send Answer: the mount binds it as the default action of the
 //   card (`StandardRole.defaultAction`) with
 //   `CommandRegistry.bindDefaultAction(_:at:takesReturnInFields:)`, so Return
 //   also runs it in a one-line or a multi-line field of the card. While
-//   Submit Answer is not available, the role does not take Return: Return
+//   Send Answer is not available, the role does not take Return: Return
 //   goes on to the default action of an enclosing scope, and with none to the
 //   next binding, such as `nav.drillIn`.
-// - Command-Return is a second key of Submit Answer.
+// - Command-Return is a second key of Send Answer.
 // - Shift-Return is Insert New Line in a multi-line field.
 // - Esc is Cancel Edit while an edit is in progress. With no edit in
 //   progress, Esc goes on to Cancel Request.
 // - Decline Request has no key.
 //
-// Submit Answer, Cancel Request and Decline Request are rows of the Session
-// menu. Submit Answer and Decline Request are also rows of the context menu
-// of the card.
+// Send Answer, Decline Request and Cancel Request are rows of the Session
+// menu and of the context menu of the card, in that order.
 //
 // One mount registers the commands. EditorKit keeps one current mount for
 // each scope path (`CommandSystem.mount(at:by:register:)`), so a second
@@ -66,7 +66,7 @@ import SwiftUI
 // card, and a card does not take the place of the Cancel of the host.
 
 extension CommandID {
-  /// `agent.submitElicitation`: Submit Answer. Commits the in-place edit of
+  /// `agent.submitElicitation`: Send Answer. Commits the in-place edit of
   /// the field that has the focus, and then sends the answers of the
   /// elicitation form. It is the default action of the card
   /// (`StandardRole.defaultAction`, Return and Command-Return).
@@ -85,25 +85,28 @@ private enum ElicitationCommandPlacement {
   /// The context menu group of the actions on the item.
   static let contextMenuGroup = 0
 
-  /// Submit Answer in the Session menu: after Approve Request and Reject
+  /// Send Answer in the Session menu: after Approve Request and Reject
   /// Request.
   static let submitMenu = MenuPlacement(path: .session, group: menuGroup, order: 2)
 
-  /// Decline Request in the Session menu: after Submit Answer.
+  /// Decline Request in the Session menu: after Send Answer.
   static let declineMenu = MenuPlacement(path: .session, group: menuGroup, order: 3)
 
   /// Cancel Request in the Session menu: after Decline Request.
   static let cancelMenu = MenuPlacement(path: .session, group: menuGroup, order: 4)
 
-  /// Submit Answer in the context menu of the card: the first row.
+  /// Send Answer in the context menu of the card: the first row.
   static let submitContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 0)
 
-  /// Decline Request in the context menu of the card: after Submit Answer.
+  /// Decline Request in the context menu of the card: after Send Answer.
   static let declineContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 1)
+
+  /// Cancel Request in the context menu of the card: after Decline Request.
+  static let cancelContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 2)
 }
 
 extension CommandDefinition {
-  /// The definition of Submit Answer (`agent.submitElicitation`) that runs
+  /// The definition of Send Answer (`agent.submitElicitation`) that runs
   /// `action`.
   ///
   /// - Parameters:
@@ -112,9 +115,9 @@ extension CommandDefinition {
   ///     actor.
   ///   - action: Commits the in-place edit at the path of the invocation and
   ///     sends the answers. It runs on the main actor.
-  /// - Returns: The definition, with no key of its own, the button title
-  ///   Submit, and a row in the Session menu and in the context menu of the
-  ///   card. Return comes from
+  /// - Returns: The definition, with no key of its own, the title Send
+  ///   Answer for the button and the menus, and a row in the Session menu
+  ///   and in the context menu of the card. Return comes from
   ///   `CommandRegistry.bindDefaultAction(_:at:takesReturnInFields:)`, which
   ///   binds the definition to `StandardRole.defaultAction`.
   static func submitElicitation(
@@ -124,7 +127,6 @@ extension CommandDefinition {
     CommandDefinition(
       id: .submitElicitation,
       title: .static(ElicitationCardCommand.submitTitle),
-      buttonTitle: .static(ElicitationCardCommand.submitButtonTitle),
       icon: ElicitationView.submitSymbol,
       menu: ElicitationCommandPlacement.submitMenu,
       contextMenu: ElicitationCommandPlacement.submitContextMenu,
@@ -168,43 +170,55 @@ extension CommandDefinition {
   /// EditorKit (`edit.cancel`) at the scope of a request card, which runs
   /// `action`.
   ///
-  /// The command is always available on a waiting card, so Esc with no edit
-  /// in progress in a field goes on to it.
+  /// The command is available while the card can cancel its request, so Esc
+  /// with no edit in progress in a field goes on to it. While the card cannot
+  /// cancel, the command is unavailable with the reason
+  /// `Availability.elicitationCannotCancel`, and Esc goes on to the next
+  /// binding.
   ///
-  /// - Parameter action: Dismisses the request (action `cancel`), or stops
-  ///   the wait of a URL card. It runs on the main actor.
+  /// - Parameters:
+  ///   - isAvailable: Tells if the card can cancel its request now. The
+  ///     registry reads it each time it checks the command, on the main
+  ///     actor.
+  ///   - action: Dismisses the request (action `cancel`), or stops the wait
+  ///     of a URL card. It runs on the main actor.
   /// - Returns: The definition, with Esc in the CUA layer, the button title
-  ///   Cancel, and a row in the Session menu.
-  static func cancelRequest(_ action: @escaping @MainActor () -> Void) -> CommandDefinition {
+  ///   Cancel, and a row in the Session menu and in the context menu of the
+  ///   card.
+  static func cancelRequest(
+    isAvailable: @escaping @MainActor () -> Bool,
+    _ action: @escaping @MainActor () -> Void
+  ) -> CommandDefinition {
     CommandDefinition(
       id: .cancel,
       title: .static(ElicitationCardCommand.cancelTitle),
       buttonTitle: .static(ElicitationCardCommand.cancelButtonTitle),
       icon: ElicitationView.cancelSymbol,
       menu: ElicitationCommandPlacement.cancelMenu,
+      contextMenu: ElicitationCommandPlacement.cancelContextMenu,
       keys: [.cua: StandardChords.leave],
       make: { _ in
         ElicitationCardCommand(
-          id: .cancel, title: ElicitationCardCommand.cancelTitle, isAvailable: { true },
-          unavailable: .available, action: { _ in action() })
+          id: .cancel, title: ElicitationCardCommand.cancelTitle, isAvailable: isAvailable,
+          unavailable: .elicitationCannotCancel, action: { _ in action() })
       }
     )
   }
 }
 
-/// The command value of Submit Answer, Decline Request and Cancel Request:
+/// The command value of Send Answer, Decline Request and Cancel Request:
 /// it runs the action of the card that bound it, with the path of the
 /// invocation.
 ///
 /// `Command.run(in:)` is a `nonisolated` requirement, so the run goes to the
 /// main actor through `MainActor.assumeIsolated`, as the Cancel command of
 /// EditorKit does.
-nonisolated private struct ElicitationCardCommand: EditorCommands.Command {
-  /// The title of Submit Answer.
-  static var submitTitle: String { String(localized: "Submit Answer", bundle: .module) }
-
-  /// The title of the button of Submit Answer.
-  static var submitButtonTitle: String { String(localized: "Submit", bundle: .module) }
+nonisolated struct ElicitationCardCommand: EditorCommands.Command {
+  /// The title of Send Answer, which is also the title of its button: it
+  /// says the result, the answers go to the agent (HIG Alerts: "Aim for a
+  /// one- or two-word title that describes the result of selecting the
+  /// button.").
+  static var submitTitle: String { String(localized: "Send Answer", bundle: .module) }
 
   /// The title of Decline Request.
   static var declineTitle: String { String(localized: "Decline Request", bundle: .module) }
@@ -255,7 +269,7 @@ nonisolated private struct ElicitationCardCommand: EditorCommands.Command {
 }
 
 nonisolated extension Availability {
-  /// The availability of Submit Answer while a field of the form does not
+  /// The availability of Send Answer while a field of the form does not
   /// pass validation.
   static var elicitationNotComplete: Availability {
     .unavailable(reason: String(localized: "The answer is not complete.", bundle: .module))
@@ -266,10 +280,19 @@ nonisolated extension Availability {
   static var elicitationCannotDecline: Availability {
     .unavailable(reason: String(localized: "The request cannot be declined now.", bundle: .module))
   }
+
+  /// The availability of Cancel Request while the card cannot cancel its
+  /// request.
+  static var elicitationCannotCancel: Availability {
+    .unavailable(reason: String(localized: "The request can’t be canceled now.", bundle: .module))
+  }
 }
 
 /// The blocks of the commands of an elicitation card.
 struct ElicitationCommandBlocks {
+  /// Tells if the card can cancel its request now.
+  var canCancel: @MainActor () -> Bool = { false }
+
   /// Dismisses the elicitation (action `cancel`), or stops the wait of a URL
   /// card.
   var cancel: @MainActor () -> Void = {}
@@ -307,7 +330,7 @@ extension View {
   /// Binds the commands of an elicitation card at the scope of the card,
   /// while this view is on screen: Cancel Request (`edit.cancel`, Esc),
   /// Decline Request (`agent.declineElicitation`), and, when `blocks` has a
-  /// submit block, Submit Answer (`agent.submitElicitation`), the default
+  /// submit block, Send Answer (`agent.submitElicitation`), the default
   /// action of the card (`StandardRole.defaultAction`, Return and
   /// Command-Return, also in a field of the card).
   ///
@@ -401,6 +424,7 @@ private struct ElicitationCommandsModifier: ViewModifier {
       // (the ask of ^jsjt7y8).
       .onChange(of: blocks.canSubmit()) { attach() }
       .onChange(of: blocks.canDecline()) { attach() }
+      .onChange(of: blocks.canCancel()) { attach() }
       .onDisappear { mount.detach() }
   }
 
@@ -421,14 +445,14 @@ private struct ElicitationCommandsModifier: ViewModifier {
 /// The registered definitions read the blocks when the registry checks or
 /// runs them, so new blocks take effect with no new registration. The mount
 /// is the holder of its path in `CommandSystem.mount(at:by:register:)`, the
-/// one mount of the path. The mount binds Submit Answer as the default action
+/// one mount of the path. The mount binds Send Answer as the default action
 /// of the card, for Return and Command-Return on the card and in a field of
 /// the card (`CommandRegistry.bindDefaultAction(_:at:takesReturnInFields:)`),
 /// and removes it with `CommandRegistry.unbindDefaultAction(_:at:)`.
 @MainActor
 final class ElicitationCommandsMount {
   /// The ids that the mount registers with `CommandRegistry.register(_:at:)`.
-  /// Submit Answer is not one of them: the mount binds it with
+  /// Send Answer is not one of them: the mount binds it with
   /// `CommandRegistry.bindDefaultAction(_:at:takesReturnInFields:)`.
   static let commandIDs: [CommandID] = [.cancel, .declineElicitation]
 
@@ -436,7 +460,7 @@ final class ElicitationCommandsMount {
   var blocks = ElicitationCommandBlocks()
 
   /// The system and the path of the current registration, and whether it
-  /// binds Submit Answer as the default action, or `nil` while detached.
+  /// binds Send Answer as the default action, or `nil` while detached.
   private var attachment: (system: CommandSystem, path: FocusPath, submits: Bool)?
 
   /// Makes a detached mount.
@@ -463,7 +487,8 @@ final class ElicitationCommandsMount {
     let submits = blocks.submit != nil
     attachment = (system, path, submits)
     system.mount(at: path, by: self) { [weak self, weak system] registry in
-      registry.register(.cancelRequest { self?.blocks.cancel() }, at: path)
+      registry.register(
+        .cancelRequest(isAvailable: { self?.blocks.canCancel() ?? false }) { self?.blocks.cancel() }, at: path)
       if submits {
         registry.bindDefaultAction(
           .submitElicitation(isAvailable: { self?.blocks.canSubmit() ?? false }) { invocation in
@@ -477,7 +502,7 @@ final class ElicitationCommandsMount {
     }
   }
 
-  /// Submit Answer: commits the in-place edit at `invocation` (`edit.commit`,
+  /// Send Answer: commits the in-place edit at `invocation` (`edit.commit`,
   /// when a field there has an edit in progress), and then sends the answers
   /// with the submit block.
   ///

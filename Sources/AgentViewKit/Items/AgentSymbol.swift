@@ -256,11 +256,7 @@ nonisolated enum AgentSymbol {
   /// The symbol of the menu of the session options.
   static let options = "slider.horizontal.3"
 
-  /// The symbol of a selected choice.
-  static let selected = "inset.filled.circle"
-
-  /// The symbol of a choice that the user did not make: a choice that is
-  /// not selected, and a field with no answer.
+  /// The symbol of a field of a form with no answer.
   static let notChosen = "circle"
 
   /// The hidden symbol that gives an image the size of a symbol in the font

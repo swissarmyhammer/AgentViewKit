@@ -17,7 +17,8 @@ public struct ElicitationLayoutContext {
   public let fields: [ElicitationFieldContext]
 
   /// The largest number of fields that the layout shows inline. A form with
-  /// more fields shows one tab for each field.
+  /// more fields, and with no more fields than
+  /// ``ElicitationLayout/maximumTabCount``, shows one tab for each field.
   public let tabThreshold: Int
 
   /// Makes a layout context.
@@ -31,9 +32,11 @@ public struct ElicitationLayoutContext {
   }
 
   /// Whether the layout shows one tab for each field. This is `true` when
-  /// the form has more than ``tabThreshold`` fields.
+  /// the form has more than ``tabThreshold`` fields, and no more fields than
+  /// ``ElicitationLayout/maximumTabCount``. A form with more fields shows
+  /// each field in one form, so the layout never shows more than six tabs.
   public var usesTabs: Bool {
-    fields.count > tabThreshold
+    fields.count > tabThreshold && fields.count <= ElicitationLayout.maximumTabCount
   }
 }
 
@@ -81,15 +84,24 @@ public nonisolated enum ElicitationTabMarks {
 
 /// The default layout of an elicitation form (plan.md §13.1).
 ///
-/// When the form has ``ElicitationLayoutContext/tabThreshold`` fields or
-/// fewer, the layout shows each field inline. Otherwise it shows a row of
-/// tab chips and the field of the selected tab. Each chip shows the title,
-/// the required mark, and the answered mark of its field. The selected chip
-/// sits on the shared selection surface of EditorKit.
+/// When ``ElicitationLayoutContext/usesTabs`` is `false`, the layout shows
+/// each field inline, in one form. Otherwise it shows a row of tab chips and
+/// the field of the selected tab. Each chip shows the title, the required
+/// mark, and the answered mark of its field. The selected chip sits on the
+/// shared selection surface of EditorKit.
+///
+/// The layout never shows more than ``maximumTabCount`` tabs (HIG Tab views:
+/// "Avoid providing more than six tabs in a tab view. Having more than six
+/// tabs can be overwhelming and create layout issues."). By default it shows
+/// tabs for no form: a form of six fields or fewer shows in one form, and a
+/// form with more fields shows in one form too.
 public struct ElicitationLayout: View {
-  /// The default largest number of fields that show inline. A form with
-  /// more than one field shows tabs.
-  public nonisolated static let defaultTabThreshold = 1
+  /// The largest number of tabs that the layout shows (HIG Tab views).
+  public nonisolated static let maximumTabCount = 6
+
+  /// The default largest number of fields that show inline: the largest
+  /// number of tabs, so a form shows its fields in one form by default.
+  public nonisolated static let defaultTabThreshold = maximumTabCount
 
   /// The symbol of a tab with an answer.
   static let answeredSymbol = ItemStatus.completed.systemImage
@@ -168,7 +180,8 @@ extension EnvironmentValues {
 
 extension View {
   /// Sets the largest number of fields that each elicitation form in this
-  /// view shows inline. A form with more fields shows tabs.
+  /// view shows inline. A form with more fields shows tabs, while it has no
+  /// more fields than ``ElicitationLayout/maximumTabCount``.
   ///
   /// - Parameter tabThreshold: The largest number of inline fields.
   /// - Returns: A view that gives the threshold to its subtree.

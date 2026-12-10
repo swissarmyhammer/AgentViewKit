@@ -17,30 +17,36 @@ import SwiftUI
 /// each field at its default, and validates on each change. A field whose
 /// default is not empty and not valid, for example a number above its maximum,
 /// shows its errors as soon as the form appears, and the view announces them at
-/// `.medium`, so the user learns why Submit is disabled. Another field shows
-/// its errors only after the user changes its answer, or after a call of
+/// `.medium`, so the user learns why Send Answer is disabled. A field that takes
+/// typed text (a text, a number or a date field) shows its errors only after
+/// the person leaves it (``ElicitationFieldContext/endEdit``), and not at the
+/// first typed character (HIG Text fields: "when entering an email address,
+/// it’s best to validate when people switch to another field"). Another
+/// field (a checkbox or a choice) shows its errors after the person changes
+/// its answer. Each field shows its errors after a call of
 /// ``ElicitationFooterContext/submit`` while the form is not complete. Before
 /// that, its context has the validation state
 /// ``FieldValidationState/satisfied``, so a required field with no default
-/// shows no error on a new form. When a change of an answer shows new errors,
-/// the view announces them at `.medium`. A submit attempt with a form that is
+/// shows no error on a new form. When a field shows new errors, the view
+/// announces them at `.medium`. A submit attempt with a form that is
 /// not complete sends nothing, shows the errors of each field, and announces
 /// them at `.high` (`fieldErrorText(title:validation:locale:)`). The header
-/// slot names the agent, the layout slot shows the fields, and the footer slot
-/// shows Submit, Decline, and Cancel. Submit is disabled until
+/// slot shows the question of the agent as its headline, the layout slot
+/// shows the fields, and the footer slot shows Cancel, Decline, and Send
+/// Answer. Send Answer is disabled until
 /// ``ElicitationValidator/isComplete(values:schemas:)`` is `true`.
 ///
 /// The form binds the commands of its card at the scope of the card, the
 /// item scope `agentElicitation:<id>` that the ``RequestDeck`` gives the card
-/// in an agent command scope (`elicitationCommands(card:_:)`). Submit Answer
+/// in an agent command scope (`elicitationCommands(card:_:)`). Send Answer
 /// (`agent.submitElicitation`) is available while the form is complete: it
 /// commits the in-place edit of the field that has the focus, and then sends
-/// the answers. Cancel Request (`edit.cancel`) is always available: it
-/// dismisses the request (action `cancel`). Decline Request
+/// the answers. Cancel Request (`edit.cancel`) is available on each card
+/// that shows a request: it dismisses the request (action `cancel`). Decline Request
 /// (`agent.declineElicitation`) says no (action `decline`). The buttons of the
 /// footer run the same commands, and show their keys in their tooltips. Then
 /// the keymap binds the keys to the commands: Return and Command-Return are
-/// Submit Answer, the default action of the card
+/// Send Answer, the default action of the card
 /// (`StandardRole.defaultAction`), also in a field of the card. While the form
 /// is not complete, Return goes on to the default action of an enclosing
 /// scope, or to the next binding. In a multi-line field, Shift-Return is
@@ -74,6 +80,9 @@ public struct ElicitationView: View {
   public static let formIdentifier = "elicitation-form"
   /// The accessibility identifier of the default header.
   public static let headerIdentifier = "elicitation-header"
+  /// The accessibility identifier of the headline of the default header: the
+  /// question of the agent.
+  public static let headlineIdentifier = "elicitation-headline"
   /// The start of the accessibility identifier of each field tab.
   public static let tabIdentifierPrefix = "elicitation-tab-"
   /// The accessibility identifier of the Submit button.
@@ -124,8 +133,8 @@ public struct ElicitationView: View {
 
   /// The names of the fields that show their errors before a submit attempt:
   /// each field whose default is not empty and not valid
-  /// (``fieldsWithInvalidDefault(_:)``), and each field whose answer the user
-  /// changed.
+  /// (``fieldsWithInvalidDefault(_:)``), each field of typed text that the
+  /// person left, and each other field whose answer the person changed.
   @State private var errorShowingFields: Set<String>
 
   /// Whether the user tried to submit the form while it was not complete.
@@ -218,17 +227,18 @@ public struct ElicitationView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .requestCardFocus()
     // The commands of the card at the scope of the card: Cancel Request
-    // (`edit.cancel`), Decline Request, and Submit Answer
+    // (`edit.cancel`), Decline Request, and Send Answer
     // (`agent.submitElicitation`), the default action of the card
     // (`StandardRole.defaultAction`). The keymap binds Esc, Return and
     // Command-Return to them.
     .elicitationCommands(
       card: AgentScopeKind.elicitation(request.id),
       ElicitationCommandBlocks(
-        cancel: { owner.cancelElicitation(request.id) }, canDecline: { true },
+        canCancel: { true }, cancel: { owner.cancelElicitation(request.id) }, canDecline: { true },
         decline: { owner.declineElicitation(request.id) },
         canSubmit: { ElicitationValidator.isComplete(values: values, schemas: fields) }, submit: submit))
     .accessibilityElement(children: .contain)
+    .accessibilityLabel(request.request.message)
     .accessibilityIdentifier(Self.formIdentifier)
     .accessibilityFocusTarget(Self.formIdentifier)
     .onChange(of: values) { answerFailure = nil }
@@ -287,7 +297,8 @@ public struct ElicitationView: View {
   /// - Parameter schema: The field.
   /// - Returns: The context. Its validation state is the state that the
   ///   field shows (``shownValidation(of:)``). A write to its binding is an
-  ///   edit of the user (``edit(_:to:)``).
+  ///   edit of the user (``edit(_:to:)``), and its end of an edit shows the
+  ///   errors of the field (``endEdit(of:)``).
   private func fieldContext(_ schema: ElicitationFieldSchema) -> ElicitationFieldContext {
     let name = schema.name
     let binding = Binding<JSONValue?>(
@@ -295,15 +306,31 @@ public struct ElicitationView: View {
       set: { edit(schema, to: $0) }
     )
     return ElicitationFieldContext(
-      schema: schema, value: binding, validation: shownValidation(of: schema), isSensitive: request.isSensitive)
+      schema: schema, value: binding, validation: shownValidation(of: schema), isSensitive: request.isSensitive,
+      endEdit: { endEdit(of: schema) })
+  }
+
+  /// Whether a field of `kind` shows its errors at each change of its
+  /// answer. A field that takes typed text shows them when the person leaves
+  /// it, so an answer that the person is still typing shows no error.
+  ///
+  /// - Parameter kind: The kind of the field.
+  /// - Returns: `true` for a checkbox and a choice, `false` for a text, a
+  ///   number and a date field.
+  static func showsErrorsAtEachChange(_ kind: ElicitationFieldSchema.Kind) -> Bool {
+    switch kind {
+    case .text, .number, .date: false
+    case .boolean, .singleChoice, .multiChoice: true
+    }
   }
 
   /// The validation state that a field shows.
   ///
   /// - Parameter schema: The field.
   /// - Returns: The state of the current answer when the default of the
-  ///   field is not empty and not valid, when the user changed the field, or
-  ///   when the user tried to submit the form, else
+  ///   field is not empty and not valid, when the field shows its errors
+  ///   after a change or after the person left it, or when the user tried
+  ///   to submit the form, else
   ///   ``FieldValidationState/satisfied``.
   private func shownValidation(of schema: ElicitationFieldSchema) -> FieldValidationState {
     guard submitAttempted || errorShowingFields.contains(schema.name) else { return .satisfied }
@@ -312,19 +339,40 @@ public struct ElicitationView: View {
 
   /// Keeps a new answer that the user gave to a field.
   ///
-  /// A write of the current answer changes nothing. Another answer makes the
-  /// field show its errors. When the field then shows errors that it did not
-  /// show before, the view announces them at `.medium`.
+  /// A write of the current answer changes nothing. Another answer of a
+  /// checkbox or a choice makes the field show its errors
+  /// (``showsErrorsAtEachChange(_:)``). A field of typed text shows them when
+  /// the person leaves it (``endEdit(of:)``).
   ///
   /// - Parameters:
   ///   - schema: The field.
   ///   - answer: The new answer, or `nil` for no answer.
   private func edit(_ schema: ElicitationFieldSchema, to answer: JSONValue?) {
-    let name = schema.name
-    guard values[name] != answer else { return }
+    guard values[schema.name] != answer else { return }
     let shownBefore = shownValidation(of: schema)
-    values[name] = answer
-    errorShowingFields.insert(name)
+    values[schema.name] = answer
+    guard Self.showsErrorsAtEachChange(schema.kind) else { return }
+    showErrors(of: schema, answer: answer, shownBefore: shownBefore)
+  }
+
+  /// Shows the errors of a field that the person left.
+  ///
+  /// - Parameter schema: The field.
+  private func endEdit(of schema: ElicitationFieldSchema) {
+    showErrors(of: schema, answer: values[schema.name], shownBefore: shownValidation(of: schema))
+  }
+
+  /// Makes a field show its errors. When the field then shows errors that it
+  /// did not show before, the view announces them at `.medium`.
+  ///
+  /// - Parameters:
+  ///   - schema: The field.
+  ///   - answer: The current answer of the field.
+  ///   - shownBefore: The validation state that the field showed before.
+  private func showErrors(
+    of schema: ElicitationFieldSchema, answer: JSONValue?, shownBefore: FieldValidationState
+  ) {
+    errorShowingFields.insert(schema.name)
     let shownAfter = ElicitationValidator.validate(answer, against: schema)
     guard !shownAfter.isSatisfied, shownAfter != shownBefore else { return }
     announcer.announce(Self.fieldErrorText(title: schema.title, validation: shownAfter), priority: .medium)
@@ -469,7 +517,7 @@ public struct ElicitationView: View {
 
   /// Runs the command `id` of the card at the scope of the card. When the
   /// commands of the card are not bound, or the command does not run, such
-  /// as Submit Answer of a form that is not complete, runs `fallback`.
+  /// as Send Answer of a form that is not complete, runs `fallback`.
   ///
   /// - Parameters:
   ///   - id: The command of the card.
@@ -484,12 +532,13 @@ public struct ElicitationView: View {
 
 /// The default header of an elicitation card (plan.md §13.1, §13.4).
 ///
-/// The header names the agent that asks for the input and shows the message
-/// of the pending elicitation. An elicitation over ACP comes from the agent,
-/// so the header names ``agentServer``.
+/// The headline is the message of the pending elicitation: the question of
+/// the agent (identifier ``ElicitationView/headlineIdentifier``; HIG Alerts:
+/// "Write a title that clearly and succinctly describes the situation."). The
+/// card has the message as its accessibility label.
 ///
-/// Between the headline and the message, the header shows the "who asks"
-/// line (identifier ``ElicitationView/whoAsksIdentifier``): the root label,
+/// Below the headline, the header shows the "who asks" line, which names who
+/// asks for the input (identifier ``ElicitationView/whoAsksIdentifier``): the root label,
 /// the `agentPath` and the `source` of the pending elicitation, for example
 /// "root › planner › reviewer · runCode". The text is
 /// ``whoAsks(agentPath:source:rootLabel:locale:)``, and VoiceOver reads the line as
@@ -506,8 +555,8 @@ public struct ElicitationHeader: View {
   /// The symbol of the header.
   static let symbol = AgentSymbol.question
 
-  /// The name of the server that each header shows. An elicitation over ACP
-  /// comes from the agent.
+  /// The name of the server of a request. An elicitation over ACP comes from
+  /// the agent. A URL card names it when the URL has no host.
   public static let agentServer = String(localized: "The agent", bundle: .module)
 
   /// The pending elicitation of the card.
@@ -523,20 +572,12 @@ public struct ElicitationHeader: View {
     self.request = request
   }
 
-  /// The title that names the server.
-  ///
-  /// - Parameter server: The display name of the server.
-  /// - Returns: The title.
-  public static func title(server: String) -> String {
-    String(localized: "\(server) asks for input", bundle: .module)
-  }
-
   public var body: some View {
     VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
-      Label(Self.title(server: Self.agentServer), columnSymbol: Self.symbol)
+      Label(request.request.message, columnSymbol: Self.symbol)
         .font(editorTheme.font(for: .ui, style: .headline))
+        .accessibilityIdentifier(ElicitationView.headlineIdentifier)
       ElicitationWhoAsksLine(agentPath: request.agentPath, source: request.source)
-      PlacedLabel(verbatim: request.request.message, textColor: .secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
@@ -612,12 +653,17 @@ public struct ElicitationFooterContext {
 
 /// The default footer of an elicitation form (plan.md §13.1).
 ///
-/// The footer shows Cancel, Decline, and Submit. Submit is the primary action,
+/// The footer shows Cancel, Decline, and Send Answer: three buttons for the
+/// three answers of an MCP elicitation (cancel, decline, accept). The title
+/// of the positive button says the result (HIG Alerts: "Aim for a one- or
+/// two-word title that describes the result of selecting the button."), and
+/// Cancel keeps its title (HIG Alerts: "Always use “Cancel” to title a button
+/// that cancels the alert’s action."). Send Answer is the primary action,
 /// and it is disabled until each field passes validation. It stays last in the
 /// row. In the scope of its card (``ElicitationView``), each button is the
 /// button of a command of the card (EditorKit `EditorButton(command:)`):
 /// Cancel runs Cancel Request (`edit.cancel`), Decline runs Decline Request
-/// (`agent.declineElicitation`), and Submit runs Submit Answer
+/// (`agent.declineElicitation`), and Submit runs Send Answer
 /// (`agent.submitElicitation`), the default action of the form
 /// (`StandardRole.defaultAction`). The registry gives each button its enabled
 /// state, and a tooltip with the full title of the command and its key. Out of
@@ -670,16 +716,16 @@ public struct ElicitationFooter: View {
   /// card.
   @ViewBuilder private var actionButtons: some View {
     EditorButton(
-      String(localized: "Cancel", bundle: .module), systemImage: ElicitationView.cancelSymbol,
+      ElicitationCardCommand.cancelButtonTitle, systemImage: ElicitationView.cancelSymbol,
       role: .cancel
     ) { context.cancel() }
       .accessibilityIdentifier(ElicitationView.cancelIdentifier)
     EditorButton(
-      String(localized: "Decline", bundle: .module), systemImage: ElicitationView.declineSymbol
+      ElicitationCardCommand.declineButtonTitle, systemImage: ElicitationView.declineSymbol
     ) { context.decline() }
       .accessibilityIdentifier(ElicitationView.declineIdentifier)
     EditorButton(
-      String(localized: "Submit", bundle: .module), systemImage: ElicitationView.submitSymbol, look: .action
+      ElicitationCardCommand.submitTitle, systemImage: ElicitationView.submitSymbol, look: .action
     ) { context.submit() }
       .disabled(!context.canSubmit)
       .accessibilityIdentifier(ElicitationView.submitIdentifier)
@@ -739,7 +785,8 @@ extension View {
 
   /// Replaces the footer of each elicitation form in this view.
   ///
-  /// A custom footer must offer Submit, Decline, and Cancel (plan.md §13.4).
+  /// A custom footer must offer Send Answer, Decline, and Cancel (plan.md
+  /// §13.4).
   ///
   /// - Parameter content: The function that makes the footer.
   /// - Returns: A view that gives the override to its subtree.

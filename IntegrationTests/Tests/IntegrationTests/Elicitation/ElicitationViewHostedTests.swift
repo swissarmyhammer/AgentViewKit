@@ -75,7 +75,7 @@ import Testing
   /// The kit text that Submit shows when Extras refuses the answer
   /// ``leapSecond`` of the field `when` (title `When`).
   static let leapSecondFailure =
-    "The agent cannot accept the answer for “When”: The value must be a date and time in RFC 3339 format."
+    "The agent cannot accept the answer for “When”: Enter a date and time."
 
   /// The accessibility identifier of the button of the custom text field.
   static let customTextFieldIdentifier = "custom-text-field-write"
@@ -232,8 +232,20 @@ import Testing
   /// - Parameter harness: The harness of the form.
   /// - Throws: The error of a press.
   static func submitRed(_ harness: HostedViewHarness<AnyView>) throws {
-    try harness.perform(.press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "red"))
+    try harness.perform(.pick("red"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
     try harness.perform(.press, on: ElicitationView.submitIdentifier)
+  }
+
+  /// Shows a form with the tab threshold of one, so a form with two to six
+  /// fields shows one tab for each field.
+  ///
+  /// - Parameter params: The JSON text of the params of the request.
+  /// - Returns: The mounted form.
+  /// - Throws: The error of ``mount(_:reporter:content:)``.
+  static func mountTabbed(_ params: String) async throws -> Mounted {
+    try await mount(params) { form in
+      form.elicitationLayout(tabThreshold: 1)
+    }
   }
 
   /// The identifiers of the tab elements of a harness.
@@ -267,8 +279,21 @@ import Testing
     #expect(Self.tabIdentifiers(harness).isEmpty)
   }
 
-  @Test func aThreeFieldRequestShowsOneTabForEachField() async throws {
+  /// A production change that fails this test: the default layout puts a
+  /// form of three fields behind tabs (HIG Tab views: tabs are for six
+  /// fields or fewer, and the default shows a small form in one form).
+  @Test func aThreeFieldRequestShowsEachFieldInOneFormByDefault() async throws {
     let mounted = try await Self.mount(Self.threeFieldParams)
+    defer { mounted.close() }
+
+    #expect(Self.tabIdentifiers(mounted.harness).isEmpty)
+    for name in ["agree", "color", "count"] {
+      #expect(mounted.harness.element(identifier: ElicitationFieldView.identifier(for: name)) != nil)
+    }
+  }
+
+  @Test func aThreeFieldRequestAboveTheThresholdShowsOneTabForEachField() async throws {
+    let mounted = try await Self.mountTabbed(Self.threeFieldParams)
     defer { mounted.close() }
 
     #expect(
@@ -280,7 +305,7 @@ import Testing
   }
 
   @Test func aTabPressShowsTheFieldOfTheTab() async throws {
-    let mounted = try await Self.mount(Self.threeFieldParams)
+    let mounted = try await Self.mountTabbed(Self.threeFieldParams)
     defer { mounted.close() }
     let harness = mounted.harness
 
@@ -295,7 +320,7 @@ import Testing
   }
 
   @Test func aTabShowsTheRequiredAndAnsweredMarks() async throws {
-    let mounted = try await Self.mount(Self.threeFieldParams)
+    let mounted = try await Self.mountTabbed(Self.threeFieldParams)
     defer { mounted.close() }
     let harness = mounted.harness
 
@@ -334,13 +359,23 @@ import Testing
 
   // MARK: - Header
 
-  @Test func theDefaultHeaderNamesTheAgentAndShowsTheMessage() async throws {
+  /// A production change that fails this test: the headline of the card is
+  /// a fixed title, such as "The agent asks for input", and not the
+  /// question of the agent.
+  @Test func theHeadlineIsTheQuestionOfTheAgent() async throws {
     let mounted = try await Self.mount(Self.oneFieldParams)
     defer { mounted.close() }
 
-    let labels = mounted.harness.accessibilityElements().compactMap(\.label)
-    #expect(labels.contains { $0.contains(ElicitationHeader.title(server: ElicitationHeader.agentServer)) })
-    #expect(labels.contains(Self.message))
+    #expect(mounted.harness.element(identifier: ElicitationView.headlineIdentifier)?.label == Self.message)
+  }
+
+  /// A production change that fails this test: the form has no
+  /// accessibility label, or a label that is not the question of the agent.
+  @Test func theFormHasTheQuestionAsItsAccessibilityLabel() async throws {
+    let mounted = try await Self.mount(Self.oneFieldParams)
+    defer { mounted.close() }
+
+    #expect(mounted.harness.element(identifier: ElicitationView.formIdentifier)?.label == Self.message)
   }
 
   @Test func aCustomHeaderGetsThePendingElicitation() async throws {
@@ -367,8 +402,7 @@ import Testing
     let before = try #require(harness.element(identifier: ElicitationView.submitIdentifier))
     #expect(!before.isEnabled)
 
-    try harness.perform(
-      .press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "blue"))
+    try harness.perform(.pick("blue"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
 
     let after = try #require(harness.element(identifier: ElicitationView.submitIdentifier))
     #expect(after.isEnabled)
@@ -377,13 +411,12 @@ import Testing
   // MARK: - Actions
 
   @Test func submitSendsTheValuesOfTheFormAsTheACPContent() async throws {
-    let mounted = try await Self.mount(Self.threeFieldParams)
+    let mounted = try await Self.mountTabbed(Self.threeFieldParams)
     defer { mounted.close() }
     let harness = mounted.harness
 
     try harness.perform(.press, on: ElicitationView.tabIdentifier(for: "color"))
-    try harness.perform(
-      .press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "red"))
+    try harness.perform(.pick("red"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
     try harness.perform(.press, on: ElicitationView.submitIdentifier)
     let result = try await mounted.result()
 
@@ -431,7 +464,7 @@ import Testing
     let harness = mounted.harness
 
     try harness.perform(.press, on: Self.customTextFieldIdentifier)
-    try harness.perform(.press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "red"))
+    try harness.perform(.pick("red"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
 
     let submit = try #require(harness.element(identifier: ElicitationView.submitIdentifier))
     #expect(!submit.isEnabled)
@@ -505,7 +538,7 @@ import Testing
     #expect(mounted.session.model.pendingElicitations.count == 1)
     #expect(
       harness.element(identifier: ElicitationView.failureIdentifier)?.label
-        == "The agent cannot accept the answer for “Files”: This field is necessary.")
+        == "The agent cannot accept the answer for “Files”: Required")
   }
 
   @Test func aChangeOfTheAnswersRemovesTheFailure() async throws {
@@ -515,7 +548,7 @@ import Testing
     try Self.submitRed(harness)
     #expect(harness.element(identifier: ElicitationView.failureIdentifier) != nil)
 
-    try harness.perform(.press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "blue"))
+    try harness.perform(.pick("blue"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
 
     #expect(harness.element(identifier: ElicitationView.failureIdentifier) == nil)
   }
@@ -569,8 +602,7 @@ import Testing
     #expect(harness.element(identifier: ElicitationView.cancelIdentifier) == nil)
     #expect(harness.element(identifier: Self.customFooterStateIdentifier)?.label == "Waiting")
 
-    try harness.perform(
-      .press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "blue"))
+    try harness.perform(.pick("blue"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
     #expect(harness.element(identifier: Self.customFooterStateIdentifier)?.label == "Ready")
 
     try harness.perform(.press, on: Self.customFooterIdentifier)

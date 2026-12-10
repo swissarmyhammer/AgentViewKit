@@ -73,16 +73,6 @@ import Testing
     try FontRoleExpectations.expectEditor(in: field, drawsIn: .ui)
   }
 
-  /// The readout beside the slider of a bounded field is EditorKit's
-  /// `NumberText`, which draws in the `ui` role.
-  @Test func theReadoutOfAnElicitationSliderDrawsInTheUIRole() throws {
-    let schema = ElicitationTestFields.field(.number(integer: true, minimum: 0, maximum: 10))
-    let field = ElicitationNumberField(
-      context: ElicitationFieldContext(schema: schema, value: .constant(.number(3))))
-    try FontRoleExpectations.expectText(
-      of: field, identifier: ElicitationNumberField.readoutIdentifier(for: schema.name), drawsIn: .ui)
-  }
-
   /// The input of a date field is EditorKit's `DateField`, which draws in the
   /// `ui` role.
   @Test func theInputOfAnElicitationDateFieldDrawsInTheUIRole() throws {

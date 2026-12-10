@@ -9,9 +9,10 @@ import Testing
 /// its fields.
 ///
 /// A field whose default is not empty and not valid shows its errors at once.
-/// Another field shows its errors only after the user changes its answer, or
-/// after a submit attempt with a form that is not complete. Each error that
-/// appears is announced.
+/// A field of typed text shows its errors only after the person leaves it,
+/// and not while the person types. A choice shows its errors after a change
+/// of its answer. Each field shows its errors after a submit attempt with a
+/// form that is not complete. Each error that appears is announced.
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationFieldErrorsHostedTests {
   /// The JSON text of a property schema of a one-line text field.
   static let nameProperty = #"{"type": "string", "title": "Name", "maxLength": 40}"#
@@ -22,14 +23,28 @@ import Testing
     #"{"type": "integer", "title": "Count", "minimum": 1, "maximum": 9, "default": 12}"#
 
   /// The message of a required field with no answer.
-  static let requiredMessage = "This field is necessary."
+  static let requiredMessage = "Required"
 
   /// The message of a number above the maximum of ``invalidCountProperty``.
-  static let aboveMaximumMessage = "The value must be 9 or less."
+  static let aboveMaximumMessage = "Enter 9 or less."
 
   /// The accessibility identifier of the button of the custom footer, which
   /// calls the submit function of the footer context in each state.
   static let attemptIdentifier = "custom-footer-attempt"
+
+  /// The JSON text of a property schema of an email field.
+  static let emailProperty = #"{"type": "string", "title": "Email", "format": "email"}"#
+
+  /// The message of an email field whose text is no email address.
+  static let emailMessage = "Enter an email address, like name@example.com."
+
+  /// The params of a request with the one optional email field `email`.
+  static var emailParams: String {
+    ElicitationViewHostedTests.makeFormParams(properties: ["email": emailProperty])
+  }
+
+  /// The accessibility identifier of the input of the email field.
+  static var emailControl: String { ElicitationFieldView.controlIdentifier(for: "email") }
 
   /// The params of a request with the one required text field `name`.
   static var requiredNameParams: String {
@@ -173,36 +188,68 @@ import Testing
 
   // MARK: - Edit
 
-  @Test func anEditThatClearsARequiredFieldShowsItsError() async throws {
-    let mounted = try await Self.mount(Self.requiredNameParams, announcer: RecordingAnnouncer())
+  /// A production change that fails this test: a field of typed text shows
+  /// its error at the first typed character.
+  @Test func aFieldShowsNoErrorWhileThePersonTypes() async throws {
+    let announcer = RecordingAnnouncer()
+    let mounted = try await Self.mount(Self.emailParams, announcer: announcer)
     defer { mounted.close() }
     let harness = mounted.harness
 
-    try Self.typeAndClear("A", in: harness)
+    try SingleLineFieldChecks.type("a", intoFieldWith: Self.emailControl, in: harness)
 
-    #expect(Self.errors(of: "name", in: harness)?.label?.contains(Self.requiredMessage) == true)
+    #expect(Self.errors(of: "email", in: harness) == nil)
+    #expect(announcer.announcements.isEmpty)
   }
 
-  @Test func theErrorThatAnEditShowsIsAnnounced() async throws {
+  /// A production change that fails this test: a field of typed text shows
+  /// no error after the person leaves it.
+  @Test func aFieldThatThePersonLeavesShowsItsError() async throws {
+    let mounted = try await Self.mount(Self.emailParams, announcer: RecordingAnnouncer())
+    defer { mounted.close() }
+    let harness = mounted.harness
+
+    try SingleLineFieldChecks.typeAndLeaveByFocusLoss("a", intoFieldWith: Self.emailControl, in: harness)
+
+    #expect(Self.errors(of: "email", in: harness)?.label?.contains(Self.emailMessage) == true)
+  }
+
+  @Test func theErrorThatALeaveShowsIsAnnounced() async throws {
     let announcer = RecordingAnnouncer()
-    let mounted = try await Self.mount(Self.requiredNameParams, announcer: announcer)
+    let mounted = try await Self.mount(Self.emailParams, announcer: announcer)
     defer { mounted.close() }
 
-    try Self.typeAndClear("A", in: mounted.harness)
+    try SingleLineFieldChecks.typeAndLeaveByFocusLoss("a", intoFieldWith: Self.emailControl, in: mounted.harness)
 
     #expect(
       announcer.announcements == [
-        RecordingAnnouncer.Announcement(message: "“Name”: \(Self.requiredMessage)", priority: .medium)
+        RecordingAnnouncer.Announcement(message: "“Email”: \(Self.emailMessage)", priority: .medium)
       ])
   }
 
-  @Test func anEditOfOneFieldShowsNoErrorUnderAnotherField() async throws {
+  /// A production change that fails this test: a choice waits for a leave,
+  /// so a change of its answer shows no error.
+  @Test func aChangeOfAChoiceShowsItsErrorAtOnce() async throws {
+    let property = #"{"type": "array", "title": "Tags", "minItems": 2, "items": {"type": "string", "enum": ["a", "b"]}}"#
+    let params = ElicitationViewHostedTests.makeFormParams(properties: ["tags": property])
+    let mounted = try await Self.mount(params, announcer: RecordingAnnouncer())
+    defer { mounted.close() }
+    let harness = mounted.harness
+
+    try harness.perform(.press, on: ElicitationFieldView.choiceIdentifier(for: "tags", value: "a"))
+
+    #expect(Self.errors(of: "tags", in: harness) != nil)
+  }
+
+  @Test func aLeaveOfOneFieldShowsNoErrorUnderAnotherField() async throws {
     let mounted = try await Self.mountWithAttemptFooter(
       Self.requiredNameAndColorParams, announcer: RecordingAnnouncer())
     defer { mounted.close() }
     let harness = mounted.harness
 
     try Self.typeAndClear("A", in: harness)
+    try #require(harness.window.makeFirstResponder(nil))
+    harness.render()
 
     #expect(Self.errors(of: "name", in: harness) != nil)
     #expect(Self.errors(of: "color", in: harness) == nil)

@@ -70,13 +70,14 @@ enum ScrollingSample: CaseIterable, CustomTestStringConvertible {
         .environment(\.promptText, .constant(AttributedString())))
   }
 
-  /// A form of each kind of field, which shows a tab for each field.
+  /// A form of each kind of field with the tab threshold of one, which
+  /// shows a tab for each field.
   @MainActor private static var elicitationTabsView: AnyView {
     let fields = PreviewFixtures.ElicitationFields.all.map {
       PreviewFixtures.fieldContext($0, answers: .constant([:]))
     }
     return AnyView(
       ElicitationLayout(
-        context: ElicitationLayoutContext(fields: fields, tabThreshold: ElicitationLayout.defaultTabThreshold)))
+        context: ElicitationLayoutContext(fields: fields, tabThreshold: 1)))
   }
 }

@@ -92,29 +92,53 @@ import Testing
     #expect(box.value == .number(Self.maximum))
   }
 
-  /// The bounds of the number field of
-  /// ``theSliderOfAFieldWithARangeShowsNoSystemFocusEffect()``.
-  static let sliderRange = 0.0...10.0
-
-  /// A production change that fails this test: the slider of a number field
-  /// with a range is a system `Slider` in place of the EditorKit
-  /// `SliderField`, so AppKit draws the system focus ring of the slider and
-  /// not the one focus ring of EditorKit.
-  @Test func theSliderOfAFieldWithARangeShowsNoSystemFocusEffect() {
-    let field = ElicitationNumberField(
-      context: Self.context(
-        .number(integer: false, minimum: Self.sliderRange.lowerBound, maximum: Self.sliderRange.upperBound)))
-
-    let hosting = StyleViewHost.host(field, size: ControlProbe.hostSize)
-
-    #expect(SystemFocusEffects.census(under: hosting).isEmpty)
+  /// A number field with a minimum and a maximum.
+  ///
+  /// - Parameter box: The answer of the field.
+  /// - Returns: The field.
+  static func boundedField(box: AnswerBox = AnswerBox()) -> ElicitationNumberField {
+    ElicitationNumberField(context: context(.number(integer: true, minimum: minimum, maximum: maximum), box: box))
   }
 
-  /// A production change that fails this test: the switch of a boolean
+  /// The minimum of the number field of ``boundedField(box:)``.
+  static let minimum = 1.0
+
+  /// A production change that fails this test: a number field with a
+  /// minimum and a maximum shows a slider in place of the EditorKit
+  /// `StepperField`, so the exact number cannot be typed (HIG Steppers).
+  @Test func theNumberFieldWithARangeShowsAStepperField() async {
+    let role = await ControlProbe.read(Self.increaseIdentifier, in: Self.boundedField(), accessibilityRole(of:))
+
+    #expect(role == NSAccessibility.Role.button.rawValue)
+  }
+
+  /// A production change that fails this test: the up button of a number
+  /// field with a range does not step from the minimum, or writes no answer.
+  @Test func aStepUpOfABoundedFieldWithNoAnswerGoesOneAboveTheMinimum() async {
+    let box = AnswerBox()
+
+    _ = await ControlProbe.read(Self.increaseIdentifier, in: Self.boundedField(box: box)) {
+      try? performAccessibilityPress(on: $0)
+    }
+
+    #expect(box.value == .number(Self.minimum + 1))
+  }
+
+  /// A production change that fails this test: a boolean field shows a
+  /// switch in place of a checkbox (HIG Toggles, macOS: "To present a single
+  /// setting that can be on or off, prefer a checkbox.").
+  @Test func theBooleanFieldIsACheckbox() async {
+    let field = ElicitationToggleField(context: Self.context(.boolean))
+
+    let role = await ControlProbe.read(Self.controlIdentifier, in: field, accessibilityRole(of:))
+
+    #expect(role == NSAccessibility.Role.checkBox.rawValue)
+  }
+
+  /// A production change that fails this test: the checkbox of a boolean
   /// field has no accessibility label, or a label that is not the title of
-  /// the field. The hidden label of the switch must not hide its
-  /// accessibility label.
-  @Test func theSwitchOfABooleanFieldHasTheTitleOfTheFieldAsItsLabel() async {
+  /// the field.
+  @Test func theCheckboxOfABooleanFieldHasTheTitleOfTheFieldAsItsLabel() async {
     let field = ElicitationToggleField(context: Self.context(.boolean))
 
     let label = await ControlProbe.read(Self.controlIdentifier, in: field, accessibilityLabel(of:))
@@ -135,19 +159,48 @@ import Testing
     #expect(frames.themed.width > frames.plain.width)
   }
 
-  /// A production change that fails this test: the radio button of a
-  /// choice of a single-choice field is a plain system `Button` in place of
-  /// the EditorKit `EditorPlainButton`, so its title does not take the
-  /// caption style of the button tokens of the theme.
-  @Test func theRadioButtonOfAChoiceTakesTheCaptionStyleOfTheButtonTokens() async throws {
-    let field = ElicitationSingleChoiceField(
-      context: Self.context(.singleChoice(ElicitationTestFields.choices(ElicitationTestFields.defaultChoiceValues))))
-    let choice = ElicitationFieldView.choiceIdentifier(
-      for: Self.name, value: ElicitationTestFields.defaultChoiceValues[0])
+  /// A radio group field over ``ElicitationTestFields/defaultChoiceValues``
+  /// that reads and writes `box`.
+  ///
+  /// - Parameter box: The answer of the field.
+  /// - Returns: The field.
+  static func radioField(box: AnswerBox = AnswerBox()) -> ElicitationSingleChoiceField {
+    ElicitationSingleChoiceField(
+      context: context(.singleChoice(ElicitationTestFields.choices(ElicitationTestFields.defaultChoiceValues)), box: box))
+  }
 
-    let frames = try #require(await ControlProbe.framesWithLargeButtonCaptions(of: choice, in: field))
+  /// The accessibility identifier of the radio group of the radio field.
+  static var radioGroupIdentifier: String { ElicitationSingleChoiceField.radioGroupIdentifier(for: name) }
 
-    #expect(frames.themed.width > frames.plain.width)
+  /// A production change that fails this test: the choices of a
+  /// single-choice field are plain buttons, so VoiceOver reads no radio
+  /// group.
+  @Test func theChoicesOfASingleChoiceFieldAreARadioGroup() async {
+    let role = await ControlProbe.read(Self.radioGroupIdentifier, in: Self.radioField(), accessibilityRole(of:))
+
+    #expect(role == NSAccessibility.Role.radioGroup.rawValue)
+  }
+
+  /// A production change that fails this test: the action of a choice of
+  /// the radio group does not write the value of the choice.
+  @Test func theActionOfARadioChoiceWritesItsValue() async {
+    let box = AnswerBox()
+    let choice = ElicitationTestFields.defaultChoiceValues[1]
+
+    _ = await ControlProbe.read(Self.radioGroupIdentifier, in: Self.radioField(box: box)) {
+      performAccessibilityCustomAction(named: choice, on: $0)
+    }
+
+    #expect(box.value == .string(choice))
+  }
+
+  /// A production change that fails this test: a choice with no description
+  /// gets its title as its tooltip (HIG Offering help: "In general, avoid
+  /// repeating a control’s name in its tooltip.").
+  @Test func aChoiceWithNoDescriptionHasNoTooltip() {
+    let choice = ElicitationFieldSchema.Choice(const: "c0", title: "Choice 0")
+
+    #expect(ElicitationMultiChoiceField.tooltip(of: choice).isEmpty)
   }
 
   /// A menu field over ``menuChoiceValues`` that reads and writes `box`.

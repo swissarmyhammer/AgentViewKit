@@ -17,7 +17,7 @@ import Testing
 /// With no session, the connection deck (``RequestDeck/init(connection:)``)
 /// shows the sign-in form of `auth/login`. In the connection scope, the card
 /// of the form has its own scope, so Esc is Cancel (`edit.cancel`) of the
-/// card and Return is Submit Answer (`agent.submitElicitation`) of the
+/// card and Return is Send Answer (`agent.submitElicitation`) of the
 /// complete form. In the agent command scope of a session, the connection
 /// scope adds no scope.
 ///

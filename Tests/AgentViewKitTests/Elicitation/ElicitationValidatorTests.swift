@@ -25,7 +25,7 @@ import Testing
     let state = ElicitationValidator.validate(value, against: Fields.field(Fields.text(), required: true))
 
     #expect(!state.isSatisfied)
-    #expect(state.errors == ["This field is necessary."])
+    #expect(state.errors == ["Required"])
   }
 
   @Test(arguments: [nil, JSONValue.null, .string(""), .array([])])
@@ -51,7 +51,7 @@ import Testing
   @Test func aTextFieldRejectsAValueThatIsNotAString() {
     let state = ElicitationValidator.validate(.number(1), against: Fields.field(Fields.text()))
 
-    #expect(state.errors == ["The value must be text."])
+    #expect(state.errors == ["Enter text."])
   }
 
   @Test func minLengthIsApplied() {
@@ -61,7 +61,7 @@ import Testing
     #expect(passes(.string("abc"), schema))
     #expect(
       ElicitationValidator.validate(.string("ab"), against: schema).errors
-        == ["The text must have 3 or more characters."])
+        == ["Enter at least 3 characters."])
   }
 
   @Test func maxLengthIsApplied() {
@@ -71,7 +71,7 @@ import Testing
     #expect(!passes(.string("abcd"), schema))
     #expect(
       ElicitationValidator.validate(.string("abcd"), against: schema).errors
-        == ["The text must have 3 or fewer characters."])
+        == ["Enter up to 3 characters."])
   }
 
   @Test func aPrecomposedLetterIsOneCodePoint() {
@@ -84,7 +84,7 @@ import Testing
     let state = ElicitationValidator.validate(
       .string("e\u{301}"), against: Fields.field(Fields.text(maxLength: 1)))
 
-    #expect(state.errors == ["The text must have 1 or fewer characters."])
+    #expect(state.errors == ["Enter up to 1 characters."])
   }
 
   @Test func anEmojiIsOneCodePoint() {
@@ -99,7 +99,7 @@ import Testing
     #expect(passes(flag, Fields.field(Fields.text(minLength: 2))))
     #expect(
       ElicitationValidator.validate(flag, against: Fields.field(Fields.text(maxLength: 1))).errors
-        == ["The text must have 1 or fewer characters."])
+        == ["Enter up to 1 characters."])
   }
 
   @Test func aPatternIsASearchInTheText() {
@@ -110,7 +110,7 @@ import Testing
     #expect(passes(.string("1abc"), schema))
     #expect(
       ElicitationValidator.validate(.string("123"), against: schema).errors
-        == ["The text does not match the necessary pattern."])
+        == ["Enter text in the format that this field asks for."])
   }
 
   @Test func aPatternMatchesAPartOfTheText() {
@@ -129,14 +129,14 @@ import Testing
     let state = ElicitationValidator.validate(
       .string("\u{663}"), against: Fields.field(Fields.text(pattern: #"^\d$"#)))
 
-    #expect(state.errors == ["The text does not match the necessary pattern."])
+    #expect(state.errors == ["Enter text in the format that this field asks for."])
   }
 
   @Test func aPatternThatDoesNotCompileFailsTheField() {
     let state = ElicitationValidator.validate(
       .string("abc"), against: Fields.field(Fields.text(pattern: "[a-")))
 
-    #expect(state.errors == ["The pattern of this field is not correct."])
+    #expect(state.errors == ["The agent gave this field a format that can’t be checked."])
   }
 
   @Test(arguments: [
@@ -155,7 +155,7 @@ import Testing
     if !isValid {
       #expect(
         ElicitationValidator.validate(.string(value), against: schema).errors
-          == ["The value must be an email address."])
+          == ["Enter an email address, like name@example.com."])
     }
   }
 
@@ -173,7 +173,7 @@ import Testing
     if !isValid {
       #expect(
         ElicitationValidator.validate(.string(value), against: schema).errors
-          == ["The value must be a URI."])
+          == ["Enter a web address, like https://example.com."])
     }
   }
 
@@ -189,9 +189,9 @@ import Testing
 
     #expect(
       state.errors == [
-        "The text must have 2 or more characters.",
-        "The text does not match the necessary pattern.",
-        "The value must be an email address.",
+        "Enter at least 2 characters.",
+        "Enter text in the format that this field asks for.",
+        "Enter an email address, like name@example.com.",
       ])
   }
 
@@ -216,7 +216,7 @@ import Testing
     if !isValid {
       #expect(
         ElicitationValidator.validate(.string(value), against: schema).errors
-          == ["The value must be a date in the format YYYY-MM-DD."])
+          == ["Enter a date."])
     }
   }
 
@@ -242,14 +242,14 @@ import Testing
     if !isValid {
       #expect(
         ElicitationValidator.validate(.string(value), against: schema).errors
-          == ["The value must be a date and time in RFC 3339 format."])
+          == ["Enter a date and time."])
     }
   }
 
   @Test func aDateFieldRejectsAValueThatIsNotAString() {
     #expect(
       ElicitationValidator.validate(.number(1), against: Fields.field(.date(dateTime: false))).errors
-        == ["The value must be text."])
+        == ["Enter text."])
   }
 
   // MARK: - Number
@@ -261,7 +261,7 @@ import Testing
     #expect(!passes(.number(1.4), schema))
     #expect(
       ElicitationValidator.validate(.number(1), against: schema).errors
-        == ["The value must be 1.5 or more."])
+        == ["Enter 1.5 or more."])
   }
 
   @Test func maximumIsApplied() {
@@ -271,7 +271,7 @@ import Testing
     #expect(!passes(.number(10.5), schema))
     #expect(
       ElicitationValidator.validate(.number(11), against: schema).errors
-        == ["The value must be 10 or less."])
+        == ["Enter 10 or less."])
   }
 
   @Test func anIntegerFieldRejectsAFraction() {
@@ -280,7 +280,7 @@ import Testing
     #expect(passes(.number(3), schema))
     #expect(
       ElicitationValidator.validate(.number(3.5), against: schema).errors
-        == ["The value must be a whole number."])
+        == ["Enter a whole number."])
   }
 
   @Test func aNumberFieldRejectsAValueThatIsNotANumber() {
@@ -288,7 +288,7 @@ import Testing
 
     #expect(
       ElicitationValidator.validate(.string("3"), against: schema).errors
-        == ["The value must be a number."])
+        == ["Enter a number."])
     #expect(!passes(.number(.nan), schema))
   }
 
@@ -298,7 +298,7 @@ import Testing
     #expect(passes(.bool(true), Fields.field(.boolean)))
     #expect(
       ElicitationValidator.validate(.string("true"), against: Fields.field(.boolean)).errors
-        == ["The value must be true or false."])
+        == ["Select or deselect the checkbox."])
   }
 
   // MARK: - Single choice
@@ -309,10 +309,10 @@ import Testing
     #expect(passes(.string("a"), schema))
     #expect(
       ElicitationValidator.validate(.string("A"), against: schema).errors
-        == ["The value must be one of the choices."])
+        == ["Select one of the options."])
     #expect(
       ElicitationValidator.validate(.bool(true), against: schema).errors
-        == ["The value must be one of the choices."])
+        == ["Select one of the options."])
   }
 
   // MARK: - Multi choice
@@ -340,16 +340,16 @@ import Testing
 
     #expect(
       ElicitationValidator.validate(.array([.string("a"), .string("z")]), against: schema).errors
-        == ["Each item must be one of the choices."])
+        == ["Select only the options shown."])
     #expect(
       ElicitationValidator.validate(.array([.number(1)]), against: schema).errors
-        == ["Each item must be one of the choices."])
+        == ["Select only the options shown."])
   }
 
   @Test func aMultiChoiceRejectsAValueThatIsNotAList() {
     #expect(
       ElicitationValidator.validate(.string("a"), against: Fields.field(Fields.multiChoice())).errors
-        == ["The value must be a list of choices."])
+        == ["Select one or more options."])
   }
 
   // MARK: - Completeness

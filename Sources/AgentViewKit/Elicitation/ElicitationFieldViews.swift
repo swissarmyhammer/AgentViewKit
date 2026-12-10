@@ -103,14 +103,20 @@ public struct ElicitationFieldView: View {
 /// The parts that each default field view shows around its control: the
 /// title, the required mark, the description, and the validation messages.
 ///
+/// A control that shows the title of the field itself, such as the checkbox
+/// of a boolean field, gets a chrome with no title (`showsTitle: false`), so
+/// the title shows one time. The control then shows the required mark
+/// (``ElicitationRequiredMark``) beside its title.
+///
 /// The chrome is one accessibility container with the identifier of the
 /// field.
 struct ElicitationFieldChrome<Control: View>: View {
-  /// The text that VoiceOver reads for the required mark.
-  static var requiredLabel: String { String(localized: "Required", bundle: .module) }
-
   /// The context of the field.
   let context: ElicitationFieldContext
+
+  /// Whether the chrome shows the title of the field and its required mark
+  /// above the control.
+  let showsTitle: Bool
 
   /// The control of the field.
   let control: Control
@@ -123,22 +129,23 @@ struct ElicitationFieldChrome<Control: View>: View {
   ///
   /// - Parameters:
   ///   - context: The context of the field.
+  ///   - showsTitle: Whether the chrome shows the title above the control.
+  ///     `false` for a control that shows the title itself.
   ///   - control: The control of the field.
-  init(context: ElicitationFieldContext, @ViewBuilder control: () -> Control) {
+  init(context: ElicitationFieldContext, showsTitle: Bool = true, @ViewBuilder control: () -> Control) {
     self.context = context
+    self.showsTitle = showsTitle
     self.control = control()
   }
 
   var body: some View {
     let schema = context.schema
     VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
-      HStack(spacing: editorStyle.spacing.xs) {
-        Text(schema.title)
-          .font(editorTheme.font(for: .ui, style: .headline))
-        if schema.required {
-          Text(verbatim: "*")
-            .foregroundStyle(editorTheme.severityError)
-            .accessibilityLabel(Self.requiredLabel)
+      if showsTitle {
+        HStack(spacing: editorStyle.spacing.xs) {
+          Text(schema.title)
+            .font(editorTheme.font(for: .ui, style: .headline))
+          ElicitationRequiredMark(isRequired: schema.required)
         }
       }
       if let description = schema.description {
@@ -162,6 +169,26 @@ struct ElicitationFieldChrome<Control: View>: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(context.identifier)
+  }
+}
+
+/// The mark of a field that must have an answer: a red asterisk, which
+/// VoiceOver reads as "Required". A field that can stay empty shows no mark.
+struct ElicitationRequiredMark: View {
+  /// The text that VoiceOver reads for the mark.
+  static var label: String { String(localized: "Required", bundle: .module) }
+
+  /// Whether the field must have an answer.
+  let isRequired: Bool
+
+  @Environment(\.editorTheme) private var editorTheme
+
+  var body: some View {
+    if isRequired {
+      Text(verbatim: "*")
+        .foregroundStyle(editorTheme.severityError)
+        .accessibilityLabel(Self.label)
+    }
   }
 }
 
@@ -345,28 +372,24 @@ public struct ElicitationTextField: View {
     }
   }
 
-  /// The commit callback of the multi-line input. EditorKit opens an in-place
-  /// edit only for an editor with a commit callback, so the callback gives
-  /// the input Commit Edit and Cancel Edit (D255 (c)). The callback presses
-  /// no action of the form: Commit Edit keeps the edit, and each edit already
-  /// writes the answer to the binding. Submit Answer of the card sends the
-  /// form (^jsjt7y8).
-  ///
-  /// - Parameter commit: The end of the edit, which keeps the answer.
-  static func keepsMultiLineCommit(_ commit: EditorCommit) {}
-
   /// The EditorKit input for `model`. The text view of the input carries
   /// the control identifier of the field, and the title of the field as its
   /// accessibility label. Both inputs edit in place (TestudoApp decision
   /// D255 (c)). Commit Edit keeps the edit and presses no action of the
   /// form. Esc (Cancel Edit) puts back the answer that the field had when it
   /// got the focus, and leaves the input; a focus loss keeps the answer. In
-  /// an ``ElicitationView``, Return and Command-Return are Submit Answer of
+  /// an ``ElicitationView``, Return and Command-Return are Send Answer of
   /// the card, through the keymap of the card. Shift-Return is Insert New
   /// Line in the multi-line input.
   ///
+  /// Each commit that ends the edit, such as a focus loss, tells the form
+  /// that the person left the field (``ElicitationFieldContext/endsEdit(on:)``),
+  /// so the field then shows its errors. The commit presses no action of the
+  /// form: each edit already writes the answer to the binding, and Submit
+  /// Answer of the card sends the form (^jsjt7y8).
+  ///
   /// The multi-line input is a bare `EditorView`, which opens an in-place
-  /// edit only with a commit callback (``keepsMultiLineCommit(_:)``). Its
+  /// edit only with a commit callback. Its
   /// text view is no focus target of the scope of the card
   /// (`.editorTakesScopeFocus(false)`), so a landing on the card, such as a
   /// jump, gives the keyboard focus to the card and not to the input.
@@ -377,7 +400,7 @@ public struct ElicitationTextField: View {
   private func input(model: EditorModel) -> some View {
     if Self.isMultiLine(context.schema.kind) {
       EditorView(model: model)
-        .onEditorCommit(Self.keepsMultiLineCommit)
+        .onEditorCommit(context.endsEdit(on:))
         .editorTakesScopeFocus(false)
         .editorSizingMode(.intrinsic)
         .editorWrapMode(.viewportWidth)
@@ -389,6 +412,7 @@ public struct ElicitationTextField: View {
         .frame(minHeight: Self.multiLineMinimumHeight * fontScale)
     } else {
       SingleLineField(model: model, id: context.identifier)
+        .onEditorCommit(context.endsEdit(on:))
         .editorSizingMode(.intrinsic)
         .editorTextAccessibilityIdentifier(context.controlIdentifier)
         .editorTextAccessibilityLabel(context.schema.title)
@@ -400,9 +424,12 @@ public struct ElicitationTextField: View {
 
 /// The default view of a number field (plan.md §13.1).
 ///
-/// The view shows EditorKit's `SliderField` when the field has a minimum
-/// below its maximum. Otherwise it shows EditorKit's `StepperField`: a
-/// number input with an up and a down button beside it. An integer field
+/// The view shows EditorKit's `StepperField`: a number input with an up and
+/// a down button beside it, also for a field with a minimum and a maximum, so
+/// a person can type the exact number (HIG Steppers: "people appreciate the
+/// option to use a field to enter specific values, especially when the values
+/// they use can vary widely."). While the input has the focus, Up Arrow and
+/// Down Arrow are Increment and Decrement of the stepper. An integer field
 /// moves in steps of one and writes whole numbers. A step stays in the
 /// bounds of the schema, but a typed number past a bound stays as typed, so
 /// the validator shows the error of the bound.
@@ -426,21 +453,9 @@ public struct ElicitationTextField: View {
 /// number. In an ``ElicitationView``, Return and Command-Return are Submit
 /// Answer of the card, which is available at once when the typed number
 /// completes the form, as in a one-line text field.
-///
-/// The readout beside the slider is EditorKit's `NumberText`, in the same
-/// role and locale.
 public struct ElicitationNumberField: View {
   /// The step of the stepper.
   public static let step: Double = 1
-
-  /// The accessibility identifier of the readout beside the slider of the
-  /// field named `name`.
-  ///
-  /// - Parameter name: The property name of the field.
-  /// - Returns: `elicitation-field-<name>-readout`.
-  static func readoutIdentifier(for name: String) -> String {
-    ElicitationFieldView.identifier(for: name) + "-readout"
-  }
 
   /// The largest width of the stepper field, in points at the default theme
   /// font.
@@ -449,7 +464,6 @@ public struct ElicitationNumberField: View {
   /// The context of the field.
   let context: ElicitationFieldContext
 
-  @Environment(\.editorStyle) private var editorStyle
   @Environment(\.locale) private var locale
   @ThemeFontScale(.ui) private var fontScale
 
@@ -490,23 +504,12 @@ public struct ElicitationNumberField: View {
     }
   }
 
-  /// The slider or the stepper.
+  /// The stepper field.
   @ViewBuilder
   private var control: some View {
     if case .number(let integer, let minimum, let maximum) = context.schema.kind {
-      let number = numberBinding(integer: integer, minimum: minimum)
-      if let minimum, let maximum, minimum < maximum {
-        HStack(spacing: editorStyle.spacing.s) {
-          slider(number, range: minimum...maximum, integer: integer)
-            .accessibilityIdentifier(context.controlIdentifier)
-          NumberText(number.wrappedValue)
-            .monospacedDigit()
-            .accessibilityIdentifier(Self.readoutIdentifier(for: context.schema.name))
-        }
-      } else {
-        stepperField(number, integer: integer, minimum: minimum, maximum: maximum)
-          .frame(maxWidth: Self.numberInputMaximumWidth * fontScale)
-      }
+      stepperField(numberBinding(integer: integer, minimum: minimum), integer: integer, minimum: minimum, maximum: maximum)
+        .frame(maxWidth: Self.numberInputMaximumWidth * fontScale)
     }
   }
 
@@ -675,12 +678,14 @@ public struct ElicitationNumberField: View {
 
   /// `field` with the slots of a kit one-line input, in the edge of a kit
   /// text input. A commit finishes the edit and presses no action of the
-  /// form.
+  /// form; a commit that ends the edit shows the errors of the field
+  /// (``ElicitationFieldContext/endsEdit(on:)``).
   ///
   /// - Parameter field: EditorKit's `StepperField` of the field.
   /// - Returns: The stepper field.
   private func stepperField<Value>(_ field: StepperField<Value>) -> some View {
     field
+      .onEditorCommit(context.endsEdit(on:))
       .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title)
       .agentTextInputEdge()
   }
@@ -696,23 +701,6 @@ public struct ElicitationNumberField: View {
       return whole
     }
     return rounded < 0 ? .min : .max
-  }
-
-  /// EditorKit's `SliderField` over `range`, with its title hidden: the
-  /// chrome of the field shows the title.
-  ///
-  /// - Parameters:
-  ///   - number: The binding to the number.
-  ///   - range: The bounds of the field.
-  ///   - integer: Whether the slider moves in steps of one.
-  /// - Returns: The slider.
-  private func slider(
-    _ number: Binding<Double>,
-    range: ClosedRange<Double>,
-    integer: Bool
-  ) -> some View {
-    SliderField(context.schema.title, value: number, in: range, step: integer ? Self.step : nil)
-      .labelsHidden()
   }
 
   /// A binding that reads the answer as a number and writes a number.
@@ -737,11 +725,19 @@ public struct ElicitationNumberField: View {
 
 /// The default view of a boolean field (plan.md §13.1).
 ///
-/// The view shows EditorKit's `ToggleField` as a switch. The switch shows
-/// `false` when there is no answer.
+/// The view shows EditorKit's `ToggleField` as a checkbox with the title of
+/// the field on its trailing side (HIG Toggles, macOS: "To present a single
+/// setting that can be on or off, prefer a checkbox."; "Typically, a
+/// checkbox includes a title on its trailing side."). The chrome of the
+/// field shows no title above the checkbox, so the title shows one time. The
+/// required mark stands after the checkbox. The checkbox is clear when there
+/// is no answer. Space on the focused checkbox presses it, as on each AppKit
+/// control.
 public struct ElicitationToggleField: View {
   /// The context of the field.
   let context: ElicitationFieldContext
+
+  @Environment(\.editorStyle) private var editorStyle
 
   /// Makes a boolean field.
   ///
@@ -752,17 +748,19 @@ public struct ElicitationToggleField: View {
 
   public var body: some View {
     let value = context.value
-    ElicitationFieldChrome(context: context) {
-      ToggleField(
-        context.schema.title,
-        isOn: Binding(
-          get: { value.wrappedValue?.boolValue ?? false },
-          set: { value.wrappedValue = .bool($0) }
+    ElicitationFieldChrome(context: context, showsTitle: false) {
+      HStack(spacing: editorStyle.spacing.xs) {
+        ToggleField(
+          context.schema.title,
+          isOn: Binding(
+            get: { value.wrappedValue?.boolValue ?? false },
+            set: { value.wrappedValue = .bool($0) }
+          )
         )
-      )
-      .labelsHidden()
-      .toggleFieldStyle(.switch)
-      .accessibilityIdentifier(context.controlIdentifier)
+        .toggleFieldStyle(.checkbox)
+        .accessibilityIdentifier(context.controlIdentifier)
+        ElicitationRequiredMark(isRequired: context.schema.required)
+      }
     }
   }
 }
@@ -845,6 +843,7 @@ public struct ElicitationDateField: View {
     return DateField(
       model: model, id: context.controlIdentifier, selection: selection, components: components
     )
+    .onEditorCommit(context.endsEdit(on:))
     .agentOneLineInput(identifier: context.controlIdentifier, placeholder: context.schema.title)
     .agentTextInputEdge()
     .onChange(of: model.text) { _, text in
@@ -965,9 +964,6 @@ public struct ElicitationSingleChoiceField: View {
   /// The title of the menu item that removes the answer.
   static var noSelectionTitle: String { String(localized: "None", bundle: .module) }
 
-  /// The accessibility value of the selected radio button.
-  static var selectedValue: String { String(localized: "Selected", bundle: .module) }
-
   /// The accessibility identifier of the radio group of the field named
   /// `name`.
   ///
@@ -996,8 +992,6 @@ public struct ElicitationSingleChoiceField: View {
   /// The context of the field.
   let context: ElicitationFieldContext
 
-  @Environment(\.editorStyle) private var editorStyle
-
   /// Makes a single-choice field.
   ///
   /// - Parameter context: The context of the field.
@@ -1017,41 +1011,41 @@ public struct ElicitationSingleChoiceField: View {
     }
   }
 
-  /// The selected value, or `nil` when there is no answer.
-  private var selection: String? {
-    context.value.wrappedValue?.stringValue
+  /// The binding of the selected value: it reads the answer as a text, and
+  /// writes a value as a JSON string, or no answer for `nil`.
+  private var selectionBinding: Binding<String?> {
+    let value = context.value
+    return Binding<String?>(
+      get: { value.wrappedValue?.stringValue },
+      set: { value.wrappedValue = $0.map(JSONValue.string) }
+    )
   }
 
-  /// A radio button for each choice.
+  /// The radio group of the choices: EditorKit's `ChoiceField` in the radio
+  /// group style of AppKit, a radio button with its title for each choice
+  /// (HIG Toggles: "A radio button is a small, circular button followed by a
+  /// label."). VoiceOver reads the group as a radio group, and each choice
+  /// as a radio button. Each choice is also a named accessibility action of
+  /// the group.
+  ///
+  /// The group is a command scope of its own
+  /// (`elicitationChoiceCommands(name:values:answer:)`): Down Arrow is
+  /// Select Next Choice and Up Arrow is Select Previous Choice. The group has
+  /// no item of no selection, so a selected choice stays selected.
   ///
   /// - Parameter choices: The choices.
   /// - Returns: The group.
   private func radioGroup(_ choices: [ElicitationFieldSchema.Choice]) -> some View {
     let name = context.schema.name
-    return VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
-      ForEach(choices, id: \.const) { choice in
-        let isSelected = selection == choice.const
-        // A choice is a row whose content is the button: EditorKit's
-        // `EditorPlainButton` (`style.md`, "Buttons"). It keeps its whole
-        // title and draws no bezel.
-        EditorPlainButton(choice.title) {
-          context.value.wrappedValue = .string(choice.const)
-        } label: {
-          Label(
-            choice.title,
-            columnSymbol: isSelected ? AgentSymbol.selected : AgentSymbol.notChosen
-          )
-        }
-        .help(choice.description ?? choice.title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(isSelected ? Self.selectedValue : "")
-        .accessibilityIdentifier(
-          ElicitationFieldView.choiceIdentifier(for: name, value: choice.const))
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(context.schema.title)
+    let selection = selectionBinding
+    return ChoiceField(
+      context.schema.title, selection: selection,
+      options: choices.map { ChoiceOption(Optional($0.const), label: $0.title) }
+    )
+    .pickerStyle(.radioGroup)
+    .labelsHidden()
     .accessibilityIdentifier(Self.radioGroupIdentifier(for: name))
+    .elicitationChoiceCommands(name: name, values: choices.map(\.const), answer: selection)
   }
 
   /// A menu with the item of no selection and each choice: EditorKit's
@@ -1064,13 +1058,9 @@ public struct ElicitationSingleChoiceField: View {
   /// - Parameter choices: The choices.
   /// - Returns: The menu.
   private func menu(_ choices: [ElicitationFieldSchema.Choice]) -> some View {
-    let value = context.value
-    return ChoiceField(
+    ChoiceField(
       context.schema.title,
-      selection: Binding<String?>(
-        get: { value.wrappedValue?.stringValue },
-        set: { value.wrappedValue = $0.map(JSONValue.string) }
-      ),
+      selection: selectionBinding,
       options: [ChoiceOption(String?.none, label: Self.noSelectionTitle)]
         + choices.map { ChoiceOption(Optional($0.const), label: $0.title) }
     )
@@ -1109,6 +1099,17 @@ public struct ElicitationMultiChoiceField: View {
   public static func isAtLimit(selectedCount: Int, maxItems: Int?) -> Bool {
     guard let maxItems else { return false }
     return selectedCount >= maxItems
+  }
+
+  /// The tooltip of the checkbox of a choice: the description of the choice.
+  /// A choice with no description has no tooltip, because the title of the
+  /// checkbox already shows its name (HIG Offering help: "In general, avoid
+  /// repeating a control’s name in its tooltip.").
+  ///
+  /// - Parameter choice: The choice.
+  /// - Returns: The description, or an empty text, which shows no tooltip.
+  static func tooltip(of choice: ElicitationFieldSchema.Choice) -> String {
+    choice.description ?? ""
   }
 
   public var body: some View {
@@ -1150,7 +1151,7 @@ public struct ElicitationMultiChoiceField: View {
         )
         .toggleFieldStyle(.checkbox)
         .disabled(isAtLimit && !isOn)
-        .help(choice.description ?? choice.title)
+        .help(Self.tooltip(of: choice))
         .accessibilityIdentifier(
           ElicitationFieldView.choiceIdentifier(for: name, value: choice.const))
       }

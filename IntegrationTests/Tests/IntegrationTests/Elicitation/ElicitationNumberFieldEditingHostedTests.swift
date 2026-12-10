@@ -84,7 +84,7 @@ import Testing
   ///
   /// A production change that fails this test: the field reads the text
   /// that it shows with no answer as no answer, so the typed 0 writes
-  /// nothing, Submit Answer is not available, and one Return sends nothing.
+  /// nothing, Send Answer is not available, and one Return sends nothing.
   @Test(.disabled("waits for EditorKit StepperField with an optional value"))
   func returnWritesATypedZeroAndSubmitsTheForm() async throws {
     let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.requiredCountParams)

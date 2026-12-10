@@ -321,36 +321,47 @@ public nonisolated enum ElicitationValidator {
 
   // MARK: - Messages
 
-  /// The validation messages, in ASD-STE100 Simplified Technical English.
+  /// The validation messages, in the style of Apple's text for people: the
+  /// HIG Writing page and the Apple Style Guide.
+  ///
+  /// - A field that must have an answer says "Required", the word of HIG
+  ///   Entering data ("make sure people understand that they must provide the
+  ///   required data").
+  /// - Each other message tells how to correct the answer: HIG Writing
+  ///   ("instruct people how to enter the information correctly"; "Avoid
+  ///   robotic error messages"). A typed answer takes "Enter" (Apple Style
+  ///   Guide, "enter": "Use enter, not type, to describe inputting text-based
+  ///   information"). A choice or a checkbox takes "Select".
+  /// - An example shows the form of an answer, as HIG Writing shows one in
+  ///   hint text ("name@example.com").
+  /// - A web address is a "web address", not a URI (Apple Style Guide, "URL":
+  ///   "In most user materials, use internet address or web address, not
+  ///   URL"). A date names no standard, such as RFC 3339: the field takes the
+  ///   date in the format of the locale.
   ///
   /// Each message is a localized string of the string catalog of the kit
   /// (`bundle: .module`). A message with a count or a bound is a format string
   /// with the value as an argument.
   private enum Message {
-    static let required = String(localized: "This field is necessary.", bundle: .module)
-    static let notText = String(localized: "The value must be text.", bundle: .module)
-    static let notEmail = String(localized: "The value must be an email address.", bundle: .module)
-    static let notURI = String(localized: "The value must be a URI.", bundle: .module)
+    static let required = String(localized: "Required", bundle: .module)
+    static let notText = String(localized: "Enter text.", bundle: .module)
+    static let notEmail = String(localized: "Enter an email address, like name@example.com.", bundle: .module)
+    static let notURI = String(localized: "Enter a web address, like https://example.com.", bundle: .module)
     static let patternMismatch = String(
-      localized: "The text does not match the necessary pattern.", bundle: .module)
+      localized: "Enter text in the format that this field asks for.", bundle: .module)
     static let patternNotCorrect = String(
-      localized: "The pattern of this field is not correct.", bundle: .module)
-    static let notDate = String(
-      localized: "The value must be a date in the format YYYY-MM-DD.", bundle: .module)
-    static let notDateTime = String(
-      localized: "The value must be a date and time in RFC 3339 format.", bundle: .module)
-    static let notNumber = String(localized: "The value must be a number.", bundle: .module)
-    static let notInteger = String(localized: "The value must be a whole number.", bundle: .module)
-    static let notBoolean = String(localized: "The value must be true or false.", bundle: .module)
-    static let notAChoice = String(
-      localized: "The value must be one of the choices.", bundle: .module)
-    static let notAList = String(localized: "The value must be a list of choices.", bundle: .module)
-    static let itemNotAChoice = String(
-      localized: "Each item must be one of the choices.", bundle: .module)
+      localized: "The agent gave this field a format that can’t be checked.", bundle: .module)
+    static let notDate = String(localized: "Enter a date.", bundle: .module)
+    static let notDateTime = String(localized: "Enter a date and time.", bundle: .module)
+    static let notNumber = String(localized: "Enter a number.", bundle: .module)
+    static let notInteger = String(localized: "Enter a whole number.", bundle: .module)
+    static let notBoolean = String(localized: "Select or deselect the checkbox.", bundle: .module)
+    static let notAChoice = String(localized: "Select one of the options.", bundle: .module)
+    static let notAList = String(localized: "Select one or more options.", bundle: .module)
+    static let itemNotAChoice = String(localized: "Select only the options shown.", bundle: .module)
     /// The message for an answer key that is not a property of the schema.
     /// Only the check at Submit finds this rule.
-    static let notInForm = String(
-      localized: "The form does not have this field.", bundle: .module)
+    static let notInForm = String(localized: "This form doesn’t have this field.", bundle: .module)
 
     /// The message for a text that is shorter than `minLength`.
     ///
@@ -361,7 +372,7 @@ public nonisolated enum ElicitationValidator {
     /// - Parameter count: The `minLength` of the field, in code points.
     /// - Returns: The localized message.
     static func tooShort(_ count: Int) -> String {
-      String(localized: "The text must have \(count) or more characters.", bundle: .module)
+      String(localized: "Enter at least \(count) characters.", bundle: .module)
     }
 
     /// The message for a text that is longer than `maxLength`.
@@ -373,15 +384,15 @@ public nonisolated enum ElicitationValidator {
     /// - Parameter count: The `maxLength` of the field, in code points.
     /// - Returns: The localized message.
     static func tooLong(_ count: Int) -> String {
-      String(localized: "The text must have \(count) or fewer characters.", bundle: .module)
+      String(localized: "Enter up to \(count) characters.", bundle: .module)
     }
 
     static func belowMinimum(_ bound: Double) -> String {
-      String(localized: "The value must be \(text(of: bound)) or more.", bundle: .module)
+      String(localized: "Enter \(text(of: bound)) or more.", bundle: .module)
     }
 
     static func aboveMaximum(_ bound: Double) -> String {
-      String(localized: "The value must be \(text(of: bound)) or less.", bundle: .module)
+      String(localized: "Enter \(text(of: bound)) or less.", bundle: .module)
     }
 
     static func tooFewItems(_ count: Int) -> String {

@@ -250,7 +250,7 @@ the session around the deck (`.agentCommandScope(session:)`, or an
 `AgentThreadView` that holds the deck in its composer slot), and the key
 router (`.commandKeyRouting()`). In the agent command scope, the deck gives
 each card its own scope (`agentRequest:<id>`, `agentElicitation:<id>`). Esc
-is Cancel (`edit.cancel`) of the card, and Return is Submit Answer
+is Cancel (`edit.cancel`) of the card, and Return is Send Answer
 (`agent.submitElicitation`) of a complete form, the default action of the
 card (EditorKit `StandardRole.defaultAction`). While the form is not
 complete, Return goes on to the default action of an enclosing scope. A card
