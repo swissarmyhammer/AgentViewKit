@@ -167,23 +167,6 @@ import Testing
 
   // MARK: - The scope of an option button
 
-  /// A production change that fails this test: the command of an option
-  /// button reads no option from the scope of the button, so the button of
-  /// an unknown kind selects the allow-once option.
-  @Test func approveRequestSelectsTheOptionOfTheButtonScope() async throws {
-    let session = try await ScriptedSession.open()
-    defer { session.close() }
-    let request = try await session.receivePermissionRequest(
-      id: AgentCommandFixtures.agentRequestID, params: Self.makeParams(kinds: [.allowOnce, Self.folderKind]))
-    let folder = try #require(request.request.options.first { $0.kind == Self.folderKind })
-    let harness = Self.optionScopeHarness(session: session.model, request: request, option: folder)
-
-    try #require(harness.system.perform(AgentCommandVerb.approvePending.id))
-    let result = await session.result(ofRequest: AgentCommandFixtures.agentRequestID)
-
-    #expect(result?["outcome"]?["optionId"]?.stringValue == Self.folderKind.wireValue)
-  }
-
   /// A production change that fails this test: each answer verb reads the
   /// option of the button scope, so Approve Request from the Session menu,
   /// while the Approve Always button has the focus, selects the kept answer.

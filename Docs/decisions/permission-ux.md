@@ -202,6 +202,7 @@ button, a menu row, the palette and a key run the same command.
 | Reject with Comment… | `agent.rejectWithComment` | Reject with Comment… | the request has a `reject_once` option |
 | Reject with Comment | `agent.rejectWithComment`, in the comment row | Reject with Comment | the request has a `reject_once` option |
 | Cancel Request | `edit.cancel` | (no button) | the request waits |
+| Select Answer | `agent.selectPermissionOption` | the name of an option of an unknown kind | in the scope of the button of that option |
 | Show Terminal, Hide Terminal | `agent.toggleTerminal` | Show Terminal, Hide Terminal | the card shows a terminal link |
 
 Rules:
@@ -209,7 +210,11 @@ Rules:
 - Each answer command selects the option of its own kind. The button of an
   option stands in a scope of its option, so it selects that option and shows
   the name that the agent gives it. The button of an option of an unknown
-  kind runs Approve Request.
+  kind runs Select Answer, with a neutral symbol: it selects that option.
+- A card that shows is always answerable. The card registers the answer
+  commands and Reject with Comment… at its own scope, whatever command
+  groups the host turns off. While the host turns off `control`, they have no
+  place in the menus.
 - Reject Request rejects at once, with no comment. Reject with Comment… shows
   the comment row and moves the focus into its field. The confirm button of
   the row is Reject with Comment, not "Send": the result is a reject (HIG

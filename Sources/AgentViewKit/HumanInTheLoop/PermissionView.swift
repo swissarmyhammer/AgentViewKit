@@ -54,10 +54,13 @@ import SwiftUI
 /// button run the same command:
 ///
 /// - The button of an option stands in the scope of its option
-///   (`agentPermissionOption:<optionId>`) and runs the answer verb of its kind
-///   (``PermissionPresentation/answerVerb(for:)``): Approve Request, Approve
-///   Always, Reject Request or Reject Always. The verb selects the option of
-///   the button at once, also a reject option: Reject sends no comment.
+///   (`agentPermissionOption:<optionId>`) and runs the command of its kind
+///   (``PermissionPresentation/answerCommand(for:)``): Approve Request,
+///   Approve Always, Reject Request or Reject Always, or Select Answer, with
+///   a neutral symbol, for a kind that the kit does not know. The command
+///   selects the option of the button at once, also a reject option: Reject
+///   sends no comment. The card registers these commands at its own scope
+///   whatever groups the host turns off, so it stays answerable.
 /// - Reject with Comment… (`agent.rejectWithComment`) shows the comment row
 ///   and moves the focus into its field. In the comment row, Reject with
 ///   Comment selects the `reject_once` option. A comment that is not empty
@@ -199,6 +202,9 @@ public struct PermissionView: View {
 
   /// The path of the nearest enclosing scope, or `nil` above each scope.
   @Environment(\.commandScopePath) private var scopePath
+
+  /// The command groups that the host turns off.
+  @Environment(\.agentCommandGroupsOff) private var groupsOff
 
   /// Makes the card of a pending permission request.
   ///
@@ -407,7 +413,7 @@ public struct PermissionView: View {
     let identifier = Self.optionIdentifier(for: option.optionId)
     if commandsBound {
       let choice = PermissionOptionChoice(option)
-      EditorButton(command: PermissionPresentation.answerVerb(for: option.kind).id, look: .action, emphasis: emphasis)
+      EditorButton(command: PermissionPresentation.answerCommand(for: option.kind), look: .action, emphasis: emphasis)
         .accessibilityIdentifier(identifier)
         .commandScope(segment: AgentScopeKind.permissionOption(option.optionId)) { $0.permissionOption = choice }
         .targetable(.targetable)
@@ -525,6 +531,10 @@ public struct PermissionView: View {
   /// scope of its comment row.
   private var commandBlocks: PermissionCommandBlocks {
     var blocks = PermissionCommandBlocks()
+    blocks.session = session
+    blocks.requestStartReport = reportRequestStart
+    blocks.answersInMenus = !groupsOff.contains(.control)
+    blocks.isPending = { isPending }
     blocks.cancel = { [session, request] in session.startCancelPermission(request.id) }
     blocks.canRejectWithComment = { rejectOnceOption != nil && isPending }
     blocks.showComment = { card in showComment(at: card) }

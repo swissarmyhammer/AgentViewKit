@@ -21,11 +21,11 @@ nonisolated struct AgentCommandPresentation: Sendable {
   let icon: String?
 
   /// The place of the verb in the menu bar, or `nil` for no menu.
-  let menu: MenuPlacement?
+  var menu: MenuPlacement?
 
   /// The place of the verb in the context menu, or `nil` for no context
   /// menu.
-  let contextMenu: ContextMenuPlacement?
+  var contextMenu: ContextMenuPlacement?
 
   /// The CUA key of the verb, or `nil` for no key.
   var key: KeyChord?

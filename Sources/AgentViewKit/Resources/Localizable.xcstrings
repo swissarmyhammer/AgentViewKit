@@ -1623,6 +1623,16 @@
         }
       }
     },
+    "No answer is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer is selected."
+          }
+        }
+      }
+    },
     "No app opened it. Choose Reveal in Finder to open it from the Finder." : {
       "localizations" : {
         "en" : {
@@ -2416,6 +2426,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select %lld or more items."
+          }
+        }
+      }
+    },
+    "Select Answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Answer"
           }
         }
       }

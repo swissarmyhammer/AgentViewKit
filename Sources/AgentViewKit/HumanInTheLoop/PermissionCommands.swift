@@ -9,9 +9,8 @@ import SwiftUI
 // to them (TestudoApp decisions D137, D255, D258 and D259; cards ^rg5d8st,
 // ^a5z7k8t and ^y9b0k3f).
 //
-// Each choice of the card is a command. The answer commands are verbs of the
-// session scope (`AgentCommandVerb`), so the Session menu, the context menu
-// of the card and the palette run them also with no card on screen:
+// Each choice of the card is a command. The answer commands are verbs
+// (`AgentCommandVerb`) of the group `control`:
 //
 // - Approve Request (`agent.approvePending`): the `allow_once` option.
 // - Approve Always (`agent.approveAlways`): the `allow_always` option.
@@ -21,15 +20,23 @@ import SwiftUI
 //   no comment.
 // - Reject Always (`agent.rejectAlways`): the `reject_always` option.
 //
+// The session scope registers them in their group, so the Session menu and
+// the palette run them also with no card on screen. A card that shows must
+// stay answerable, so the card also registers each of them at its own scope
+// (`agentRequest:<id>`), whatever groups the host turns off, as the composer
+// keeps Leave Composer. While the host turns off `control`, these
+// registrations have no place in the menu bar or the context menu.
+//
 // Each option button of the card stands in a scope of its own
 // (`agentPermissionOption:<optionId>`) that writes its option to the context
-// (`CommandContext.permissionOption`). Thus the button runs the verb of the
-// kind of its option on that option, and it shows the name that the agent
-// gives the option. The button of an option of a kind that the kit does not
-// know runs Approve Request.
+// (`CommandContext.permissionOption`). Thus the button runs the command of
+// the kind of its option on that option, and it shows the name that the
+// agent gives the option. The button of an option of a kind that the kit does
+// not know runs Select Answer (`agent.selectPermissionOption`), with a
+// neutral symbol: it selects the option of its button.
 //
-// The card binds three more commands at its own scope (`agentRequest:<id>`),
-// in one mount (`PermissionCommandsMount`):
+// The card binds more commands at its own scope, in the same mount
+// (`PermissionCommandsMount`):
 //
 // - Cancel Request (`edit.cancel`, the one standard Cancel command of
 //   EditorKit). It cancels the request (outcome `cancelled`).
@@ -73,6 +80,11 @@ extension CommandID {
   /// `agent.toggleTerminal`: Show Terminal or Hide Terminal. Shows or hides
   /// the terminal of the command subject of a permission card.
   static let toggleTerminal = CommandID(AgentCommandVerb.idPrefix + "toggleTerminal")
+
+  /// `agent.selectPermissionOption`: Select Answer. Selects the option of an
+  /// option button of a kind that the kit does not know. It is available
+  /// only in the scope of such a button.
+  static let selectPermissionOption = CommandID(AgentCommandVerb.idPrefix + "selectPermissionOption")
 }
 
 /// One option of a permission request, as the scope of its button writes it
@@ -84,9 +96,9 @@ nonisolated struct PermissionOptionChoice: Sendable, Equatable {
   /// The name that the agent gives the option.
   let name: String
 
-  /// The answer verb that the button of the option runs
-  /// (``PermissionPresentation/answerVerb(for:)``).
-  let verb: AgentCommandVerb
+  /// The command that the button of the option runs
+  /// (``PermissionPresentation/answerCommand(for:)``).
+  let command: CommandID
 
   /// The choice of an ACP option.
   ///
@@ -94,7 +106,7 @@ nonisolated struct PermissionOptionChoice: Sendable, Equatable {
   init(_ option: FoundationModelsACP.PermissionOption) {
     id = option.optionId
     name = option.name
-    verb = PermissionPresentation.answerVerb(for: option.kind)
+    command = PermissionPresentation.answerCommand(for: option.kind)
   }
 }
 
@@ -108,8 +120,8 @@ extension CommandContext {
   /// holds the folded path, or `nil` when the path is in no such scope.
   ///
   /// The scope of the button (`agentPermissionOption:<optionId>`) writes it.
-  /// The answer verb of the button (``PermissionOptionChoice/verb``) selects
-  /// it, and its button shows its name. Each other verb in that scope, such
+  /// The command of the button (``PermissionOptionChoice/command``) selects
+  /// it, and its button shows its name. Each other command in that scope, such
   /// as Approve Request from the Session menu while the Approve Always
   /// button has the focus, does not read it.
   nonisolated var permissionOption: PermissionOptionChoice? {
@@ -143,18 +155,19 @@ nonisolated extension AgentScopeKind {
 }
 
 nonisolated extension PermissionPresentation {
-  /// The answer verb that the button of an option of `kind` runs.
+  /// The command that the button of an option of `kind` runs.
   ///
   /// - Parameter kind: The kind of the option.
-  /// - Returns: The verb whose ``AgentCommandVerb/permissionKind`` is `kind`.
-  ///   An option of a kind that the kit does not know is an allow option, so
-  ///   its button runs Approve Request.
-  static func answerVerb(for kind: PermissionOptionKind) -> AgentCommandVerb {
+  /// - Returns: The id of the verb whose ``AgentCommandVerb/permissionKind``
+  ///   is `kind`, or Select Answer (`agent.selectPermissionOption`) for a kind
+  ///   that the kit does not know.
+  static func answerCommand(for kind: PermissionOptionKind) -> CommandID {
     switch kind {
-    case .allowOnce, .unknown: .approvePending
-    case .allowAlways: .approveAlways
-    case .rejectOnce: .rejectPending
-    case .rejectAlways: .rejectAlways
+    case .allowOnce: AgentCommandVerb.approvePending.id
+    case .allowAlways: AgentCommandVerb.approveAlways.id
+    case .rejectOnce: AgentCommandVerb.rejectPending.id
+    case .rejectAlways: AgentCommandVerb.rejectAlways.id
+    case .unknown: .selectPermissionOption
     }
   }
 }
@@ -198,6 +211,9 @@ private nonisolated enum PermissionCommandTitle {
     String(localized: "Reject with Comment", bundle: .module)
   }
 
+  /// The title of Select Answer.
+  static var selectOption: String { String(localized: "Select Answer", bundle: .module) }
+
   /// The title of the terminal command while the terminal is hidden.
   static var showTerminal: String { String(localized: "Show Terminal", bundle: .module) }
 
@@ -220,6 +236,12 @@ nonisolated extension Availability {
     .unavailable(reason: String(localized: "The request has no Reject answer.", bundle: .module))
   }
 
+  /// The availability of Select Answer out of the scope of an option button
+  /// of a kind that the kit does not know.
+  static var permissionNoOptionButton: Availability {
+    .unavailable(reason: String(localized: "No answer is selected.", bundle: .module))
+  }
+
   /// The availability of the terminal command while the card shows no
   /// terminal link.
   static var permissionHasNoTerminal: Availability {
@@ -232,35 +254,67 @@ extension CommandDefinition {
   /// the scope of a permission card.
   ///
   /// - Parameters:
+  ///   - inMenus: Whether the Session menu and the context menu of the card
+  ///     show the command: `false` while the host turns off `control`.
   ///   - isAvailable: Tells if the request has a `reject_once` option.
   ///   - action: Shows the comment row, with the path of the card. It runs
   ///     on the main actor.
-  /// - Returns: The definition, with no key, and a row in the Session menu
-  ///   and in the context menu of the card.
+  /// - Returns: The definition, with no key.
   static func rejectWithCommentOpener(
-    isAvailable: @escaping @MainActor () -> Bool, _ action: @escaping @MainActor (FocusPath) -> Void
+    inMenus: Bool, isAvailable: @escaping @MainActor () -> Bool,
+    _ action: @escaping @MainActor (FocusPath) -> Void
   ) -> CommandDefinition {
     permissionCardCommand(
       id: .rejectWithComment, title: { PermissionCommandTitle.rejectWithCommentOpener },
-      icon: PermissionView.rejectWithCommentSymbol, order: PermissionSlot.rejectWithComment,
+      icon: PermissionView.rejectWithCommentSymbol, order: inMenus ? PermissionSlot.rejectWithComment : nil,
       isAvailable: isAvailable, unavailable: .permissionCannotRejectWithComment, action: action)
+  }
+
+  /// The definition of Select Answer (`agent.selectPermissionOption`) at
+  /// the scope of a permission card: the command of the button of an option
+  /// of a kind that the kit does not know.
+  ///
+  /// The command reads the option of the scope of its button
+  /// (`CommandContext.permissionOption`), and its button shows the name of
+  /// that option and a neutral symbol. Out of such a scope it is not
+  /// available.
+  ///
+  /// - Parameters:
+  ///   - isPending: Tells if the request still waits.
+  ///   - action: Selects the option with the id, with the path of the
+  ///     invocation. It runs on the main actor.
+  /// - Returns: The definition, with no key and no place in a menu.
+  static func selectPermissionOption(
+    isPending: @escaping @MainActor () -> Bool,
+    _ action: @escaping @MainActor (FocusPath, PermissionOptionId) -> Void
+  ) -> CommandDefinition {
+    CommandDefinition(
+      id: .selectPermissionOption, title: .static(PermissionCommandTitle.selectOption),
+      buttonTitle: .templated { context in
+        context.permissionOption?.name ?? PermissionCommandTitle.selectOption
+      },
+      icon: PermissionView.optionSymbol(for: .unknown("")),
+      make: { _ in PermissionOptionCommand(isPending: isPending, action: action) })
   }
 
   /// The definition of Reject with Comment (`agent.rejectWithComment`) at
   /// the scope of the comment row of a permission card.
   ///
   /// - Parameters:
+  ///   - inMenus: Whether the Session menu and the context menu show the
+  ///     command: `false` while the host turns off `control`.
   ///   - isAvailable: Tells if the request has a `reject_once` option.
   ///   - action: Rejects the request with the comment, with the path of the
   ///     invocation. It runs on the main actor.
   /// - Returns: The definition, with no key of its own: the mount binds it as
   ///   the default action of the row.
   static func rejectWithComment(
-    isAvailable: @escaping @MainActor () -> Bool, _ action: @escaping @MainActor (FocusPath) -> Void
+    inMenus: Bool, isAvailable: @escaping @MainActor () -> Bool,
+    _ action: @escaping @MainActor (FocusPath) -> Void
   ) -> CommandDefinition {
     permissionCardCommand(
       id: .rejectWithComment, title: { PermissionCommandTitle.rejectWithComment },
-      icon: PermissionView.rejectWithCommentSymbol, order: PermissionSlot.rejectWithComment,
+      icon: PermissionView.rejectWithCommentSymbol, order: inMenus ? PermissionSlot.rejectWithComment : nil,
       isAvailable: isAvailable, unavailable: .permissionCannotRejectWithComment, action: action)
   }
 
@@ -285,28 +339,30 @@ extension CommandDefinition {
     ) { _ in action() }
   }
 
-  /// A command of a permission card in the request group of the Session
-  /// menu and in the item group of the context menu of the card.
+  /// A command of a permission card, in the request group of the Session
+  /// menu and in the item group of the context menu of the card, or in no
+  /// menu.
   ///
   /// - Parameters:
   ///   - id: The command id.
   ///   - title: Gives the title of the command. The menus, the palette and
   ///     the buttons read it each time they show the command.
   ///   - icon: The SF Symbol of the command.
-  ///   - order: The order of the command in both menus (``PermissionSlot``).
+  ///   - order: The order of the command in both menus (``PermissionSlot``),
+  ///     or `nil` for no place in a menu.
   ///   - isAvailable: Tells if the command can run now.
   ///   - unavailable: The availability while the command cannot run.
   ///   - action: Runs the command with the path of the invocation.
   /// - Returns: The definition, with no key.
   private static func permissionCardCommand(
-    id: CommandID, title: @escaping @MainActor () -> String, icon: String, order: Double,
+    id: CommandID, title: @escaping @MainActor () -> String, icon: String, order: Double?,
     isAvailable: @escaping @MainActor () -> Bool, unavailable: Availability,
     action: @escaping @MainActor (FocusPath) -> Void
   ) -> CommandDefinition {
     CommandDefinition(
       id: id, title: .templated { _ in MainActor.assumeIsolated { title() } }, icon: icon,
-      menu: MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: order),
-      contextMenu: ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: order),
+      menu: order.map { MenuPlacement(path: .session, group: PermissionSlot.menuGroup, order: $0) },
+      contextMenu: order.map { ContextMenuPlacement(group: PermissionSlot.contextMenuGroup, order: $0) },
       make: { _ in
         PermissionCardCommand(
           id: id, titleText: title, isAvailable: isAvailable, unavailable: unavailable, action: action)
@@ -360,8 +416,68 @@ nonisolated private struct PermissionCardCommand: EditorCommands.Command {
   }
 }
 
+/// The command value of Select Answer: it selects the option of the scope of
+/// its button, when that button runs Select Answer.
+nonisolated private struct PermissionOptionCommand: EditorCommands.Command {
+  /// Tells if the request still waits.
+  let isPending: @MainActor () -> Bool
+
+  /// Selects the option with the id, with the path of the invocation.
+  let action: @MainActor (FocusPath, PermissionOptionId) -> Void
+
+  /// The command id.
+  var id: CommandID { .selectPermissionOption }
+
+  /// The title of the command.
+  var title: String { PermissionCommandTitle.selectOption }
+
+  /// The option of the scope of the button, when the button runs this
+  /// command.
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The option, or `nil`.
+  private func option(in context: CommandContext) -> PermissionOptionChoice? {
+    context.permissionOption.flatMap { $0.command == id ? $0 : nil }
+  }
+
+  /// Available in the scope of its button while the request waits.
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: The availability.
+  func availability(in context: CommandContext) -> Availability {
+    guard option(in: context) != nil else { return .permissionNoOptionButton }
+    return MainActor.assumeIsolated { isPending() } ? .available : .permissionNoOptionButton
+  }
+
+  /// Selects the option of the scope of the button.
+  ///
+  /// - Parameter context: The context of the invocation.
+  /// - Returns: `true` when the context has the option.
+  func run(in context: CommandContext) -> Bool {
+    guard let option = option(in: context) else { return false }
+    let path = context.path
+    MainActor.assumeIsolated { action(path, option.id) }
+    return true
+  }
+}
+
 /// The blocks of the commands that a permission card binds.
 struct PermissionCommandBlocks {
+  /// The session model that holds the request. The answer commands of the
+  /// card act on it.
+  var session: SessionModel?
+
+  /// The report that gets the method of each request that an answer command
+  /// of the card starts, or `nil`.
+  var requestStartReport: ObservationReport<String>?
+
+  /// Whether the menus show the answer commands of the card: `false` while
+  /// the host turns off `control`.
+  var answersInMenus = true
+
+  /// Tells if the request still waits.
+  var isPending: @MainActor () -> Bool = { false }
+
   /// Cancels the request (outcome `cancelled`).
   var cancel: @MainActor () -> Void = {}
 
@@ -399,8 +515,9 @@ struct PermissionCommandBlocks {
 final class PermissionCommandsMount {
   /// The scope that a mount binds at.
   enum Place {
-    /// The scope of the card: Cancel Request, Reject with Comment… and the
-    /// terminal command. No default action (D259).
+    /// The scope of the card: the answer commands, Select Answer, Cancel
+    /// Request, Reject with Comment… and the terminal command. No default
+    /// action (D259).
     case card
 
     /// The scope of the comment row: Reject with Comment, its default action
@@ -408,9 +525,17 @@ final class PermissionCommandsMount {
     case commentRow
   }
 
+  /// The answer verbs that the card mount registers at the scope of the card.
+  static let answerVerbs = AgentCommandVerb.allCases.filter { $0.permissionKind != nil }
+
   /// The ids that the card mount registers with
   /// `CommandRegistry.register(_:at:)`.
-  static let cardCommandIDs: [CommandID] = [.cancel, .rejectWithComment, .toggleTerminal]
+  static let cardCommandIDs: [CommandID] =
+    [.cancel, .rejectWithComment, .toggleTerminal, .selectPermissionOption] + answerVerbs.map(\.id)
+
+  /// The target of the answer commands of the card: the session model of the
+  /// card, with no other part of a thread.
+  private let answers = AgentCommandTarget()
 
   /// The scope that the mount binds at.
   let place: Place
@@ -434,6 +559,8 @@ final class PermissionCommandsMount {
   /// - Parameter blocks: The blocks of the newest update of the card.
   func update(_ blocks: PermissionCommandBlocks) {
     self.blocks = blocks
+    answers.session = blocks.session
+    answers.requestStartReport = blocks.requestStartReport
   }
 
   /// Registers the commands at `path` in `system`. A mount that is attached
@@ -463,16 +590,35 @@ final class PermissionCommandsMount {
   ///   - registry: The registry of the mount.
   ///   - path: The path of the scope of the card.
   private func registerCardCommands(in registry: inout CommandRegistry, at path: FocusPath) {
+    let inMenus = blocks.answersInMenus
+    for verb in Self.answerVerbs {
+      registry.register(AgentCommand.definition(of: verb, for: answers, key: nil, inMenus: inMenus), at: path)
+    }
+    registry.register(
+      .selectPermissionOption(isPending: { [weak self] in self?.blocks.isPending() ?? false }) {
+        [weak self] invocation, option in self?.selectOption(option, at: invocation)
+      }, at: path)
     registry.register(.cancelRequest { [weak self] in self?.blocks.cancel() }, at: path)
     registry.register(
-      .rejectWithCommentOpener(isAvailable: { [weak self] in self?.blocks.canRejectWithComment() ?? false }) {
-        [weak self] _ in self?.blocks.showComment(path)
-      }, at: path)
+      .rejectWithCommentOpener(
+        inMenus: inMenus, isAvailable: { [weak self] in self?.blocks.canRejectWithComment() ?? false }
+      ) { [weak self] _ in self?.blocks.showComment(path) }, at: path)
     registry.register(
       .toggleTerminal(
         isAvailable: { [weak self] in self?.blocks.hasTerminal() ?? false },
         showsTerminal: { [weak self] in self?.blocks.showsTerminal() ?? false }
       ) { [weak self] in self?.blocks.toggleTerminal() }, at: path)
+  }
+
+  /// Select Answer: runs Approve Request at `invocation` with the option of
+  /// a kind that the kit does not know. Such an option is an allow option.
+  ///
+  /// - Parameters:
+  ///   - option: The id of the option.
+  ///   - invocation: The path of the invocation.
+  private func selectOption(_ option: PermissionOptionId, at invocation: FocusPath) {
+    let payload = CommandPayload(values: [AgentCommandPayload.optionKey: option.rawValue])
+    _ = attachment?.system.registry.perform(AgentCommandVerb.approvePending.id, at: invocation, payload: payload)
   }
 
   /// Binds Reject with Comment as the default action of the comment row,
@@ -483,7 +629,9 @@ final class PermissionCommandsMount {
   ///   - path: The path of the scope of the comment row.
   private func bindCommentDefault(in registry: inout CommandRegistry, at path: FocusPath) {
     registry.bindDefaultAction(
-      .rejectWithComment(isAvailable: { [weak self] in self?.blocks.canRejectWithComment() ?? false }) {
+      .rejectWithComment(
+        inMenus: blocks.answersInMenus, isAvailable: { [weak self] in self?.blocks.canRejectWithComment() ?? false }
+      ) {
         [weak self] invocation in self?.blocks.sendComment(invocation)
       }, at: path, takesReturnInFields: true)
   }
@@ -572,6 +720,7 @@ private struct PermissionCommandsModifier: ViewModifier {
       // of an elicitation card does (`ElicitationCommandsModifier`).
       .onChange(of: blocks.canRejectWithComment()) { attach() }
       .onChange(of: blocks.showsTerminal()) { attach() }
+      .onChange(of: blocks.answersInMenus) { attach() }
       .onDisappear { mount.detach() }
   }
 

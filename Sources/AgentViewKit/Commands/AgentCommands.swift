@@ -487,7 +487,7 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// - Parameter context: The context of the invocation.
   /// - Returns: The option, or `nil`.
   private func optionOfButton(in context: CommandContext) -> PermissionOptionChoice? {
-    context.permissionOption.flatMap { $0.verb == verb ? $0 : nil }
+    context.permissionOption.flatMap { $0.command == verb.id ? $0 : nil }
   }
 
   /// `payload` with `value` for `key`, when the payload has no value for
@@ -545,16 +545,26 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// The scope of the composer gives Send Now the key Command-Return there
   /// (``ComposerCommandRegistration``).
   ///
+  /// A permission card registers its answer verbs at its own scope, with no
+  /// place in the menus when the host turns off their group
+  /// (``PermissionCommandsMount``), so the card stays answerable.
+  ///
   /// - Parameters:
   ///   - verb: The verb.
   ///   - target: The target that the command acts on.
   ///   - key: The CUA key of the definition, or `nil` for no key.
+  ///   - inMenus: Whether the menu bar and the context menus show the verb.
+  ///     The default is `true`.
   /// - Returns: The definition.
   static func definition(
-    of verb: AgentCommandVerb, for target: AgentCommandTarget, key: KeyChord?
+    of verb: AgentCommandVerb, for target: AgentCommandTarget, key: KeyChord?, inMenus: Bool = true
   ) -> CommandDefinition {
     var presentation = verb.presentation
     presentation.key = key
+    if !inMenus {
+      presentation.menu = nil
+      presentation.contextMenu = nil
+    }
     return CommandDefinition(
       presentation, target: target, title: title(of: verb, for: target), buttonTitle: buttonTitle(of: verb),
       isVisible: { [weak target] context in isVisible(verb, at: target, in: context) },
@@ -604,7 +614,7 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   static func buttonTitle(of verb: AgentCommandVerb) -> CommandTitle? {
     guard verb.permissionKind != nil else { return nil }
     return .templated { context in
-      context.permissionOption.flatMap { $0.verb == verb ? $0.name : nil } ?? verb.title
+      context.permissionOption.flatMap { $0.command == verb.id ? $0.name : nil } ?? verb.title
     }
   }
 

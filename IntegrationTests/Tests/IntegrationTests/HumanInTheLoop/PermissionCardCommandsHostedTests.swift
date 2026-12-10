@@ -40,9 +40,11 @@ import Testing
   ///   - system: The command system of the window.
   ///   - starts: The report that gets the method of each request that a
   ///     command starts.
+  ///   - groupsOff: The command groups that the host turns off.
   /// - Returns: The harness.
   static func mount(
-    _ session: ScriptedSession, system: CommandSystem, starts: ObservationReport<String>
+    _ session: ScriptedSession, system: CommandSystem, starts: ObservationReport<String>,
+    groupsOff: Set<AgentCommandGroup> = []
   ) -> HostedViewHarness<some View> {
     let harness = HostedViewHarness(size: AgentCommandScopeHostedTests.windowSize) {
       VStack {
@@ -51,6 +53,7 @@ import Testing
       }
       .accessibilityFocusScope()
       .agentCommandScope(session: session.model)
+      .agentCommandGroups(off: groupsOff)
       .environment(\.sessionModel, session.model)
       .environment(\.requestStartReport, starts)
       .commandKeyRouting()
@@ -101,6 +104,40 @@ import Testing
 
     #expect(result == (try PermissionViewHostedTests.selectedResult(kind)))
     #expect(PermissionViewHostedTests.promptTexts(session).isEmpty)
+  }
+
+  /// A production change that fails this test: the card registers no answer
+  /// command of its own, so with `control` off its buttons are gone and the
+  /// request waits with no way out.
+  @Test(arguments: kinds)
+  func withControlOffEachOptionButtonShowsAndAnswers(kind: PermissionOptionKind) async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let starts = ReportRecorder<String>()
+    let harness = Self.mount(session, system: CommandSystem(), starts: starts.report, groupsOff: [.control])
+    defer { harness.close() }
+    _ = try await Self.receive(PermissionViewHostedTests.makeParams(kinds: Self.kinds), in: session, rendering: harness)
+    let identifier = PermissionView.optionIdentifier(for: PermissionViewHostedTests.optionID(kind))
+    try #require(harness.element(identifier: identifier)?.label == kind.wireValue)
+
+    try harness.perform(.press, on: identifier)
+    try #require(starts.values == [ScriptedSession.permissionMethod])
+    let result = await session.result(ofRequest: Self.requestID)
+
+    #expect(result == (try PermissionViewHostedTests.selectedResult(kind)))
+  }
+
+  /// A production change that fails this test: with `control` off, the
+  /// Reject with Comment… button is gone.
+  @Test func withControlOffRejectWithCommentShows() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let harness = Self.mount(
+      session, system: CommandSystem(), starts: ReportRecorder<String>().report, groupsOff: [.control])
+    defer { harness.close() }
+    _ = try await Self.receive(in: session, rendering: harness)
+
+    harness.expectButton(identifier: PermissionView.rejectWithCommentIdentifier, label: "Reject with Comment…")
   }
 
   /// A production change that fails this test: the button of an answer
