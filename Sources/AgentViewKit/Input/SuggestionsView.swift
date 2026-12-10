@@ -65,6 +65,12 @@ public struct SuggestionsView: View {
 /// action look, a Liquid Glass button that sets the composer text to its
 /// suggestion. With too little room it shows its symbol alone, and its
 /// suggestion stays its label and its tooltip.
+///
+/// In the scope of the chip (`agentControl:prompt-suggestion-<index>`), the
+/// chip adds Use Suggestion (`agent.useSuggestion`) there and is the button
+/// of that command, with the suggestion as its caption, so a press, Space
+/// and the palette run the same command (card ^y9b0k3f). Out of an agent
+/// command scope, the chip has no scope, and a press sets the text.
 struct SuggestionChip: View {
   /// The suggested prompt of the chip.
   let suggestion: String
@@ -76,11 +82,22 @@ struct SuggestionChip: View {
   let text: Binding<AttributedString>
 
   var body: some View {
-    EditorButton(suggestion, systemImage: SuggestionsView.chipSymbol, look: .action) {
-      text.wrappedValue = AttributedString(suggestion)
+    let identifier = SuggestionsView.chipIdentifier(at: index)
+    OwnScopeCommandView(segment: AgentScopeKind.control(identifier)) {
+      [.useSuggestion(suggestion) { use($0) }]
+    } bound: {
+      EditorButton(command: .useSuggestion, look: .action)
+    } unbound: {
+      EditorButton(suggestion, systemImage: SuggestionsView.chipSymbol, look: .action) { use(suggestion) }
     }
-    .floatingGlassAction(
-      glassID: FloatingGlassID.suggestion(index), identifier: SuggestionsView.chipIdentifier(at: index))
+    .floatingGlassAction(glassID: FloatingGlassID.suggestion(index), identifier: identifier)
+  }
+
+  /// Sets the composer text to `suggestion`.
+  ///
+  /// - Parameter suggestion: The suggested prompt.
+  private func use(_ suggestion: String) {
+    text.wrappedValue = AttributedString(suggestion)
   }
 }
 

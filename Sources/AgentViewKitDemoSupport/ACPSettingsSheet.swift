@@ -11,6 +11,10 @@ import SwiftUI
 /// model, the ``AgentInfoHeader`` and the ``AgentAuthView`` of the connection
 /// model, and the ``ConfigOptionsView`` of the session model in the form
 /// style. Each view reads the models directly.
+///
+/// The sheet has a key router and a scope of its own, with Close Settings
+/// (`demo.closeSettings`, ``DemoCommands``): Return, Esc and Command-W run
+/// it through the keymap, and the Done button is its button.
 struct ACPSettingsSheet: View {
   /// The accessibility identifier of the Done button.
   static let doneIdentifier = "demo-settings-done"
@@ -30,7 +34,9 @@ struct ACPSettingsSheet: View {
   /// The selected session model.
   let session: SessionModel
 
-  @Environment(\.dismiss) private var dismiss
+  /// Closes the sheet: the action of Close Settings.
+  let close: @MainActor () -> Void
+
   @Environment(\.editorStyle) private var editorStyle
 
   var body: some View {
@@ -65,8 +71,10 @@ struct ACPSettingsSheet: View {
       }
       .navigationTitle("Settings")
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          EditorButton("Done") { dismiss() }
+        // A plain toolbar item: the placement of a confirmation action
+        // would give Done the Return of the system, with no command.
+        ToolbarItem {
+          EditorButton(command: DemoCommands.closeSettingsID)
             .accessibilityIdentifier(Self.doneIdentifier)
         }
       }
@@ -74,5 +82,6 @@ struct ACPSettingsSheet: View {
     .frame(minWidth: Self.minimumWidth, minHeight: Self.minimumHeight)
     // A sheet is chrome, so its secondary text keeps the vibrant style.
     .onChrome()
+    .settingsSheetCommands(close: close)
   }
 }

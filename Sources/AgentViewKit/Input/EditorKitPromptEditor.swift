@@ -161,9 +161,13 @@ public struct EditorKitPromptEditor: View {
     let _ = session.follow(onCommit: { transaction in didCommit(transaction, in: model) })
     // A command of the composer reads the newest text of the editor through
     // the link, not only the text that the commit stream gave.
-    let _ = context.link?.connect(
-      text: { model.text }, push: { push(model.text, references: references, mentions: mentions) },
-      pull: { pull(context.text.wrappedValue, into: model) })
+    let connectLink: () -> Void = {
+      context.link?.connect(
+        owner: ObjectIdentifier(session), text: { model.text },
+        push: { push(model.text, references: references, mentions: mentions) },
+        pull: { pull(context.text.wrappedValue, into: model) })
+    }
+    let _ = connectLink()
     EditorView(model: model)
     .sizedToContent()
     // Return and Command-Return are keys of the keymap. While Send Message
@@ -217,6 +221,11 @@ public struct EditorKitPromptEditor: View {
       session.resetMentionResolution(revision: resolver?.revision)
       resolveMentions(in: model)
     }
+    // An editor that goes away gives the link back, so the commands of the
+    // composer do not read its model (^czkyymx). An editor that shows again
+    // connects again.
+    .onAppear(perform: connectLink)
+    .onDisappear { context.link?.disconnect(owner: ObjectIdentifier(session)) }
     .onChange(of: context.insertions?.count) {
       for text in context.insertions?.take() ?? [] {
         insert(text, in: model)

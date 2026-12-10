@@ -697,6 +697,10 @@ struct ComposerCommandProbe: NSViewRepresentable {
   /// Inserts the argument at the caret of the editor.
   let insert: @MainActor (String) -> Void
 
+  /// The attachment list of the composer, for Attach Files… and Paste as
+  /// Attachment.
+  let attachments: ComposerAttachments
+
   /// The command system of the scope of the editor, or `nil`.
   @Environment(\.commandSystem) private var system
 
@@ -771,8 +775,9 @@ struct ComposerCommandProbe: NSViewRepresentable {
     if let ownScope {
       apply(ownScope, to: probe, at: path, in: system)
     }
-    coordinator.scopeMount.mount(at: path, in: system) { [target, groupsOff] registry in
-      ComposerCommandRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
+    coordinator.scopeMount.mount(at: path, in: system) { [target, groupsOff, attachments] registry in
+      ComposerCommandRegistration.register(
+        target, at: path, into: &registry, groupsOff: groupsOff, attachments: attachments)
     }
   }
 

@@ -31,9 +31,10 @@ import os
 /// each image chip shows the mark.
 ///
 /// ``PromptInputView`` shows the row above its editor while the attachment
-/// list is not empty. The composer also accepts a dropped file, a dropped
-/// image, and a pasted image. See
-/// ``SwiftUI/View/attachmentDropDestination(_:)``.
+/// list is not empty. The composer also accepts a dropped file and a dropped
+/// image (``SwiftUI/View/attachmentDropDestination(_:)``), the files of Attach
+/// Files…, and the files and the image of Paste as Attachment
+/// (``ComposerAttachmentCommands``).
 public struct AttachmentChips: View {
   /// The start of the accessibility identifier of each chip.
   public static let chipIdentifierPrefix = "attachment-chip-"
@@ -51,7 +52,7 @@ public struct AttachmentChips: View {
   /// The file name, without the extension, of a dropped or pasted image.
   static let imageFileStem = "Image"
 
-  /// The log of the row and of its drop and paste destination.
+  /// The log of the row and of its drop destination.
   fileprivate static let logger = Logger(subsystem: "AgentViewKit", category: "AttachmentChips")
 
   /// The attachments, in the order to show.
@@ -76,12 +77,10 @@ public struct AttachmentChips: View {
     _attachments = attachments
   }
 
-  /// The errors of ``writeImage(_:in:)`` and of the load of a pasted image.
+  /// The errors of ``writeImage(_:in:)``.
   public enum ImageError: Error, Equatable {
     /// The data is not in an image format that ImageIO can read.
     case unknownFormat
-    /// The load of a pasted image gave neither data nor an error.
-    case noImageData
   }
 
   /// The accessibility identifier of the chip of an attachment.
@@ -281,18 +280,21 @@ public nonisolated enum AttachmentDrop: Transferable, Sendable, Hashable {
 }
 
 extension View {
-  /// Adds the files and the images that the user drops on the view or
-  /// pastes into it to a list of attachments (plan.md §9 D).
+  /// Adds the files and the images that the user drops on the view to a
+  /// list of attachments (plan.md §9 D).
   ///
-  /// A dropped file becomes one attachment. A dropped or pasted image goes
-  /// to a new temporary file first. ``PromptInputView`` applies this
-  /// modifier to the full composer. In a composer, after a drop or a paste,
-  /// the undo entries of the remove buttons of the files that the drop or the
-  /// paste added leave the window undo stack, because their undo cannot add
-  /// a file that the list holds.
+  /// A dropped file becomes one attachment. A dropped image goes to a new
+  /// temporary file first. ``PromptInputView`` applies this modifier to the
+  /// full composer. In a composer, after a drop, the undo entries of the
+  /// remove buttons of the files that the drop added leave the window undo
+  /// stack, because their undo cannot add a file that the list holds.
+  ///
+  /// A paste is a command and not a part of this modifier: Paste as
+  /// Attachment (`agent.pasteAttachment`, Command-V) at the scope of the
+  /// editor of the composer (``ComposerAttachmentCommands``).
   ///
   /// - Parameter attachments: The list to add to.
-  /// - Returns: The view that accepts drops and image pastes.
+  /// - Returns: The view that accepts drops.
   public func attachmentDropDestination(_ attachments: Binding<[Attachment]>) -> some View {
     modifier(AttachmentDropDestination(attachments: attachments))
   }
@@ -310,69 +312,18 @@ private struct AttachmentDropDestination: ViewModifier {
       .dropDestination(for: AttachmentDrop.self) { drops, _ in
         add(drops)
       }
-      .onPasteCommand(of: [.image]) { providers in
-        Task { await paste(providers) }
-      }
   }
 
-  /// Adds the attachments of dropped or pasted items to the list, and takes
-  /// the undo entries of the remove buttons of the added files off the
-  /// window undo stack.
+  /// Adds the attachments of dropped items to the list, and takes the undo
+  /// entries of the remove buttons of the added files off the window undo
+  /// stack.
   ///
-  /// - Parameter drops: The dropped or pasted items, in order.
+  /// - Parameter drops: The dropped items, in order.
   /// - Returns: Whether the list got one or more attachments.
   @discardableResult
   private func add(_ drops: [AttachmentDrop]) -> Bool {
     guard let removalUndo else { return AttachmentChips.add(drops, to: &attachments) }
     return removalUndo.add(drops, to: &attachments)
-  }
-
-  /// Adds the images of pasted items.
-  ///
-  /// A pasted item whose image does not load adds nothing. The paste logs
-  /// the error of the load, as a drop logs an image that it cannot attach,
-  /// and goes on with the other items.
-  ///
-  /// - Parameter providers: The providers of the pasted items.
-  private func paste(_ providers: [NSItemProvider]) async {
-    for provider in providers {
-      do {
-        let data = try await AttachmentChips.imageData(of: provider)
-        add([.image(data)])
-      } catch {
-        AttachmentChips.logger.error("The composer cannot load a pasted image: \(error.localizedDescription)")
-      }
-    }
-  }
-}
-
-extension AttachmentChips {
-  /// Loads the image data of a pasted item.
-  ///
-  /// - Parameter provider: The provider of the item.
-  /// - Returns: The encoded image.
-  /// - Throws: The error of the load, or ``ImageError/noImageData`` when the
-  ///   load gives neither data nor an error.
-  static func imageData(of provider: NSItemProvider) async throws -> Data {
-    try await withCheckedThrowingContinuation { continuation in
-      _ = provider.loadDataRepresentation(for: .image) { data, error in
-        continuation.resume(with: Result { try loadedImage(data, error: error) })
-      }
-    }
-  }
-
-  /// The image data of a finished load.
-  ///
-  /// - Parameters:
-  ///   - data: The data of the load, or `nil`.
-  ///   - error: The error of the load, or `nil`.
-  /// - Returns: `data`.
-  /// - Throws: `error`, or ``ImageError/noImageData`` when the load gives
-  ///   neither data nor an error.
-  nonisolated private static func loadedImage(_ data: Data?, error: (any Error)?) throws -> Data {
-    if let error { throw error }
-    guard let data else { throw ImageError.noImageData }
-    return data
   }
 }
 

@@ -58,7 +58,7 @@ enum ScrollingSample: CaseIterable, CustomTestStringConvertible {
     case .stackedAttachmentInspector: AnyView(AttachmentInspector(PreviewFixtures.attachments))
     case .conversation: AnyView(ConversationView(session: .previewSample))
     case .conversationEmptyState: AnyView(ConversationEmptyState(markdown: "Ask about the **code**."))
-    case .demoSettingsSheet: AnyView(ACPSettingsSheet(connection: .previewSample, session: .previewSample))
+    case .demoSettingsSheet: AnyView(ACPSettingsSheet(connection: .previewSample, session: .previewSample) {})
     }
   }
 

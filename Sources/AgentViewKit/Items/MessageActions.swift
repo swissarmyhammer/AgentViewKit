@@ -16,7 +16,9 @@ import UniformTypeIdentifiers
 ///
 /// The row has these buttons, in this order:
 ///
-/// - Copy: writes the Markdown of the message
+/// - Copy: the command button of ``AgentCommandVerb/copyMessage`` in the
+///   agent command scope, which copies the message of the scope of the row.
+///   With no scope, the button writes the Markdown of the message
 ///   (`ThreadExporter.markdown(for:)`) to the `pasteboard` environment value.
 /// - Copy thread: the command button of ``AgentCommandVerb/copyThread`` in
 ///   the agent command scope, whose title, symbol, enabled state and tooltip
@@ -42,6 +44,12 @@ import UniformTypeIdentifiers
 ///   composer. The composer must be in the same agent command scope
 ///   (``SwiftUI/View/agentCommandScope(session:)``). With no scope, the button
 ///   sets the ``SwiftUI/EnvironmentValues/promptText`` binding.
+///
+/// In the scope of its message (`agentMessage:<rowKey>`), the row adds Retry
+/// Message (`agent.retryMessage`) and Edit Message (`agent.editMessage`)
+/// there, and Retry and Edit are the buttons of those commands, so a press,
+/// Space, the context menu and the palette run the same command (card
+/// ^y9b0k3f).
 ///
 /// With no session model in the environment, the row shows only Copy. For a
 /// read-only session (`SessionModel.isReadOnly`, the shared session of
@@ -85,17 +93,28 @@ public struct MessageActions: View {
     /// command scope, or `nil` when the button runs its action here.
     var verb: AgentCommandVerb? {
       switch self {
+      case .copy: .copyMessage
       case .copyThread: .copyThread
       case .export: .exportMarkdown
       case .fork: .forkFromHere
-      case .copy, .retry, .edit: nil
+      case .retry, .edit: nil
+      }
+    }
+
+    /// The command that the row adds at the scope of its message for the
+    /// button, or `nil` when the button runs a verb of the thread.
+    var itemCommand: CommandID? {
+      switch self {
+      case .retry: .retryMessage
+      case .edit: .editMessage
+      case .copy, .copyThread, .export, .fork: nil
       }
     }
 
     /// The name of the button: the title of its ``verb``, when it has one.
     var title: String {
       switch self {
-      case .copy: String(localized: "Copy", bundle: .module)
+      case .copy: AgentCommandVerb.copyMessage.title
       case .copyThread: AgentCommandVerb.copyThread.title
       case .export: AgentCommandVerb.exportMarkdown.title
       case .fork: AgentCommandVerb.forkFromHere.title
@@ -108,7 +127,7 @@ public struct MessageActions: View {
     /// one.
     var systemImage: String {
       switch self {
-      case .copy: AgentSymbol.copy
+      case .copy: AgentCommandVerb.copyMessage.icon
       case .copyThread: AgentCommandVerb.copyThread.icon
       case .export: AgentCommandVerb.exportMarkdown.icon
       case .fork: AgentCommandVerb.forkFromHere.icon
@@ -179,26 +198,66 @@ public struct MessageActions: View {
   }
 
   public var body: some View {
-    MessageActionsLayout {
-      ForEach(actionsToShow, id: \.self) { action in
-        button(for: action)
-          .accessibilityIdentifier(action.identifier)
-      }
+    OwnScopeCommandView(segment: AgentScopeKind.message(rowKey: entry.id.rowKey), definitions: itemDefinitions) {
+      row(inItemScope: true)
+    } unbound: {
+      row(inItemScope: false)
     }
     .modifier(MarkdownExportPresentation(presenter: markdownExports))
   }
 
-  /// The button of `action`: the command button of the ``Action/verb`` of
-  /// the action in an agent command scope, else a button that runs the
-  /// action here. A button with no scope is disabled with the reason of
-  /// ``disabledReason(of:in:)`` as its tooltip, as the command button is.
+  /// The buttons of the row.
   ///
-  /// - Parameter action: The action of the button.
+  /// - Parameter inItemScope: Whether the row added its item commands at the
+  ///   scope of its message.
+  /// - Returns: The row.
+  private func row(inItemScope: Bool) -> some View {
+    MessageActionsLayout {
+      ForEach(actionsToShow, id: \.self) { action in
+        button(for: action, inItemScope: inItemScope)
+          .accessibilityIdentifier(action.identifier)
+      }
+    }
+  }
+
+  /// The commands that the row adds at the scope of its message: Retry
+  /// Message and Edit Message, for each of them that the row shows.
+  ///
+  /// - Returns: The definitions.
+  private func itemDefinitions() -> [CommandDefinition] {
+    actionsToShow.compactMap { action in
+      switch action {
+      case .retry: .retryMessage(isAvailable: { context.session != nil }) { retry() }
+      case .edit: .editMessage(isAvailable: { canEdit }) { edit() }
+      case .copy, .copyThread, .export, .fork: nil
+      }
+    }
+  }
+
+  /// Whether Edit has a composer for the text: the composer of the agent
+  /// command scope, or the text binding of the environment.
+  private var canEdit: Bool {
+    context.commandTarget?.composer != nil || promptText != nil
+  }
+
+  /// The button of `action`: the command button of the ``Action/verb`` of
+  /// the action in an agent command scope, the command button of its
+  /// ``Action/itemCommand`` in the scope of the message, else a button that
+  /// runs the action here. A button with no scope is disabled with the
+  /// reason of ``disabledReason(of:in:)`` as its tooltip, as the command
+  /// button is.
+  ///
+  /// - Parameters:
+  ///   - action: The action of the button.
+  ///   - inItemScope: Whether the row added its item commands at the scope
+  ///     of its message.
   /// - Returns: The button.
   @ViewBuilder
-  private func button(for action: Action) -> some View {
+  private func button(for action: Action, inItemScope: Bool) -> some View {
     if let verb = action.verb, context.commandTarget != nil {
       EditorToolbarButton(command: verb.id)
+    } else if inItemScope, let command = action.itemCommand {
+      EditorToolbarButton(command: command)
     } else {
       // The row hides the captions, so the tooltip of an enabled button is
       // its title, as the button itself gives it.

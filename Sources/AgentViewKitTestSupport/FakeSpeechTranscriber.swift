@@ -84,6 +84,15 @@ public final class FakeSpeechTranscriber: SpeechTranscriber {
     continuation?.yield(.level(level))
   }
 
+  /// Ends the current session with `error`, as the recognizer does when
+  /// the recognition fails.
+  ///
+  /// - Parameter error: The error of the session.
+  public func fail(with error: any Error) {
+    continuation?.finish(throwing: error)
+    continuation = nil
+  }
+
   /// Ends the current session, as the recognizer does after a final result.
   public func finish() {
     continuation?.finish()
