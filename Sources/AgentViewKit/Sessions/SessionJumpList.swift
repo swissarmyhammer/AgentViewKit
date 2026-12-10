@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorCommandsUI
 import EditorStyle
 import EditorSwiftUI
@@ -10,13 +11,24 @@ import SwiftUI
 /// "Agent › Reviewer › Linter".
 ///
 /// The filter field is a kit one-line field (``AgentOneLineField``), the
-/// EditorKit `SingleLineField`.
+/// EditorKit `SingleLineField`. A commit of the field only keeps its text.
 ///
 /// The list reads the path entries that the model gives (``SessionModel``
 /// `ancestors` and `descendants`) and keeps no copy of the tree. The field
-/// filters as the user types. Return chooses the first entry that matches,
-/// and a click chooses a row (``SessionJumpRow``). The list shows each entry
-/// at any level of the tree.
+/// filters as the user types. The list shows each entry at any level of the
+/// tree.
+///
+/// The list has its own command scope (``segment``), and registers its
+/// commands there (``SessionJumpListCommands``): Go to Session
+/// (`agent.jumpToSession`), the default action of the list, and Close Jump
+/// List (`edit.cancel`). Return and Command-Return in the filter field run Go
+/// to Session, which shows the selected row, or the first entry that
+/// matches. A press of a row runs Go to Session with the session of the row
+/// (``SessionJumpRow``). Esc runs Close Jump List, which runs `close`. The
+/// keys need the key router of EditorKit (`.commandKeyRouting()`) in the
+/// window of the list, such as on the content of a sheet. When no ancestor
+/// installs a command system, the list uses a system of its own, so a press
+/// of a row still runs Go to Session.
 ///
 /// The rows stand in EditorKit's `EditorSelectionList`, not in a SwiftUI
 /// `List`: the native table of a `List` draws its own focus ring and its own
@@ -42,13 +54,19 @@ struct SessionJumpList: View {
   /// The kind of the scope segment of each row of the selection list.
   static let rowKind = "sessionJumpRow"
 
+  /// The segment of the command scope of the list.
+  static let segment = FocusSegment(kind: "sessionJumpList")
+
   /// The name of the agent, the first name of each path, or `nil`.
   let agent: String?
 
   /// The entries to choose from.
   let entries: [SessionPathEntry]
 
-  /// Called with the id of the chosen session.
+  /// The close action of the host, or `nil`. Close Jump List runs it.
+  let close: (() -> Void)?
+
+  /// Called with the id of the chosen session. Go to Session runs it.
   let choose: (SessionId) -> Void
 
   /// The model of the text of the filter field.
@@ -58,8 +76,35 @@ struct SessionJumpList: View {
   /// Return in the filter field chooses this row when the list shows it
   /// (``returnChoice(selection:shown:)``).
   @State private var selection: SessionId?
+
+  /// The target of the commands of the list.
+  @State private var target = SessionJumpListTarget()
+
+  /// The system that the list uses when no ancestor installs one.
+  @State private var standaloneSystem = CommandSystem()
+
+  @Environment(\.commandSystem) private var ambientSystem
+  @Environment(\.commandScopePath) private var parentPath
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.locale) private var locale
+
+  /// Makes the list of `entries`.
+  ///
+  /// - Parameters:
+  ///   - agent: The name of the agent, the first name of each path, or `nil`.
+  ///   - entries: The entries to choose from.
+  ///   - close: The close action of the host, or `nil` for a list that does
+  ///     not close. The default is `nil`.
+  ///   - choose: Called with the id of the chosen session.
+  init(
+    agent: String?, entries: [SessionPathEntry], close: (() -> Void)? = nil,
+    choose: @escaping (SessionId) -> Void
+  ) {
+    self.agent = agent
+    self.entries = entries
+    self.close = close
+    self.choose = choose
+  }
 
   /// The text of the path of an entry: the agent, then the titles of the
   /// path, joined by the visible path pattern of the catalog
@@ -115,20 +160,33 @@ struct SessionJumpList: View {
 
   var body: some View {
     let shown = Self.filter(entries, query: queryModel.text, agent: agent, locale: locale)
+    let system = ambientSystem ?? standaloneSystem
     VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
       AgentOneLineField(
         model: queryModel, identifier: Self.fieldIdentifier,
-        placeholder: String(localized: "Jump to session", bundle: .module)
-      ) { _ in
-        if let chosen = Self.returnChoice(selection: selection, shown: shown) { choose(chosen) }
-      }
+        placeholder: String(localized: "Jump to session", bundle: .module))
       EditorSelectionList(shown, selection: $selection, rowKind: Self.rowKind) { entry in
-        SessionJumpRow(entry: entry, agent: agent, choose: choose)
+        SessionJumpRow(entry: entry, agent: agent)
       }
     }
     .withoutSystemFocusEffect()
     .padding(editorStyle.spacing.m)
     .frame(minWidth: Self.minimumWidth, minHeight: Self.minimumHeight)
+    .background(
+      AgentScopeAnchor(
+        target: target, system: system, path: parentPath?.appending(Self.segment) ?? .root(Self.segment),
+        unregister: SessionJumpListCommands.deregister(at:from:),
+        write: { [entries, selection, close, choose] target, _ in
+          target.entries = entries
+          target.shown = shown
+          target.selection = selection
+          target.close = close
+          target.choose = choose
+        },
+        register: SessionJumpListCommands.register(_:at:into:))
+    )
+    .commandScope(segment: Self.segment)
+    .commandSystem(system)
   }
 
   /// The model of the text of the filter field. The first read makes an
@@ -139,8 +197,10 @@ struct SessionJumpList: View {
 }
 
 /// The row of one session of a ``SessionJumpList``: the path of the session
-/// and its state, in EditorKit's `EditorPlainButton`. A press chooses the
-/// session.
+/// and its state, in EditorKit's `EditorPlainButton`. A press runs Go to
+/// Session (`agent.jumpToSession`) with the session of the row, at the scope
+/// of the row: the command that Return in the filter field runs with no
+/// payload.
 struct SessionJumpRow: View {
   /// The path entry of the session.
   let entry: SessionPathEntry
@@ -148,15 +208,16 @@ struct SessionJumpRow: View {
   /// The name of the agent, the first name of the path, or `nil`.
   let agent: String?
 
-  /// Called with the id of the session when a person chooses the row.
-  let choose: (SessionId) -> Void
-
+  @Environment(\.commandSystem) private var system
+  @Environment(\.commandScopePath) private var scopePath
   @Environment(\.locale) private var locale
 
   var body: some View {
     let path = SessionJumpList.pathText(of: entry, agent: agent, locale: locale)
     EditorPlainButton(path) {
-      choose(entry.sessionId)
+      _ = AgentCommandDispatch.perform(
+        SessionJumpListVerb.goToSession.id, in: system, at: scopePath,
+        payload: AgentCommandPayload.session(entry.sessionId))
     } label: {
       VStack(alignment: .leading) {
         Text(path)

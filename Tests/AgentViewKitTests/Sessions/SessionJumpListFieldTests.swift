@@ -55,7 +55,7 @@ import Testing
     defer { session.close() }
     try await session.announceChild(Self.child, title: Self.childTitle)
     let entry = try #require(session.model.jumpEntries.first)
-    let row = SessionJumpRow(entry: entry, agent: nil) { _ in }
+    let row = SessionJumpRow(entry: entry, agent: nil)
 
     let frames = try #require(
       await ControlProbe.framesWithLargeButtonCaptions(
@@ -204,7 +204,7 @@ import Testing
   ///   - width: The width of the row, in points.
   /// - Returns: The size.
   static func labelSize(of entry: SessionPathEntry, width: CGFloat) -> CGSize {
-    let row = SessionJumpRow(entry: entry, agent: SessionJumpListFixtures.agent) { _ in }
+    let row = SessionJumpRow(entry: entry, agent: SessionJumpListFixtures.agent)
     return NSHostingController(rootView: row).sizeThatFits(in: CGSize(width: width, height: .infinity))
   }
 
