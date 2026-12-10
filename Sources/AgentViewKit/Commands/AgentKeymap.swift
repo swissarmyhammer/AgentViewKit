@@ -4,7 +4,6 @@ import EditorCommands
 ///
 /// | Key: CUA, Vim, Emacs | `StandardChords` | Scope | Verb |
 /// | --- | --- | --- | --- |
-/// | Command-Return | `submitNow` | thread | ``AgentCommandVerb/send`` |
 /// | Command-Period, Escape | `stop`, `leave` | thread | ``AgentCommandVerb/cancel`` |
 /// | Escape | `leave` | thread | ``AgentCommandVerb/clearSearchHits`` |
 /// | Shift-Command-O | | thread | ``AgentCommandVerb/jumpToSession`` |
@@ -107,9 +106,16 @@ import EditorCommands
 /// walk of the key at the focus, so it shows Option-Up Arrow for Previous Prompt
 /// while the transcript has the focus.
 ///
+/// The keys of the composer are not in this table: Return, Command-Return,
+/// Command-Period and Escape bind at the scope of the composer
+/// (``ComposerCommandRegistration``). Return is Send Message, the default
+/// action of the composer, and Command-Return is Send Now. Thus Escape in the
+/// composer keeps its text meaning, and Escape is Stop only outside a text
+/// input (D137).
+///
 /// The keys use the EditorKit chord spelling, with the modifier glyphs in the
-/// order `⌃⌥⇧⌘`. A key that the focused view uses first, such as Return in
-/// the composer, does not get to the scope.
+/// order `⌃⌥⇧⌘`. A key that the focused view uses first does not get to the
+/// scope.
 public nonisolated enum AgentKeymap {
   /// The keymap modes of EditorKit, in the order that a scope binds them.
   static let modes: [KeymapMode] = [.cua, .vim, .emacs]
@@ -151,7 +157,6 @@ public nonisolated enum AgentKeymap {
   /// and one key table for each key. This is the one place of the choice of
   /// the keys.
   public static let defaultKeys: [AgentCommandVerb: AgentVerbKeys] = [
-    .send: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.submitNow)]),
     .cancel: AgentVerbKeys(scope: .thread, tables: [mac(StandardChords.stop), mac(StandardChords.leave)]),
     .jumpToPrevious: AgentVerbKeys(scope: .transcript, tables: [StandardChords.previousGroupKeys]),
     .jumpToNext: AgentVerbKeys(scope: .transcript, tables: [StandardChords.nextGroupKeys]),

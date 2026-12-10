@@ -33,7 +33,7 @@ import Testing
   /// The verbs that change the session, or that act on the composer that
   /// changes it. A read-only thread does not register them.
   nonisolated static let changeVerbs: [AgentCommandVerb] = [
-    .send, .cancel, .approvePending, .rejectPending, .forkFromHere, .focusComposer, .insertMention,
+    .send, .sendNow, .cancel, .approvePending, .rejectPending, .forkFromHere, .focusComposer, .insertMention,
   ]
 
   /// The updates of the first snapshot: one user message and one agent

@@ -631,14 +631,37 @@ struct AgentCommandMount: NSViewRepresentable {
 // MARK: - Composer
 
 /// The view behind the editor of a composer that gives the composer to the
-/// agent commands.
+/// agent commands, and registers the commands of the composer at the scope
+/// of its editor (``ComposerCommandRegistration``).
 ///
 /// The view is an EditorKit `GeometryProbeView` with the size of the editor.
 /// ``AgentCommandVerb/focusComposer`` asks the probe to focus the view at its
 /// center, which is the editor.
+///
+/// The probe reads the command system and the path of the nearest scope from
+/// the environment: the scope of the editor. It registers the commands
+/// through an `AgentScopeMount` (`AgentViewKitStyle`), so the newest probe of
+/// a path registers, and the teardown of an older probe does not remove the
+/// commands of a newer one. With no agent command scope, the probe also
+/// keeps the own target of the composer current (``OwnScope``): the session
+/// model, the command system, the path of the scope and the report of the
+/// requests.
 struct ComposerCommandProbe: NSViewRepresentable {
-  /// The target of the scope.
+  /// The values of the own target of a composer that is in no agent command
+  /// scope.
+  struct OwnScope {
+    /// The session model of the composer, or `nil`.
+    let session: SessionModel?
+    /// The report of the requests that the commands start, or `nil`.
+    let requestStartReport: ObservationReport<String>?
+  }
+
+  /// The target of the commands of the composer.
   let target: AgentCommandTarget
+
+  /// The values of the own target of the composer, or `nil` when the target
+  /// is the target of an agent command scope.
+  let ownScope: OwnScope?
 
   /// Tells if a submit sends the text now.
   let canSubmit: @MainActor () -> Bool
@@ -653,10 +676,23 @@ struct ComposerCommandProbe: NSViewRepresentable {
   /// Inserts the argument at the caret of the editor.
   let insert: @MainActor (String) -> Void
 
+  /// The command system of the scope of the editor, or `nil`.
+  @Environment(\.commandSystem) private var system
+
+  /// The path of the scope of the editor, or `nil` above every scope.
+  @Environment(\.commandScopePath) private var path
+
+  /// The groups of the commands that the host turns off.
+  @Environment(\.agentCommandGroupsOff) private var groupsOff
+
   /// The values that the teardown needs.
   final class Coordinator {
     /// The target that the probe registered in.
     var target: AgentCommandTarget
+
+    /// The registration of the commands of the composer at the scope of the
+    /// editor.
+    let scopeMount = AgentScopeMount(unregister: ComposerCommandRegistration.deregister(at:from:))
 
     /// Makes a coordinator for `target`.
     ///
@@ -687,10 +723,12 @@ struct ComposerCommandProbe: NSViewRepresentable {
   }
 
   static func dismantleNSView(_ probe: GeometryProbeView, coordinator: Coordinator) {
+    coordinator.scopeMount.unmount()
     coordinator.target.removeComposer(owner: ObjectIdentifier(probe))
   }
 
-  /// Registers the composer hook of `probe` in the target.
+  /// Registers the composer hook of `probe` in the target, and the commands
+  /// of the composer at the scope of the editor.
   ///
   /// - Parameters:
   ///   - probe: The probe view.
@@ -703,5 +741,30 @@ struct ComposerCommandProbe: NSViewRepresentable {
     target.composer = AgentComposerHook(
       owner: ObjectIdentifier(probe), canSubmit: canSubmit, submit: submit, load: load,
       focus: { [weak probe] in probe?.requestFocus() ?? false }, insert: insert)
+    guard let system, let path else {
+      coordinator.scopeMount.unmount()
+      return
+    }
+    if let ownScope {
+      apply(ownScope, at: path, in: system)
+    }
+    coordinator.scopeMount.mount(at: path, in: system) { [target, groupsOff] registry in
+      ComposerCommandRegistration.register(target, at: path, into: &registry, groupsOff: groupsOff)
+    }
+  }
+
+  /// Writes the values of the own scope of the composer to the target, so
+  /// its commands act on the session model and run at the path of the
+  /// scope.
+  ///
+  /// - Parameters:
+  ///   - ownScope: The values of the own scope.
+  ///   - path: The path of the own scope.
+  ///   - system: The command system of the own scope.
+  private func apply(_ ownScope: OwnScope, at path: FocusPath, in system: CommandSystem) {
+    target.session = ownScope.session
+    target.requestStartReport = ownScope.requestStartReport
+    target.system = system
+    target.path = path
   }
 }

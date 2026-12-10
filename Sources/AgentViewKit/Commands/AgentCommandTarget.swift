@@ -396,12 +396,13 @@ final class AgentCommandTarget {
   ///   - verb: The verb.
   ///   - payload: The payload of the dispatch, or `nil`.
   ///   - session: The session model of the scope.
-  /// - Returns: ``readOnlySendReason`` for a Send with a text payload in a
-  ///   read-only session with no composer of the host, else `nil`.
+  /// - Returns: ``readOnlySendReason`` for a Send Message or a Send Now with
+  ///   a text payload in a read-only session with no composer of the host,
+  ///   else `nil`.
   private func readOnlyReason(
     of verb: AgentCommandVerb, payload: CommandPayload?, in session: SessionModel
   ) -> String? {
-    guard verb == .send, session.isReadOnly, hostComposer == nil,
+    guard verb.sends, session.isReadOnly, hostComposer == nil,
       AgentCommandPayload.string(AgentCommandPayload.textKey, in: payload) != nil
     else { return nil }
     return Self.readOnlySendReason
@@ -426,7 +427,7 @@ final class AgentCommandTarget {
       anchors == nil ? Self.listNotShownReason : nil
     case .toggleExpandAll: expandedBlocks == nil ? Self.listNotShownReason : nil
     case .focusComposer, .insertMention: composer == nil ? Self.composerNotShownReason : nil
-    case .send:
+    case .send, .sendNow:
       composer == nil && AgentCommandPayload.string(AgentCommandPayload.textKey, in: payload) == nil
         ? Self.composerNotShownReason : nil
     case .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:
@@ -466,14 +467,26 @@ final class AgentCommandTarget {
   /// Scroll to Top has two rules: the thread has items, and the list shows
   /// an item. Each rule has its own reason: ``noItemsReason`` for a thread
   /// with no items, and ``reason(for:)`` for a thread whose entries the host
-  /// hides. Each other verb has one reason, ``reason(for:)``.
+  /// hides. Send Now has two rules too: a turn runs, and the message is not
+  /// empty. ``noTurnReason`` is the reason while no turn runs. Each other
+  /// verb has one reason, ``reason(for:)``.
   ///
   /// - Parameters:
   ///   - verb: The verb.
   ///   - session: The session model of the scope.
   /// - Returns: The reason.
   private static func reason(for verb: AgentCommandVerb, in session: SessionModel) -> String {
-    verb == .scrollToTop && session.transcript.isEmpty ? noItemsReason : reason(for: verb)
+    switch verb {
+    case .scrollToTop where session.transcript.isEmpty: noItemsReason
+    case .sendNow where !isActive(session.agentState): noTurnReason
+    default: reason(for: verb)
+    }
+  }
+
+  /// The reason when no turn of the agent runs, so Send Now has nothing to
+  /// send into.
+  private static var noTurnReason: String {
+    String(localized: "No turn of the agent is running.", bundle: .module)
   }
 
   /// The reason when the thread has no items.
@@ -525,6 +538,7 @@ final class AgentCommandTarget {
   ) -> Bool {
     switch verb {
     case .send: canSend(payload: payload)
+    case .sendNow: Self.isActive(session.agentState) && canSend(payload: payload)
     case .cancel: Self.canCancel(session)
     case .approvePending: answer(payload: payload, rejects: false) != nil
     case .rejectPending: answer(payload: payload, rejects: true) != nil
@@ -562,7 +576,7 @@ final class AgentCommandTarget {
   /// - Returns: The reason.
   static func reason(for verb: AgentCommandVerb) -> String {
     switch verb {
-    case .send: String(localized: "The message is empty.", bundle: .module)
+    case .send, .sendNow: String(localized: "The message is empty.", bundle: .module)
     case .cancel: String(localized: "The agent has no work to stop.", bundle: .module)
     case .approvePending, .rejectPending:
       String(localized: "No request waits for an answer.", bundle: .module)
@@ -606,9 +620,10 @@ final class AgentCommandTarget {
 
   /// Tells if the user can cancel the work of `session` now.
   ///
-  /// This is the one cancel rule of the kit. ``AgentCommandVerb/cancel``,
-  /// the Esc key of the scope, the Esc key of ``PromptInputView``, and the
-  /// Stop button of ``DefaultPromptAccessory`` read it. The user can cancel
+  /// This is the one cancel rule of the kit. ``AgentCommandVerb/cancel``
+  /// (its keys Command-Period and Esc), the cancel closure that
+  /// ``PromptInputView`` gives its editor, and the Stop button of
+  /// ``DefaultPromptAccessory`` read it. The user can cancel
   /// while the `agentState` is `.running` or `.requiresAction`. The user can
   /// also cancel while the `agentState` is `.idle` and the session has a
   /// pending permission request or a pending elicitation: an agent can
@@ -659,7 +674,7 @@ final class AgentCommandTarget {
       return false
     }
     switch verb {
-    case .send: send(payload: payload, to: session)
+    case .send, .sendNow: send(payload: payload, to: session)
     case .cancel: session.startCancel(reporting: requestStartReport)
     case .approvePending: respond(payload: payload, rejects: false)
     case .rejectPending: respond(payload: payload, rejects: true)

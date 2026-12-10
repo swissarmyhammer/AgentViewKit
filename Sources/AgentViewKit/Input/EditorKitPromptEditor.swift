@@ -25,17 +25,23 @@ import os
 /// height bound and no scroll of its own (EditorKit `style.md`, "A multiline
 /// field fits its content"): its host bounds it and scrolls a longer text, as
 /// ``PromptInputView`` does. The editor reads the EditorKit theme of the
-/// environment. The Return keys are keys of the keymap. Return is Commit
-/// Edit (`edit.commit`): it calls ``PromptEditorContext/onSubmit``.
-/// Command-Return is Submit Now (`edit.submitNow`): it calls
-/// ``PromptEditorContext/onSendNow``. Shift-Return, and in CUA also
-/// Option-Return and Control-Return, are Insert New Line
+/// environment.
+///
+/// Each key is a binding of the keymap to a command, and the editor calls
+/// no closure for a key. The composer registers its commands at the scope
+/// of the editor (``ComposerCommandRegistration``): Return is Send Message,
+/// the default action of the composer, which takes Return from the editor
+/// while it is available. Command-Return is Send Now while a turn runs, and
+/// Send Message while no turn runs. Command-Period is Stop. Shift-Return,
+/// and in CUA also Option-Return and Control-Return, are Insert New Line
 /// (`edit.insertNewline`). The text of the editor is a draft (EditorKit
-/// `EditorEditStyle.draft`), so the editor has no Cancel Edit, and a focus
-/// loss sends nothing. Esc is Cancel (`edit.cancel`) of the keymap: it
-/// calls ``PromptEditorContext/onCancel`` while the user can cancel the work
-/// of the session. Otherwise Esc only moves the focus out of the editor, and
-/// the draft stays.
+/// `EditorEditStyle.draft`), so the editor has no Cancel Edit, and an edit
+/// that ends, by Return or by a focus loss, sends nothing. Esc moves the
+/// focus out of the editor (`nav.drillOut`), and the draft stays: Esc in
+/// the composer does not stop the agent (D137).
+///
+/// The editor connects the link of the context (``PromptEditorLink``), so a
+/// command of the composer reads the newest text of the editor.
 ///
 /// The completion sources feed a completion list. ``PromptInputView`` shows
 /// the list above its field, on its own glass, because the editor is in the
@@ -153,18 +159,19 @@ public struct EditorKitPromptEditor: View {
     // The session calls the newest view value, so that each commit reads the
     // newest context and file root.
     let _ = session.follow(onCommit: { transaction in didCommit(transaction, in: model) })
+    // A command of the composer reads the newest text of the editor through
+    // the link, not only the text that the commit stream gave.
+    let _ = context.link?.connect(
+      text: { model.text }, push: { push(model.text, references: references, mentions: mentions) },
+      pull: { pull(context.text.wrappedValue, into: model) })
     EditorView(model: model)
     .sizedToContent()
-    // Return and Command-Return are keys of the keymap: Commit Edit
-    // (`edit.commit`) and Submit Now (`edit.submitNow`). Each one commits
-    // the edit with its reason. Shift-, Option- and Control-Return are
-    // Insert New Line. An open completion list takes Return first
-    // (`edit.completion.accept`). A focus loss commits with `.focusLoss`,
-    // which sends nothing (`submitAction(for:in:)`).
-    .onEditorCommit { commit in
-      guard let action = Self.submitAction(for: commit.reason, in: context) else { return }
-      submit(model: model, action: action)
-    }
+    // Return and Command-Return are keys of the keymap. While Send Message
+    // is available, the editor gives them to the default action of the
+    // composer (`takesReturnInFields`). Otherwise Return is Commit Edit
+    // (`edit.commit`), which only ends the edit of the draft. Shift-,
+    // Option- and Control-Return are Insert New Line. An open completion
+    // list takes Return first (`edit.completion.accept`).
     // The text of the editor is a draft, not a value: the editor has no
     // Cancel Edit, so Esc does not put back the text of the focus-in.
     .editorEditStyle(.draft)
@@ -181,13 +188,6 @@ public struct EditorKitPromptEditor: View {
     // The prompt is text that a person types, so it draws in the display
     // font of the theme and not in the code font of an `EditorView`.
     .editorFontRole(.display)
-    // Esc is a key of the keymap: Cancel (`edit.cancel`). The editor edits
-    // a draft (`.editorEditStyle(.draft)`): Return sends, and the editor has
-    // no Cancel Edit. So Esc comes to this binding at the scope of the
-    // composer, and then to `nav.drillOut`. The text stays.
-    .cancelCommand(isActive: { Self.cancelsWork(in: context) }) {
-      Self.cancelWork(in: context)
-    }
     .frame(minHeight: Self.minimumHeight * editorFontScale)
     .fixedSize(horizontal: false, vertical: true)
     // The probe finds the caret of the text view, so that the menu starts at
@@ -371,67 +371,6 @@ public struct EditorKitPromptEditor: View {
   private static func showsNoCommandsNote(_ completion: CompletionSessionState, commands: [AvailableCommand]?) -> Bool {
     guard completion.isOpen, completion.listedItems.isEmpty, commands?.isEmpty == true else { return false }
     return completion.prefix.hasPrefix(SlashCommandSource.trigger)
-  }
-
-  // MARK: - Keys
-
-  /// Submits the prompt with `action`, for a commit of Return or
-  /// Command-Return.
-  ///
-  /// The prompt first gets the text of the editor, so that `action` sends
-  /// the newest text.
-  ///
-  /// - Parameters:
-  ///   - model: The model of the editor.
-  ///   - action: The closure that submits the prompt
-  ///     (``submitAction(for:in:)``).
-  private func submit(model: EditorModel, action: PromptEditorContext.Submit) {
-    push(model.text, references: references, mentions: mentions)
-    action()
-    // A submit clears the text of the prompt. The editor takes the change at
-    // once, so that a commit that the stream still holds cannot give the old
-    // text back to the prompt.
-    pull(context.text.wrappedValue, into: model)
-  }
-
-  /// Tells if Cancel (`edit.cancel`, Esc) of the composer has work to
-  /// cancel.
-  ///
-  /// While this is `false`, Cancel does not take Esc. Esc then goes on to
-  /// the next binding, `nav.drillOut`, which only moves the focus out of the
-  /// editor. The draft stays.
-  ///
-  /// - Parameter context: The values that the composer gives.
-  /// - Returns: `true` while the context has a cancel closure.
-  static func cancelsWork(in context: PromptEditorContext) -> Bool {
-    context.onCancel != nil
-  }
-
-  /// Cancels the work of the session: the action of Cancel (`edit.cancel`,
-  /// Esc) of the composer. The draft stays.
-  ///
-  /// - Parameter context: The values that the composer gives.
-  static func cancelWork(in context: PromptEditorContext) {
-    context.onCancel?()
-  }
-
-  /// The closure that a commit of the editor calls.
-  ///
-  /// - Parameters:
-  ///   - reason: The reason of the commit.
-  ///   - context: The values that the composer gives.
-  /// - Returns: ``PromptEditorContext/onSubmit`` for Return (`.submit`).
-  ///   ``PromptEditorContext/onSendNow`` for Command-Return (`.submitNow`).
-  ///   `nil` for each other reason: a focus loss, a cancel and a restore
-  ///   submit nothing.
-  static func submitAction(
-    for reason: EditorCommitReason, in context: PromptEditorContext
-  ) -> PromptEditorContext.Submit? {
-    switch reason {
-    case .submit: context.onSubmit
-    case .submitNow: context.onSendNow
-    case .cancel, .restore, .focusLoss: nil
-    }
   }
 
   // MARK: - Commits

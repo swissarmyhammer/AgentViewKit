@@ -56,17 +56,30 @@ import SwiftUI
 /// an earlier prompt is open. The composer keeps no queue and does not wait
 /// for the end of the work of a prompt. In ACP v2 the agent accepts a
 /// `session/prompt` at once, and the agent decides how to handle a message
-/// that comes while it runs. Command-Return also submits
-/// the text. Esc cancels the work of the session while the agent runs,
-/// while it requires action, and while it is idle with a pending permission
-/// request or a pending elicitation. Esc uses the same rule as
-/// ``AgentCommandVerb/cancel``.
+/// that comes while it runs.
+///
+/// Each action of the composer is a command, and each key is a binding of
+/// the keymap to a command (``ComposerCommandRegistration``). The composer
+/// registers its commands at the scope of its editor:
+///
+/// - Send Message (``AgentCommandVerb/send``) is the default action of the
+///   composer: Return in the editor runs it while the text is not blank.
+/// - Send Now (``AgentCommandVerb/sendNow``) runs on Command-Return while a
+///   turn runs. While no turn runs, Command-Return is Send Message.
+/// - Stop (``AgentCommandVerb/cancel``) runs on Command-Period. It cancels
+///   the work of the session while the agent runs, while it requires
+///   action, and while it is idle with a pending permission request or a
+///   pending elicitation.
+///
+/// Esc in the editor moves the focus out of the composer, and the draft
+/// stays: Esc is Stop only outside a text input (D137). Shift-Return
+/// inserts a new line.
 ///
 /// The model shows the user message at once
 /// with the send state `pending`, so the composer adds no row of its own.
-/// Esc and the Stop button send `session/cancel` with
+/// Stop and the Stop button send `session/cancel` with
 /// `SessionModel.cancel(meta:)`. The composer reads `agentState` and the
-/// pending requests only for Esc and to show the Stop control. The editor
+/// pending requests only to show the Stop control. The editor
 /// gets `SessionModel.availableCommands` as ``PromptEditorContext/commands``.
 /// With no session model, the editor gets `nil`: no command menu. While
 /// `SessionModel.isClosed` is true, the composer is disabled and a submit
@@ -89,9 +102,12 @@ import SwiftUI
 /// documentation shows the full example.
 ///
 /// In an agent command scope (``SwiftUI/View/agentCommandScope(session:)``),
-/// a submit runs ``AgentCommandVerb/send`` and Esc runs
-/// ``AgentCommandVerb/cancel``. The scope can then submit the composer and
-/// focus its editor (``AgentCommandVerb/focusComposer``).
+/// the commands act on the target of that scope, so the scope can also
+/// submit the composer and focus its editor
+/// (``AgentCommandVerb/focusComposer``). With no agent command scope, the
+/// composer makes a scope of its own (``AgentScopeKind/composer``), with a
+/// target of its own for its three commands. When no ancestor installs a
+/// command system, that scope uses a private system.
 public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// The text of the prompt.
   @Binding var text: AttributedString
@@ -136,9 +152,22 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// The scale of the bound of the editor, whose text is in the display font.
   @ThemeFontScale(.display) private var editorFontScale
 
-  /// The report that gets the method of the cancel that the composer starts
-  /// with no command scope, or `nil`.
+  /// The report that gets the method of the cancel that Stop starts with no
+  /// agent command scope, or `nil`.
   @Environment(\.requestStartReport) private var reportRequestStart
+
+  /// The command system of an ancestor, or `nil`.
+  @Environment(\.commandSystem) private var ambientSystem
+
+  /// The target of the commands of the composer while no agent command
+  /// scope gives one.
+  @State private var ownTarget = AgentCommandTarget()
+
+  /// The command system of the own scope while no ancestor installs one.
+  @State private var standaloneSystem = CommandSystem()
+
+  /// The link to the newest text of the editor.
+  @State private var editorLink = PromptEditorLink()
 
   /// Makes a composer with a custom editor and a custom accessory row.
   ///
@@ -213,17 +242,30 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     return isBlank ? nil : message
   }
 
-  /// Tells if Esc in the editor cancels the work of `session`.
+  /// Tells if the editor gets the cancel closure of Stop
+  /// (``PromptEditorContext/onCancel``) for `session`.
   ///
-  /// Esc reads the one cancel rule of the kit,
+  /// The closure reads the one cancel rule of the kit,
   /// ``AgentCommandTarget/canCancel(_:)``, which is also the rule of
   /// ``AgentCommandVerb/cancel``.
   ///
   /// - Parameter session: The session model of the environment, or `nil`.
-  /// - Returns: `true` when the editor gets an Esc action. `false` when
-  ///   there is no session model.
-  static func cancelsOnEscape(in session: SessionModel?) -> Bool {
+  /// - Returns: `true` when the editor gets the closure. `false` when there
+  ///   is no session model.
+  static func offersCancel(in session: SessionModel?) -> Bool {
     session.map { AgentCommandTarget.canCancel($0) } ?? false
+  }
+
+  /// The target of the commands of the composer: the target of the agent
+  /// command scope, or the own target of the composer.
+  private var target: AgentCommandTarget {
+    commandTarget ?? ownTarget
+  }
+
+  /// The plain text that a submit sends: the newest text of the editor, or
+  /// the text of the prompt when no editor connected the link.
+  private var newestText: AttributedString {
+    editorLink.plainText.map { AttributedString($0) } ?? text
   }
 
   /// The attachments of the host, or the attachments that the composer keeps.
@@ -235,7 +277,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// Whether a submit sends the text now: the text is not blank, and the
   /// environment has a session model that is not closed.
   private var canSubmit: Bool {
-    !isSubmitting && Self.message(from: text) != nil && session?.isClosed == false
+    !isSubmitting && Self.message(from: newestText) != nil && session?.isClosed == false
   }
 
   /// Whether the session model of the environment is closed, so the composer
@@ -246,13 +288,28 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   }
 
   public var body: some View {
+    if commandTarget == nil {
+      // No agent command scope gives the commands of the composer, so the
+      // composer makes a scope of its own for them.
+      composer
+        .commandScope(segment: AgentScopeKind.composerSegment)
+        .commandSystem(ambientSystem ?? standaloneSystem)
+    } else {
+      composer
+    }
+  }
+
+  /// The field and the accessory row of the composer, in one glass
+  /// container.
+  ///
+  /// The field, the menu of the editor and the accessory are siblings in one
+  /// container. Only the field and the menu are on glass, so the glass
+  /// buttons of the accessory are not glass on glass, and the container
+  /// blends their shapes (D110 (c)). In the floating controls of a thread
+  /// view, the composer uses the container of the thread.
+  private var composer: some View {
     let context = editorContext
-    // The field, the menu of the editor and the accessory are siblings in one
-    // container. Only the field and the menu are on glass, so the glass
-    // buttons of the accessory are not glass on glass, and the container
-    // blends their shapes (D110 (c)). In the floating controls of a thread
-    // view, the composer uses the container of the thread.
-    FloatingGlassContainer(spacing: editorStyle.spacing.s) {
+    return FloatingGlassContainer(spacing: editorStyle.spacing.s) {
       // The field and the accessory are controls, so the stack keeps the
       // control spacing of EditorKit between them (EditorKit `style.md`,
       // rule 10).
@@ -281,14 +338,16 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     !isEnabled || isSubmitting || isSessionClosed
   }
 
-  /// The context that the editor gets: the text, the submit and cancel
-  /// actions, the slash commands, and the insert requests.
+  /// The context that the editor gets: the text, the closures that run Send
+  /// Message, Send Now and Stop, the slash commands, the insert requests and
+  /// the link to the newest text of the editor.
   private var editorContext: PromptEditorContext {
     var context = PromptEditorContext(
       text: $text, placeholder: Self.placeholder(host: hostPlaceholder), onSubmit: submitCommand,
-      onCancel: Self.cancelsOnEscape(in: session) ? cancelCommand : nil,
+      onSendNow: sendNowCommand, onCancel: Self.offersCancel(in: session) ? stopCommand : nil,
       commands: session?.availableCommands)
     context.insertions = insertions
+    context.link = editorLink
     return context
   }
 
@@ -309,12 +368,12 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
         // A resolved request moves the VoiceOver focus back to the editor
         // (`RequestDeck`).
         .accessibilityFocusTarget(EditorKitPromptEditor.identifier)
+        // The probe registers the commands of the composer at the scope of
+        // the editor, and gives the composer to their target.
         .background {
-          if let commandTarget {
-            ComposerCommandProbe(
-              target: commandTarget, canSubmit: { canSubmit }, submit: submit, load: load,
-              insert: insertions.request)
-          }
+          ComposerCommandProbe(
+            target: target, ownScope: ownScope, canSubmit: { canSubmit }, submit: submit, load: load,
+            insert: insertions.request)
         }
         // The editor is a jump target of its own. A landed jump focuses its
         // text view, the same view that the focus probe above focuses for
@@ -337,18 +396,31 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     }
   }
 
-  /// Submits the text through ``AgentCommandVerb/send`` of the command scope,
-  /// or directly when the composer is in no scope.
-  private func submitCommand() {
-    guard commandTarget?.perform(.send) != true else { return }
-    submit()
+  /// The values of the own target of the composer, while no agent command
+  /// scope gives a target, else `nil`.
+  private var ownScope: ComposerCommandProbe.OwnScope? {
+    guard commandTarget == nil else { return nil }
+    return ComposerCommandProbe.OwnScope(session: session, requestStartReport: reportRequestStart)
   }
 
-  /// Cancels the work of the session through ``AgentCommandVerb/cancel`` of
-  /// the command scope, or directly when the composer is in no scope.
-  private func cancelCommand() {
-    guard commandTarget?.perform(.cancel) != true else { return }
-    cancel()
+  /// Runs Send Message (``AgentCommandVerb/send``). A Send Message that
+  /// does not run, such as for a blank text, reports
+  /// ``PromptSubmitOutcome/notSent``.
+  private func submitCommand() {
+    guard target.perform(.send) else {
+      reportSubmit?(.notSent)
+      return
+    }
+  }
+
+  /// Runs Send Now (``AgentCommandVerb/sendNow``).
+  private func sendNowCommand() {
+    target.perform(.sendNow)
+  }
+
+  /// Runs Stop (``AgentCommandVerb/cancel``). The text does not change.
+  private func stopCommand() {
+    target.perform(.cancel)
   }
 
   /// Sends the text, also while the agent runs. Then clears the text and
@@ -370,6 +442,9 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   ///   ended before the call returned.
   @discardableResult
   private func submit() -> Task<Void, Never>? {
+    // The prompt gets the newest text of the editor first, so the send
+    // reads it.
+    editorLink.push()
     guard canSubmit, session != nil else {
       reportSubmit?(.notSent)
       return nil
@@ -403,6 +478,9 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
     ) { input in
       session.startPrompt(with: input, accepting: connection?.promptCapabilities, result: result)
     }
+    // The editor takes the cleared text at once, so a commit that its
+    // stream still holds cannot give the sent text back to the prompt.
+    editorLink.pull()
     reportSubmit?(outcome)
   }
 
@@ -458,12 +536,6 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
   /// - Parameter message: The new text.
   private func load(_ message: String) {
     text = AttributedString(message)
-  }
-
-  /// Cancels the work of the session with `SessionModel.cancel(meta:)`. The
-  /// text does not change.
-  private func cancel() {
-    session?.startCancel(reporting: reportRequestStart)
   }
 
   /// The files of a submit: the attachment list, then the files that the

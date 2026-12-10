@@ -5,10 +5,15 @@ import SwiftUI
 /// The values that ``PromptInputView`` gives to its editor (plan.md §7).
 ///
 /// ``EditorKitPromptEditor`` and each custom editor get the same context. An
-/// editor shows ``text``, shows ``placeholder`` while the text is empty, and
-/// calls ``onSubmit`` when the user submits the prompt. Command-Return calls
-/// ``onSendNow``, and Esc calls ``onCancel``. A completion source reads
-/// ``commands``.
+/// editor shows ``text`` and shows ``placeholder`` while the text is empty.
+/// A completion source reads ``commands``.
+///
+/// The keys of the composer are bindings of the keymap to the commands of
+/// the composer (``ComposerCommandRegistration``): Return is Send Message,
+/// Command-Return is Send Now, and Command-Period is Stop. Thus
+/// ``EditorKitPromptEditor`` calls no closure of the context for a key. A
+/// custom editor that has a control of its own, such as a send button, calls
+/// ``onSubmit``, ``onSendNow`` or ``onCancel``: each one runs its command.
 public struct PromptEditorContext {
   /// A closure that submits the prompt.
   public typealias Submit = @MainActor () -> Void
@@ -21,26 +26,28 @@ public struct PromptEditorContext {
 
   /// The closure that submits the prompt.
   ///
-  /// The closure sends the text to the agent at once, also while the agent
-  /// runs and while an earlier prompt is open, and clears the text. It does
-  /// nothing while the text is blank.
+  /// ``PromptInputView`` gives a closure that runs Send Message
+  /// (``AgentCommandVerb/send``). The command sends the text to the agent at
+  /// once, also while the agent runs and while an earlier prompt is open,
+  /// and clears the text. It does nothing while the text is blank.
   public let onSubmit: Submit
 
   /// The closure that sends the prompt at once ("send now").
   ///
-  /// The closure sends the text to the agent and clears the text. It does
-  /// nothing while the text is blank. ``PromptInputView`` gives the same
-  /// closure as ``onSubmit``, because each submit sends at once.
+  /// ``PromptInputView`` gives a closure that runs Send Now
+  /// (``AgentCommandVerb/sendNow``). The command sends the text to the agent
+  /// while a turn runs, and clears the text. It does nothing while the text
+  /// is blank or while no turn runs.
   public let onSendNow: Submit
 
   /// The closure that cancels the work of the session, or `nil` while the
   /// user cannot cancel.
   ///
-  /// ``PromptInputView`` gives the closure while the agent runs, while it
-  /// requires action, and while it is idle with a pending permission request
-  /// or a pending elicitation: the same rule as ``AgentCommandVerb/cancel``.
-  /// The closure calls `SessionModel.cancel(meta:)` of the session model of
-  /// the environment. The text does not change.
+  /// ``PromptInputView`` gives a closure that runs Stop
+  /// (``AgentCommandVerb/cancel``) while the agent runs, while it requires
+  /// action, and while it is idle with a pending permission request or a
+  /// pending elicitation: the rule of Stop (``AgentCommandTarget/canCancel(_:)``).
+  /// The text does not change.
   public let onCancel: Submit?
 
   /// The slash commands of the session, for the slash completion source.
@@ -54,6 +61,11 @@ public struct PromptEditorContext {
   /// for example the `@` of ``AgentCommandVerb/insertMention``, or `nil`
   /// when the composer asks for none. ``EditorKitPromptEditor`` reads them.
   var insertions: PromptInsertions?
+
+  /// The link through which the composer reads the newest text of the
+  /// editor before a send, or `nil` for none. ``EditorKitPromptEditor``
+  /// connects it.
+  var link: PromptEditorLink?
 
   /// Makes an editor context.
   ///
@@ -209,5 +221,62 @@ extension View {
   func take() -> [String] {
     defer { pending = [] }
     return pending
+  }
+}
+
+/// The link from a composer to the newest text of its editor.
+///
+/// The editor gives each committed edit to ``PromptEditorContext/text`` a
+/// little later than the edit (EditorKit delivers the commits in a stream).
+/// A command of the composer can run between the edit and its commit, for
+/// example Send Message on a Return right after a keystroke. So the command
+/// reads the newest text of the editor through the link: it asks if the
+/// text has a message (``plainText``), gives the text of the editor to the
+/// prompt before the send (``push()``), and gives the cleared prompt back to
+/// the editor at once after the send (``pull()``), so that a commit that the
+/// stream still holds cannot give the sent text back to the prompt.
+///
+/// A custom editor does not connect the link. The composer then reads
+/// ``PromptEditorContext/text`` only.
+@MainActor final class PromptEditorLink {
+  /// The closures of the connected editor.
+  private struct Editor {
+    /// Reads the plain text of the editor.
+    let text: @MainActor () -> String
+    /// Gives the text of the editor to the prompt.
+    let push: @MainActor () -> Void
+    /// Gives the text of the prompt to the editor.
+    let pull: @MainActor () -> Void
+  }
+
+  /// The connected editor, or `nil` while no editor is connected.
+  private var editor: Editor?
+
+  /// Connects the editor, or the newest view value of the editor.
+  ///
+  /// - Parameters:
+  ///   - text: Reads the plain text of the editor.
+  ///   - push: Gives the text of the editor to the prompt.
+  ///   - pull: Gives the text of the prompt to the editor.
+  func connect(
+    text: @escaping @MainActor () -> String, push: @escaping @MainActor () -> Void,
+    pull: @escaping @MainActor () -> Void
+  ) {
+    editor = Editor(text: text, push: push, pull: pull)
+  }
+
+  /// The plain text of the editor, or `nil` while no editor is connected.
+  var plainText: String? {
+    editor?.text()
+  }
+
+  /// Gives the text of the editor to the prompt.
+  func push() {
+    editor?.push()
+  }
+
+  /// Gives the text of the prompt to the editor.
+  func pull() {
+    editor?.pull()
   }
 }

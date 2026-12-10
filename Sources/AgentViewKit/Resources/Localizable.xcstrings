@@ -1684,6 +1684,16 @@
         }
       }
     },
+    "No turn of the agent is running." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No turn of the agent is running."
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "en" : {
@@ -2256,6 +2266,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send Message"
+          }
+        }
+      }
+    },
+    "Send Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Now"
           }
         }
       }

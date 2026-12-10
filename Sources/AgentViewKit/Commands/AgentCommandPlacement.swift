@@ -108,6 +108,11 @@ nonisolated extension AgentScopeKind {
   /// or the composer editor (`agentControlScope(_:corners:)`).
   public static let control = "agentControl"
 
+  /// The kind of the own scope of a composer that is in no agent command
+  /// scope (``PromptInputView``). The scope holds Send Message, Send Now and
+  /// Stop of the composer (``ComposerCommandRegistration``).
+  public static let composer = "agentComposer"
+
   /// The kind of the scope of a side card of `/btw` (``SideQuestionCard``).
   public static let sideCard = "agentSideCard"
 
@@ -237,6 +242,12 @@ nonisolated extension AgentScopeKind {
     FocusSegment(kind: control, id: identifier)
   }
 
+  /// The segment of the own scope of a composer that is in no agent command
+  /// scope: `agentComposer`.
+  static var composerSegment: FocusSegment {
+    FocusSegment(kind: composer)
+  }
+
   /// The last item segment of `path`, or `nil` when the path has no item
   /// segment.
   ///
@@ -275,7 +286,7 @@ nonisolated extension AgentCommandVerb {
   ///
   /// | Menu | Verbs |
   /// | --- | --- |
-  /// | ``EditorCommands/MenuPath/session`` | Send Message, Stop, Focus Composer, Mention…, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
+  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Focus Composer, Mention…, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
   /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Top, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
   /// | Edit | Copy Message, Copy Code Block, Find Next Hit, Find Previous Hit, Clear Search Hits |
   ///
@@ -290,7 +301,8 @@ nonisolated extension AgentCommandVerb {
   public var menu: MenuPlacement? {
     switch self {
     case .send: MenuPlacement(path: .session, group: "agentPrompt", order: Slot.first)
-    case .cancel: MenuPlacement(path: .session, group: "agentPrompt", order: Slot.second)
+    case .sendNow: MenuPlacement(path: .session, group: "agentPrompt", order: Slot.second)
+    case .cancel: MenuPlacement(path: .session, group: "agentPrompt", order: Slot.third)
     case .focusComposer: MenuPlacement(path: .session, group: "agentComposer", order: Slot.first)
     case .insertMention: MenuPlacement(path: .session, group: "agentComposer", order: Slot.second)
     case .approvePending: MenuPlacement(path: .session, group: "agentRequest", order: Slot.first)
@@ -344,7 +356,7 @@ nonisolated extension AgentCommandVerb {
   /// The SF Symbol of the verb.
   public var icon: String {
     switch self {
-    case .send: AgentSymbol.send
+    case .send, .sendNow: AgentSymbol.send
     case .cancel: AgentSymbol.stop
     case .approvePending: AgentSymbol.accept
     case .rejectPending: AgentSymbol.reject

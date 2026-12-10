@@ -150,7 +150,7 @@ nonisolated extension AgentCommandVerb {
       .clearSearchHits, .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom,
       .toggleExpandAll:
       true
-    case .send, .focusComposer, .insertMention, .cancel, .approvePending, .rejectPending,
+    case .send, .sendNow, .focusComposer, .insertMention, .cancel, .approvePending, .rejectPending,
       .nextRequest, .previousRequest, .goToParent, .openChild, .nextSibling, .previousSibling,
       .jumpToSession, .forkFromHere, .showContextUse:
       false
@@ -160,7 +160,7 @@ nonisolated extension AgentCommandVerb {
   /// The group of the verb.
   public var group: AgentCommandGroup {
     switch self {
-    case .send, .focusComposer, .insertMention: .compose
+    case .send, .sendNow, .focusComposer, .insertMention: .compose
     case .cancel, .approvePending, .rejectPending: .control
     case .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom,
       .toggleExpandAll, .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession:

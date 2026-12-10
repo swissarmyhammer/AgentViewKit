@@ -11,6 +11,28 @@ import Testing
 
 @testable import AgentViewKit
 
+/// A thread view of a scripted session whose composer is in a command scope
+/// of the host, as Testudo puts it (`composerCommandScope()`). The editor of
+/// the composer is then in the scope of the host, and the composer registers
+/// its commands there.
+struct ComposerHostScopeThreadHost: View {
+  /// The segment of the scope of the host around the composer.
+  static let hostSegment = FocusSegment(kind: "composer")
+
+  /// The scripted session of the thread.
+  let session: ScriptedSession
+
+  /// The text of the composer.
+  let composer: PromptInputHostedTestModel
+
+  var body: some View {
+    AgentThreadView(session: session.model, connection: session.connection) {
+      PromptInputHost(model: composer)
+        .commandScope(segment: Self.hostSegment)
+    }
+  }
+}
+
 /// A thread view of a scripted session with a composer whose host sends each
 /// prompt through a submit hook, as Testudo does.
 struct ComposerHookThreadHost: View {
@@ -176,6 +198,28 @@ struct ComposerHookThreadHost: View {
   /// `@Test(arguments:)` list reads it.
   nonisolated static let newLineModifiers: [EventModifiers] = [.shift, .option, .control]
 
+  /// Command-Return in the editor while no turn runs goes on to Send
+  /// Message, the default action of the composer: Send Now is not
+  /// available then.
+  ///
+  /// A production change that fails this test: Command-Return sends
+  /// nothing while no turn runs.
+  @Test func commandReturnSendsTheTextWhileNoTurnRuns() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let model = PromptInputHostedTestModel()
+    let harness = try Self.mount(model, session: session)
+    defer { harness.close() }
+
+    try await ComposerHarness.typePrompt(Self.message, in: harness) { model.plainText }
+    try Self.pressReturn(modifiers: .command, in: harness)
+    try #require(model.submitCount == 1)
+    await ObservationWait.until(within: BoundedWait.defaultBound) { !session.promptTexts.isEmpty }
+
+    #expect(session.promptTexts == [Self.message])
+    #expect(model.plainText.isEmpty)
+  }
+
   /// Shift-Return, Option-Return and Control-Return are Insert New Line of
   /// the keymap: each one inserts a new line and sends nothing.
   @Test(arguments: newLineModifiers)
@@ -197,6 +241,7 @@ struct ComposerHookThreadHost: View {
     #expect(model.plainText == Self.message + "\n")
   }
 
+  /// Command-Return in the editor is Send Now while a turn runs.
   @Test func commandReturnSendsTheTextWhileTheTurnRuns() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -215,35 +260,128 @@ struct ComposerHookThreadHost: View {
     #expect(model.submitCount == 1)
   }
 
-  /// Esc is Cancel (`edit.cancel`) of the keymap. The composer binds it at
-  /// its scope while the session has work to cancel, so Esc in the editor
-  /// stops the running turn. The draft stays.
-  @Test func escapeStopsTheRunningTurnAndKeepsTheDraft() async throws {
-    let session = try await ScriptedSession.open()
-    defer { session.close() }
-    let composer = PromptInputHostedTestModel()
-    let thread = try ComposerWindowUndoHostedTests.mount(session, composer: composer)
-    defer { thread.harness.close() }
+  /// Mounts a thread of `session` whose composer shows `composer`, with
+  /// `starts` as the report of the requests that the commands start, starts
+  /// the turn, types the message and requires the focus in the editor.
+  ///
+  /// - Parameters:
+  ///   - session: The scripted session.
+  ///   - composer: The text of the composer.
+  ///   - starts: The report of the requests that the commands start.
+  ///   - inHostScope: Whether the composer is in a command scope of the host.
+  /// - Returns: The mounted thread.
+  /// - Throws: The error of the transport, or an error when the editor does
+  ///   not get the focus.
+  static func mountRunningThread(
+    _ session: ScriptedSession, composer: PromptInputHostedTestModel, starts: ReportRecorder<String>,
+    inHostScope: Bool = false
+  ) async throws -> MountedThread<some View> {
+    let thread = try ComposerHarness.mountThread(of: session.model) {
+      Group {
+        if inHostScope {
+          ComposerHostScopeThreadHost(session: session, composer: composer)
+        } else {
+          ComposerUndoThreadHost(session: session, composer: composer)
+        }
+      }
+      .environment(\.sessionModel, session.model)
+      .environment(\.requestStartReport, starts.report)
+    }
     try await Self.startRunning(session, in: thread.harness)
     try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
     let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
     try #require(thread.harness.window.firstResponder === editor)
-
-    try thread.harness.sendKey(.escape)
-    await ObservationWait.until(within: BoundedWait.defaultBound) {
-      !session.agent.messages(method: ScriptedSession.cancelMethod).isEmpty
-    }
-
-    #expect(session.agent.messages(method: ScriptedSession.cancelMethod).count == 1)
-    #expect(composer.plainText == Self.message)
-    #expect(editor.string == Self.message)
+    return thread
   }
 
-  /// With no work to cancel, Cancel does not take Esc: Esc goes on to
-  /// `nav.drillOut`, which moves the focus out of the editor. The draft
-  /// stays, and no cancel goes to the agent. The test window has no
-  /// `nav.drillOut` of a host, so the test binds a stand-in that records
-  /// its runs at the scope of the thread.
+  /// Command-Period in the editor is Stop: it starts the cancel of the
+  /// running turn, and the draft stays.
+  ///
+  /// A production change that fails this test: the composer binds no Stop
+  /// to Command-Period, or Stop clears the draft.
+  @Test func commandPeriodInTheEditorStopsTheRunningTurnAndKeepsTheDraft() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let starts = ReportRecorder<String>()
+    let thread = try await Self.mountRunningThread(session, composer: composer, starts: starts)
+    defer { thread.harness.close() }
+
+    try Self.press(".", modifiers: .command, in: thread.harness)
+
+    // Stop starts the cancel in the same step as the key.
+    #expect(starts.values == [ScriptedSession.cancelMethod])
+    #expect(composer.plainText == Self.message)
+  }
+
+  /// Esc in the editor is the Esc of a text input, not Stop (D137): while a
+  /// turn runs, it starts no cancel, and the draft stays.
+  ///
+  /// A production change that fails this test: Esc in the composer runs
+  /// Stop again.
+  @Test func escapeInTheEditorDoesNotStopTheRunningTurn() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let starts = ReportRecorder<String>()
+    let thread = try await Self.mountRunningThread(session, composer: composer, starts: starts)
+    defer { thread.harness.close() }
+
+    try thread.harness.sendKey(.escape)
+
+    // A Stop would start the cancel in the same step as the key.
+    #expect(starts.values.isEmpty)
+    #expect(composer.plainText == Self.message)
+  }
+
+  /// In a command scope of the host around the composer, as Testudo puts
+  /// it, Esc in the editor is not Stop either.
+  ///
+  /// A production change that fails this test: the Esc binding of the
+  /// composer skips the editor in the scope of a host.
+  @Test func escapeInTheEditorInAHostScopeDoesNotStopTheRunningTurn() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let starts = ReportRecorder<String>()
+    let thread = try await Self.mountRunningThread(
+      session, composer: composer, starts: starts, inHostScope: true)
+    defer { thread.harness.close() }
+
+    try thread.harness.sendKey(.escape)
+
+    #expect(starts.values.isEmpty)
+    #expect(composer.plainText == Self.message)
+  }
+
+  /// Return in the editor in a command scope of the host runs Send
+  /// Message, the default action of the composer there.
+  ///
+  /// A production change that fails this test: the composer registers its
+  /// default action only at a scope of its own.
+  @Test func returnInTheEditorInAHostScopeSendsTheText() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let composer = PromptInputHostedTestModel()
+    let starts = ReportRecorder<String>()
+    let thread = try await Self.mountRunningThread(
+      session, composer: composer, starts: starts, inHostScope: true)
+    defer { thread.harness.close() }
+
+    try Self.pressReturn(in: thread.harness)
+    // The composer calls the host closure in the same step as it starts the
+    // prompt task, so a key that sent nothing stops the test here.
+    try #require(composer.submitCount == 1)
+    await ObservationWait.until(within: BoundedWait.defaultBound) { !session.promptTexts.isEmpty }
+
+    #expect(session.promptTexts == [Self.message])
+  }
+
+  /// Esc in the editor is `nav.drillOut`, which moves the focus out of the
+  /// editor. The draft stays, and no cancel goes to the agent. The test
+  /// window has no `nav.drillOut` of a host, so the test registers a
+  /// stand-in that records its runs at the scope of the thread, where the
+  /// binding of the composer finds it.
   @Test func escapeWithNothingToCancelGoesOnToTheDrillOutAndKeepsTheDraft() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -251,9 +389,7 @@ struct ComposerHookThreadHost: View {
     let thread = try ComposerWindowUndoHostedTests.mount(session, composer: composer)
     defer { thread.harness.close() }
     let drillOuts = CommandRunLog()
-    thread.system.registry.register(
-      .makeRecording(id: Self.drillOutID, keys: [.cua: KeyChord.escape], log: drillOuts),
-      at: thread.path)
+    thread.system.registry.register(.makeRecording(id: Self.drillOutID, log: drillOuts), at: thread.path)
     try await ComposerHarness.typePrompt(Self.message, in: thread.harness) { composer.plainText }
     let editor = try #require(thread.harness.firstEditableTextView(of: NSTextView.self))
     try #require(thread.harness.window.firstResponder === editor)

@@ -15,8 +15,15 @@ import FoundationModelsACPClient
 /// system.registry.perform(AgentCommandVerb.cancel.id, at: path)
 /// ```
 public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
-  /// Sends the text of the composer, or the text of the payload.
+  /// Sends the text of the composer, or the text of the payload. It is the
+  /// default action of the composer: Return in the editor runs it
+  /// (``ComposerCommandRegistration``).
   case send
+
+  /// Sends the text of the composer, or the text of the payload, at once
+  /// while a turn of the agent runs. It is not available while no turn
+  /// runs. Its key is Command-Return in the composer.
+  case sendNow
 
   /// Cancels the work of the session: the open prompts, the background work,
   /// and the requests that wait for the user.
@@ -160,6 +167,11 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// The start of the id of each verb.
   public static let idPrefix = "agent."
 
+  /// Whether the verb sends a prompt: Send Message and Send Now.
+  var sends: Bool {
+    self == .send || self == .sendNow
+  }
+
   /// The command id of the verb, `agent.<verb>`.
   public var id: CommandID {
     CommandID(Self.idPrefix + rawValue)
@@ -169,6 +181,7 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   public var title: String {
     switch self {
     case .send: String(localized: "Send Message", bundle: .module)
+    case .sendNow: String(localized: "Send Now", bundle: .module)
     case .cancel: String(localized: "Stop", bundle: .module)
     case .approvePending: String(localized: "Approve Request", bundle: .module)
     case .rejectPending: String(localized: "Reject Request", bundle: .module)
@@ -423,8 +436,27 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   static func definition(
     of verb: AgentCommandVerb, for target: AgentCommandTarget
   ) -> CommandDefinition {
-    CommandDefinition(
-      verb.presentation, target: target,
+    definition(of: verb, for: target, key: verb.presentation.key)
+  }
+
+  /// The EditorKit definition of `verb` for `target`, with `key` as the key
+  /// of its definition in place of the key of ``AgentKeymap``.
+  ///
+  /// The scope of the composer gives Send Now the key Command-Return there
+  /// (``ComposerCommandRegistration``).
+  ///
+  /// - Parameters:
+  ///   - verb: The verb.
+  ///   - target: The target that the command acts on.
+  ///   - key: The CUA key of the definition, or `nil` for no key.
+  /// - Returns: The definition.
+  static func definition(
+    of verb: AgentCommandVerb, for target: AgentCommandTarget, key: KeyChord?
+  ) -> CommandDefinition {
+    var presentation = verb.presentation
+    presentation.key = key
+    return CommandDefinition(
+      presentation, target: target,
       isVisible: { [weak target] context in isVisible(verb, at: target, in: context) },
       make: { target, payload in AgentCommand(verb: verb, target: target, payload: payload) })
   }

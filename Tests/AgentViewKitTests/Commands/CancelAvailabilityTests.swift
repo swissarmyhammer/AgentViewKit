@@ -8,8 +8,8 @@ import Testing
 
 /// Tests for the one cancel rule, ``AgentCommandTarget/canCancel(_:)``.
 ///
-/// The cancel command, the Esc key of the command scope, and the Esc key of
-/// the composer read this rule. Most tests make a preview session model with
+/// The cancel command, the Esc key of the command scope, and the cancel
+/// closure that the composer gives its editor read this rule. Most tests make a preview session model with
 /// its state and its pending requests directly, in a fixed order, and then
 /// assert. The wire tests send `running`, `idle`, and then a request, in this
 /// order. Before each next step they wait for the event that the model has
@@ -22,12 +22,13 @@ import Testing
   /// The requires-action state.
   static let requiresAction = StateUpdate.requiresAction(RequiresActionStateUpdate())
 
-  /// Tells if the Esc key of the composer cancels for `session`.
+  /// Tells if the composer gives its editor the cancel closure of Stop for
+  /// `session`.
   ///
   /// - Parameter session: The session model of the composer.
-  /// - Returns: `true` when the composer gives an Esc action to its editor.
-  static func escapeCancels(in session: SessionModel?) -> Bool {
-    PromptInputView<EditorKitPromptEditor, DefaultPromptAccessory>.cancelsOnEscape(in: session)
+  /// - Returns: `true` when the editor context has a cancel closure.
+  static func composerOffersCancel(in session: SessionModel?) -> Bool {
+    PromptInputView<EditorKitPromptEditor, DefaultPromptAccessory>.offersCancel(in: session)
   }
 
   /// Tells if the Esc key of the command scope resolves to the cancel
@@ -77,7 +78,7 @@ import Testing
 
     #expect(AgentCommandTarget.canCancel(model))
     #expect(try AgentCommandsTests.isAvailable(.cancel, in: fixture))
-    #expect(Self.escapeCancels(in: model))
+    #expect(Self.composerOffersCancel(in: model))
   }
 
   @Test func aSessionThatRequiresActionCanCancel() throws {
@@ -86,7 +87,7 @@ import Testing
 
     #expect(AgentCommandTarget.canCancel(model))
     #expect(try AgentCommandsTests.isAvailable(.cancel, in: fixture))
-    #expect(Self.escapeCancels(in: model))
+    #expect(Self.composerOffersCancel(in: model))
   }
 
   // MARK: - A request that ends
@@ -103,7 +104,7 @@ import Testing
     #expect(model.pendingPermissions.isEmpty)
     #expect(!AgentCommandTarget.canCancel(model))
     #expect(try !AgentCommandsTests.isAvailable(.cancel, in: fixture))
-    #expect(!Self.escapeCancels(in: model))
+    #expect(!Self.composerOffersCancel(in: model))
   }
 
   // MARK: - Esc
@@ -113,7 +114,7 @@ import Testing
       state: CancelFixtures.idle, pendingPermissions: [CancelFixtures.permissionRequest])
     let fixture = AgentCommandsTests.makeFixture(session: model)
 
-    #expect(Self.escapeCancels(in: model))
+    #expect(Self.composerOffersCancel(in: model))
     #expect(Self.escapeResolvesToCancel(in: fixture))
   }
 
@@ -121,12 +122,12 @@ import Testing
     let model = CancelFixtures.makeSession(state: CancelFixtures.idle)
     let fixture = AgentCommandsTests.makeFixture(session: model)
 
-    #expect(!Self.escapeCancels(in: model))
+    #expect(!Self.composerOffersCancel(in: model))
     #expect(!Self.escapeResolvesToCancel(in: fixture))
   }
 
-  @Test func escapeDoesNotCancelWithNoSessionModel() {
-    #expect(!Self.escapeCancels(in: nil))
+  @Test func theComposerOffersNoCancelWithNoSessionModel() {
+    #expect(!Self.composerOffersCancel(in: nil))
   }
 
   // MARK: - A request that arrives over the wire
@@ -148,7 +149,7 @@ import Testing
     #expect(model.pendingPermissions.isEmpty)
     #expect(AgentCommandTarget.canCancel(model))
     #expect(try AgentCommandsTests.isAvailable(.cancel, in: fixture))
-    #expect(Self.escapeCancels(in: model))
+    #expect(Self.composerOffersCancel(in: model))
     #expect(Self.escapeResolvesToCancel(in: fixture))
   }
 
@@ -159,7 +160,7 @@ import Testing
     let fixture = AgentCommandsTests.makeFixture(session: model)
     try await CancelFixtures.makeIdleAfterRunning(session)
     #expect(!AgentCommandTarget.canCancel(model))
-    #expect(!Self.escapeCancels(in: model))
+    #expect(!Self.composerOffersCancel(in: model))
     let reader = ObservationFlag.observing { _ = AgentCommandTarget.canCancel(model) }
 
     try await session.sendRequest(
@@ -171,7 +172,7 @@ import Testing
     #expect(CancelFixtures.isIdle(model.agentState))
     #expect(AgentCommandTarget.canCancel(model))
     #expect(try AgentCommandsTests.isAvailable(.cancel, in: fixture))
-    #expect(Self.escapeCancels(in: model))
+    #expect(Self.composerOffersCancel(in: model))
     #expect(Self.escapeResolvesToCancel(in: fixture))
   }
 }

@@ -29,7 +29,7 @@ final class CallCounter {
 
   /// The number of verbs of the kit. The registration of a thread scope
   /// makes one definition for each verb, and no EditorKit Cancel.
-  static let verbCount = 27
+  static let verbCount = 28
 
   /// The number of turns that ``sendTurns(to:)`` sends.
   static let turnCount = 3
@@ -230,16 +230,27 @@ final class CallCounter {
     defer { session.close() }
     let fixture = Self.makeFixture(session: session.model)
 
-    let send = fixture.system.registry.definition(for: AgentCommandVerb.send.id, at: fixture.path)
+    let cancel = fixture.system.registry.definition(for: AgentCommandVerb.cancel.id, at: fixture.path)
     let focus = fixture.system.registry.definition(
       for: AgentCommandVerb.focusComposer.id, at: fixture.path)
 
-    #expect(send?.keys[.cua] == StandardChords.submitNow)
+    #expect(cancel?.keys[.cua] == StandardChords.stop)
     #expect(focus?.keys.isEmpty == true)
   }
 
   @Test func theKeyOfThePresentationIsTheFirstDefaultKey() {
-    #expect(AgentCommandVerb.send.presentation.key == StandardChords.submitNow)
+    #expect(AgentCommandVerb.cancel.presentation.key == StandardChords.stop)
+  }
+
+  /// Return and Command-Return are keys of the composer, not of the thread:
+  /// Send Message is the default action of the composer, and Send Now has
+  /// Command-Return there (``ComposerCommandRegistration``).
+  ///
+  /// A production change that fails this test: the thread scope gives
+  /// Command-Return to Send Message again.
+  @Test(arguments: [AgentCommandVerb.send, .sendNow])
+  func aSendVerbHasNoKeyAtTheThreadScope(_ verb: AgentCommandVerb) {
+    #expect(verb.presentation.key == nil)
   }
 
   @Test func aVerbWithNoDefaultKeyHasAPresentationWithNoKey() {
@@ -495,7 +506,7 @@ final class CallCounter {
     var registry = CommandRegistry()
     AgentCommandRegistration.register(target, at: path, into: &registry)
     let expected: [(KeyChord, [AgentCommandVerb])] = [
-      ("⌘↩", [.send]), ("⌘.", [.cancel]), ("⎋", [.clearSearchHits, .cancel]),
+      ("⌘↩", []), ("⌘.", [.cancel]), ("⎋", [.clearSearchHits, .cancel]),
       ("⇧⌘O", [.jumpToSession]), ("⌘G", [.findNextHit]), ("⇧⌘G", [.findPreviousHit]),
       (StandardChords.expandAll, [.toggleExpandAll]),
     ]
@@ -510,7 +521,6 @@ final class CallCounter {
   /// (D137), so the agent keys and the board keys never disagree.
   @Test func theMacKeysAreTheStandardChords() {
     let expected: [AgentCommandVerb: [KeyChord]] = [
-      .send: [StandardChords.submitNow],
       .cancel: [StandardChords.stop, StandardChords.leave],
       .clearSearchHits: [StandardChords.leave],
       .toggleExpandAll: [StandardChords.expandAll],

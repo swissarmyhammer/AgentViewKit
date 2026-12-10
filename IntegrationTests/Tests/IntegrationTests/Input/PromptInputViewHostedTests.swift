@@ -200,23 +200,32 @@ struct PromptInputHost: View {
 
   // MARK: - Keys
 
+  /// Return with a blank text sends nothing: Send Message is not available,
+  /// so the editor keeps Return and only ends its edit. The Return after
+  /// the typed message is the fence: the prompts go out in order, so a
+  /// prompt of the first Return would come before the message.
+  ///
+  /// A production change that fails this test: Return with a blank text
+  /// starts a prompt, or inserts a new line into the draft.
   @Test func returnWithBlankTextSendsNothing() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let model = PromptInputHostedTestModel()
-    let recorder = ReportRecorder<PromptSubmitOutcome>()
-    let harness = Self.mount(session, model: model, recorder: recorder)
+    let harness = Self.mount(session, model: model)
     defer { harness.close() }
     harness.render()
 
     try #require(harness.focusFirstEditableTextView())
     try EditorKitPromptEditorHostedTests.pressReturn(in: harness)
-    try #require(!recorder.values.isEmpty)
-    harness.render()
+    try await ComposerHarness.typePrompt(Self.message, in: harness) { model.plainText }
+    try EditorKitPromptEditorHostedTests.pressReturn(in: harness)
+    // The composer calls the host closure in the same step as it starts the
+    // prompt task, so a key that sent nothing stops the test here.
+    try #require(model.submitCount == 1)
+    await ObservationWait.until(within: BoundedWait.defaultBound) { !session.promptTexts.isEmpty }
 
-    #expect(recorder.values == [.notSent])
-    #expect(session.promptTexts.isEmpty)
-    #expect(model.submitCount == 0)
+    #expect(session.promptTexts == [Self.message])
+    #expect(model.submitCount == 1)
   }
 
   // MARK: - Submit
