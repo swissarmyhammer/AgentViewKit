@@ -207,6 +207,67 @@ import Testing
     #expect(!fixture.perform(.cancel))
   }
 
+  // MARK: - Drill out
+
+  /// The id of the drill-out of EditorKit, which Cancel Edit of the filter
+  /// field runs at the scope of the field.
+  static let navDrillOutID: CommandID = "nav.drillOut"
+
+  /// A production change that fails this test: the list registers no
+  /// `nav.*` commands, so Cancel Edit of the filter field cannot drill out,
+  /// the field keeps the focus, and a second Esc is Cancel Edit again in
+  /// place of Close Jump List.
+  @Test func cancelEditInTheFilterFieldHasADrillOut() async throws {
+    let fixture = try await Fixture.make()
+    defer { fixture.session.close() }
+
+    let ran = withExtendedLifetime(fixture.hosting) {
+      fixture.system.registry.perform(Self.navDrillOutID, at: fixture.fieldPath)
+    }
+
+    #expect(ran)
+  }
+
+  /// A production change that fails this test: the `nav.*` commands of the
+  /// list take Esc at the scope of the list before Close Jump List.
+  @Test func escapeAtTheListIsCloseJumpList() async throws {
+    let fixture = try await Fixture.make()
+    defer { fixture.session.close() }
+
+    let resolution = withExtendedLifetime(fixture.hosting) {
+      fixture.system.registry.resolveKey(StandardChords.leave.asSequence, mode: .cua, at: fixture.path)
+    }
+
+    #expect(resolution == .command(.cancel, scope: fixture.path))
+  }
+
+  /// A production change that fails this test: the `nav.*` commands of the
+  /// list take Return at the scope of the list before Go to Session.
+  @Test func returnAtTheListIsGoToSession() async throws {
+    let fixture = try await Fixture.make()
+    defer { fixture.session.close() }
+
+    let resolution = withExtendedLifetime(fixture.hosting) {
+      fixture.system.registry.resolveKey(KeyChord.return.asSequence, mode: .cua, at: fixture.path)
+    }
+
+    #expect(resolution == .role(.defaultAction, scope: fixture.path))
+  }
+
+  /// A production change that fails this test: the end of the registration
+  /// of the list leaves its `nav.*` commands at the path of the list.
+  @Test func theEndOfTheRegistrationRemovesTheDrillOut() {
+    let system = CommandSystem()
+    let target = SessionJumpListTarget()
+    let path = FocusPath.root(SessionJumpList.segment)
+    target.useNavigation(of: system)
+    SessionJumpListCommands.register(target, at: path, into: &system.registry)
+
+    SessionJumpListCommands.deregister(target, at: path, from: &system.registry)
+
+    #expect(system.registry.definition(for: Self.navDrillOutID, at: path) == nil)
+  }
+
   // MARK: - The row
 
   /// The payloads of the runs of a recorded command.

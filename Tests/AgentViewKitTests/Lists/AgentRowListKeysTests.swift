@@ -69,6 +69,27 @@ import Testing
 
   // MARK: - Standard Mac keys
 
+  /// A production change that fails this test: Space does not open the
+  /// selected row through the keymap (card ^rzf0y6k).
+  @Test func spaceOpensTheRow() {
+    let bed = KeysBed()
+
+    _ = bed.route(KeyChord.space)
+
+    #expect(bed.opened == [KeysBed.ids[1]])
+  }
+
+  /// A production change that fails this test: Space opens the row while a
+  /// field in a row of the list is in edit, so the field gets no space.
+  @Test func spaceWithAFieldInEditInTheListDoesNotOpenTheRow() {
+    let bed = KeysBed()
+    bed.target.textInputPath = { KeysBed.rowPath }
+
+    _ = bed.route(KeyChord.space)
+
+    #expect(bed.opened.isEmpty)
+  }
+
   /// A production change that fails this test: Command-O does not open the
   /// selected row (decision of the user, 2026-12-07).
   @Test func commandOOpensTheRow() {

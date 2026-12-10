@@ -384,7 +384,8 @@ nonisolated extension AgentCommandVerb {
   /// then Previous Prompt and Next Prompt. The context menu of a permission
   /// request card shows Approve Request, Approve Always, Approve and Switch to
   /// Auto Mode, Reject Request, Reject Always (``PermissionSlot``) and Copy
-  /// Request, and the context menu of an elicitation card shows Copy Request.
+  /// Request, and the context menu of an elicitation card shows Send Answer,
+  /// Decline Request, Cancel Request (``ElicitationView``) and Copy Request.
   /// The context menu of a tool call shows Copy Tool Call, and the context
   /// menu of an error row shows Show Details. ``itemKinds`` tells the item.
   /// The context menu of a fenced code block in rendered Markdown shows Copy

@@ -763,7 +763,8 @@ private nonisolated struct DeckCardRoleKey: LayoutValueKey {
 /// Each waiting card has its ideal height, below the front card, or at the
 /// top when no card is at the front, with ``waitingSpacing`` between two
 /// cards. An empty stack has no size. For a zero proposed height, the
-/// minimum size that a host asks for, each card has its own minimum height.
+/// minimum size that a host asks for, each card has its minimum height
+/// (``minimumHeight(of:width:)``).
 private struct DeckStackLayout: Layout {
   /// The number of sides of an edge card that the inset makes narrower: the
   /// left side and the right side.
@@ -783,11 +784,12 @@ private struct DeckStackLayout: Layout {
     guard !wholeCards.isEmpty else { return .zero }
     // Each card takes its ideal height at the proposed width. The minimum
     // probe of a host, such as the window, proposes a zero size: then each
-    // card gives its own minimum height, and not the height of its text
-    // wrapped at a zero width, which is taller than a screen.
+    // card gives its minimum height (``minimumHeight(of:width:)``).
     let isMinimumProbe = proposal.height == .zero
     let cardProposal = ProposedViewSize(width: proposal.width, height: isMinimumProbe ? .zero : nil)
-    let heights = wholeCards.map { $0.sizeThatFits(cardProposal).height }
+    let heights = wholeCards.map { card in
+      isMinimumProbe ? Self.minimumHeight(of: card, width: proposal.width) : card.sizeThatFits(cardProposal).height
+    }
     let width = proposal.width ?? wholeCards.map { $0.sizeThatFits(cardProposal).width }.max() ?? 0
     let height = heights.reduce(0, +) + CGFloat(heights.count - 1) * waitingSpacing + topInset(of: subviews)
     return CGSize(width: width, height: height)
@@ -818,6 +820,31 @@ private struct DeckStackLayout: Layout {
         subview.place(at: frame.origin, anchor: .topLeading, proposal: ProposedViewSize(frame.size))
       }
     }
+  }
+
+  /// The minimum height of a card for the minimum probe of a host.
+  ///
+  /// The height is the smaller of two heights:
+  /// - The height of the card at a zero height. Thus the minimum is not the
+  ///   height of its text wrapped at a zero width, which is taller than a
+  ///   screen.
+  /// - The ideal height of the card, at which no text wraps and each button
+  ///   shows its caption. At a zero width, each button with an icon shows its
+  ///   icon alone, in a square as high as the longer side of its symbol. A
+  ///   wide symbol, such as the symbol of Reject with Comment…, makes that
+  ///   square higher than the button with its caption. Thus a card can be
+  ///   higher at a zero width than at the width of the window.
+  ///
+  /// So the minimum height of the deck is not more than its height at the
+  /// width of the window.
+  ///
+  /// - Parameters:
+  ///   - card: The card.
+  ///   - width: The proposed width of the stack, or `nil`.
+  /// - Returns: The minimum height of the card.
+  private static func minimumHeight(of card: LayoutSubview, width: CGFloat?) -> CGFloat {
+    let squeezed = card.sizeThatFits(ProposedViewSize(width: width, height: .zero)).height
+    return min(squeezed, card.sizeThatFits(.unspecified).height)
   }
 
   /// The height above the front card that the top edges take.

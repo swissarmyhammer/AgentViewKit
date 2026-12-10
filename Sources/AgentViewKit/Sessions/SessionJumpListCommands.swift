@@ -21,8 +21,21 @@ import FoundationModelsACPClient
 //   the host gives a close action. While an edit of the filter field is in
 //   progress, the first Esc is Cancel Edit of the field.
 //
-// One mount registers both commands (``SessionJumpListCommands``), because
-// a scope path has one command mount.
+// The list also registers the `nav.*` commands of EditorKit at its scope,
+// with the list as their layer, as ``AgentRowList`` does. The sheet of the
+// list is a window of its own, and no host registers `nav.*` there. Cancel
+// Edit of the filter field runs `nav.drillOut` at the scope of the field:
+// with no `nav.drillOut`, the field keeps the focus and its edit, and each
+// Esc is Cancel Edit again, so Close Jump List never gets Esc. With the
+// drill-out, the first Esc moves the focus from the field to the list, and
+// the next Esc is Close Jump List. The arrow keys also move the focus from
+// row to row (EditorKit `EditorSelectionList` reads no key itself). The
+// `nav.*` commands register after Close Jump List and Go to Session: the
+// first available binding of a key at a path wins, so Esc and Return at the
+// list stay with the commands of the list.
+//
+// One mount registers all the commands (``SessionJumpListCommands``),
+// because a scope path has one command mount.
 
 /// A command of the Jump to Session list.
 nonisolated enum SessionJumpListVerb: CaseIterable, Sendable {
@@ -86,6 +99,24 @@ nonisolated enum SessionJumpListVerb: CaseIterable, Sendable {
 
   /// The close action of the host, or `nil`.
   var close: (() -> Void)?
+
+  /// The nav controller of the list, or `nil` before the mount gives the
+  /// system of the list (``useNavigation(of:)``).
+  private(set) var nav: NavModeController?
+
+  /// The system of ``nav``.
+  private weak var navSystem: CommandSystem?
+
+  /// Makes the nav controller of the list over `system`, when the list has
+  /// no controller yet or `system` is not the system of its controller. The
+  /// controller keeps its focus memory while the system stays the same.
+  ///
+  /// - Parameter system: The system that the list registers in.
+  func useNavigation(of system: CommandSystem) {
+    guard nav == nil || navSystem !== system else { return }
+    nav = NavModeController(system: system)
+    navSystem = system
+  }
 
   /// The session that Go to Session shows for `payload`.
   ///
@@ -189,9 +220,13 @@ nonisolated struct SessionJumpListCommand: EditorCommands.Command {
 /// Registers and removes the commands of one ``SessionJumpList`` at the path
 /// of its scope.
 enum SessionJumpListCommands {
-  /// Registers Close Jump List at `path`, and binds Go to Session as the
-  /// default action of `path`, which takes Return and Command-Return from
-  /// the filter field.
+  /// Registers Close Jump List at `path`, binds Go to Session as the default
+  /// action of `path`, which takes Return and Command-Return from the filter
+  /// field, and then registers the `nav.*` commands of the nav controller of
+  /// `target` with `path` as their layer.
+  ///
+  /// The `nav.*` commands come last, so Esc and Return at `path` reach Close
+  /// Jump List and Go to Session before `nav.drillOut` and `nav.drillIn`.
   ///
   /// - Parameters:
   ///   - target: The target of the list.
@@ -201,16 +236,25 @@ enum SessionJumpListCommands {
     registry.register(SessionJumpListCommand.definition(of: .closeJumpList, for: target), at: path)
     registry.bindDefaultAction(
       SessionJumpListCommand.definition(of: .goToSession, for: target), at: path, takesReturnInFields: true)
+    if let nav = target.nav {
+      registerNavCommands(controller: nav, layer: path, into: &registry)
+    }
   }
 
-  /// Removes each command of the list at `path`.
+  /// Removes each command of the list at `path`: the commands of the list,
+  /// and the `nav.*` commands of the nav controller of `target`.
   ///
   /// - Parameters:
+  ///   - target: The target of the list.
   ///   - path: The path of the scope of the list.
   ///   - registry: The registry to remove the commands from.
-  static func deregister(at path: FocusPath, from registry: inout CommandRegistry) {
+  static func deregister(_ target: SessionJumpListTarget, at path: FocusPath, from registry: inout CommandRegistry) {
     registry.unregister(SessionJumpListVerb.closeJumpList.id, at: path)
     registry.unbindDefaultAction(SessionJumpListVerb.goToSession.id, at: path)
+    guard let nav = target.nav else { return }
+    for definition in makeNavCommands(controller: nav, layer: path) {
+      registry.unregister(definition.id, at: path)
+    }
   }
 }
 

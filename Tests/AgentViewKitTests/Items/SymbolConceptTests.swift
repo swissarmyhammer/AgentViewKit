@@ -248,11 +248,11 @@ import Testing
     ]
   }
 
-  /// The symbols of the buttons of the elicitation form: Submit, Decline and
-  /// Cancel.
+  /// The symbols of the buttons of the elicitation form: Send Answer, Decline
+  /// and Cancel.
   static func elicitationFormButtonUses() -> [Use] {
     [
-      Use(concept: .accept, place: "elicitation Submit", name: ElicitationView.submitSymbol),
+      Use(concept: .accept, place: "elicitation Send Answer", name: ElicitationView.submitSymbol),
       Use(concept: .reject, place: "elicitation Decline", name: ElicitationView.declineSymbol),
       Use(concept: .dismiss, place: "elicitation Cancel", name: ElicitationView.cancelSymbol),
     ]

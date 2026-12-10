@@ -91,6 +91,16 @@ import Testing
     #expect(bed.runs == ["cancel"])
   }
 
+  /// A production change that fails this test: Cancel Request stays
+  /// available after the request resolved, so Esc cancels a request that
+  /// does not wait.
+  @Test func cancelIsNotAvailableAfterTheRequestResolves() {
+    let bed = PermissionCommandsBed(isPending: false)
+    defer { bed.detach() }
+
+    #expect(!bed.system.registry.perform(.cancel, at: bed.cardPath, payload: nil))
+  }
+
   /// A production change that fails this test: the terminal link of the
   /// card is no command.
   @Test func showTerminalShowsTheTerminal() throws {
@@ -171,10 +181,13 @@ import Testing
   /// Makes the bed and attaches the two mounts.
   ///
   /// - Parameters:
+  ///   - isPending: Tells if the request still waits.
   ///   - canRejectWithComment: Tells if the request has a reject-once option.
   ///   - hasTerminal: Tells if the card shows a terminal link.
   ///   - showsTerminal: Tells if the card shows its terminal.
-  init(canRejectWithComment: Bool = true, hasTerminal: Bool = false, showsTerminal: Bool = false) {
+  init(
+    isPending: Bool = true, canRejectWithComment: Bool = true, hasTerminal: Bool = false, showsTerminal: Bool = false
+  ) {
     let request = UUID()
     cardPath = windowPath.appending(AgentScopeKind.request(request))
     commentPath = cardPath.appending(AgentScopeKind.permissionComment(request))
@@ -198,6 +211,7 @@ import Testing
     }
     system.registry = registry
     var blocks = PermissionCommandBlocks()
+    blocks.isPending = { isPending }
     blocks.cancel = { [unowned self] in runs.append("cancel") }
     blocks.canRejectWithComment = { canRejectWithComment }
     blocks.showComment = { [unowned self] _ in runs.append("showComment") }

@@ -385,7 +385,7 @@ public struct ElicitationTextField: View {
   /// Each commit that ends the edit, such as a focus loss, tells the form
   /// that the person left the field (``ElicitationFieldContext/endsEdit(on:)``),
   /// so the field then shows its errors. The commit presses no action of the
-  /// form: each edit already writes the answer to the binding, and Submit
+  /// form: each edit already writes the answer to the binding, and Send
   /// Answer of the card sends the form (^jsjt7y8).
   ///
   /// The multi-line input is a bare `EditorView`, which opens an in-place
@@ -450,7 +450,7 @@ public struct ElicitationTextField: View {
 /// fraction as its whole part. Esc (Cancel Edit) puts back the text of the
 /// focus-in. A commit (Commit Edit, a focus loss) finishes the edit: it shows
 /// the number again in the format of the field; other text keeps the last
-/// number. In an ``ElicitationView``, Return and Command-Return are Submit
+/// number. In an ``ElicitationView``, Return and Command-Return are Send
 /// Answer of the card, which is available at once when the typed number
 /// completes the form, as in a one-line text field.
 public struct ElicitationNumberField: View {
@@ -781,7 +781,7 @@ public struct ElicitationToggleField: View {
 /// UTC for a `date-time` field. An empty input is no answer, so an optional
 /// date can stay empty, and a text that is no date of the format of the field
 /// is no answer, so the form shows the field as not valid. A commit finishes
-/// the edit. In an ``ElicitationView``, Return and Command-Return are Submit
+/// the edit. In an ``ElicitationView``, Return and Command-Return are Send
 /// Answer of the card, which is available at once when the typed date
 /// completes the form, as in a one-line text field.
 public struct ElicitationDateField: View {

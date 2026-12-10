@@ -12,6 +12,9 @@ import SwiftUI
 // to the one mount of that path, and the button is the command button of
 // EditorKit (`EditorButton(command:)` or `EditorToolbarButton(command:)`),
 // which shows the title, the enabled state and the key of the command.
+// The command button draws nothing until its command is registered, so the
+// contribution is on a view with no size next to the button, which always
+// appears, and not on the button.
 //
 // An item adds its commands only in its own scope: the nearest enclosing
 // scope ends with the segment of the item. In another scope, two items would
@@ -63,11 +66,36 @@ struct OwnScopeCommandView<Bound: View, Unbound: View>: View {
 
   var body: some View {
     if system != nil, OwnScopeCommands.isOwn(path, segment: segment) {
-      bound()
-        .commandContribution(from: OwnScopeCommands.owner, definitions)
+      // The contribution is next to the content, not on it: see
+      // ``OwnScopeContribution``.
+      ZStack {
+        OwnScopeContribution(definitions: definitions)
+        bound()
+      }
     } else {
       unbound()
     }
+  }
+}
+
+/// A view with no size that adds the commands of an item at the nearest
+/// enclosing scope while it is on screen.
+///
+/// The view always appears, also while the content of the item draws
+/// nothing. A content that is only the button of a command of the item, such
+/// as the chevron of a reasoning block or a suggestion chip, draws nothing
+/// before the command is registered. A contribution on that content would
+/// never appear, and the command would never register.
+private struct OwnScopeContribution: View {
+  /// Gives the commands of the item.
+  let definitions: @MainActor () -> [CommandDefinition]
+
+  var body: some View {
+    Color.clear
+      .frame(width: 0, height: 0)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+      .commandContribution(from: OwnScopeCommands.owner, definitions)
   }
 }
 

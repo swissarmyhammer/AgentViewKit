@@ -41,6 +41,21 @@
     /// two, where the snap moves the edge 0.04 pt the other way.
     static let bareTitleLimit: CGFloat = 1.5
 
+    /// The largest distance, in points, from the leading edge of the
+    /// accessibility frame of a request card with no tile padding to the
+    /// leading edge of the frame of its title: half the symbol column.
+    ///
+    /// The title is a `Label` whose symbol stands in the symbol column of the
+    /// style (`SymbolColumnImage`), which centers the symbol in a column
+    /// 22 pt wide. The frame of the title starts at the symbol, not at the
+    /// column, so it starts half the column less half the symbol in. The
+    /// symbol of the title, `hand.raised.fill`, is about 11 pt wide at the
+    /// headline size, so that is about 5.5 pt, and the stroke of the edge and
+    /// its snap to a whole pixel add less than 1 pt: 6 pt at a scale of one,
+    /// and 6.5 pt at a scale of two. A padding before the symbol column, as
+    /// little as those 6 pt, brings the distance past this limit.
+    static let bareSymbolLimit = EditorStyle.default.symbolColumnWidth / 2
+
     /// The output of the terminal of the tests.
     static let output = "Build complete!"
 
@@ -81,13 +96,16 @@
         ].joined(separator: ", "))
     }
 
-    /// The frame of the first option button of the request card in
-    /// `harness`: the first part of the body of the card.
+    /// The frame of the Allow Once button of the request card in `harness`.
+    ///
+    /// The button is in the row of option buttons, the first part of the body
+    /// of the card. The row is trailing-aligned in the Mac order, so Allow
+    /// Once is the trailing-most button of the row (D259).
     ///
     /// - Parameter harness: The harness of the card.
     /// - Returns: The frame of the Allow Once button.
     /// - Throws: An issue when the card has no such button.
-    static func firstOptionFrame(in harness: HostedViewHarness<some View>) throws -> CGRect {
+    static func allowOnceFrame(in harness: HostedViewHarness<some View>) throws -> CGRect {
       try #require(
         harness.frame(
           identifier: PermissionView.optionIdentifier(for: PermissionViewHostedTests.optionID(.allowOnce))))
@@ -101,11 +119,11 @@
     ///   - session: The scripted session that holds the request.
     ///   - padding: The tile padding of the style of the card.
     ///   - displayScale: The display scale of the card.
-    /// - Returns: The frames of the card, the title and the first option.
+    /// - Returns: The frames of the card, the title and the Allow Once button.
     /// - Throws: An issue when the card has no such part.
     static func cardFrames(
       of pending: PendingPermissionRequest, in session: ScriptedSession, padding: CGFloat, displayScale: CGFloat
-    ) throws -> (card: CGRect, title: CGRect, firstOption: CGRect) {
+    ) throws -> (card: CGRect, title: CGRect, allowOnce: CGRect) {
       var style = EditorStyle.default
       style.tile.padding = padding
       let harness = HostedViewHarness(size: PermissionViewHostedTests.cardSize) {
@@ -119,7 +137,7 @@
       return (
         try #require(harness.frame(identifier: PermissionView.identifier)),
         try #require(harness.frame(identifier: PermissionView.titleIdentifier)),
-        try firstOptionFrame(in: harness)
+        try allowOnceFrame(in: harness)
       )
     }
 
@@ -133,7 +151,20 @@
       let padded = try Self.cardFrames(of: pending, in: session, padding: Self.tile.padding, displayScale: displayScale)
       let bare = try Self.cardFrames(of: pending, in: session, padding: 0, displayScale: displayScale)
 
-      Self.expectLength(padded.firstOption.minX - padded.card.minX, is: Self.tile.padding, "leading inset")
+      // The title is the leading-most part of the card: its symbol column
+      // starts at the leading edge of the content. The frame of the title
+      // starts at its symbol, which the column centers, so the leading
+      // inset measures padded less bare, and the centering and the stroke of
+      // the edge cancel. The row of option buttons is trailing-aligned, so
+      // its trailing-most button, Allow Once, has the tile padding on its
+      // trailing side, which measures the same way.
+      let paddedLeading = padded.title.minX - padded.card.minX
+      let bareLeading = bare.title.minX - bare.card.minX
+      Self.expectLength(paddedLeading - bareLeading, is: Self.tile.padding, "leading inset")
+      #expect(bareLeading < Self.bareSymbolLimit, "bare leading inset: \(bareLeading)")
+      let paddedTrailing = padded.card.maxX - padded.allowOnce.maxX
+      let bareTrailing = bare.card.maxX - bare.allowOnce.maxX
+      Self.expectLength(paddedTrailing - bareTrailing, is: Self.tile.padding, "trailing inset")
       // The two cards differ only in the padding, so the parts of ``bareTitleLimit`` cancel
       // and the difference is the padding itself, at each scale.
       let paddedInset = padded.card.maxY - padded.title.maxY
@@ -149,9 +180,9 @@
       defer { harness.close() }
 
       let title = try #require(harness.frame(identifier: PermissionView.titleIdentifier))
-      let firstOption = try Self.firstOptionFrame(in: harness)
+      let allowOnce = try Self.allowOnceFrame(in: harness)
 
-      Self.expectLength(title.minY - firstOption.maxY, is: Self.tile.gap, "header-to-body gap")
+      Self.expectLength(title.minY - allowOnce.maxY, is: Self.tile.gap, "header-to-body gap")
     }
 
     @Test func theTerminalOutputStartsOnTheLeadingEdgeOfTheHeader() async throws {

@@ -1,5 +1,6 @@
 import AgentViewKitTestSupport
 import AppKit
+import EditorCommandsUI
 import EditorTestSupport
 import Foundation
 import SwiftUI
@@ -36,6 +37,11 @@ private struct AttachmentThreadHost: View {
   /// Mounts a thread of `session` with the composer of `model`, and focuses
   /// the editor of the composer.
   ///
+  /// The window has the key router of EditorKit (`.commandKeyRouting()`),
+  /// as the window of a host has. The router gives Command-V to the binding
+  /// at the scope of the editor before the text view gets the key. With no
+  /// router, no binding of the scope gets Command-V.
+  ///
   /// - Parameters:
   ///   - session: The scripted session.
   ///   - model: The text and the attachments of the composer.
@@ -51,6 +57,7 @@ private struct AttachmentThreadHost: View {
         .environment(\.sessionModel, session.model)
         .environment(\.pasteboard, pasteboard)
         .environment(\.composerFileChooser, ComposerFileChooser { chosen })
+        .commandKeyRouting()
     }
     try #require(thread.harness.focusFirstEditableTextView())
     return thread

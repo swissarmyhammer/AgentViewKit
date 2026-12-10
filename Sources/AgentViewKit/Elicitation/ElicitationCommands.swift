@@ -50,7 +50,8 @@ import SwiftUI
 // - Decline Request has no key.
 //
 // Send Answer, Decline Request and Cancel Request are rows of the Session
-// menu and of the context menu of the card, in that order.
+// menu and of the context menu of the card, in that order. In the context
+// menu, Copy Request comes after them.
 //
 // One mount registers the commands. EditorKit keeps one current mount for
 // each scope path (`CommandSystem.mount(at:by:register:)`), so a second
@@ -101,8 +102,11 @@ private enum ElicitationCommandPlacement {
   /// Decline Request in the context menu of the card: after Send Answer.
   static let declineContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 1)
 
-  /// Cancel Request in the context menu of the card: after Decline Request.
-  static let cancelContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 2)
+  /// Cancel Request in the context menu of the card: after Decline Request,
+  /// and before Copy Request, which has the order 2 in the same group. Thus
+  /// the three answers of the card stay together, as the answers of a
+  /// permission card do.
+  static let cancelContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 1.5)
 }
 
 extension CommandDefinition {
@@ -306,7 +310,7 @@ struct ElicitationCommandBlocks {
   /// Tells if each field of the form passes validation.
   var canSubmit: @MainActor () -> Bool = { false }
 
-  /// Sends the answers, or `nil` for a card with no Submit, such as a URL
+  /// Sends the answers, or `nil` for a card with no Send Answer, such as a URL
   /// card.
   var submit: (@MainActor () -> Void)?
 }
@@ -418,7 +422,7 @@ private struct ElicitationCommandsModifier: ViewModifier {
       .onChange(of: path) { attach() }
       // A new availability of a command mounts the commands again: the
       // refresh redraws the buttons of the commands, such as the enabled
-      // state of Submit when the form becomes complete. EditorKit command
+      // state of Send Answer when the form becomes complete. EditorKit command
       // buttons do not follow a change of availability by themselves; this
       // re-mount stays until EditorKit gives command buttons that follow it
       // (the ask of ^jsjt7y8).

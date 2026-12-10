@@ -310,8 +310,10 @@ import Testing
 
   // MARK: - Context menu
 
-  /// A production change that fails this test: the scope of an elicitation
-  /// card shows no row in its context menu.
+  /// A production change that fails this test: the context menu of an
+  /// elicitation card does not show the three answers of the card (Send
+  /// Answer, Decline Request, Cancel Request) in that order, or Copy Request
+  /// is not after them.
   @Test func theContextMenuOfAnElicitationCardShowsItsCommands() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -323,7 +325,7 @@ import Testing
 
     let ids = system.registry.contextMenuMirror(at: card, unavailable: .agentItem).map(\.id)
 
-    #expect(ids == [.submitElicitation, .declineElicitation])
+    #expect(ids == [.submitElicitation, .declineElicitation, .cancel, AgentCommandVerb.copyRequest.id])
   }
 
   // MARK: - Return

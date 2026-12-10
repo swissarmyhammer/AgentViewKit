@@ -124,7 +124,7 @@ nonisolated enum AgentSymbol {
   static let share = "square.and.arrow.up"
 
   /// The symbol of an answer that accepts one time: the allow-once option of
-  /// a permission request, the Accept button of a diff hunk and the Submit
+  /// a permission request, the Accept button of a diff hunk and the Send Answer
   /// button of an elicitation form.
   static let accept = "checkmark"
 

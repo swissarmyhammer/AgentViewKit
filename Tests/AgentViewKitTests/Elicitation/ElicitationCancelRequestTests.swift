@@ -39,6 +39,16 @@ import Testing
 
     #expect(ids.suffix(3) == [.submitElicitation, .declineElicitation, .cancel])
   }
+
+  /// A production change that fails this test: the row of Cancel Request has
+  /// the place of Copy Request, or a place after it, so the context menu of
+  /// the card puts Copy Request between the answers of the card.
+  @Test func theRowOfCancelRequestComesBeforeTheRowOfCopyRequest() throws {
+    let cancel = try #require(CommandDefinition.cancelRequest(isAvailable: { true }) {}.contextMenu)
+    let copy = try #require(AgentCommandVerb.copyRequest.contextMenu)
+
+    #expect((cancel.group, cancel.order) < (copy.group, copy.order))
+  }
 }
 
 /// Tests of the button titles of the commands of an elicitation card: each

@@ -663,18 +663,18 @@ public struct ElicitationFooterContext {
 /// row. In the scope of its card (``ElicitationView``), each button is the
 /// button of a command of the card (EditorKit `EditorButton(command:)`):
 /// Cancel runs Cancel Request (`edit.cancel`), Decline runs Decline Request
-/// (`agent.declineElicitation`), and Submit runs Send Answer
-/// (`agent.submitElicitation`), the default action of the form
+/// (`agent.declineElicitation`), and Send Answer runs the command of the same
+/// name (`agent.submitElicitation`), the default action of the form
 /// (`StandardRole.defaultAction`). The registry gives each button its enabled
 /// state, and a tooltip with the full title of the command and its key. Out of
 /// that scope, each button runs the action of the context. Each button is an
-/// EditorKit `EditorButton`: Cancel and Decline in the
-/// system style of their place, and Submit in the action look, which is the
-/// glass style in content and the bordered style on the glass of a
-/// ``RequestDeck`` in a bar of floating controls. Submit has no prominent
-/// style, because the accent is only for the selection and the focus (card
-/// ^k06v4gt). A button with too little room hides its caption and keeps its
-/// symbol, with its name as its label and its tooltip.
+/// EditorKit `EditorButton`: Cancel and Decline in the system style of their
+/// place, and Send Answer in the action look, which is the glass style in
+/// content and the bordered style on the glass of a ``RequestDeck`` in a bar
+/// of floating controls. Send Answer has no prominent style, because the
+/// accent is only for the selection and the focus (card ^k06v4gt). A button
+/// with too little room hides its caption and keeps its symbol, with its name
+/// as its label and its tooltip.
 public struct ElicitationFooter: View {
   /// The context of the footer.
   let context: ElicitationFooterContext

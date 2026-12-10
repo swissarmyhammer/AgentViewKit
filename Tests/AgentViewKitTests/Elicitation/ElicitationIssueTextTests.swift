@@ -4,7 +4,7 @@ import FoundationModelsACP
 import FoundationModelsACPClient
 import Testing
 
-/// Tests for the kit text of a validation issue at Submit
+/// Tests for the kit text of a validation issue at Send Answer
 /// (`ElicitationView.failureText(for:requestedSchema:)`).
 ///
 /// Each issue is made with `PendingElicitation.ValidationIssue(field:kind:)`.
@@ -28,18 +28,19 @@ import Testing
   /// The text of an issue of the `name` field.
   ///
   /// - Parameter kind: The rule that the answer breaks.
-  /// - Returns: The text that Submit shows.
+  /// - Returns: The text that Send Answer shows.
   static func nameText(_ kind: Kind) -> String {
     ElicitationView.failureText(for: Issue(field: "name", kind: kind), requestedSchema: requestedSchema)
   }
 
   // MARK: - One text for each kind
 
-  /// One kind of issue and the English text that Submit shows for it.
+  /// One kind of issue and the English text that Send Answer shows for it.
   nonisolated struct KindCase: Sendable, CustomTestStringConvertible {
     /// The rule that the answer breaks.
     let kind: Kind
-    /// The English text that Submit shows for an issue of the `name` field.
+    /// The English text that Send Answer shows for an issue of the `name`
+    /// field.
     let text: String
 
     var testDescription: String { String(describing: kind) }
@@ -111,7 +112,7 @@ import Testing
   /// A kind of issue, and an answer that fails the field check with the same
   /// rule.
   nonisolated struct SharedRuleCase: Sendable, CustomTestStringConvertible {
-    /// The rule that the answer breaks at Submit.
+    /// The rule that the answer breaks at Send Answer.
     let kind: Kind
     /// The answer, or `nil` for no answer.
     let value: JSONValue?

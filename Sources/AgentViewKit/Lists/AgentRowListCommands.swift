@@ -106,7 +106,8 @@ final class AgentRowListTarget: NavScroller {
 // MARK: - Open command
 
 /// The command that opens the row of its invocation path: Return,
-/// Command-O or Command-Down Arrow on a selected row of an ``AgentRowList``.
+/// Command-O, Command-Down Arrow or Space on a selected row of an
+/// ``AgentRowList``.
 ///
 /// The list registers the command at its own scope, before its `nav.*`
 /// commands, so Return reaches it before `nav.drillIn`. At a row of a list
@@ -128,8 +129,8 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
   /// Tells if the row of the invocation path can open.
   ///
   /// The command is not available while a text input in the list has the
-  /// focus, such as a rename field in a row, so Return, Command-O and
-  /// Command-Down Arrow stay the keys of the field
+  /// focus, such as a rename field in a row, so Return, Command-O,
+  /// Command-Down Arrow and Space stay the keys of the field
   /// (``TextInputFocus/availability(in:editingPath:)``).
   ///
   /// - Parameter context: The context of the invocation.
@@ -150,9 +151,17 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
     }
   }
 
-  /// The keys of the command after Return: Command-O and Command-Down
-  /// Arrow, the Open keys of the Finder (decision of the user, 2026-12-07).
-  static let secondaryKeys = [AgentKeymap.open, StandardChords.open]
+  /// The keys of the command after Return, in the CUA keymap: Command-O and
+  /// Command-Down Arrow, the Open keys of the Finder (decision of the user,
+  /// 2026-12-07), and Space (card ^rzf0y6k).
+  ///
+  /// Space does not fight Press (`control.press`) of EditorKit, which binds
+  /// Space at the scope of each focused EditorKit control (EditorKit
+  /// `bindPress(_:at:)`, after the pinned revision). The scope of a control
+  /// in a row is nearer to the focus than the scope of the list, so Space on
+  /// a focused control presses that control. Space on a focused row, which
+  /// is no control scope, goes on to this command and opens the row.
+  static let secondaryKeys = [AgentKeymap.open, StandardChords.open, KeyChord.space]
 
   /// The EditorKit definition of the command for `target`, bound to Return
   /// in the CUA and the Vim keymap, as `nav.drillIn` is.

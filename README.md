@@ -268,7 +268,7 @@ sample below does. Do not put the scope of a session (or an
 of a session scope must start at the root (`agentThread:<sessionId>`).
 
 The keys of an `AgentRowList` and of the session list (the arrows, Home
-and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need
+and End, Return, ⌘O, ⌘↓ and Space, and Move to Trash with ⌘⌫ and Delete) need
 the same two things at the root of the window: a command system and the
 key router (`.commandKeyRouting()`). The list reads no key itself. While a
 field in a row is in edit, such as a rename field, the router gives Return,
@@ -586,7 +586,7 @@ to the file chip. Nothing is dropped.
 A sub-agent is a child session, a root is a session with no parent, and the model is parent and child all the way down; the kit has no rule for a number of levels. `AgentThreadView` shows the root session that you give it, and the user moves in the tree:
 
 - **The path.** `AgentInfoHeader` shows a crumb for each session from the root to the shown one. Each crumb is a dropdown with its siblings (title, state, open questions), and a mark when a session at or below it needs the user. A last dropdown lists the children of the shown session. When the path does not fit the width, the middle crumbs collapse into a "..." dropdown.
-- **Commands.** Go to Parent Session (←), Open Child Session (→), Previous and Next Sibling Session (↑ and ↓) while a crumb of the path has the focus, and Jump to Session (⇧⌘O, the Open Quickly key of Xcode), a filtered list of the ancestors and descendants with their paths. In the list, Go to Session (`agent.jumpToSession`) is the default action: Return and ⌘↩ in the filter field show the selected session, or the first one that matches, and a click on a row shows its session. Esc in the field is Cancel Edit: it puts back the text that the filter had when the edit started. A second Esc is Close Jump List (`edit.cancel`).
+- **Commands.** Go to Parent Session (←), Open Child Session (→), Previous and Next Sibling Session (↑ and ↓) while a crumb of the path has the focus, and Jump to Session (⇧⌘O, the Open Quickly key of Xcode), a filtered list of the ancestors and descendants with their paths. In the list, Go to Session (`agent.jumpToSession`) is the default action: Return and ⌘↩ in the filter field show the selected session, or the first one that matches, and a click on a row shows its session. Esc in the field is Cancel Edit: it puts back the text that the filter had when the edit started, and moves the focus from the field to the list. A second Esc is Close Jump List (`edit.cancel`). The list registers the `nav.*` commands of EditorKit at its own scope, because its sheet is a window of its own: the arrow keys move from row to row there.
 - **Banners.** A banner tells when another session needs the user, with a button that jumps to it. A child with an unknown state, or one that failed to restore, has its own text, and a child has no composer.
 - **The view state.** Which session a window shows is state of the view. The root shows again after a resume, and a child that needs the user does not take the focus.
 - **The removal rule.** The client removes a finished child when the tool call that started it has a final status (the link is `_meta.sah.agentRun`). The `agents` tool row jumps to the child while it exists, and shows "Finished" after it. A shown child that the client removes gives way to its parent.

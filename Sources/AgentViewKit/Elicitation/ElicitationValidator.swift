@@ -4,8 +4,8 @@ import FoundationModelsACPClient
 
 /// The validation result of one elicitation field (plan.md §13.1, §13.2).
 ///
-/// A field view shows ``errors``. `ElicitationView` enables Submit only when
-/// each field ``isSatisfied``.
+/// A field view shows ``errors``. `ElicitationView` enables Send Answer only
+/// when each field ``isSatisfied``.
 public nonisolated struct FieldValidationState: Sendable, Hashable {
   /// The messages for each failed constraint, in the order of the checks.
   public var errors: [String]
@@ -38,7 +38,7 @@ public nonisolated enum ElicitationValidator {
   /// empty.
   ///
   /// The `minLength`, `maxLength` and `pattern` checks follow JSON Schema,
-  /// with the functions of `PendingElicitation` that the check at Submit
+  /// with the functions of `PendingElicitation` that the check at Send Answer
   /// also uses. `minLength` and `maxLength` count Unicode code points, so
   /// `"e\u{301}"` has the length 2 and `"👍"` has the length 1. A `pattern`
   /// is an ECMA-262 regular expression. The check is a search and is not
@@ -47,11 +47,11 @@ public nonisolated enum ElicitationValidator {
   /// ``ElicitationFieldSchema/TextFormat/unknown(_:)`` format is ignored, as
   /// ACP v2 tells a client to do.
   ///
-  /// Some rules are not the same as the check at Submit
+  /// Some rules are not the same as the check at Send Answer
   /// (`PendingElicitation.validationIssue(of:)`). The `date-time` check
   /// accepts `t`, `z` and the second 60. The `uri` check needs an RFC 3986
   /// scheme. An empty string and an empty array are no answer. The check at
-  /// Submit stops an answer that it refuses.
+  /// Send Answer stops an answer that it refuses.
   ///
   /// - Parameters:
   ///   - value: The answer, or `nil` when there is no answer.
@@ -230,8 +230,8 @@ public nonisolated enum ElicitationValidator {
   ///
   /// The check is the ECMA-262 search of
   /// `PendingElicitation.patternMatches(_:pattern:)`, with the rules of the
-  /// check at Submit. The search is not anchored, so a match in a part of
-  /// `text` passes. A full-text match needs `^` and `$` in the pattern.
+  /// check at Send Answer. The search is not anchored, so a match in a part
+  /// of `text` passes. A full-text match needs `^` and `$` in the pattern.
   ///
   /// - Parameters:
   ///   - text: An answer that is not empty.
@@ -258,14 +258,14 @@ public nonisolated enum ElicitationValidator {
     return URL(string: text, encodingInvalidCharacters: false) != nil
   }
 
-  // MARK: - Issues at Submit
+  // MARK: - Issues at Send Answer
 
-  /// The message for a rule that the check at Submit found
+  /// The message for a rule that the check at Send Answer found
   /// (`PendingElicitation.validationIssue(of:)`).
   ///
   /// A rule that the field check also has gives the same message as the
   /// field check. Thus the user sees one sentence for one rule, from the
-  /// field and from Submit.
+  /// field and from Send Answer.
   ///
   /// - Parameter kind: The rule that the answer breaks.
   /// - Returns: The localized message, with no field name.
@@ -360,7 +360,7 @@ public nonisolated enum ElicitationValidator {
     static let notAList = String(localized: "Select one or more options.", bundle: .module)
     static let itemNotAChoice = String(localized: "Select only the options shown.", bundle: .module)
     /// The message for an answer key that is not a property of the schema.
-    /// Only the check at Submit finds this rule.
+    /// Only the check at Send Answer finds this rule.
     static let notInForm = String(localized: "This form doesn’t have this field.", bundle: .module)
 
     /// The message for a text that is shorter than `minLength`.

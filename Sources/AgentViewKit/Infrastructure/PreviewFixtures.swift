@@ -255,10 +255,10 @@ enum PreviewFixtures {
   static let retriesAboveMaximum: Double = 9
 
   /// A form-mode elicitation whose `Retries` default is above its maximum, so
-  /// that a field is not valid before the user types. The card keeps Submit
-  /// disabled, and shows the error of the field as soon as it appears, so the
-  /// user sees why Submit is disabled. The required `Name` field has a valid
-  /// default.
+  /// that a field is not valid before the user types. The card keeps Send
+  /// Answer disabled, and shows the error of the field as soon as it appears,
+  /// so the user sees why Send Answer is disabled. The required `Name` field
+  /// has a valid default.
   static let invalidFieldElicitation = formRequest(
     message: "Check the details of the new package.",
     properties: [

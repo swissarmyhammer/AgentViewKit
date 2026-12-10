@@ -89,8 +89,8 @@ public struct AgentRowListScope: Hashable, Sendable {
   }
 }
 
-/// What opens a row of an ``AgentRowList`` with the mouse. Return opens the
-/// focused row under each trigger.
+/// What opens a row of an ``AgentRowList`` with the mouse. Return and Space
+/// open the focused row under each trigger.
 public enum AgentRowOpenTrigger: Hashable, Sendable {
   /// A click selects a row, and a double click opens it.
   case doubleClick
@@ -250,8 +250,8 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// Down Arrow and the Up Arrow select the next row and the row before, and Esc
 /// moves the focus out of the rows to the list, which clears the selection. A
 /// move past the last row that the lazy stack made scrolls to the next row.
-/// Return opens the focused row with `onOpen`, and the mouse opens a row too
-/// (``AgentRowOpenTrigger``).
+/// Return and Space open the focused row with `onOpen`, and the mouse opens a
+/// row too (``AgentRowOpenTrigger``).
 ///
 /// The list does not read keys itself. The host installs a command system
 /// (`.commandSystem(_:)`) and the key router of EditorKit
@@ -940,7 +940,10 @@ struct AgentRowListRow<Content: View>: View {
 /// focusable view with every interaction takes the first responder on the
 /// press of a click: the press of the second click of a double click would take
 /// the focus back from the item that the first click opened. A `nav.*` move and
-/// a jump still focus the row, through its scope.
+/// a jump still focus the row, through its scope. The activation interaction
+/// does not open the row on Space: with no key router in the window, Space
+/// opens nothing (`AgentRowListNoHostKeysHostedTests`). Space opens the row
+/// only through the keymap (``AgentRowListOpenCommand``).
 ///
 /// Under each trigger, the row is a container element with the identifier of
 /// the row and the accessibility action ``openActionName``, which opens the row

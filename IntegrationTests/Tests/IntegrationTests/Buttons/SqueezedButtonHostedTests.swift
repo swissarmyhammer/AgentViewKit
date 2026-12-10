@@ -108,8 +108,8 @@ import Testing
     defer { harness.close() }
     let element = try Self.button(ElicitationView.submitIdentifier, in: harness)
 
-    #expect(element.label == "Submit")
-    #expect(element.hint == "Submit")
+    #expect(element.label == "Send Answer")
+    #expect(element.hint == "Send Answer")
   }
 
   /// A production change that fails this test: the bare button of a row of

@@ -9,7 +9,7 @@ import Testing
 /// Tests of Send Answer (`agent.submitElicitation`) as the default action of
 /// an elicitation card (`StandardRole.defaultAction`).
 ///
-/// The one mount of the card (``ElicitationCommandsMount``) binds Submit
+/// The one mount of the card (``ElicitationCommandsMount``) binds Send
 /// Answer with `CommandRegistry.bindDefaultAction(_:at:)` at the scope of the
 /// card. Return runs it while the form is complete. While the form is not
 /// complete, Return goes on to the default action of an enclosing scope, and
@@ -81,7 +81,7 @@ import Testing
     #expect(bed.returnBindings(at: bed.hostPath).isEmpty)
   }
 
-  /// A production change that fails this test: the definition of Submit
+  /// A production change that fails this test: the definition of Send
   /// Answer binds Return of its own, next to the role, so Return has two
   /// bindings at the card.
   @Test func submitAnswerHasNoKeyOfItsOwn() {

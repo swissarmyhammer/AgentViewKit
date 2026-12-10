@@ -20,11 +20,15 @@ import SwiftUI
 ///
 /// The list has its own command scope (``segment``), and registers its
 /// commands there (``SessionJumpListCommands``): Go to Session
-/// (`agent.jumpToSession`), the default action of the list, and Close Jump
-/// List (`edit.cancel`). Return and Command-Return in the filter field run Go
-/// to Session, which shows the selected row, or the first entry that
-/// matches. A press of a row runs Go to Session with the session of the row
-/// (``SessionJumpRow``). Esc runs Close Jump List, which runs `close`. The
+/// (`agent.jumpToSession`), the default action of the list, Close Jump List
+/// (`edit.cancel`), and the `nav.*` commands of EditorKit, with the list as
+/// their layer. Return and Command-Return in the filter field run Go to
+/// Session, which shows the selected row, or the first entry that matches. A
+/// press of a row runs Go to Session with the session of the row
+/// (``SessionJumpRow``). The first Esc in the filter field is Cancel Edit,
+/// which moves the focus out of the field to the list (`nav.drillOut`). Esc
+/// with no edit runs Close Jump List, which runs `close`. The arrow keys
+/// move the focus from row to row. The
 /// keys need the key router of EditorKit (`.commandKeyRouting()`) in the
 /// window of the list, such as on the content of a sheet. When no ancestor
 /// installs a command system, the list uses a system of its own, so a press
@@ -175,8 +179,11 @@ struct SessionJumpList: View {
     .background(
       AgentScopeAnchor(
         target: target, system: system, path: parentPath?.appending(Self.segment) ?? .root(Self.segment),
-        unregister: SessionJumpListCommands.deregister(at:from:),
-        write: { [entries, selection, close, choose] target, _ in
+        unregister: { [target] path, registry in
+          SessionJumpListCommands.deregister(target, at: path, from: &registry)
+        },
+        write: { [entries, selection, close, choose, system] target, _ in
+          target.useNavigation(of: system)
           target.entries = entries
           target.shown = shown
           target.selection = selection

@@ -560,7 +560,7 @@ import Testing
 
     harness.expectButton(identifier: ElicitationView.cancelIdentifier, label: "Cancel")
     harness.expectButton(identifier: ElicitationView.declineIdentifier, label: "Decline")
-    harness.expectButton(identifier: ElicitationView.submitIdentifier, label: "Submit")
+    harness.expectButton(identifier: ElicitationView.submitIdentifier, label: "Send Answer")
   }
 
   @Test func declineSendsDecline() async throws {
