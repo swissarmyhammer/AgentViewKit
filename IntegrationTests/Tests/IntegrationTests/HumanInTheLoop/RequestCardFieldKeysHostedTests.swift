@@ -20,7 +20,7 @@ import Testing
 ///
 /// The commands of the card:
 ///
-/// - Submit Answer (`agent.submitElicitation`): available while the form is
+/// - Send Answer (`agent.submitElicitation`): available while the form is
 ///   valid. It commits the in-place edit of the field that has the focus, and
 ///   then sends the answers.
 /// - Cancel Request (`edit.cancel` of the card): always available on a
@@ -34,7 +34,7 @@ import Testing
 /// only while an edit is in progress, puts the text back and leaves the
 /// field.
 ///
-/// The keymap: Return is Submit Answer at the scope of the card, also in a
+/// The keymap: Return is Send Answer at the scope of the card, also in a
 /// one-line or a multi-line field. Command-Return is a second key of Submit
 /// Answer. Shift-Return is Insert New Line. Esc is Cancel Edit, and with no
 /// edit in progress it goes on to Cancel Request. A landing on the card gives
@@ -53,9 +53,9 @@ import Testing
 /// registers (EditorKit `registerNavCommands`), so the window of each test
 /// registers the `nav.*` commands at the connection scope, as a host does.
 ///
-/// Return and Command-Return in a field reach Submit Answer because the card
+/// Return and Command-Return in a field reach Send Answer because the card
 /// binds it with EditorKit `takesReturnInFields`: the field yields both keys
-/// to the default action of the card while Submit Answer is available.
+/// to the default action of the card while Send Answer is available.
 @Suite(.serialized, .hostedSerially) @MainActor struct RequestCardFieldKeysHostedTests {
   /// The name of the multi-line field of the login form.
   static let multiLineField = "code"
@@ -209,7 +209,7 @@ import Testing
     #expect(result?["action"] == .string("accept"))
   }
 
-  /// A production change that fails this test: Submit Answer from a field
+  /// A production change that fails this test: Send Answer from a field
   /// sends the answers without the in-place edit of the field.
   @Test func submitAnswerFromAMultiLineFieldSendsItsEdit() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
@@ -252,7 +252,7 @@ import Testing
   }
 
   /// A production change that fails this test: the Submit button runs its
-  /// own action, and not Submit Answer of the card, so the button and the
+  /// own action, and not Send Answer of the card, so the button and the
   /// command can differ.
   @Test func theSubmitButtonRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
@@ -285,7 +285,7 @@ import Testing
 
   /// A production change that fails this test: the landing leaves the focus
   /// in the multi-line field, or the card binds no Return, so Return does
-  /// not run Submit Answer of the card.
+  /// not run Send Answer of the card.
   @Test func returnOnACardWithAMultiLineFieldRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
     defer { signIn.session.close() }
@@ -299,7 +299,7 @@ import Testing
   }
 
   /// A production change that fails this test: the card binds no
-  /// Command-Return, so the second key of Submit Answer runs nothing on the
+  /// Command-Return, so the second key of Send Answer runs nothing on the
   /// card.
   @Test func commandReturnOnACardRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
@@ -332,7 +332,7 @@ import Testing
 
   /// A production change that fails this test: Return in a multi-line field
   /// stays in the field as Commit Edit or Insert New Line, and does not reach
-  /// Submit Answer of the card.
+  /// Send Answer of the card.
   @Test func returnInAMultiLineFieldRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
     defer { signIn.session.close() }
@@ -347,7 +347,7 @@ import Testing
 
   /// A production change that fails this test: Command-Return in a
   /// multi-line field stays in the field as Submit Now, and does not reach
-  /// Submit Answer of the card.
+  /// Send Answer of the card.
   @Test func commandReturnInAMultiLineFieldRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
     defer { signIn.session.close() }
@@ -434,7 +434,7 @@ import Testing
   // MARK: - A one-line field
 
   /// A production change that fails this test: Return in a one-line field
-  /// ends the edit and does not run Submit Answer of the card.
+  /// ends the edit and does not run Send Answer of the card.
   @Test func returnInAOneLineFieldRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: Self.oneLineSchema)
     defer { signIn.session.close() }
@@ -448,7 +448,7 @@ import Testing
   }
 
   /// A production change that fails this test: Command-Return in a one-line
-  /// field ends the edit and does not run Submit Answer of the card.
+  /// field ends the edit and does not run Send Answer of the card.
   @Test func commandReturnInAOneLineFieldRunsSubmitAnswer() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: Self.oneLineSchema)
     defer { signIn.session.close() }

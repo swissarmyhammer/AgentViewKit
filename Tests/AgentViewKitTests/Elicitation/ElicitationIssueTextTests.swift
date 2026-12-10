@@ -49,25 +49,25 @@ import Testing
   ///
   /// `@Test(arguments:)` reads the list outside the main actor.
   nonisolated static let kindCases: [KindCase] = [
-    KindCase(kind: .requiredFieldMissing, text: "This field is necessary."),
-    KindCase(kind: .fieldNotInSchema, text: "The form does not have this field."),
-    KindCase(kind: .wrongType(expected: .string), text: "The value must be text."),
-    KindCase(kind: .wrongType(expected: .number), text: "The value must be a number."),
-    KindCase(kind: .wrongType(expected: .wholeNumber), text: "The value must be a whole number."),
-    KindCase(kind: .wrongType(expected: .boolean), text: "The value must be true or false."),
-    KindCase(kind: .wrongType(expected: .stringList), text: "The value must be a list of choices."),
-    KindCase(kind: .tooShort(minLength: 3), text: "The text must have 3 or more characters."),
-    KindCase(kind: .tooLong(maxLength: 8), text: "The text must have 8 or fewer characters."),
-    KindCase(kind: .patternMismatch(pattern: "^a+$"), text: "The text does not match the necessary pattern."),
-    KindCase(kind: .invalidPattern(pattern: "("), text: "The pattern of this field is not correct."),
-    KindCase(kind: .invalidFormat(.email), text: "The value must be an email address."),
-    KindCase(kind: .invalidFormat(.uri), text: "The value must be a URI."),
-    KindCase(kind: .invalidFormat(.date), text: "The value must be a date in the format YYYY-MM-DD."),
-    KindCase(kind: .invalidFormat(.dateTime), text: "The value must be a date and time in RFC 3339 format."),
-    KindCase(kind: .belowMinimum(3), text: "The value must be 3 or more."),
-    KindCase(kind: .aboveMaximum(2.5), text: "The value must be 2.5 or less."),
-    KindCase(kind: .valueNotAllowed(allowed: ["red", "blue"]), text: "The value must be one of the choices."),
-    KindCase(kind: .itemNotAllowed(value: "z", allowed: ["a", "b"]), text: "Each item must be one of the choices."),
+    KindCase(kind: .requiredFieldMissing, text: "Required"),
+    KindCase(kind: .fieldNotInSchema, text: "This form doesn’t have this field."),
+    KindCase(kind: .wrongType(expected: .string), text: "Enter text."),
+    KindCase(kind: .wrongType(expected: .number), text: "Enter a number."),
+    KindCase(kind: .wrongType(expected: .wholeNumber), text: "Enter a whole number."),
+    KindCase(kind: .wrongType(expected: .boolean), text: "Select or deselect the checkbox."),
+    KindCase(kind: .wrongType(expected: .stringList), text: "Select one or more options."),
+    KindCase(kind: .tooShort(minLength: 3), text: "Enter at least 3 characters."),
+    KindCase(kind: .tooLong(maxLength: 8), text: "Enter up to 8 characters."),
+    KindCase(kind: .patternMismatch(pattern: "^a+$"), text: "Enter text in the format that this field asks for."),
+    KindCase(kind: .invalidPattern(pattern: "("), text: "The agent gave this field a format that can’t be checked."),
+    KindCase(kind: .invalidFormat(.email), text: "Enter an email address, like name@example.com."),
+    KindCase(kind: .invalidFormat(.uri), text: "Enter a web address, like https://example.com."),
+    KindCase(kind: .invalidFormat(.date), text: "Enter a date."),
+    KindCase(kind: .invalidFormat(.dateTime), text: "Enter a date and time."),
+    KindCase(kind: .belowMinimum(3), text: "Enter 3 or more."),
+    KindCase(kind: .aboveMaximum(2.5), text: "Enter 2.5 or less."),
+    KindCase(kind: .valueNotAllowed(allowed: ["red", "blue"]), text: "Select one of the options."),
+    KindCase(kind: .itemNotAllowed(value: "z", allowed: ["a", "b"]), text: "Select only the options shown."),
     KindCase(kind: .tooFewItems(minItems: 2), text: "Select 2 or more items."),
     KindCase(kind: .tooManyItems(maxItems: 1), text: "Select 1 or fewer items."),
   ]
@@ -83,21 +83,21 @@ import Testing
     let text = ElicitationView.failureText(
       for: Issue(field: nil, kind: .requiredFieldMissing), requestedSchema: Self.requestedSchema)
 
-    #expect(text == "The agent cannot accept this answer: This field is necessary.")
+    #expect(text == "The agent cannot accept this answer: Required")
   }
 
   @Test func aFieldWithNoTitleShowsItsName() {
     let text = ElicitationView.failureText(
       for: Issue(field: "code", kind: .requiredFieldMissing), requestedSchema: Self.requestedSchema)
 
-    #expect(text == "The agent cannot accept the answer for “code”: This field is necessary.")
+    #expect(text == "The agent cannot accept the answer for “code”: Required")
   }
 
   @Test func aFieldThatIsNotInTheSchemaShowsItsName() {
     let text = ElicitationView.failureText(
       for: Issue(field: "extra", kind: .fieldNotInSchema), requestedSchema: Self.requestedSchema)
 
-    #expect(text == "The agent cannot accept the answer for “extra”: The form does not have this field.")
+    #expect(text == "The agent cannot accept the answer for “extra”: This form doesn’t have this field.")
   }
 
   @Test func theTextIsNotTheEnglishTextOfExtras() {

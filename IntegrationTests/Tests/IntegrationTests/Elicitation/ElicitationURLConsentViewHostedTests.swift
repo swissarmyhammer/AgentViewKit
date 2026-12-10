@@ -323,9 +323,7 @@ import Testing
     let mounted = try await Self.mount()
     defer { mounted.close() }
 
-    let labels = mounted.harness.accessibilityElements().compactMap(\.label)
-    #expect(labels.contains(ElicitationHeader.title(server: ElicitationHeader.agentServer)))
-    #expect(labels.contains(Self.message))
+    #expect(mounted.harness.element(identifier: ElicitationView.headlineIdentifier)?.label == Self.message)
     let url = try #require(
       mounted.harness.element(identifier: ElicitationURLConsentView.urlIdentifier))
     // The static text has no title, so its label is its text value.

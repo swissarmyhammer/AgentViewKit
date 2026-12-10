@@ -11,7 +11,7 @@ import SwiftUI
 /// segment of the nearest agent command scope. Thus a ``RequestDeck`` in it
 /// adds the scope of the deck, and each card of the deck adds its own scope
 /// (`agentRequest:<id>`, `agentElicitation:<id>`), where the card binds Esc
-/// (Cancel) and Return (Submit Answer).
+/// (Cancel) and Return (Send Answer).
 ///
 /// The scope registers no command. It has no subject, so no verb of a
 /// session, such as Stop or Send Message, shows in the menus.
@@ -63,7 +63,7 @@ extension View {
   /// Apply the scope to a view that holds ``RequestDeck/init(connection:)``,
   /// for example the detail column while the user signs in and no session
   /// shows. Each card of the deck then gets its own scope, where Esc is
-  /// Cancel (`edit.cancel`) and Return is Submit Answer
+  /// Cancel (`edit.cancel`) and Return is Send Answer
   /// (`agent.submitElicitation`) of a complete form. The window also needs
   /// the key router (`.commandKeyRouting()`).
   ///

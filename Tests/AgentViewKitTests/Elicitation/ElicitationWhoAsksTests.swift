@@ -77,8 +77,4 @@ import Testing
   @Test func theWhoAsksIdentifierHasTheDocumentedForm() {
     #expect(ElicitationView.whoAsksIdentifier == "elicitation-who-asks")
   }
-
-  @Test func theTitleNamesTheServer() {
-    #expect(ElicitationHeader.title(server: "The agent") == "The agent asks for input")
-  }
 }

@@ -46,7 +46,7 @@ struct AgentViewKitDemoApp: App {
         .editorTheme(.system)
         // The key router of the window: each key that is not a typed
         // character goes key → keymap → command, such as Esc (Cancel) and
-        // Return (Submit Answer) on a request card.
+        // Return (Send Answer) on a request card.
         .commandKeyRouting()
         .commandSystem(commands)
         // The one watcher of the process, for each status line and status

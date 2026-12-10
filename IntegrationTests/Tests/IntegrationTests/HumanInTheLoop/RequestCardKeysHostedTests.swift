@@ -17,11 +17,11 @@ import Testing
 ///
 /// User rule of EditorKit ^d6xz3gm: each key that is not a typed character goes
 /// key → keymap → command. Esc is Cancel (`edit.cancel`) at the scope of the
-/// card. Return is Submit Answer (`agent.submitElicitation`), the default
+/// card. Return is Send Answer (`agent.submitElicitation`), the default
 /// action of an elicitation form (`StandardRole.defaultAction`) at the scope of
 /// its card, and it is available only while the form is complete. While the
 /// form is not complete, Return goes on to the default action of an enclosing
-/// scope. In a text field of the form, Return also runs Submit Answer, and
+/// scope. In a text field of the form, Return also runs Send Answer, and
 /// Shift-Return makes a new line in a multi-line answer field (TestudoApp
 /// decision D255 (c), card ^jsjt7y8).
 @Suite(.serialized, .hostedSerially) @MainActor struct RequestCardKeysHostedTests {
@@ -271,7 +271,7 @@ import Testing
   // MARK: - Host scope
 
   /// A production change that fails this test: a card in a host scope that
-  /// is not the scope of the card binds Cancel or Submit Answer at the path
+  /// is not the scope of the card binds Cancel or Send Answer at the path
   /// of the host. Then the last card takes the keys of each other card, and
   /// the Cancel of the host goes away.
   @Test func cardsInAHostScopeBindNothingAndKeepTheCancelOfTheHost() async throws {
@@ -329,7 +329,7 @@ import Testing
   // MARK: - Return
 
   /// A production change that fails this test: the elicitation form binds no
-  /// Submit Answer to Return at the scope of its card, so Return on the card
+  /// Send Answer to Return at the scope of its card, so Return on the card
   /// of a complete form sends nothing.
   @Test func returnOnACompleteElicitationSubmitsTheAnswers() async throws {
     let session = try await ScriptedSession.open()
@@ -346,7 +346,7 @@ import Testing
     #expect(result == (try JSONValue(json: #"{"action": "accept", "content": {"name": "\#(Self.name)"}}"#)))
   }
 
-  /// A production change that fails this test: Submit Answer is available
+  /// A production change that fails this test: Send Answer is available
   /// while a required field has no answer, so Return on the card sends an
   /// answer that is not complete.
   @Test func returnOnAnIncompleteElicitationSendsNothing() async throws {
@@ -366,7 +366,7 @@ import Testing
     #expect(session.agent.response(to: Double(Self.requestID)) == nil)
   }
 
-  /// A production change that fails this test: Submit Answer claims Return
+  /// A production change that fails this test: Send Answer claims Return
   /// while the form is not complete, so Return stops at the card and the
   /// default action of the enclosing scope does not run.
   @Test func returnOnAnIncompleteElicitationRunsTheDefaultActionOfTheHost() async throws {
@@ -388,7 +388,7 @@ import Testing
     #expect(session.agent.response(to: Double(Self.requestID)) == nil)
   }
 
-  /// A production change that fails this test: the card binds Submit Answer
+  /// A production change that fails this test: the card binds Send Answer
   /// with no default action role, or at a path above its own scope, so the
   /// role is not offered at the scope of the card, or an enclosing scope
   /// gets it.
@@ -415,7 +415,7 @@ import Testing
 
   /// A production change that fails this test: Return in a multi-line answer
   /// field stays in the field as Commit Edit or Insert New Line, so it does
-  /// not run Submit Answer of the card (card ^jsjt7y8).
+  /// not run Send Answer of the card (card ^jsjt7y8).
   @Test func returnInAMultiLineAnswerFieldSubmitsTheAnswers() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -436,7 +436,7 @@ import Testing
   }
 
   /// A production change that fails this test: Return in a one-line field
-  /// of the deck runs both Commit Edit of the field and Submit Answer of the
+  /// of the deck runs both Commit Edit of the field and Send Answer of the
   /// card, so the agent gets two answers, or none.
   @Test func returnInAOneLineFieldSubmitsTheFormOnce() async throws {
     let session = try await ScriptedSession.open()
@@ -463,7 +463,7 @@ import Testing
   /// menu bar sees it before the text view.
   ///
   /// A production change that fails this test: Return in the answer field
-  /// does not reach Submit Answer of the card through the keymap, or the menu
+  /// does not reach Send Answer of the card through the keymap, or the menu
   /// bar takes Return before the key router and sends the form a second
   /// time.
   @Test func returnInAMultiLineAnswerWithTheMenuBarSubmitsTheAnswersOnce() async throws {
@@ -481,7 +481,7 @@ import Testing
     let sessionMenu = NSMenu(title: MenuPath.session.rawValue)
     sessionMenu.delegate = mirror
     mirror.menuNeedsUpdate(sessionMenu)
-    let submitItem = try #require(sessionMenu.items.first { $0.title == "Submit Answer" })
+    let submitItem = try #require(sessionMenu.items.first { $0.title == "Send Answer" })
     // With the caret in the multi-line answer, the focused path of the
     // window (`@FocusedValue(\.commandPath)`, which the menu bar reads) is
     // the scope of the editor (`<card>/editor`), where Return resolves to

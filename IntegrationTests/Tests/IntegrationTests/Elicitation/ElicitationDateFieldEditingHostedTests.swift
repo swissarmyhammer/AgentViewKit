@@ -14,7 +14,7 @@ import Testing
 ///
 /// Each edit writes the date that the whole text names, so the form is
 /// complete as soon as the typed date is, and one Return (or Command-Return)
-/// runs Submit Answer of the card, as in a one-line text field and in a Mac
+/// runs Send Answer of the card, as in a one-line text field and in a Mac
 /// dialog (card ^jsjt7y8).
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationDateFieldEditingHostedTests {
   /// The control identifier of the `day` field.
@@ -27,7 +27,7 @@ import Testing
   }
 
   /// A production change that fails this test: the date field writes its
-  /// answer only at a commit, so Submit Answer is not available at the first
+  /// answer only at a commit, so Send Answer is not available at the first
   /// Return, and the field keeps that Return as its Commit Edit.
   @Test(arguments: SingleLineFieldChecks.submitModifiers)
   func returnWritesTheTypedDateAndSubmitsTheForm(modifiers: SwiftUI.EventModifiers) async throws {

@@ -352,7 +352,7 @@ struct ACPTabView: View, DemoStartingTab {
   /// command scope of the session. With no selected session, for example
   /// during the sign-in, the deck is in the agent command scope of the
   /// connection. In each case, each card has its own scope, where Esc
-  /// (Cancel) and Return (Submit Answer) bind.
+  /// (Cancel) and Return (Send Answer) bind.
   private var detail: some View {
     VStack(spacing: 0) {
       if let agent {

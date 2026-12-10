@@ -130,8 +130,8 @@ struct HostedTextField: View {
 
   @Test func theNumberInputBesideTheStepperShowsTheAnswer() {
     // The harness does not increment a stepper. See
-    // `HostedViewHarness.perform(_:on:)`. The slider test covers the
-    // write through the shared number binding.
+    // `HostedViewHarness.perform(_:on:)`. The test of a bounded field
+    // presses the up button of the stepper.
     let schema = Self.field("count", .number(integer: true, minimum: nil, maximum: nil))
     let harness = Self.mount(schema, box: AnswerBox(.number(3)))
     defer { harness.close() }
@@ -166,28 +166,32 @@ struct HostedTextField: View {
     #expect(ElicitationNumberField.wholeNumber(nearest: answer) == whole)
   }
 
-  @Test func theSliderWritesANumberInItsBounds() throws {
+  /// A production change that fails this test: a field with a minimum and
+  /// a maximum shows a slider, so it has no stepper to press.
+  @Test func theUpButtonOfABoundedFieldStepsFromTheMinimum() throws {
     let schema = Self.field("level", .number(integer: true, minimum: 2, maximum: 10))
     let box = AnswerBox()
     let harness = Self.mount(schema, box: box)
     defer { harness.close() }
 
-    let control = harness.element(identifier: ElicitationFieldView.controlIdentifier(for: "level"))
-    #expect(control?.role == NSAccessibility.Role.slider.rawValue)
-    try harness.perform(.increment, on: ElicitationFieldView.controlIdentifier(for: "level"))
-    let number = try #require(box.value?.doubleValue)
-    #expect(number > 2 && number <= 10)
-    #expect(number == number.rounded())
+    try harness.perform(.press, on: ElicitationFieldView.controlIdentifier(for: "level") + ".increase")
+
+    #expect(box.value == .number(3))
   }
 
-  /// The readout beside the slider shows the answer in the number format of
-  /// the locale.
-  @Test func theReadoutOfTheSliderShowsTheAnswer() {
+  /// A production change that fails this test: a field with a minimum and
+  /// a maximum shows its number in a read-only readout, so the exact number
+  /// cannot be typed.
+  @Test func aTypedNumberOfABoundedFieldWritesTheAnswer() throws {
     let schema = Self.field("level", .number(integer: true, minimum: 2, maximum: 10))
-    let harness = Self.mount(schema, box: AnswerBox(.number(5)))
+    let box = AnswerBox()
+    let harness = Self.mount(schema, box: box)
     defer { harness.close() }
+    let control = ElicitationFieldView.controlIdentifier(for: "level")
 
-    #expect(harness.element(identifier: ElicitationNumberField.readoutIdentifier(for: "level"))?.label == "5")
+    try harness.inspectorDriver.replace(with: "7", in: control)
+
+    #expect(box.value == .number(7))
   }
 
   // MARK: - Toggle
@@ -297,19 +301,18 @@ struct HostedTextField: View {
         != nil)
     #expect(
       harness.element(identifier: ElicitationSingleChoiceField.menuIdentifier(for: "color")) == nil)
-    try harness.perform(.press, on: ElicitationFieldView.choiceIdentifier(for: "color", value: "c3"))
+    try harness.perform(.pick("Choice 3"), on: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
     #expect(box.value == .string("c3"))
   }
 
-  @Test func theSelectedRadioHasTheLocalizedSelectedValue() async throws {
+  /// A production change that fails this test: the choices are plain
+  /// buttons, so VoiceOver reads no radio group.
+  @Test func theChoicesAreARadioGroup() {
     let harness = Self.mount(Self.field("color", .singleChoice(Self.choices(5))), box: AnswerBox())
     defer { harness.close() }
-    let radio = ElicitationFieldView.choiceIdentifier(for: "color", value: "c3")
-    let selected = String(localized: "Selected")
 
-    try harness.perform(.press, on: radio)
-
-    #expect(harness.element(identifier: radio)?.value == selected)
+    let group = harness.element(identifier: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
+    #expect(group?.role == NSAccessibility.Role.radioGroup.rawValue)
   }
 
   @Test func sixChoicesRenderAMenu() {
@@ -380,7 +383,7 @@ struct HostedTextField: View {
     defer { harness.close() }
 
     let errors = harness.element(identifier: ElicitationFieldView.errorsIdentifier(for: "agree"))
-    #expect(errors?.label?.contains("This field is necessary.") == true)
+    #expect(errors?.label?.contains("Required") == true)
   }
 
   @Test func aValidFieldShowsNoError() {

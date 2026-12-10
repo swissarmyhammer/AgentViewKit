@@ -13,7 +13,7 @@ import Testing
 /// window has its undo stack.
 ///
 /// The field carries the control identifier of the field on its text view.
-/// Typing writes the answer, and Return or Command-Return runs Submit Answer,
+/// Typing writes the answer, and Return or Command-Return runs Send Answer,
 /// the default action of the card, which the card binds at the scope of the
 /// card (card ^jsjt7y8). Esc (Cancel Edit) puts back the answer of the focus-in,
 /// and a focus loss keeps the answer. Both end the edit and leave the request

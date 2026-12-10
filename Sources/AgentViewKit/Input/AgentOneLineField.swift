@@ -152,7 +152,7 @@ extension EditorSlotComposing {
   /// kit, as ``agentOneLineInput(identifier:placeholder:onSubmit:)`` gives
   /// them, and no commit action: a commit keeps the edit and calls nothing.
   /// Return and Command-Return go to the keymap of the enclosing scope, such
-  /// as Submit Answer of an elicitation card.
+  /// as Send Answer of an elicitation card.
   ///
   /// - Parameters:
   ///   - identifier: The accessibility identifier of the text view.

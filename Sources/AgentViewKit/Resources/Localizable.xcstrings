@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ asks for input" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ asks for input"
-          }
-        }
-      }
-    },
     "%@ code block" : {
       "comment" : "The VoiceOver label of a code block: the name of its language, such as swift.",
       "localizations" : {
@@ -916,16 +906,6 @@
         }
       }
     },
-    "Each item must be one of the choices." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each item must be one of the choices."
-          }
-        }
-      }
-    },
     "Edit" : {
       "localizations" : {
         "en" : {
@@ -962,6 +942,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ended"
+          }
+        }
+      }
+    },
+    "Enter %@ or less." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter %@ or less."
+          }
+        }
+      }
+    },
+    "Enter %@ or more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter %@ or more."
+          }
+        }
+      }
+    },
+    "Enter a date and time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a date and time."
+          }
+        }
+      }
+    },
+    "Enter a date." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a date."
+          }
+        }
+      }
+    },
+    "Enter a number." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a number."
+          }
+        }
+      }
+    },
+    "Enter a web address, like https://example.com." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a web address, like https://example.com."
+          }
+        }
+      }
+    },
+    "Enter a whole number." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a whole number."
+          }
+        }
+      }
+    },
+    "Enter an email address, like name@example.com." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an email address, like name@example.com."
+          }
+        }
+      }
+    },
+    "Enter at least %lld characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter at least %lld characters."
+          }
+        }
+      }
+    },
+    "Enter text in the format that this field asks for." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter text in the format that this field asks for."
+          }
+        }
+      }
+    },
+    "Enter text." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter text."
+          }
+        }
+      }
+    },
+    "Enter up to %lld characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter up to %lld characters."
           }
         }
       }
@@ -2520,12 +2620,62 @@
         }
       }
     },
-    "Selected" : {
+    "Select Next Choice" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selected"
+            "value" : "Select Next Choice"
+          }
+        }
+      }
+    },
+    "Select Previous Choice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select Previous Choice"
+          }
+        }
+      }
+    },
+    "Select one of the options." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select one of the options."
+          }
+        }
+      }
+    },
+    "Select one or more options." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select one or more options."
+          }
+        }
+      }
+    },
+    "Select only the options shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select only the options shown."
+          }
+        }
+      }
+    },
+    "Select or deselect the checkbox." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select or deselect the checkbox."
           }
         }
       }
@@ -2536,6 +2686,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
+          }
+        }
+      }
+    },
+    "Send Answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Answer"
           }
         }
       }
@@ -3034,26 +3194,6 @@
         }
       }
     },
-    "Submit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submit"
-          }
-        }
-      }
-    },
-    "Submit Answer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submit Answer"
-          }
-        }
-      }
-    },
     "Succeeded" : {
       "localizations" : {
         "en" : {
@@ -3221,6 +3361,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The agent does not list its sessions."
+          }
+        }
+      }
+    },
+    "The agent gave this field a format that can’t be checked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent gave this field a format that can’t be checked."
           }
         }
       }
@@ -3536,6 +3686,16 @@
         }
       }
     },
+    "The first option is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first option is selected."
+          }
+        }
+      }
+    },
     "The focus is in a text input." : {
       "localizations" : {
         "en" : {
@@ -3568,16 +3728,6 @@
         }
       }
     },
-    "The form does not have this field." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The form does not have this field."
-          }
-        }
-      }
-    },
     "The host cannot fork a session." : {
       "localizations" : {
         "en" : {
@@ -3594,6 +3744,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The host gives no new session action."
+          }
+        }
+      }
+    },
+    "The last option is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last option is selected."
           }
         }
       }
@@ -3718,16 +3878,6 @@
         }
       }
     },
-    "The pattern of this field is not correct." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pattern of this field is not correct."
-          }
-        }
-      }
-    },
     "The reasoning was too long" : {
       "localizations" : {
         "en" : {
@@ -3744,6 +3894,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The request cannot be declined now."
+          }
+        }
+      }
+    },
+    "The request can’t be canceled now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request can’t be canceled now."
           }
         }
       }
@@ -4001,36 +4161,6 @@
         }
       }
     },
-    "The text does not match the necessary pattern." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text does not match the necessary pattern."
-          }
-        }
-      }
-    },
-    "The text must have %lld or fewer characters." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text must have %lld or fewer characters."
-          }
-        }
-      }
-    },
-    "The text must have %lld or more characters." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text must have %lld or more characters."
-          }
-        }
-      }
-    },
     "The thread cannot change this message now." : {
       "localizations" : {
         "en" : {
@@ -4111,142 +4241,12 @@
         }
       }
     },
-    "The value must be %@ or less." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be %@ or less."
-          }
-        }
-      }
-    },
-    "The value must be %@ or more." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be %@ or more."
-          }
-        }
-      }
-    },
-    "The value must be a URI." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a URI."
-          }
-        }
-      }
-    },
-    "The value must be a date and time in RFC 3339 format." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a date and time in RFC 3339 format."
-          }
-        }
-      }
-    },
-    "The value must be a date in the format YYYY-MM-DD." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a date in the format YYYY-MM-DD."
-          }
-        }
-      }
-    },
-    "The value must be a list of choices." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a list of choices."
-          }
-        }
-      }
-    },
-    "The value must be a number." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a number."
-          }
-        }
-      }
-    },
-    "The value must be a whole number." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be a whole number."
-          }
-        }
-      }
-    },
-    "The value must be an email address." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be an email address."
-          }
-        }
-      }
-    },
-    "The value must be one of the choices." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be one of the choices."
-          }
-        }
-      }
-    },
-    "The value must be text." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be text."
-          }
-        }
-      }
-    },
-    "The value must be true or false." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value must be true or false."
-          }
-        }
-      }
-    },
     "Thinking…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thinking…"
-          }
-        }
-      }
-    },
-    "This field is necessary." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This field is necessary."
           }
         }
       }
@@ -4258,6 +4258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This folder is not watched for changes."
+          }
+        }
+      }
+    },
+    "This form doesn’t have this field." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This form doesn’t have this field."
           }
         }
       }
