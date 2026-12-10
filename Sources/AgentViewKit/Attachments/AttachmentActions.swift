@@ -48,10 +48,11 @@ struct AttachmentActions: View {
 }
 
 nonisolated extension AgentAttachmentVerb {
-  /// The verbs of the buttons of the action row, in order: each verb but
-  /// Inspect.
+  /// The verbs of the buttons of the action row, in order: Open, Reveal in
+  /// Finder, Share… and Save…. Quick Look, Inspect and Copy have no button:
+  /// their keys, the menus and the context menu run them.
   static var buttonVerbs: [AgentAttachmentVerb] {
-    allCases.filter { $0 != .inspectAttachment }
+    allCases.filter { ![.quickLookAttachment, .inspectAttachment, .copyAttachment].contains($0) }
   }
 
   /// The accessibility identifier of the button of the verb, such as
@@ -68,6 +69,8 @@ nonisolated extension AgentAttachmentVerb {
     switch self {
     case .openAttachment: "open"
     case .revealAttachment: "reveal"
+    case .quickLookAttachment: "quick-look"
+    case .copyAttachment: "copy"
     case .shareAttachment: "share"
     case .saveAttachment: "save"
     case .inspectAttachment: "inspect"

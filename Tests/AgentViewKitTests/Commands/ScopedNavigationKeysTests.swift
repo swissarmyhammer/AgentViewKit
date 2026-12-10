@@ -109,7 +109,7 @@ import Testing
     let agentEntry = session.transcript[2]
     let messageSegment = AgentScopeKind.message(rowKey: agentEntry.rowKey)
     let message = transcript.appending(messageSegment)
-    let toolCall = transcript.appending(AgentScopeKind.toolCall("read-call"))
+    let toolCall = transcript.appending(session.transcript[1].itemScopeSegment)
     var registry = CommandRegistry()
     for scope in AgentKeyScope.allCases {
       // Each list scope is a children-only scope, as `agentKeyScope(_:)`
@@ -304,13 +304,26 @@ import Testing
     }
   }
 
-  /// A production change that fails this test: Edit > Copy at an item that
-  /// is not a message does not copy the thread.
-  @Test func theCopyRoleAtAToolCallCopiesTheThread() async {
+  /// A production change that fails this test: Edit > Copy at a tool call
+  /// copies the whole thread, and not the focused tool call (HIG The menu
+  /// bar: Copy "Duplicates the selected data"; card ^twkd2yt).
+  @Test func theCopyRoleAtAToolCallCopiesTheToolCall() async {
     await NSPasteboard.withIsolatedAsync { pasteboard in
       let fixture = Self.makeFixture(pasteboard: pasteboard)
 
       _ = fixture.registry.resolveRole(.copy, from: fixture.toolCall)
+
+      #expect(pasteboard.string(forType: .string) == "**Read**: completed (read)")
+    }
+  }
+
+  /// A production change that fails this test: Edit > Copy at the thread
+  /// scope, with no item focused, no longer copies the thread.
+  @Test func theCopyRoleWithNoItemCopiesTheThread() async {
+    await NSPasteboard.withIsolatedAsync { pasteboard in
+      let fixture = Self.makeFixture(pasteboard: pasteboard)
+
+      _ = fixture.registry.resolveRole(.copy, from: fixture.thread)
 
       #expect(pasteboard.string(forType: .string) == "User:\nWhy?\n\nAssistant:\nBecause.")
     }
@@ -320,7 +333,9 @@ import Testing
   /// their own, which a key router gives to the registry before a text view,
   /// so Command-C no longer copies the text of a text view.
   @Test func noCopyVerbHasAKey() {
-    #expect(AgentKeymap.defaultKeys[.copyThread] == nil && AgentKeymap.defaultKeys[.copyMessage] == nil)
+    for verb in AgentKeymap.copyRoleVerbs.values.joined() {
+      #expect(AgentKeymap.defaultKeys[verb] == nil, "\(verb)")
+    }
   }
 
   /// A production change that fails this test: the clipboard group goes off

@@ -19,6 +19,10 @@ private final class RecordingPasteboard: AgentViewKit.Pasteboard {
   func copyText(_ text: String) {
     self.text = text
   }
+
+  func copyURLs(_ urls: [URL]) {
+    text = nil
+  }
 }
 
 /// Tests for Copy Code Block, the command of the code block scope of

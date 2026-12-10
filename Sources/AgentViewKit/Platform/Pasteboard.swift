@@ -14,6 +14,12 @@ public protocol Pasteboard: AnyObject {
   ///
   /// - Parameter text: The text to copy.
   func copyText(_ text: String)
+
+  /// Replaces the contents of the pasteboard with the URLs, so a paste in
+  /// the Finder or in Mail gives each file.
+  ///
+  /// - Parameter urls: The URLs to copy, in order.
+  func copyURLs(_ urls: [URL])
 }
 
 extension NSPasteboard: Pasteboard {
@@ -23,6 +29,15 @@ extension NSPasteboard: Pasteboard {
   public func copyText(_ text: String) {
     clearContents()
     setString(text, forType: .string)
+  }
+
+  /// Clears the pasteboard, then writes each URL as an `NSURL`, which gives
+  /// the file URL type and the URL type.
+  ///
+  /// - Parameter urls: The URLs to copy, in order.
+  public func copyURLs(_ urls: [URL]) {
+    clearContents()
+    writeObjects(urls.map { $0 as NSURL })
   }
 }
 

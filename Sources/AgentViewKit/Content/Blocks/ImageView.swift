@@ -88,6 +88,7 @@ public struct ImageView: View {
         .accessibilityLabel(name)
         .modifier(InspectorSelectable(file: file, corners: Self.corners, action: select))
         .accessibilityIdentifier(Self.imageIdentifier)
+        .attachmentDragSource(file)
         .agentAttachmentScope(file, focusLook: .contentSurface, select: select)
         .task(id: file.url) { await Self.writeFile(of: data, named: file.name) }
     } else {

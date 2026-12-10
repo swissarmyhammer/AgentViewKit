@@ -171,7 +171,7 @@ import Testing
 
     let ids = fixture.system.registry.contextMenuMirror(at: path).map(\.id)
 
-    #expect(ids == [AgentCommandVerb.copyMessage, .forkFromHere, .jumpToNext, .jumpToPrevious].map(\.id))
+    #expect(ids == [AgentCommandVerb.copyMessage, .forkFromHere, .jumpToPrevious, .jumpToNext].map(\.id))
   }
 
   // MARK: - Availability

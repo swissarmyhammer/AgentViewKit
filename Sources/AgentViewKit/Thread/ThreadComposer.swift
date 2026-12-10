@@ -69,7 +69,7 @@ extension View {
   /// into a live session in `onSubmit`, and the prompt goes out one time.
   ///
   /// Each action of the composer is a command (TestudoApp D108): the thread
-  /// scope of the read-only session registers Send Message, Focus Composer
+  /// scope of the read-only session registers Send Message, Move Focus to Composer
   /// and Mention…, as for a live thread, so the menus, the palette and the
   /// keys run them. Send Message submits the composer, with the same guard
   /// as the Return key: it is not available for a blank text and while

@@ -9,7 +9,7 @@ import Testing
 
 @testable import AgentViewKit
 
-/// Tests for Find Next Hit and the Esc of the search hits in a mounted
+/// Tests for Find Next and the Esc of the search hits in a mounted
 /// thread view (TestudoApp D207 (f)).
 ///
 /// The host gives the hits through a binding of an observable box, so that

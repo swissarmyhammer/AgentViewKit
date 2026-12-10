@@ -29,7 +29,7 @@ final class CallCounter {
 
   /// The number of verbs of the kit. The registration of a thread scope
   /// makes one definition for each verb, and no EditorKit Cancel.
-  static let verbCount = 29
+  static let verbCount = 33
 
   /// The number of turns that ``sendTurns(to:)`` sends.
   static let turnCount = 3
@@ -90,13 +90,18 @@ final class CallCounter {
   }
 
   /// The list scope of the thread that holds an item scope, as the views
-  /// give it: a request card is in the request deck, and each other item is
-  /// in the transcript.
+  /// give it: a request card and an elicitation card are in the request
+  /// deck, a crumb of the session path is in the thread scope itself, and
+  /// each other item is in the transcript.
   ///
   /// - Parameter item: The segment of the item.
   /// - Returns: The list scope.
   static func listScope(of item: FocusSegment) -> AgentKeyScope {
-    item.kind == AgentScopeKind.request ? .requestDeck : .transcript
+    switch item.kind {
+    case AgentScopeKind.request, AgentScopeKind.elicitation: .requestDeck
+    case FocusSegment.editorBreadcrumbKind: .thread
+    default: .transcript
+    }
   }
 
   /// The path of an item scope in the thread scope at `thread`, in its list
@@ -123,16 +128,10 @@ final class CallCounter {
       scope == .thread || AgentKeymap.defaultKeys[verb]?.scope == scope
     }
     let keys = AgentKeymap.secondaryBindings.filter { $0.scope == scope && target.registers($0.verb) }
-    let roles = AgentCommandVerb.allCases.filter { AgentKeymap.copyRoleScopes[$0] == scope }
+    let roles = AgentCommandRegistration.copyRoleBinding(at: scope, for: target).map { [ScopeBinding.role(.copy, $0)] }
     return verbs.map { .command(AgentCommand.definition(of: $0, for: target)) }
       + keys.map { .key(KeySequence(canonical: $0.chord.rawValue), .command($0.verb.id), $0.mode) }
-      + roles.map { verb in
-        .role(
-          .copy,
-          RoleBinding(policy: .offers) { [weak target] payload in
-            AgentCommand(verb: verb, target: target, payload: payload)
-          })
-      }
+      + (roles ?? [])
   }
 
   /// Makes a harness with one agent command scope for `session`, with its
@@ -156,6 +155,9 @@ final class CallCounter {
     let lists = AgentKeyScope.allCases.compactMap { scope in scope.segment.map { (scope, $0) } }
     let system = CommandSystemHarness {
       Scope(segment, bindings: bindings(at: .thread, for: target)) {
+        for item in items where listScope(of: item.segment) == .thread {
+          Scope(item.segment, contributes: { $0.contributeSubject(item.segment, item.subject) })
+        }
         for (scope, listSegment) in lists {
           Scope(listSegment, bindings: bindings(at: scope, for: target)) {
             for item in items where listScope(of: item.segment) == scope {

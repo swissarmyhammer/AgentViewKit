@@ -159,7 +159,7 @@ struct PromptJump: Equatable {
     /// not move the focus in the wait.
     ///
     /// The list is lazy, so the prompt row can have no scope when the list scrolls. The wait
-    /// ends when the row is focusable, at the timeout, or when a newer jump, Focus Composer or
+    /// ends when the row is focusable, at the timeout, or when a newer jump, Move Focus to Composer or
     /// Mention… cancels the task. After the wait, the focus moves only when the focused path
     /// is still `origin`, or when the focus fell to no view: the focused row can leave the
     /// lazy list in the scroll, and its view takes the focus with it. A click, a `nav.*` move

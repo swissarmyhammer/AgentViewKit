@@ -29,7 +29,7 @@ import SwiftUI
 /// ``ConversationView`` takes each reveal with ``takeRevealRequest()`` and
 /// scrolls to its row. Each row reads its mark with ``mark(forRowKey:)``.
 ///
-/// Find Next Hit and Find Previous Hit call ``step(forward:)``. A step goes
+/// Find Next and Find Previous call ``step(forward:)``. A step goes
 /// through the entries with a hit in the order of the transcript, and an
 /// entry with two hits is one stop. At the end, the step wraps and plays
 /// the system beep (``beep``).

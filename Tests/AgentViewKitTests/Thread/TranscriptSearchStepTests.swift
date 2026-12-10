@@ -5,7 +5,7 @@ import Testing
 
 @testable import AgentViewKit
 
-/// Find Next Hit and Find Previous Hit over the search hits of a thread:
+/// Find Next and Find Previous over the search hits of a thread:
 /// the order of the transcript, the wrap with its beep, and the
 /// announcement of the current hit (D207 (f)).
 @MainActor @Suite struct TranscriptSearchStepTests {

@@ -88,6 +88,19 @@ import Testing
     }
   }
 
+  /// A production change that fails this test: Save opens a save panel and
+  /// its title has no ellipsis (HIG Menus: "Append an ellipsis to a menu
+  /// item’s label when the action requires more information").
+  @Test func saveIsSaveWithAnEllipsis() {
+    #expect(AgentAttachmentVerb.saveAttachment.title == "Save…")
+  }
+
+  /// A production change that fails this test: Share opens the share picker
+  /// and its title has no ellipsis.
+  @Test func shareIsShareWithAnEllipsis() {
+    #expect(AgentAttachmentVerb.shareAttachment.title == "Share…")
+  }
+
   @Test func eachVerbIsInTheAttachmentGroup() {
     for verb in AgentAttachmentVerb.allCases {
       #expect(verb.group == .attachment, "\(verb)")
@@ -97,14 +110,15 @@ import Testing
   }
 
   /// The verbs are in the File menu and in the context menu, in the order of
-  /// the buttons.
-  @Test func eachVerbIsInTheFileMenuAndTheContextMenuInButtonOrder() {
-    let verbs = AgentAttachmentVerb.allCases
+  /// the verbs. Copy has no row in the File menu: the Copy row of the Edit
+  /// menu runs it.
+  @Test func eachVerbIsInTheFileMenuAndTheContextMenuInVerbOrder() {
+    let verbs = AgentAttachmentVerb.allCases.filter { $0 != .copyAttachment }
     for verb in verbs {
-      #expect(verb.menu.path == .file, "\(verb)")
+      #expect(verb.menu?.path == .file, "\(verb)")
     }
-    #expect(verbs.map(\.menu.order) == verbs.indices.map(Double.init))
-    #expect(verbs.map(\.contextMenu.order) == verbs.indices.map(Double.init))
+    #expect(verbs.map { $0.menu?.order } == verbs.indices.map(Double.init))
+    #expect(AgentAttachmentVerb.allCases.map(\.contextMenu.order) == AgentAttachmentVerb.allCases.indices.map(Double.init))
   }
 
   // MARK: - Registration
@@ -166,7 +180,7 @@ import Testing
     #expect(fixture.service.calls.isEmpty)
   }
 
-  @Test func theContextMenuOfAnAttachmentShowsTheFiveVerbs() throws {
+  @Test func theContextMenuOfAnAttachmentShowsEachVerb() throws {
     let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
     defer { directory.remove() }
     let fixture = Self.makeFixture(for: try AttachmentFixtures.attachment(named: "blob.bin", in: directory))
@@ -232,6 +246,27 @@ import Testing
     #expect(fixture.inspected.runs.isEmpty)
   }
 
+  /// A production change that fails this test: Edit > Copy at an attachment
+  /// copies the thread, or the message of the attachment, and not the file
+  /// (HIG The menu bar: Copy "Duplicates the selected data"; card ^twkd2yt).
+  @Test func theCopyRoleAtAnAttachmentCopiesTheFile() throws {
+    let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { directory.remove() }
+    let attachment = try AttachmentFixtures.attachment(named: "blob.bin", in: directory)
+    let fixture = Self.makeFixture(for: attachment)
+
+    _ = fixture.registry.resolveRole(.copy, from: fixture.path)
+
+    #expect(fixture.service.calls == [RecordingAttachmentFileService.Call(verb: .copyAttachment, attachment: attachment)])
+  }
+
+  /// A production change that fails this test: the Copy of an attachment
+  /// has a row in the File menu, beside the Copy of the Edit menu that runs
+  /// it.
+  @Test func copyHasNoRowInTheMainMenu() {
+    #expect(AgentAttachmentVerb.copyAttachment.menu == nil)
+  }
+
   /// Inspect writes the file to the inspector selection (D191): it opens no
   /// Quick Look panel and calls no service.
   @Test func aRunOfInspectGivesTheAttachmentOfTheScopeToTheInspector() throws {
@@ -263,13 +298,13 @@ import Testing
 
   /// Reveal in Finder, Save and Inspect need a local file. Open and Share
   /// also work on a web URL.
-  @Test func onlyOpenAndShareAreAvailableForAURLThatIsNotAFile() throws {
+  @Test func onlyOpenShareAndCopyAreAvailableForAURLThatIsNotAFile() throws {
     let url = try #require(Self.webURL)
     let fixture = Self.makeFixture(for: AgentViewKit.Attachment(url: url))
 
     let enabled = fixture.registry.contextMenuMirror(at: fixture.path).filter(\.isEnabled).map(\.id)
 
-    #expect(enabled == [AgentAttachmentVerb.openAttachment, .shareAttachment].map(\.id))
+    #expect(enabled == [AgentAttachmentVerb.openAttachment, .shareAttachment, .copyAttachment].map(\.id))
     #expect(!fixture.registry.perform(AgentAttachmentVerb.revealAttachment.id, at: fixture.path))
     #expect(fixture.service.calls.isEmpty)
   }

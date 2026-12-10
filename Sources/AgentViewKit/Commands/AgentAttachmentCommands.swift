@@ -16,13 +16,17 @@ import Foundation
 /// the same files.
 ///
 /// Each verb is in the group ``AgentCommandGroup/attachment``, in the File
-/// menu and in the context menu of the attachment. The verbs have the
-/// standard Mac keys (``AgentAttachmentVerb/key``): Open is Command-O and
-/// Command-Down Arrow, Reveal in Finder is Shift-Command-R, Save is
-/// Shift-Command-S and Inspect is Command-I. Share has no key. A verb is
-/// available only when it can run on each of its files: a file URL must point
-/// to a file that exists, and Reveal in Finder, Save and Inspect need a local
-/// file.
+/// menu and in the context menu of the attachment. Copy has no row in the
+/// File menu: Edit > Copy runs it. The verbs have the standard Mac keys
+/// (``AgentAttachmentVerb/key``): Open is Command-O and Command-Down Arrow,
+/// Reveal in Finder is Shift-Command-R, Quick Look is Command-Y, Save is
+/// Shift-Command-S and Inspect is Command-I. Share has no key. Quick Look and
+/// Copy run a standard role (``AgentAttachmentVerb/role``): Command-Y runs
+/// `std.quickLook`, and Edit > Copy (Command-C) runs `std.copy`, so each
+/// finds the attachment that has the focus (card ^twkd2yt). Space stays
+/// Press: it is no Quick Look key here. A verb is available only when it can
+/// run on each of its files: a file URL must point to a file that exists,
+/// and Reveal in Finder, Quick Look, Save and Inspect need a local file.
 ///
 /// Inspect runs at the scope, not on the service: it writes the files to the
 /// inspector selection of the view (D191), so the files show in the
@@ -36,6 +40,10 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
   /// Shows the file in the Finder.
   case revealAttachment
 
+  /// Shows the file in the Quick Look panel, or closes the panel when it
+  /// shows the file (card ^twkd2yt).
+  case quickLookAttachment
+
   /// Shares the file with the share picker of the system.
   case shareAttachment
 
@@ -45,6 +53,10 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
   /// Shows the file in the inspector: writes it to the inspector selection
   /// (D191).
   case inspectAttachment
+
+  /// Copies the file URL to the pasteboard, so a paste in the Finder or in
+  /// Mail gives the file (card ^twkd2yt).
+  case copyAttachment
 
   /// The group of the File menu that holds the verbs.
   static let menuGroup = "agentAttachment"
@@ -57,14 +69,19 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
     CommandID(AgentCommandVerb.idPrefix + rawValue)
   }
 
-  /// The title that the buttons, the menus and the palette show.
+  /// The title that the buttons, the menus and the palette show. Share…
+  /// and Save… open a picker or a panel, so their titles end in an ellipsis
+  /// (HIG Menus: "Append an ellipsis to a menu item’s label when the action
+  /// requires more information before it can complete").
   public var title: String {
     switch self {
     case .openAttachment: String(localized: "Open", bundle: .module)
     case .revealAttachment: String(localized: "Reveal in Finder", bundle: .module)
-    case .shareAttachment: String(localized: "Share", bundle: .module)
-    case .saveAttachment: String(localized: "Save", bundle: .module)
+    case .quickLookAttachment: String(localized: "Quick Look", bundle: .module)
+    case .shareAttachment: String(localized: "Share…", bundle: .module)
+    case .saveAttachment: String(localized: "Save…", bundle: .module)
     case .inspectAttachment: String(localized: "Inspect", bundle: .module)
+    case .copyAttachment: String(localized: "Copy", bundle: .module)
     }
   }
 
@@ -74,7 +91,9 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
   public var buttonTitle: String? {
     switch self {
     case .revealAttachment: String(localized: "Reveal", bundle: .module)
-    case .openAttachment, .shareAttachment, .saveAttachment, .inspectAttachment: nil
+    case .openAttachment, .quickLookAttachment, .shareAttachment, .saveAttachment, .inspectAttachment,
+      .copyAttachment:
+      nil
     }
   }
 
@@ -83,21 +102,39 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
     switch self {
     case .openAttachment: AgentSymbol.open
     case .revealAttachment: AgentSymbol.folder
+    case .quickLookAttachment: AgentSymbol.quickLook
     case .shareAttachment: AgentSymbol.share
     case .saveAttachment: AgentSymbol.save
     case .inspectAttachment: AgentSymbol.inspectFile
+    case .copyAttachment: AgentSymbol.copy
     }
   }
 
   /// The key of the verb that a menu shows, or `nil`: the standard Mac key
-  /// of the verb (decision of the user, 2026-12-07). Share has no key.
+  /// of the verb (decision of the user, 2026-12-07). Quick Look is
+  /// Command-Y, the Quick Look key of the Finder File menu, and not Space,
+  /// which stays Press (card ^twkd2yt). Share has no key, and Copy has the
+  /// Command-C of the Edit menu through its role (``role``).
   public var key: KeyChord? {
     switch self {
     case .openAttachment: AgentKeymap.open
     case .revealAttachment: AgentKeymap.revealInFinder
-    case .shareAttachment: nil
+    case .quickLookAttachment: StandardChords.quickLook
+    case .shareAttachment, .copyAttachment: nil
     case .saveAttachment: AgentKeymap.save
     case .inspectAttachment: StandardChords.inspect
+    }
+  }
+
+  /// The standard role that runs the verb at the focused attachment, or
+  /// `nil` for a verb that its own key runs. The scope binds the role to the
+  /// verb, and the key of the verb to the role: Command-Y runs
+  /// `std.quickLook`, and Edit > Copy runs `std.copy`.
+  var role: StandardRole? {
+    switch self {
+    case .quickLookAttachment: .quickLook
+    case .copyAttachment: .copy
+    case .openAttachment, .revealAttachment, .shareAttachment, .saveAttachment, .inspectAttachment: nil
     }
   }
 
@@ -112,9 +149,10 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
     .attachment
   }
 
-  /// The place of the verb in the File menu (AVK-1).
-  public var menu: MenuPlacement {
-    MenuPlacement(path: .file, group: Self.menuGroup, order: order)
+  /// The place of the verb in the File menu (AVK-1), or `nil` for Copy,
+  /// which the Copy row of the Edit menu runs.
+  public var menu: MenuPlacement? {
+    self == .copyAttachment ? nil : MenuPlacement(path: .file, group: Self.menuGroup, order: order)
   }
 
   /// The place of the verb in the context menu of an attachment (AVK-1).
@@ -128,12 +166,12 @@ public nonisolated enum AgentAttachmentVerb: String, CaseIterable, Sendable {
     Double(Self.allCases.firstIndex(of: self) ?? Self.allCases.endIndex)
   }
 
-  /// Tells if the verb needs a local file. Open and Share also work on a URL
-  /// that is not a file.
+  /// Tells if the verb needs a local file. Open, Share and Copy also work on
+  /// a URL that is not a file.
   private var needsLocalFile: Bool {
     switch self {
-    case .openAttachment, .shareAttachment: false
-    case .revealAttachment, .saveAttachment, .inspectAttachment: true
+    case .openAttachment, .shareAttachment, .copyAttachment: false
+    case .revealAttachment, .quickLookAttachment, .saveAttachment, .inspectAttachment: true
     }
   }
 
@@ -200,6 +238,9 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
     /// The CUA key of the command, or `nil` for no key.
     var key: KeyChord?
 
+    /// The standard role that the key of the command runs, or `nil`.
+    var role: StandardRole?
+
     /// Whether the command can run at the target, with the files of the
     /// command, in order.
     let availability: @MainActor @Sendable (AgentAttachmentTarget, [Attachment]) -> Availability
@@ -213,7 +254,7 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
     var presentation: AgentCommandPresentation {
       AgentCommandPresentation(
         id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu,
-        contextMenu: contextMenu, key: key)
+        contextMenu: contextMenu, key: key, role: role)
     }
   }
 
@@ -289,13 +330,15 @@ extension AgentAttachmentVerb {
   /// The run declines where the command cannot run, the same checks as the
   /// availability: a key then goes on to the next binding of its chord
   /// (EditorKit ^jaxzzkn). A run that reaches the service handles the
-  /// invocation, also when the service cannot start the action (it logs the
-  /// failure): the user aimed the key at these files, so the key does not go
-  /// on to another command of the chord (^zb5td6w).
+  /// invocation, also when the service cannot start the action (the
+  /// ``AttachmentPresenter`` shows the failure to the person and logs it):
+  /// the user aimed the key at these files, so the key does not go on to
+  /// another command of the chord (^zb5td6w).
   var action: AgentAttachmentCommand.Action {
     if self == .inspectAttachment { return inspectAction }
     return AgentAttachmentCommand.Action(
       id: id, title: title, buttonTitle: buttonTitle, icon: icon, menu: menu, contextMenu: contextMenu, key: key,
+      role: role,
       availability: { [self] target, attachments in
         target.service == nil ? .attachmentNotShown : availability(for: attachments)
       },
@@ -440,6 +483,7 @@ enum AgentAttachmentRegistration {
     AgentCommandRegistration.register(
       definitions, at: path, into: &registry, groupsOff: groupsOff,
       contribution: { [weak target] in target?.contributeSelection(to: &$0) })
+    bindRoles(of: target, at: path, into: &registry, groupsOff: groupsOff)
     for verb in AgentAttachmentVerb.allCases {
       AgentCommandRegistration.bindSecondaryKeys(
         verb.secondaryKeys, to: verb.id, group: verb.group, at: path, into: &registry, groupsOff: groupsOff)
@@ -453,8 +497,41 @@ enum AgentAttachmentRegistration {
     }
   }
 
+  /// Binds the role of each verb with a role (``AgentAttachmentVerb/role``)
+  /// to the command of the verb at `path`, or removes the role there when
+  /// the group of the verb is off.
+  ///
+  /// Each binding offers the role (`ClaimPolicy.offers`): where the verb
+  /// cannot run, such as Copy of a file that is gone, the role goes on to the
+  /// scope around the attachment, such as Copy Message. The registration of
+  /// the definition binds the key of the verb to the role
+  /// (`CommandRegistry.registerWithKeys(_:at:)`).
+  ///
+  /// - Parameters:
+  ///   - target: The target of the scope.
+  ///   - path: The path of the scope.
+  ///   - registry: The registry to bind into.
+  ///   - groupsOff: The groups whose verbs get no role.
+  private static func bindRoles(
+    of target: AgentAttachmentTarget, at path: FocusPath, into registry: inout CommandRegistry,
+    groupsOff: Set<AgentCommandGroup>
+  ) {
+    for verb in AgentAttachmentVerb.allCases {
+      guard let role = verb.role else { continue }
+      guard !groupsOff.contains(verb.group) else {
+        registry.unbind(role, at: path)
+        continue
+      }
+      let action = verb.action
+      let binding = RoleBinding(policy: .offers) { [weak target] _ in
+        AgentAttachmentCommand(action: action, target: target)
+      }
+      registry.bind(role, to: binding, at: path)
+    }
+  }
+
   /// Removes each attachment command and each file selection command at
-  /// `path`, and the `.host` part of the node that
+  /// `path`, each role of the verbs, and the `.host` part of the node that
   /// ``register(_:at:into:groupsOff:selects:)`` wrote.
   ///
   /// The `.scope` part of the node stays: the beacon of the scope removes it
@@ -464,6 +541,9 @@ enum AgentAttachmentRegistration {
   ///   - path: The path of the scope.
   ///   - registry: The registry to remove the commands from.
   static func deregister(at path: FocusPath, from registry: inout CommandRegistry) {
+    for role in AgentAttachmentVerb.allCases.compactMap(\.role) {
+      registry.unbind(role, at: path)
+    }
     let ids = AgentAttachmentVerb.allCases.map(\.id) + AgentFileSelectionVerb.allCases.map(\.id)
     AgentCommandRegistration.deregister(ids, at: path, from: &registry)
   }

@@ -24,10 +24,10 @@ import FoundationModelsACPClient
 /// a message, a request, a tool call or another row in these scopes, for
 /// example with `requires: .enclosing(AgentScopeKind.message)`.
 ///
-/// No agent verb shows in the context menu of a tool call. That menu shows
-/// only the commands that a host or another kit registers for
-/// ``toolCall``. The kind text is the contract, so the other kit does not
-/// link this kit.
+/// Of the agent verbs, the context menu of a tool call shows Copy Tool Call
+/// alone (card ^twkd2yt). Each other row of that menu is a command that a
+/// host or another kit registers for ``toolCall``. The kind text is the
+/// contract, so the other kit does not link this kit.
 ///
 /// Each attachment chip, image, artifact file and attachment inspector adds
 /// `agentAttachment:<id>` (AVK-11). The id is the ``AttachmentID`` of the
@@ -286,15 +286,17 @@ nonisolated extension AgentCommandVerb {
   ///
   /// | Menu | Verbs |
   /// | --- | --- |
-  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Focus Composer, Mention…, Leave Composer, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
-  /// | View | Next Prompt, Previous Prompt, Next Request, Previous Request, Expand or Collapse All, Scroll to Top, Scroll to Bottom, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
-  /// | Edit | Copy Message, Copy Code Block, Find Next Hit, Find Previous Hit, Clear Search Hits |
+  /// | ``EditorCommands/MenuPath/session`` | Send Message, Send Now, Stop, Move Focus to Composer, Mention…, Leave Composer, Approve Request, Reject Request, Copy Thread, Export as Markdown…, Fork from Here |
+  /// | View | Previous Prompt, Next Prompt, Previous Request, Next Request, Expand All, Scroll to Top, Scroll to Bottom, Show Details, Go to Parent Session, Open Child Session, Previous Sibling Session, Next Sibling Session, Jump to Session, Show Context Use |
+  /// | Edit | Copy Message, Copy Code Block, Copy Tool Call, Copy Request, Copy Session Title, Find Next, Find Previous, Clear Search Hits |
   ///
   /// EditorKit puts the rows of the Edit path right after the Cut, Copy and
   /// Paste rows of the system Edit menu, so Copy Message is next to Copy.
-  /// Find Next Hit, Find Previous Hit and Clear Search Hits are in a find
-  /// group of their own in the Edit menu, as the Find rows of a Mac app
-  /// (TestudoApp D207 (f)).
+  /// Find Next, Find Previous and Clear Search Hits are in a find group of
+  /// their own in the Edit menu, in the order of the Find submenu of a Mac
+  /// app (HIG The menu bar; TestudoApp D207 (f)). In each pair of the View
+  /// menu, Previous comes before Next, as Show Previous Tab comes before Show
+  /// Next Tab in the Window menu (HIG The menu bar; card ^twkd2yt).
   /// Fork from Here is after Export as Markdown…, in the same order as the
   /// buttons of ``MessageActions``. In the Session menu, it acts on the
   /// selected message.
@@ -311,15 +313,19 @@ nonisolated extension AgentCommandVerb {
     case .copyThread: MenuPlacement(path: .session, group: "agentThread", order: Slot.first)
     case .exportMarkdown: MenuPlacement(path: .session, group: "agentThread", order: Slot.second)
     case .forkFromHere: MenuPlacement(path: .session, group: "agentThread", order: Slot.third)
-    case .jumpToNext: MenuPlacement(path: .view, group: "agentPrompts", order: Slot.first)
-    case .jumpToPrevious: MenuPlacement(path: .view, group: "agentPrompts", order: Slot.second)
-    case .nextRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.first)
-    case .previousRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.second)
+    case .jumpToPrevious: MenuPlacement(path: .view, group: "agentPrompts", order: Slot.first)
+    case .jumpToNext: MenuPlacement(path: .view, group: "agentPrompts", order: Slot.second)
+    case .previousRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.first)
+    case .nextRequest: MenuPlacement(path: .view, group: "agentRequests", order: Slot.second)
     case .toggleExpandAll: MenuPlacement(path: .view, group: "agentThread", order: Slot.first)
     case .scrollToTop: MenuPlacement(path: .view, group: "agentThread", order: Slot.second)
     case .scrollToBottom: MenuPlacement(path: .view, group: "agentThread", order: Slot.third)
+    case .toggleErrorDetails: MenuPlacement(path: .view, group: "agentThread", order: Slot.fourth)
     case .copyMessage: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.first)
     case .copyCodeBlock: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.second)
+    case .copyToolCall: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.third)
+    case .copyRequest: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.fourth)
+    case .copySessionTitle: MenuPlacement(path: .edit, group: "agentClipboard", order: Slot.fifth)
     case .goToParent: MenuPlacement(path: .view, group: "agentSessions", order: Slot.first)
     case .openChild: MenuPlacement(path: .view, group: "agentSessions", order: Slot.second)
     case .previousSibling: MenuPlacement(path: .view, group: "agentSessions", order: Slot.third)
@@ -336,20 +342,25 @@ nonisolated extension AgentCommandVerb {
   /// when the verb is not in a context menu.
   ///
   /// The context menu of a message shows Copy Message and Fork from Here,
-  /// then Next Prompt and Previous Prompt. The context menu of a permission request card shows
-  /// Approve Request and Reject Request. ``itemKind`` tells the item. The
-  /// context menu of a fenced code block in rendered Markdown shows Copy
-  /// Code Block (``isVisible(in:)``).
+  /// then Previous Prompt and Next Prompt. The context menu of a permission
+  /// request card shows Approve Request, Reject Request and Copy Request, and
+  /// the context menu of an elicitation card shows Copy Request. The context
+  /// menu of a tool call shows Copy Tool Call, and the context menu of an
+  /// error row shows Show Details. ``itemKinds`` tells the item. The context
+  /// menu of a fenced code block in rendered Markdown shows Copy Code Block
+  /// (``isVisible(in:)``).
   public var contextMenu: ContextMenuPlacement? {
     switch self {
     case .copyMessage: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
     case .copyCodeBlock: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.second)
     case .forkFromHere: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.third)
     case .insertMention: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
-    case .jumpToNext: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.first)
-    case .jumpToPrevious: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.second)
+    case .jumpToPrevious: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.first)
+    case .jumpToNext: ContextMenuPlacement(group: Slot.navigationGroup, order: Slot.second)
     case .approvePending: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
     case .rejectPending: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.second)
+    case .copyRequest: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.third)
+    case .copyToolCall, .toggleErrorDetails: ContextMenuPlacement(group: Slot.itemGroup, order: Slot.first)
     default: nil
     }
   }
@@ -368,7 +379,8 @@ nonisolated extension AgentCommandVerb {
     case .copyThread: AgentSymbol.copyThread
     case .exportMarkdown: AgentSymbol.save
     case .forkFromHere: AgentSymbol.fork
-    case .copyMessage, .copyCodeBlock: AgentSymbol.copy
+    case .copyMessage, .copyCodeBlock, .copyToolCall, .copyRequest, .copySessionTitle: AgentSymbol.copy
+    case .toggleErrorDetails: AgentSymbol.details
     case .toggleExpandAll: AgentSymbol.expandAll
     case .scrollToTop: AgentSymbol.scrollToTop
     case .scrollToBottom: AgentSymbol.scrollToBottom
@@ -399,13 +411,20 @@ nonisolated extension AgentCommandVerb {
       keysYieldToTextInput: AgentKeymap.textInputVerbs.contains(self))
   }
 
-  /// The kind of the item scope whose context menu shows the verb, or `nil`
-  /// when no context menu shows the verb.
-  var itemKind: String? {
+  /// The kinds of the item scopes that the verb acts on, and whose context
+  /// menu shows the verb, or none for a verb of the thread.
+  ///
+  /// A crumb of the session path is a scope of EditorKit
+  /// (`FocusSegment.editorBreadcrumbKind`), not an item of the thread.
+  var itemKinds: Set<String> {
     switch self {
-    case .copyMessage, .forkFromHere, .jumpToNext, .jumpToPrevious: AgentScopeKind.message
-    case .approvePending, .rejectPending: AgentScopeKind.request
-    default: nil
+    case .copyMessage, .forkFromHere, .jumpToNext, .jumpToPrevious: [AgentScopeKind.message]
+    case .approvePending, .rejectPending: [AgentScopeKind.request]
+    case .copyRequest: [AgentScopeKind.request, AgentScopeKind.elicitation]
+    case .copyToolCall: [AgentScopeKind.toolCall]
+    case .toggleErrorDetails: [AgentScopeKind.error]
+    case .copySessionTitle: [FocusSegment.editorBreadcrumbKind]
+    default: []
     }
   }
 
@@ -414,23 +433,60 @@ nonisolated extension AgentCommandVerb {
   var itemPayloadKey: String? {
     switch self {
     case .copyMessage, .forkFromHere: AgentCommandPayload.messageKey
-    case .approvePending, .rejectPending: AgentCommandPayload.requestKey
+    case .approvePending, .rejectPending, .copyRequest: AgentCommandPayload.requestKey
+    case .copyToolCall: AgentCommandPayload.toolCallKey
+    case .toggleErrorDetails: AgentCommandPayload.entryKey
+    case .copySessionTitle: AgentCommandPayload.sessionKey
     default: nil
+    }
+  }
+
+  /// The innermost segment of `path` of an item that the verb acts on
+  /// (``itemKinds``), or `nil` when the path has none. Its id is the payload
+  /// value of the item (``itemPayloadKey``).
+  ///
+  /// - Parameter path: The invocation path.
+  /// - Returns: The segment.
+  func itemSegment(in path: FocusPath) -> FocusSegment? {
+    path.segments.last { itemKinds.contains($0.kind) }
+  }
+
+  /// The title of the verb in a state: the title of the second state of a
+  /// toggle while the toggle is on, Collapse All and Hide Details, and the
+  /// fixed ``title`` otherwise.
+  ///
+  /// - Parameter isOn: Whether the toggle is in its second state: each row
+  ///   is expanded, or the details of the error row show.
+  /// - Returns: The title.
+  func title(isOn: Bool) -> String {
+    switch self {
+    case .toggleExpandAll where isOn: String(localized: "Collapse All", bundle: .module)
+    case .toggleErrorDetails where isOn: String(localized: "Hide Details", bundle: .module)
+    default: title
+    }
+  }
+
+  /// Tells if the title of the verb names the state of the target, so its
+  /// definition reads the title at each show: Expand All and Collapse All,
+  /// Show Details and Hide Details (HIG Menus, "Toggled items").
+  var hasStateTitle: Bool {
+    switch self {
+    case .toggleExpandAll, .toggleErrorDetails: true
+    default: false
     }
   }
 
   /// Tells if the menus, the context menus and the palette show the verb at
   /// `path`.
   ///
-  /// A verb with no ``itemKind`` shows at each path. At a path with no item
+  /// A verb with no ``itemKinds`` shows at each path. At a path with no item
   /// segment, each verb shows. Its availability tells if it can run there:
   /// ``copyMessage`` needs a message, so the Edit menu shows it disabled
   /// until a message has the focus. ``forkFromHere`` in the Session menu is
-  /// the same. At a path in an item scope, a verb with
-  /// an ``itemKind`` shows only for an item of that kind. Thus the context
-  /// menu of a message does not show Approve Request. No verb has the item
-  /// kind ``AgentScopeKind/toolCall``, so the context menu of a tool call
-  /// shows no agent verb.
+  /// the same. At a path in an item scope, a verb with ``itemKinds`` shows
+  /// only for an item of one of those kinds. Thus the context menu of a
+  /// message does not show Approve Request, and the context menu of a tool
+  /// call shows Copy Tool Call alone of the agent verbs.
   ///
   /// - Parameter path: The invocation path.
   /// - Returns: `true` when the verb shows.
@@ -438,8 +494,8 @@ nonisolated extension AgentCommandVerb {
     // Mention… acts on the composer, so the context menu of an item does not
     // show it. The composer and the thread show it.
     if self == .insertMention { return AgentScopeKind.item(in: path) == nil }
-    guard let itemKind, let item = AgentScopeKind.item(in: path) else { return true }
-    return item.kind == itemKind
+    guard !itemKinds.isEmpty, let item = AgentScopeKind.item(in: path) else { return true }
+    return itemKinds.contains(item.kind)
   }
 
   /// Tells if the menus, the context menus and the palette show the verb in

@@ -9,7 +9,8 @@ import SwiftUI
 /// scope or every selected file (card ^zsr2pbf), and gives them to the
 /// service of the scope with the run on several files. By default each
 /// attachment scope uses its own ``AttachmentPresenter``, which calls the
-/// workspace, the share picker and the save panel of the system. The verb
+/// workspace, the share picker, the save panel, the pasteboard and the Quick
+/// Look panel of the system. The verb
 /// Inspect does not come to the service: it runs at the scope (D191). A test gives a recording service with
 /// ``SwiftUI/EnvironmentValues/attachmentFileService``, so that no system UI
 /// opens.
@@ -48,25 +49,41 @@ extension EnvironmentValues {
 ///
 /// Open and Reveal in Finder call `NSWorkspace`. Share shows the share
 /// picker of the system at ``anchor``, the view of the scope. Save writes the
-/// state that the scope gives to `fileExporter`, as the buttons of the
-/// inspector did before AVK-11.
+/// files that the scope gives to `fileExporter`. Copy writes the file URLs to
+/// ``pasteboard``. Quick Look shows the files in ``quickLookPanel``, and
+/// closes it on the next Quick Look, as Command-Y does in the Finder.
 ///
 /// A run on several files (card ^zsr2pbf) opens each file, reveals all of
-/// them in one Finder window, shares all of them with one picker, and saves
-/// each one in a save panel of its own, one after the other.
+/// them in one Finder window, shares all of them with one picker, saves all
+/// of them in one folder panel (card ^twkd2yt), copies all of their URLs and
+/// shows all of them in the Quick Look panel.
+///
+/// An Open or a Share that cannot start sets ``failure``, and the scope shows
+/// it to the person in an alert (card ^twkd2yt). It also goes to the log.
 @MainActor @Observable
 final class AttachmentPresenter: AttachmentFileService {
-  /// The attachment that the file exporter saves, or `nil` when the exporter
-  /// is closed.
-  var exportedAttachment: Attachment?
+  /// The files that the file exporter saves, in order, or none when the
+  /// exporter is closed. One file shows a save panel, and several files
+  /// show one folder panel.
+  var exportedAttachments: [Attachment] = []
 
-  /// The files of a save that the file exporter saves after
-  /// ``exportedAttachment``, in order.
-  @ObservationIgnored private var pendingExports: [Attachment] = []
+  /// The Open or the Share that could not start, which the alert of the
+  /// scope shows, or `nil` when the alert is closed.
+  var failure: AttachmentFailure?
 
   /// The view that the share picker shows at, or `nil` before the scope
   /// mounts.
   @ObservationIgnored weak var anchor: NSView?
+
+  /// The pasteboard that Copy writes the file URLs to.
+  @ObservationIgnored var pasteboard: any Pasteboard = NSPasteboard.general
+
+  /// The Quick Look panel that Quick Look shows the files in.
+  @ObservationIgnored var quickLookPanel: any QuickLookPanel = SystemQuickLookPanel.shared
+
+  /// Opens a URL in its default application, and tells if it did. A test
+  /// gives an opener that opens no file.
+  @ObservationIgnored var opener: @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) }
 
   /// The log of the actions that fail.
   @ObservationIgnored private let logger = Logger(subsystem: "AgentViewKit", category: "AttachmentPresenter")
@@ -79,18 +96,23 @@ final class AttachmentPresenter: AttachmentFileService {
   }
 
   func run(_ verb: AgentAttachmentVerb, on attachments: [Attachment]) -> Bool {
-    guard let first = attachments.first else { return false }
+    guard !attachments.isEmpty else { return false }
     switch verb {
     case .openAttachment:
       return attachments.map(open).allSatisfy(\.self)
     case .revealAttachment:
       NSWorkspace.shared.activateFileViewerSelecting(attachments.map(\.url))
       return true
+    case .quickLookAttachment:
+      toggleQuickLook(attachments)
+      return true
     case .shareAttachment:
       return share(attachments)
     case .saveAttachment:
-      exportedAttachment = first
-      pendingExports = Array(attachments.dropFirst())
+      exportedAttachments = attachments
+      return true
+    case .copyAttachment:
+      pasteboard.copyURLs(attachments.map(\.url))
       return true
     case .inspectAttachment:
       // Inspect runs at the scope, on the inspector selection, not on the
@@ -99,34 +121,44 @@ final class AttachmentPresenter: AttachmentFileService {
     }
   }
 
-  /// Ends the save of the shown file: the file exporter closed.
+  /// Ends the save: the file exporter closed.
   func exportDidClose() {
-    exportedAttachment = nil
+    exportedAttachments = []
   }
 
-  /// Gives the file exporter the next file of the save, if any, after the
-  /// panel of the last file closed. The scope calls it in the update after
-  /// the close, so the exporter shows a new panel.
-  func exportNextFile() {
-    guard exportedAttachment == nil, !pendingExports.isEmpty else { return }
-    exportedAttachment = pendingExports.removeFirst()
+  /// Closes the alert of the failure.
+  func dismissFailure() {
+    failure = nil
+  }
+
+  /// Shows the files in the Quick Look panel, or closes the panel when it
+  /// shows files.
+  ///
+  /// - Parameter attachments: The files, in order.
+  private func toggleQuickLook(_ attachments: [Attachment]) {
+    if quickLookPanel.isShown {
+      quickLookPanel.close()
+    } else {
+      quickLookPanel.show(attachments.map(\.url))
+    }
   }
 
   /// Opens the file in its default application: the action on a single
-  /// file.
+  /// file. A file that does not open sets ``failure``.
   ///
   /// - Parameter attachment: The attachment to open.
   /// - Returns: `true` when the workspace opened the file.
   private func open(_ attachment: Attachment) -> Bool {
-    guard NSWorkspace.shared.open(attachment.url) else {
+    guard opener(attachment.url) else {
       logger.error("The workspace did not open \(attachment.url, privacy: .private).")
+      failure = .open(attachment)
       return false
     }
     return true
   }
 
   /// Shows the share picker of the system for the files, at the view of the
-  /// scope.
+  /// scope. A picker with no view sets ``failure``.
   ///
   /// - Parameter attachments: The attachments to share, in order.
   /// - Returns: `true` when the picker opened. `false` when the scope has no
@@ -135,6 +167,7 @@ final class AttachmentPresenter: AttachmentFileService {
     let urls = attachments.map(\.url)
     guard let anchor, anchor.window != nil else {
       logger.error("The share picker has no view for \(urls, privacy: .private).")
+      failure = .share(attachments)
       return false
     }
     NSSharingServicePicker(items: urls)

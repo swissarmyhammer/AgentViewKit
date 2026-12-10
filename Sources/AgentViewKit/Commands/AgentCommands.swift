@@ -86,8 +86,29 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
   /// D193 (f)).
   case copyCodeBlock
 
+  /// Copies the Markdown of one tool call, as Export as Markdown… writes it:
+  /// the tool call of the payload, or the focused tool call or the tool call
+  /// of the context menu (card ^twkd2yt).
+  case copyToolCall
+
+  /// Copies the text of one request card: the title and the description of
+  /// a permission request, or the question of an elicitation. The request of
+  /// the payload, or the focused card or the card of the context menu (card
+  /// ^twkd2yt).
+  case copyRequest
+
+  /// Copies the title of the session of one crumb of the session path: the
+  /// session of the payload, or the focused crumb (card ^twkd2yt).
+  case copySessionTitle
+
+  /// Shows the code and the data of one error row, or hides them when they
+  /// show: the error row of the payload, or the focused row or the row of
+  /// the context menu (card ^twkd2yt). The title tells the state: Show
+  /// Details or Hide Details.
+  case toggleErrorDetails
+
   /// Expands each item of the thread, or collapses each item when all items
-  /// are expanded.
+  /// are expanded. The title tells the state: Expand All or Collapse All.
   case toggleExpandAll
 
   /// Scrolls the thread list to the first loaded item. It does not load
@@ -185,7 +206,10 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     CommandID(Self.idPrefix + rawValue)
   }
 
-  /// The title that the menus and the palette show.
+  /// The title that the menus and the palette show. A toggle names the
+  /// state that a run gives from the first state: Expand All and Show
+  /// Details. Its definition changes the title by the state
+  /// (``AgentCommandTarget/title(of:payload:)``).
   public var title: String {
     switch self {
     case .send: String(localized: "Send Message", bundle: .module)
@@ -202,10 +226,14 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .forkFromHere: String(localized: "Fork from Here", bundle: .module)
     case .copyMessage: String(localized: "Copy Message", bundle: .module)
     case .copyCodeBlock: String(localized: "Copy Code Block", bundle: .module)
-    case .toggleExpandAll: String(localized: "Expand or Collapse All", bundle: .module)
+    case .copyToolCall: String(localized: "Copy Tool Call", bundle: .module)
+    case .copyRequest: String(localized: "Copy Request", bundle: .module)
+    case .copySessionTitle: String(localized: "Copy Session Title", bundle: .module)
+    case .toggleErrorDetails: String(localized: "Show Details", bundle: .module)
+    case .toggleExpandAll: String(localized: "Expand All", bundle: .module)
     case .scrollToTop: String(localized: "Scroll to Top", bundle: .module)
     case .scrollToBottom: String(localized: "Scroll to Bottom", bundle: .module)
-    case .focusComposer: String(localized: "Focus Composer", bundle: .module)
+    case .focusComposer: String(localized: "Move Focus to Composer", bundle: .module)
     case .leaveComposer: String(localized: "Leave Composer", bundle: .module)
     case .insertMention: String(localized: "Mention…", bundle: .module)
     case .goToParent: String(localized: "Go to Parent Session", bundle: .module)
@@ -213,8 +241,8 @@ public nonisolated enum AgentCommandVerb: String, CaseIterable, Sendable {
     case .nextSibling: String(localized: "Next Sibling Session", bundle: .module)
     case .previousSibling: String(localized: "Previous Sibling Session", bundle: .module)
     case .jumpToSession: String(localized: "Jump to Session…", bundle: .module)
-    case .findNextHit: String(localized: "Find Next Hit", bundle: .module)
-    case .findPreviousHit: String(localized: "Find Previous Hit", bundle: .module)
+    case .findNextHit: String(localized: "Find Next", bundle: .module)
+    case .findPreviousHit: String(localized: "Find Previous", bundle: .module)
     case .clearSearchHits: String(localized: "Clear Search Hits", bundle: .module)
     case .showContextUse: String(localized: "Show Context Use", bundle: .module)
     }
@@ -262,6 +290,14 @@ public nonisolated enum AgentCommandPayload {
 
   /// The key of the code that ``AgentCommandVerb/copyCodeBlock`` copies.
   public static let codeKey = "code"
+
+  /// The key of the tool call that ``AgentCommandVerb/copyToolCall`` copies.
+  /// The value is the raw ACP `toolCallId`.
+  public static let toolCallKey = "toolCall"
+
+  /// The key of the transcript entry that ``AgentCommandVerb/toggleErrorDetails``
+  /// acts on. For a session model, the value is the row key of the entry.
+  public static let entryKey = "entry"
 
   /// The payload that sends `text`.
   ///
@@ -324,9 +360,12 @@ public nonisolated enum AgentCommandPayload {
 /// weakly, so a registry that outlives the thread view does not keep the
 /// thread. A command with no target is unavailable.
 ///
-/// The command reads the item of its invocation path with `@FromTarget`: the
-/// live `TranscriptEntry` that a message scope gives, and the live
-/// `PendingPermissionRequest` that a request scope gives.
+/// The command reads the item of its invocation path from the segments of
+/// the path (``AgentCommandVerb/itemSegment(in:)``): the id of a segment is
+/// the payload value of its item, such as the row key of a message or the
+/// `uuidString` of a pending request. Thus a command that another command
+/// makes, such as the command of Edit > Copy (``AgentCopyRole``), reads the
+/// same item.
 nonisolated struct AgentCommand: EditorCommands.Command {
   /// The verb of the command.
   let verb: AgentCommandVerb
@@ -336,12 +375,6 @@ nonisolated struct AgentCommand: EditorCommands.Command {
 
   /// The payload of the dispatch, or `nil`.
   let payload: CommandPayload?
-
-  /// The transcript entry of the nearest message scope, or `nil`.
-  @FromTarget(kind: AgentScopeKind.message) var message: TranscriptEntry?
-
-  /// The pending request of the nearest request scope, or `nil`.
-  @FromTarget(kind: AgentScopeKind.request) var request: PendingPermissionRequest?
 
   /// Makes the command of `verb` for `target`.
   ///
@@ -391,7 +424,7 @@ nonisolated struct AgentCommand: EditorCommands.Command {
   /// - Parameter context: The context of the invocation.
   /// - Returns: The payload.
   @MainActor private func payload(in context: CommandContext) -> CommandPayload? {
-    let payload = itemPayload
+    let payload = itemPayload(at: context.path)
     guard verb == .copyCodeBlock,
       AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) == nil,
       let code = context.codeBlockCode ?? context.codeBlock?.text
@@ -401,33 +434,24 @@ nonisolated struct AgentCommand: EditorCommands.Command {
     return CommandPayload(values: values, objects: payload?.objects ?? [:])
   }
 
-  /// The payload of the dispatch, with the item of the scope when the payload
+  /// The payload of the dispatch, with the item of the path when the payload
   /// does not name an item.
   ///
-  /// A context menu runs the command at the path of its item, and the scope
-  /// of the item gives its live object. Thus Copy Message in the context menu
-  /// of a message copies that message, and Approve Request in the context
-  /// menu of a card answers that request. A payload that names an item wins,
-  /// so a host that dispatches by id keeps the payload keys.
-  @MainActor private var itemPayload: CommandPayload? {
+  /// A context menu runs the command at the path of its item. Thus Copy
+  /// Message in the context menu of a message copies that message, and
+  /// Approve Request in the context menu of a card answers that request. A
+  /// payload that names an item wins, so a host that dispatches by id keeps
+  /// the payload keys.
+  ///
+  /// - Parameter path: The invocation path.
+  /// - Returns: The payload.
+  private func itemPayload(at path: FocusPath) -> CommandPayload? {
     guard let key = verb.itemPayloadKey, AgentCommandPayload.string(key, in: payload) == nil,
-      let id = itemID
+      let id = verb.itemSegment(in: path)?.id
     else { return payload }
     var values = payload?.values ?? [:]
     values[key] = id
     return CommandPayload(values: values, objects: payload?.objects ?? [:])
-  }
-
-  /// The payload value of the item that the scope gives for the verb: the row
-  /// key of the message entry, or the `uuidString` of the local id of the
-  /// pending request. `nil` when the verb does not act on an item, or when no
-  /// scope gives an item of its kind.
-  @MainActor private var itemID: String? {
-    switch verb.itemPayloadKey {
-    case AgentCommandPayload.messageKey: message?.rowKey
-    case AgentCommandPayload.requestKey: request?.id.uuidString
-    default: nil
-    }
   }
 
   /// The EditorKit definition of `verb` for `target`.
@@ -465,9 +489,38 @@ nonisolated struct AgentCommand: EditorCommands.Command {
     var presentation = verb.presentation
     presentation.key = key
     return CommandDefinition(
-      presentation, target: target,
+      presentation, target: target, title: title(of: verb, for: target),
       isVisible: { [weak target] context in isVisible(verb, at: target, in: context) },
       make: { target, payload in AgentCommand(verb: verb, target: target, payload: payload) })
+  }
+
+  /// The title of the definition of `verb`: a title that names the state of
+  /// the target for a toggle (``AgentCommandVerb/hasStateTitle``), or `nil`
+  /// for the fixed title of the verb.
+  ///
+  /// The menus read the title at each show, so the row of Expand All shows
+  /// Collapse All when each row is expanded (HIG Menus, "Toggled items").
+  ///
+  /// - Parameters:
+  ///   - verb: The verb.
+  ///   - target: The target that the command acts on.
+  /// - Returns: The title, or `nil`.
+  static func title(of verb: AgentCommandVerb, for target: AgentCommandTarget) -> CommandTitle? {
+    guard verb.hasStateTitle else { return nil }
+    return .templated { [weak target] context in
+      let command = AgentCommand(verb: verb, target: target, payload: nil)
+      return MainActor.assumeIsolated { command.stateTitle(at: context.path) }
+    }
+  }
+
+  /// The title of the verb for the state of the target at `path`
+  /// (``AgentCommandTarget/title(of:payload:)``), or the fixed title of the
+  /// verb when the target is gone.
+  ///
+  /// - Parameter path: The invocation path.
+  /// - Returns: The title.
+  @MainActor func stateTitle(at path: FocusPath) -> String {
+    target?.title(of: verb, payload: itemPayload(at: path)) ?? verb.title
   }
 
   /// Tells if the menus, the context menus and the palette show `verb` in

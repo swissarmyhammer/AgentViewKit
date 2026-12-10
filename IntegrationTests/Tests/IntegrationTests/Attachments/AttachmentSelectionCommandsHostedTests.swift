@@ -194,6 +194,32 @@ import Testing
     #expect(service.calls == AttachmentFixtures.calls(of: .saveAttachment, on: [files[1]]))
   }
 
+  /// A production change that fails this test: Command-Y at a chip does not
+  /// run Quick Look on that file through the role `std.quickLook`, which the
+  /// mounted attachment scope binds (card ^twkd2yt).
+  @Test func commandYAtAChipQuickLooksItsFile() throws {
+    defer { close() }
+    let harness = mount()
+    defer { harness.close() }
+    let path = try path(of: 1)
+
+    try #require(system.registry.performKey(StandardChords.quickLook.asSequence, mode: .cua, at: path))
+
+    #expect(service.calls == AttachmentFixtures.calls(of: .quickLookAttachment, on: [files[1]]))
+  }
+
+  /// A production change that fails this test: Edit > Copy at a chip copies
+  /// the thread, and not the file of the chip (card ^twkd2yt).
+  @Test func editCopyAtAChipCopiesItsFile() throws {
+    defer { close() }
+    let harness = mount()
+    defer { harness.close() }
+
+    _ = system.registry.resolveRole(.copy, from: try path(of: 2))
+
+    #expect(service.calls == AttachmentFixtures.calls(of: .copyAttachment, on: [files[2]]))
+  }
+
   /// The context menu of an item leaves out a command that is not available
   /// (``ContextMenuUnavailablePolicy/agentItem``). On a selected file, Open
   /// is not available when one of the selected files is gone.

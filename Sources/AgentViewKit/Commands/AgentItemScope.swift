@@ -11,7 +11,7 @@ import SwiftUI
 /// ``AgentCommandScope``, gives the live object of the item as the subject of
 /// that segment, and attaches the EditorKit context menu of that path. The
 /// context menu shows the agent commands whose
-/// ``AgentCommandVerb/itemKind`` is the kind of the item, and the commands
+/// ``AgentCommandVerb/itemKinds`` hold the kind of the item, and the commands
 /// that a host registers for the item. A command of the context menu runs at
 /// the path of the item, and reads the item with `@FromTarget`, so it acts on
 /// that item. A command that is not available at the item does not show in

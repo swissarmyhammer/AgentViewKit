@@ -105,9 +105,9 @@ final class AgentSessionNavigation {
 ///   ``markdownExports``, and the scope shows the save panel.
 /// - A read-only session (`SessionModel.isReadOnly`, TestudoApp D208 (i))
 ///   has no verb of a group that changes the session in the registry
-///   (``registers(_:)``): no Send, Focus Composer, Mention…, Stop, Approve,
+///   (``registers(_:)``): no Send, Move Focus to Composer, Mention…, Stop, Approve,
 ///   Reject or Fork from Here. The verbs that read stay. With the composer
-///   of the host (``hasHostComposer``), Send, Focus Composer and Mention…
+///   of the host (``hasHostComposer``), Send, Move Focus to Composer and Mention…
 ///   are in the registry, and Send submits the composer, which gives the
 ///   prompt to the closure of the host. A Send with a text payload gives the
 ///   text to the closure of the host, as a typed message (Testudo D108 and
@@ -119,15 +119,16 @@ final class AgentSessionNavigation {
 ///   (``forkFromHere``). It is disabled with the reason of the host, with no
 ///   message, or for a message with no `MessageId`. It gives the
 ///   ``ForkFromHereRequest`` of the message to the action.
-/// - Find Next Hit and Find Previous Hit step the search hits of the thread
+/// - Find Next and Find Previous step the search hits of the thread
 ///   view (``transcriptSearch``). They are disabled while a text input has
 ///   the focus (``firstResponder``), so that Command-G stays the find of the
 ///   editor (D133), and when the thread has no hits.
 /// - While the thread view shows the unavailable message of the host
 ///   (``isSessionUnavailable``), the verbs that read the text of the session
 ///   are not available, with the reason "The session is not available.":
-///   Copy Message, Copy Thread, Copy Code Block, Export as Markdown…, Find
-///   Next Hit, Find Previous Hit and Clear Search Hits.
+///   Copy Message, Copy Thread, Copy Code Block, Copy Tool Call, Export as
+///   Markdown…, Find Next, Find Previous, Clear Search Hits and Show
+///   Details.
 /// - Show Context Use toggles ``contextUse``, and the context item of the
 ///   status bar shows the popover (Testudo D228). It needs a gauge item
 ///   that shows (``ContextUsePresenter/hasAnchor``) and a `usage` update of
@@ -229,7 +230,7 @@ final class AgentCommandTarget {
   /// The focus move of the newest jump to a prompt that started at a
   /// focused row (``jump(forward:from:)``), or `nil` when no such jump ran
   /// since the last cancel. The task stays here when it ends, until the next
-  /// jump, Focus Composer or Mention… replaces or cancels it. Its result tells
+  /// jump, Move Focus to Composer or Mention… replaces or cancels it. Its result tells
   /// if the focus moved to the prompt row.
   private(set) var promptFocus: Task<Bool, Never>?
 
@@ -283,14 +284,14 @@ final class AgentCommandTarget {
   /// A read-only session (`SessionModel.isReadOnly`, TestudoApp D208 (i))
   /// cannot change, so the scope does not register a verb of a group that
   /// changes the session (``AgentCommandGroup/changesSession``): Send
-  /// Message, Focus Composer, Mention…, Stop, Approve Request, Reject
+  /// Message, Move Focus to Composer, Mention…, Stop, Approve Request, Reject
   /// Request and Fork from Here. The registry then shows no disabled row of
   /// them. The scope registers each other verb.
   ///
   /// When the host gives its composer to the read-only thread
   /// (``hasHostComposer``, TestudoApp D212 and D108), the scope also
   /// registers the verbs of the group ``AgentCommandGroup/compose``: Send
-  /// Message, Focus Composer and Mention…. The composer gives each prompt to
+  /// Message, Move Focus to Composer and Mention…. The composer gives each prompt to
   /// the closure of the host, not to the session.
   ///
   /// - Parameter verb: The verb.
@@ -433,7 +434,7 @@ final class AgentCommandTarget {
     switch verb {
     case .jumpToNext, .jumpToPrevious, .scrollToTop, .scrollToBottom:
       anchors == nil ? Self.listNotShownReason : nil
-    case .toggleExpandAll: expandedBlocks == nil ? Self.listNotShownReason : nil
+    case .toggleExpandAll, .toggleErrorDetails: expandedBlocks == nil ? Self.listNotShownReason : nil
     case .focusComposer, .insertMention, .leaveComposer: composer == nil ? Self.composerNotShownReason : nil
     case .send, .sendNow:
       composer == nil && AgentCommandPayload.string(AgentCommandPayload.textKey, in: payload) == nil
@@ -444,7 +445,8 @@ final class AgentCommandTarget {
       transcriptSearch == nil ? Self.listNotShownReason : nil
     case .showContextUse: contextUse.hasAnchor ? nil : Self.gaugeNotShownReason
     case .cancel, .approvePending, .rejectPending, .previousRequest, .nextRequest, .copyThread,
-      .exportMarkdown, .forkFromHere, .copyMessage, .copyCodeBlock:
+      .exportMarkdown, .forkFromHere, .copyMessage, .copyCodeBlock, .copyToolCall, .copyRequest,
+      .copySessionTitle:
       nil
     }
   }
@@ -565,6 +567,8 @@ final class AgentCommandTarget {
     case .forkFromHere: forkRequest(payload: payload, in: session) != nil
     case .copyMessage: messageMarkdown(payload: payload, in: session)?.isEmpty == false
     case .copyCodeBlock: AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) != nil
+    case .copyToolCall, .copyRequest, .copySessionTitle: itemCopyText(of: verb, payload: payload, in: session) != nil
+    case .toggleErrorDetails: errorEntry(payload: payload, in: session) != nil
     case .toggleExpandAll, .scrollToBottom: !session.transcript.isEmpty
     case .scrollToTop: topRowKey(in: session) != nil
     case .focusComposer: true
@@ -605,6 +609,10 @@ final class AgentCommandTarget {
     case .forkFromHere: String(localized: "No message is selected.", bundle: .module)
     case .copyMessage: String(localized: "The message has no text.", bundle: .module)
     case .copyCodeBlock: String(localized: "The caret is not in a code block.", bundle: .module)
+    case .copyToolCall: String(localized: "No tool call is selected.", bundle: .module)
+    case .copyRequest: String(localized: "No request is selected.", bundle: .module)
+    case .copySessionTitle: String(localized: "No crumb of the session path is selected.", bundle: .module)
+    case .toggleErrorDetails: String(localized: "No error row is selected.", bundle: .module)
     case .toggleExpandAll, .scrollToBottom: noItemsReason
     case .scrollToTop: String(localized: "The thread has no shown items.", bundle: .module)
     case .focusComposer: composerNotShownReason
@@ -710,6 +718,11 @@ final class AgentCommandTarget {
     case .copyCodeBlock:
       pasteboard.copyText(
         AgentCommandPayload.string(AgentCommandPayload.codeKey, in: payload) ?? "")
+    case .copyToolCall, .copyRequest, .copySessionTitle:
+      pasteboard.copyText(itemCopyText(of: verb, payload: payload, in: session) ?? "")
+    case .toggleErrorDetails:
+      guard let store = expandedBlocks, let entry = errorEntry(payload: payload, in: session) else { return false }
+      store.toggle(entry: entry)
     case .toggleExpandAll: toggleExpandAll(session)
     case .scrollToTop: scrollToTop(in: session)
     case .scrollToBottom: anchors?.pinToBottom()
@@ -1113,9 +1126,8 @@ final class AgentCommandTarget {
   /// - Parameter session: The session model of the scope.
   private func toggleExpandAll(_ session: SessionModel) {
     guard let store = expandedBlocks else { return }
-    let transcript = session.transcript
-    let expandsAll = !transcript.allSatisfy { store.isExpanded(entry: $0) }
-    for entry in transcript {
+    let expandsAll = !Self.isEachRowExpanded(of: session, in: store)
+    for entry in session.transcript {
       if expandsAll { store.expand(entry: entry) } else { store.collapse(entry: entry) }
     }
   }

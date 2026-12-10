@@ -3,7 +3,7 @@ import AppKit
 
 /// The rules of the find verbs of a thread (TestudoApp D207 (f)).
 ///
-/// Find Next Hit, Find Previous Hit and Clear Search Hits
+/// Find Next, Find Previous and Clear Search Hits
 /// (``AgentCommandVerb/findNextHit``, ``AgentCommandVerb/findPreviousHit``,
 /// ``AgentCommandVerb/clearSearchHits``) act only when the thread has hits
 /// and no text input has the focus. In a text input, Command-G stays the find

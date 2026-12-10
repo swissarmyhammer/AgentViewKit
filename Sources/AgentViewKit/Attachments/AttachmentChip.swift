@@ -74,6 +74,7 @@ public struct AttachmentChip: View {
     .padding(.horizontal, editorStyle.spacing.m)
     .padding(.vertical, editorStyle.spacing.xs)
     .modifier(AttachmentChipFill())
+    .attachmentDragSource(attachment)
     .agentAttachmentScope(attachment, focusLook: .fill(Self.corners))
     .preference(key: AttachmentSurfaceCornersKey.self, value: Self.corners)
   }

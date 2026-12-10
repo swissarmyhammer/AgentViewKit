@@ -12,7 +12,7 @@ import Testing
 /// Tests for the commands of the composer of the host in a read-only thread
 /// (TestudoApp D212 and D108): with
 /// `threadComposer(placeholder:onSubmit:)`, the thread scope of a read-only
-/// session registers Send Message, Focus Composer and Mention…, and Send
+/// session registers Send Message, Move Focus to Composer and Mention…, and Send
 /// Message gives the draft to the closure of the host.
 ///
 /// The registry tests register the commands with

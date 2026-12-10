@@ -535,6 +535,16 @@
         }
       }
     },
+    "Collapse All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse All"
+          }
+        }
+      }
+    },
     "Collapsed" : {
       "localizations" : {
         "en" : {
@@ -726,12 +736,42 @@
         }
       }
     },
+    "Copy Request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Request"
+          }
+        }
+      }
+    },
+    "Copy Session Title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Session Title"
+          }
+        }
+      }
+    },
     "Copy Thread" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Thread"
+          }
+        }
+      }
+    },
+    "Copy Tool Call" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Tool Call"
           }
         }
       }
@@ -896,12 +936,12 @@
         }
       }
     },
-    "Error %@: %@" : {
+    "Error code: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Error %1$@: %2$@"
+            "value" : "Error code: %@"
           }
         }
       }
@@ -936,12 +976,12 @@
         }
       }
     },
-    "Expand or Collapse All" : {
+    "Expand All" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expand or Collapse All"
+            "value" : "Expand All"
           }
         }
       }
@@ -997,22 +1037,22 @@
         }
       }
     },
-    "Find Next Hit" : {
+    "Find Next" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find Next Hit"
+            "value" : "Find Next"
           }
         }
       }
     },
-    "Find Previous Hit" : {
+    "Find Previous" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find Previous Hit"
+            "value" : "Find Previous"
           }
         }
       }
@@ -1023,16 +1063,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First Token"
-          }
-        }
-      }
-    },
-    "Focus Composer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focus Composer"
           }
         }
       }
@@ -1135,6 +1165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generation"
+          }
+        }
+      }
+    },
+    "Hide Details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Details"
           }
         }
       }
@@ -1462,6 +1502,16 @@
         }
       }
     },
+    "Move Focus to Composer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Focus to Composer"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "en" : {
@@ -1563,6 +1613,16 @@
         }
       }
     },
+    "No app opened it. Choose Reveal in Finder to open it from the Finder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No app opened it. Choose Reveal in Finder to open it from the Finder."
+          }
+        }
+      }
+    },
     "No commands" : {
       "localizations" : {
         "en" : {
@@ -1590,6 +1650,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No context use yet"
+          }
+        }
+      }
+    },
+    "No crumb of the session path is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No crumb of the session path is selected."
+          }
+        }
+      }
+    },
+    "No error row is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No error row is selected."
           }
         }
       }
@@ -1654,6 +1734,16 @@
         }
       }
     },
+    "No request is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No request is selected."
+          }
+        }
+      }
+    },
     "No request waits for an answer." : {
       "localizations" : {
         "en" : {
@@ -1690,6 +1780,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No status yet"
+          }
+        }
+      }
+    },
+    "No tool call is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tool call is selected."
           }
         }
       }
@@ -1760,6 +1860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not sent"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -1902,6 +2012,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progress"
+          }
+        }
+      }
+    },
+    "Quick Look" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Look"
           }
         }
       }
@@ -2180,12 +2300,22 @@
         }
       }
     },
-    "Save" : {
+    "Save…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Save"
+            "value" : "Save…"
+          }
+        }
+      }
+    },
+    "Scroll the file into view, then choose Share… again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll the file into view, then choose Share… again."
           }
         }
       }
@@ -2391,12 +2521,12 @@
         }
       }
     },
-    "Share" : {
+    "Share…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Share"
+            "value" : "Share…"
           }
         }
       }
@@ -2418,6 +2548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Context Use"
+          }
+        }
+      }
+    },
+    "Show Details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Details"
           }
         }
       }
@@ -2845,6 +2985,16 @@
         }
       }
     },
+    "The %lld files could not be shared." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %lld files could not be shared."
+          }
+        }
+      }
+    },
     "The MCP servers of the session show here." : {
       "localizations" : {
         "en" : {
@@ -3035,12 +3185,12 @@
         }
       }
     },
-    "The agent sent an error" : {
+    "The agent sent an error." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The agent sent an error"
+            "value" : "The agent sent an error."
           }
         }
       }
@@ -3202,6 +3352,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file does not exist."
+          }
+        }
+      }
+    },
+    "The file “%@” could not be opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file “%@” could not be opened."
+          }
+        }
+      }
+    },
+    "The file “%@” could not be shared." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file “%@” could not be shared."
           }
         }
       }

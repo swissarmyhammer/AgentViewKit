@@ -213,6 +213,9 @@ nonisolated enum AgentSymbol {
   /// The symbol of the Quick Look button.
   static let inspectFile = "sidebar.trailing"
 
+  /// Quick Look of a file: the eye of Quick Look in the Finder.
+  static let quickLook = "eye"
+
   /// The symbol of a button that removes a value: an attachment or a date.
   static let remove = "xmark.circle.fill"
 

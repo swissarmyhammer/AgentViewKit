@@ -315,7 +315,7 @@ import Testing
     #expect(fixture.focus.moves.isEmpty && fixture.focus.focused == user)
   }
 
-  /// A production change that fails this test: Focus Composer or Mention…
+  /// A production change that fails this test: Move Focus to Composer or Mention…
   /// in the wait of a jump does not cancel the focus move, so the focus goes
   /// from the composer to the prompt row when the row comes.
   @Test(arguments: [AgentCommandVerb.focusComposer, .insertMention])

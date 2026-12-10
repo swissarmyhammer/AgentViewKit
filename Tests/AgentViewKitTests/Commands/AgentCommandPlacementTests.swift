@@ -26,12 +26,13 @@ import Testing
   /// The verbs of the View menu.
   static let viewMenuVerbs: Set<AgentCommandVerb> = [
     .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .toggleExpandAll, .scrollToTop, .scrollToBottom,
-    .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession, .showContextUse,
+    .toggleErrorDetails, .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession, .showContextUse,
   ]
 
   /// The verbs of the Edit menu.
   static let editMenuVerbs: Set<AgentCommandVerb> = [
-    .copyMessage, .copyCodeBlock, .findNextHit, .findPreviousHit, .clearSearchHits,
+    .copyMessage, .copyCodeBlock, .copyToolCall, .copyRequest, .copySessionTitle, .findNextHit, .findPreviousHit,
+    .clearSearchHits,
   ]
 
   /// The menu of `verb` in the design (AVK-1, D41), or `nil` when the verb
@@ -139,7 +140,7 @@ import Testing
 
     let ids = fixture.system.registry.contextMenuMirror(at: path).map(\.id)
 
-    #expect(ids == [AgentCommandVerb.copyMessage, .jumpToNext, .jumpToPrevious].map(\.id))
+    #expect(ids == [AgentCommandVerb.copyMessage, .jumpToPrevious, .jumpToNext].map(\.id))
   }
 
   /// A command that is not available for the item does not show in the
@@ -163,7 +164,7 @@ import Testing
     }
   }
 
-  @Test func theContextMenuOfARequestCardShowsApproveAndReject() async throws {
+  @Test func theContextMenuOfARequestCardShowsApproveRejectAndCopy() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
@@ -172,14 +173,15 @@ import Testing
 
     let items = fixture.system.registry.contextMenuMirror(at: path)
 
-    #expect(items.map(\.id) == [AgentCommandVerb.approvePending, .rejectPending].map(\.id))
+    #expect(items.map(\.id) == [AgentCommandVerb.approvePending, .rejectPending, .copyRequest].map(\.id))
     #expect(items.allSatisfy { $0.isEnabled })
   }
 
   /// A command of another kit names the tool call scope by its kind text
   /// only, for example "Roll Back to Before This" of SnapshotViewKit (AVK-7c).
-  /// The context menu of a tool call shows that command and no agent verb.
-  /// The context menu of a message does not show it.
+  /// The context menu of a tool call shows that command, after Copy Tool
+  /// Call, the one agent verb of a tool call. The context menu of a message
+  /// does not show it.
   @Test func aHostCommandOfTheToolCallScopeShowsOnlyInTheContextMenuOfAToolCall() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
@@ -200,7 +202,7 @@ import Testing
     let toolCallIDs = registry.contextMenuMirror(at: toolCallPath).map(\.id)
     let messageIDs = registry.contextMenuMirror(at: messagePath).map(\.id)
 
-    #expect(toolCallIDs == [Self.hostToolCallCommandID])
+    #expect(toolCallIDs == [AgentCommandVerb.copyToolCall.id, Self.hostToolCallCommandID])
     #expect(!messageIDs.contains(Self.hostToolCallCommandID))
   }
 

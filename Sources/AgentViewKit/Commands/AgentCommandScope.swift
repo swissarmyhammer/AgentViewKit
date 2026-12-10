@@ -211,7 +211,10 @@ enum AgentCommandRegistration {
   /// unregisters that definition, so `CommandRegistry.unregister` also
   /// removes each key of it. Thus a group that a later call turns off goes
   /// away, and a group that a later call turns on comes back. The thread
-  /// scope and each attachment scope use this call.
+  /// scope and each attachment scope use this call. A definition with a
+  /// standard role binds its key to the role
+  /// (`CommandRegistry.registerWithKeys(_:at:)`), such as Command-Y of Quick
+  /// Look, so the key runs the role walk.
   ///
   /// - Parameters:
   ///   - definitions: The definitions of the scope, each with its group.
@@ -229,7 +232,7 @@ enum AgentCommandRegistration {
       if groupsOff.contains(entry.group) {
         registry.unregister(entry.definition.id, at: path)
       } else {
-        registry.register(entry.definition, at: path)
+        registry.registerWithKeys(entry.definition, at: path)
       }
     }
   }
@@ -265,13 +268,9 @@ enum AgentCommandRegistration {
     }
   }
 
-  /// Binds the standard role `std.copy` of each copy verb at its scope
-  /// (``AgentKeymap/copyRoleScopes``), or removes the role there when
-  /// `isBound` does not accept the verb.
-  ///
-  /// Each binding offers the role (`ClaimPolicy.offers`), so an unavailable
-  /// Copy Message goes on to Copy Thread. The binding holds `target` weakly,
-  /// as a definition does.
+  /// Binds the standard role `std.copy` at each scope of
+  /// ``AgentKeymap/copyRoleVerbs`` to the copy verbs of that scope that
+  /// `isBound` accepts, or removes the role there when it accepts none.
   ///
   /// - Parameters:
   ///   - target: The target that the commands act on.
@@ -282,16 +281,38 @@ enum AgentCommandRegistration {
     of target: AgentCommandTarget, at thread: FocusPath, into registry: inout CommandRegistry,
     isBound: (AgentCommandVerb) -> Bool
   ) {
-    for (verb, scope) in AgentKeymap.copyRoleScopes {
+    for scope in AgentKeymap.copyRoleVerbs.keys {
       let path = scope.path(inThreadAt: thread)
-      guard isBound(verb) else {
+      if let binding = copyRoleBinding(at: scope, for: target, isBound: isBound) {
+        registry.bind(.copy, to: binding, at: path)
+      } else {
         registry.unbind(.copy, at: path)
-        continue
       }
-      let binding = RoleBinding(policy: .offers) { [weak target] payload in
-        AgentCommand(verb: verb, target: target, payload: payload)
-      }
-      registry.bind(.copy, to: binding, at: path)
+    }
+  }
+
+  /// The binding of the standard role `std.copy` at `scope`: Edit > Copy
+  /// runs the copy verb of the focused item among the verbs of the scope
+  /// that `isBound` accepts (``AgentCopyRole``).
+  ///
+  /// The binding offers the role (`ClaimPolicy.offers`), so a verb that is
+  /// not available goes on to the scope around it. It holds `target`
+  /// weakly, as a definition does.
+  ///
+  /// - Parameters:
+  ///   - scope: The scope of the thread.
+  ///   - target: The target that the commands act on.
+  ///   - isBound: Tells if a verb gets its role. The default accepts each
+  ///     verb.
+  /// - Returns: The binding, or `nil` when the scope has no copy verb that
+  ///   `isBound` accepts.
+  static func copyRoleBinding(
+    at scope: AgentKeyScope, for target: AgentCommandTarget, isBound: (AgentCommandVerb) -> Bool = { _ in true }
+  ) -> RoleBinding? {
+    let verbs = (AgentKeymap.copyRoleVerbs[scope] ?? []).filter(isBound)
+    guard !verbs.isEmpty else { return nil }
+    return RoleBinding(policy: .offers) { [weak target] payload in
+      AgentCopyRole(verbs: verbs, target: target, payload: payload)
     }
   }
 
@@ -396,7 +417,7 @@ enum AgentCommandRegistration {
   ///   - registry: The registry to remove the verbs and the part from.
   static func deregister(at path: FocusPath, from registry: inout CommandRegistry) {
     AgentKeymap.removeListBindings(from: &registry, at: path)
-    for scope in AgentKeymap.copyRoleScopes.values {
+    for scope in AgentKeymap.copyRoleVerbs.keys {
       registry.unbind(.copy, at: scope.path(inThreadAt: path))
     }
     deregister(

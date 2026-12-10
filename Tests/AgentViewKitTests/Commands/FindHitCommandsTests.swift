@@ -8,7 +8,7 @@ import FoundationModelsACPClient
 import Testing
 @testable import AgentViewKit
 
-/// Tests for Find Next Hit, Find Previous Hit and Clear Search Hits, the Esc
+/// Tests for Find Next, Find Previous and Clear Search Hits, the Esc
 /// of the search hits of a thread (D207 (f), D133, D137 (a)).
 ///
 /// Each test uses a preview session model and a registry or a harness with
@@ -93,7 +93,7 @@ import Testing
     let verb = AgentCommandVerb.findNextHit
 
     #expect(verb.id == "agent.findNextHit")
-    #expect(verb.title == "Find Next Hit")
+    #expect(verb.title == "Find Next")
     #expect(verb.group == .find)
     #expect(verb.presentation.key == "⌘G")
   }
@@ -102,7 +102,7 @@ import Testing
     let verb = AgentCommandVerb.findPreviousHit
 
     #expect(verb.id == "agent.findPreviousHit")
-    #expect(verb.title == "Find Previous Hit")
+    #expect(verb.title == "Find Previous")
     #expect(verb.group == .find)
     #expect(verb.presentation.key == "⇧⌘G")
   }
@@ -176,7 +176,7 @@ import Testing
 
   // MARK: - Availability
 
-  /// A production change that fails this test: Find Next Hit runs with no
+  /// A production change that fails this test: Find Next runs with no
   /// hits.
   @Test func findNextHitWithNoHitsIsNotAvailable() {
     let fixture = Self.makeFixture(hitsIn: [])
@@ -184,7 +184,7 @@ import Testing
     #expect(Self.reason(of: .findNextHit, in: fixture) == "The thread has no search hits.")
   }
 
-  /// A production change that fails this test: Find Previous Hit runs
+  /// A production change that fails this test: Find Previous runs
   /// with no hits.
   @Test func findPreviousHitWithNoHitsIsNotAvailable() {
     let fixture = Self.makeFixture(hitsIn: [])
@@ -221,7 +221,7 @@ import Testing
   }
 
   /// A production change that fails this test: a text view that does not
-  /// edit stops Find Previous Hit.
+  /// edit stops Find Previous.
   @Test func findPreviousHitInATextThatDoesNotEditIsAvailable() {
     let fixture = Self.makeFixture(hitsIn: [0, 1]) { target in
       let label = NSTextView()
@@ -240,7 +240,7 @@ import Testing
     #expect(Self.reason(of: .findNextHit, in: fixture) == UnavailableReasonTests.listNotShown)
   }
 
-  /// A production change that fails this test: Find Previous Hit runs with
+  /// A production change that fails this test: Find Previous runs with
   /// no thread list in the scope.
   @Test func findPreviousHitWithNoThreadListIsNotAvailable() {
     let fixture = Self.makeFixture(hitsIn: [0]) { $0.transcriptSearch = nil }
@@ -260,7 +260,7 @@ import Testing
     #expect(fixture.search.currentHit?.position == 1)
   }
 
-  /// A production change that fails this test: Find Previous Hit steps
+  /// A production change that fails this test: Find Previous steps
   /// forward.
   @Test func findPreviousHitMakesThePreviousHitCurrent() {
     let fixture = Self.makeFixture(hitsIn: [1, 0])

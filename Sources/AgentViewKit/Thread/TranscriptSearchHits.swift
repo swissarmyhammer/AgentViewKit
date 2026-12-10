@@ -73,7 +73,7 @@ extension View {
   /// whole entry with the same color at a low opacity. The current hit has
   /// the stronger mark.
   ///
-  /// Find Next Hit (Command-G) and Find Previous Hit (Shift-Command-G) make
+  /// Find Next (Command-G) and Find Previous (Shift-Command-G) make
   /// the next or the previous entry with a hit current, in the order of the
   /// transcript, and reveal it. After the last hit they wrap, with the
   /// system beep. VoiceOver announces each current hit with its place and

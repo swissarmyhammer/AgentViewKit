@@ -110,6 +110,45 @@ import Testing
     #expect(items.allSatisfy { $0.isEnabled })
   }
 
+  // MARK: - Quick Look
+
+  /// A production change that fails this test: Command-Y, the Quick Look key
+  /// of the Finder, does not run Quick Look on the file through the role
+  /// `std.quickLook` (card ^twkd2yt).
+  @Test func commandYRunsQuickLookOnTheFile() throws {
+    let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { directory.remove() }
+    let fixture = try Self.makeFixture(in: directory)
+
+    _ = fixture.registry.performKey(StandardChords.quickLook.asSequence, mode: .cua, at: fixture.path)
+
+    #expect(fixture.service.calls.map(\.verb) == [.quickLookAttachment])
+  }
+
+  /// A production change that fails this test: Space runs Quick Look on an
+  /// attachment, and no longer runs Press (decision of the user, 2026-12-10:
+  /// Quick Look is Command-Y, not Space).
+  @Test func spaceIsNotAQuickLookKey() throws {
+    let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { directory.remove() }
+    let fixture = try Self.makeFixture(in: directory)
+
+    #expect(Self.resolve(.space, in: fixture) == .unbound)
+  }
+
+  /// A production change that fails this test: Command-Y runs Quick Look
+  /// while a text input in the attachment scope has the focus.
+  @Test func commandYWithATextInputInTheScopeIsNotTaken() throws {
+    let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { directory.remove() }
+    let fixture = try Self.makeFixture(in: directory)
+    fixture.target.textInputPath = { fixture.path }
+
+    _ = fixture.registry.performKey(StandardChords.quickLook.asSequence, mode: .cua, at: fixture.path)
+
+    #expect(fixture.service.calls.isEmpty)
+  }
+
   /// A production change that fails this test: the group of the attachment
   /// verbs is off, and Command-Down Arrow still opens the file.
   @Test func aGroupThatIsOffBindsNoSecondKey() throws {

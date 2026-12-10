@@ -111,6 +111,7 @@ public struct AttachmentView: View {
   public var body: some View {
     renderedFile
       .onPreferenceChange(AttachmentSurfaceCornersKey.self) { shownCorners = $0 }
+      .attachmentDragSource(attachment)
       .agentAttachmentScope(attachment, focusLook: .contentSurface, select: select)
   }
 

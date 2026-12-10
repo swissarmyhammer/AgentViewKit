@@ -63,21 +63,26 @@ import EditorCommands
 /// attachment chips and ``AgentRowList`` bind `StandardChords.open` to their
 /// Open, as Finder does.
 ///
-/// Copy Thread and Copy Message have no key. Each binds the standard role
-/// `std.copy` (``copyRoleScopes``): Edit > Copy (Command-C) runs the role at
-/// the focus. At a message, or at an item in a message, Edit > Copy copies the
-/// message. At an item that is not a message, such as a tool call, an
-/// attachment chip of the composer, a request card or a crumb of the session
-/// path, Copy Message is not available, so Edit > Copy copies the whole
-/// thread. A text view takes Copy itself, so Command-C still
-/// copies the selected text. A binding of Command-C would go to the key router before the
-/// text view, so the kit binds no Command-C.
+/// The copy verbs have no key. Edit > Copy (Command-C) runs the standard
+/// role `std.copy` at the focus, and the role copies the focused item (HIG
+/// The menu bar: Copy "Duplicates the selected data"; card ^twkd2yt):
+/// Copy Message at a message or at an item in a message, Copy Tool Call at a
+/// tool call, Copy Request at a request card, Copy Session Title at a crumb
+/// of the session path, and the Copy of an attachment at a file chip or an
+/// image (``AgentAttachmentVerb/copyAttachment``). Each scope of
+/// ``copyRoleVerbs`` binds the role to its copy verbs (``AgentCopyRole``).
+/// Where no item can copy, Edit > Copy copies the whole thread: Copy Thread
+/// stays a command of its own, in the Session menu. A text view takes Copy
+/// itself, so Command-C still copies the selected text. A binding of
+/// Command-C would go to the key router before the text view, so the kit
+/// binds no Command-C.
 ///
-/// Expand or Collapse All has one key, the Expand All key of Notes. The verb
-/// expands each row, or collapses each row when all rows are expanded. Thus
-/// the Collapse All key (`StandardChords.collapseAll`) does not run it: that
-/// key would expand while one row is collapsed. Option-Command-Right Arrow
-/// stays the key of EditorKit that expands one section.
+/// Expand All has one key, the Expand All key of Notes. The verb expands
+/// each row, or collapses each row when all rows are expanded, and its title
+/// tells which: Expand All or Collapse All. Thus the Collapse All key
+/// (`StandardChords.collapseAll`) does not run it: that key would expand
+/// while one row is collapsed. Option-Command-Right Arrow stays the key of
+/// EditorKit that expands one section.
 ///
 /// The key of a verb of ``textInputVerbs`` keeps its text meaning: while an
 /// editable text view has the focus, the key router of EditorKit gives the
@@ -145,11 +150,11 @@ public nonisolated enum AgentKeymap {
   /// The second chord of Close: Command-W.
   public static let close: KeyChord = "⌘W"
 
-  /// The chord of Find Next Hit: Command-G, the Find Next key of the Mac
+  /// The chord of Find Next: Command-G, the Find Next key of the Mac
   /// (D137 (a)).
   public static let findNextHit: KeyChord = "⌘G"
 
-  /// The chord of Find Previous Hit: Shift-Command-G, the Find Previous key
+  /// The chord of Find Previous: Shift-Command-G, the Find Previous key
   /// of the Mac (D137 (a)).
   public static let findPreviousHit: KeyChord = "⇧⌘G"
 
@@ -178,18 +183,21 @@ public nonisolated enum AgentKeymap {
     defaultKeys.mapValues { $0.tables.compactMap { $0[.cua] } }
   }
 
-  /// The scope where each copy verb binds the standard role `std.copy`.
+  /// The copy verbs that each scope binds to the standard role `std.copy`,
+  /// in the order of their choice (``AgentCopyRole``).
   ///
-  /// Copy Thread binds at the thread scope. Copy Message binds at the
-  /// transcript and copies the message of the focused path. Both bindings
-  /// offer the role (`ClaimPolicy.offers`): at a row that is not a message,
-  /// such as a tool call, Copy Message is not available, and Edit > Copy goes
-  /// on to Copy Thread. A request card, an attachment chip of the composer
-  /// and a crumb of the session path are not in the transcript, so Edit >
-  /// Copy there finds only Copy Thread. Thus at each item that is not a
-  /// message and is not in a message, Edit > Copy copies the whole thread.
-  static let copyRoleScopes: [AgentCommandVerb: AgentKeyScope] = [
-    .copyThread: .thread, .copyMessage: .transcript,
+  /// The transcript binds Copy Message and Copy Tool Call: the role copies
+  /// the focused message, or the message of a focused item in it, or the
+  /// focused tool call. The request deck binds Copy Request, for a
+  /// permission card and an elicitation card. The thread scope binds Copy
+  /// Session Title, for a crumb of the session path, and Copy Thread. Each
+  /// binding offers the role (`ClaimPolicy.offers`): where the verb of a
+  /// scope is not available, such as at a row that copies nothing, Edit >
+  /// Copy goes on to the scope around it, and at last to Copy Thread.
+  static let copyRoleVerbs: [AgentKeyScope: [AgentCommandVerb]] = [
+    .thread: [.copySessionTitle, .copyThread],
+    .transcript: [.copyMessage, .copyToolCall],
+    .requestDeck: [.copyRequest],
   ]
 
   /// The verbs whose keys keep their text meaning: the definition of a verb

@@ -571,8 +571,9 @@ import Testing
     #expect(Self.availableVerbs(for: attachment) == AgentAttachmentVerb.allCases)
   }
 
-  @Test func theWebAttachmentTakesOnlyOpenAndShare() {
-    #expect(Self.availableVerbs(for: PreviewFixtures.webAttachment) == [.openAttachment, .shareAttachment])
+  @Test func theWebAttachmentTakesOnlyOpenShareAndCopy() {
+    #expect(
+      Self.availableVerbs(for: PreviewFixtures.webAttachment) == [.openAttachment, .shareAttachment, .copyAttachment])
   }
 
   @Test func theSourceFileAttachmentTakesNoAction() {

@@ -42,8 +42,9 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     /// A plan: its rows.
     case plan([PlanRow])
 
-    /// An error notice: the text of its explanation.
-    case error(detail: String)
+    /// An error notice with its disclosure closed: the header line with the
+    /// message alone (card ^twkd2yt). An open notice is measured.
+    case collapsedError
 
     /// A compaction notice.
     case compaction(Compaction)
@@ -184,9 +185,8 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
       self.terminal(terminal).map(Kind.terminal) ?? .uncovered
     case .plan(let plan):
       plan.unknownContent == nil ? .plan(plan.entries.map(planRow)) : .uncovered
-    case .error(let error):
-      error.data == nil
-        ? .error(detail: ErrorView.content(code: error.code.wireValue, message: error.message).detail) : .uncovered
+    case .error:
+      isExpanded ? .uncovered : .collapsedError
     case .compaction(let compaction):
       self.compaction(compaction).map(Kind.compaction) ?? .uncovered
     case .sessionMessage(let message):

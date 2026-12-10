@@ -26,14 +26,23 @@ import Testing
 
   /// A tree of a root, two children and a grandchild of the first child, and
   /// a fixture with the commands acting on `shown`.
-  static func open(shown id: SessionId?) async throws -> (ScriptedSession, AgentCommandsTests.Fixture, Shown) {
+  ///
+  /// - Parameters:
+  ///   - id: The id of the shown session, or `nil` for the root.
+  ///   - items: The item scopes in the thread scope, such as the crumbs of
+  ///     the session path.
+  /// - Returns: The scripted session, the fixture and the record of the shown
+  ///   sessions.
+  static func open(
+    shown id: SessionId?, items: [AgentCommandsTests.Item] = []
+  ) async throws -> (ScriptedSession, AgentCommandsTests.Fixture, Shown) {
     let session = try await ScriptedSession.open()
     try await session.announceChild(first, title: "First")
     try await session.announceChild(second, title: "Second")
     try await session.announceChild(grandchild, title: "Grandchild", in: first)
     let record = Shown()
     let target = try #require(id.map { session.session($0) } ?? session.model)
-    let fixture = AgentCommandsTests.makeFixture(session: target) {
+    let fixture = AgentCommandsTests.makeFixture(session: target, items: items) {
       $0.navigation = AgentSessionNavigation(
         show: { record.ids.append($0) }, presentJump: { record.jumpPresentations += 1 })
     }

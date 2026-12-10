@@ -74,6 +74,7 @@ private struct LocationChip: View {
     PathChip(location.path, line: location.line)
       .accessibilityIdentifier(location.identifier)
       .modifier(InspectorSelectable(file: file, corners: .step(.medium), action: select))
+      .attachmentDragSource(file)
       .agentAttachmentScope(file, focusLook: .contentSurface, select: select)
   }
 }

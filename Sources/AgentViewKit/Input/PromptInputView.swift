@@ -380,7 +380,7 @@ public struct PromptInputView<Editor: View, Accessory: View>: View {
         }
         // The editor is a jump target of its own. A landed jump focuses its
         // text view, the same view that the focus probe above focuses for
-        // the Focus Composer command. A host scope around the composer is
+        // the Move Focus to Composer command. A host scope around the composer is
         // the jump target of the editor in its place.
         .agentControlScope(EditorKitPromptEditor.identifier, corners: Self.editorCorners, yieldsToHostScope: true)
         // An EditorKit editor is bare (EditorKit `style.md`, rule 10): its

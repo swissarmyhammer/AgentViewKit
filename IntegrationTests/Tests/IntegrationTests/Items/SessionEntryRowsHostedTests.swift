@@ -39,9 +39,6 @@
     /// The text that the raw JSON of the unknown update holds.
     static let unknownNote = "kept by the client"
 
-    /// The JSON-RPC code of the error that the scripted agent sends.
-    static let scriptedErrorCode = -32603
-
     /// The member name in the data of the appended error.
     static let errorDataField = "missingField"
 
@@ -479,7 +476,9 @@
 
     // MARK: - Error
 
-    @Test func aFailedPromptShowsAnErrorRowWithTheJSONRPCCode() async throws {
+    /// A production change that fails this test: the error row shows a fixed
+    /// title, or the code before the message of the agent (card ^twkd2yt).
+    @Test func aFailedPromptShowsAnErrorRowWithTheMessageFirst() async throws {
       let session = try await ScriptedSession.open { $0.failingMethods = ["session/prompt"] }
       defer { session.close() }
       let harness = Self.mountThread(session)
@@ -493,12 +492,12 @@
       }
       await harness.renderAfter { TranscriptChecks.hasErrorEntry(model) }
 
-      #expect(
-        harness.element(identifier: identifier)?.label
-          == "The agent sent an error, Error \(Self.scriptedErrorCode): failed")
+      #expect(harness.element(identifier: identifier)?.label == "failed")
     }
 
-    @Test func anAppendedErrorShowsItsData() async throws {
+    /// A production change that fails this test: the code and the data of an
+    /// error show before the person opens the details (card ^twkd2yt).
+    @Test func anAppendedErrorHidesItsDataUntilThePersonOpensTheDetails() async throws {
       let session = try await ScriptedSession.open()
       defer { session.close() }
       let harness = Self.mountThread(session)
@@ -509,7 +508,27 @@
         data: .object([Self.errorDataField: .string("cwd")]))
       harness.render()
 
+      #expect(!Self.showsErrorData(in: harness))
+    }
+
+    /// A production change that fails this test: a press on the disclosure of
+    /// an error row does not run Show Details, so the code and the data stay
+    /// hidden.
+    @Test func aPressOnTheDisclosureShowsTheCodeAndTheData() async throws {
+      let session = try await ScriptedSession.open()
+      defer { session.close() }
+      let harness = Self.mountThread(session)
+      defer { harness.close() }
+      session.model.appendError(
+        code: .invalidParams, message: "Invalid params",
+        data: .object([Self.errorDataField: .string("cwd")]))
+      harness.render()
+
+      try harness.perform(.press, on: ErrorView.disclosureIdentifier)
+      harness.render()
+
       #expect(Self.showsErrorData(in: harness))
+      #expect(harness.element(identifier: ErrorView.codeIdentifier)?.label?.contains("-32602") == true)
     }
 
     /// The client gives the text of a connection that closes before the

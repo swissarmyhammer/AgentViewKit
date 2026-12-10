@@ -1,15 +1,37 @@
+import AppKit
+import EditorTestSupport
 import Foundation
 import Testing
 
 @testable import AgentViewKit
 
 /// Tests for the panels of the system service of an attachment scope over
-/// several files (``AttachmentPresenter``, card ^zsr2pbf).
+/// several files (``AttachmentPresenter``, card ^zsr2pbf), and for the
+/// failure that it shows to the person (card ^twkd2yt).
 ///
 /// Save writes the state that the scope gives to its file exporter, so a
-/// test reads that state and opens no panel. Open, Reveal in Finder and Share call the system, and no test
-/// runs them.
+/// test reads that state and opens no panel. Open goes to the opener of the
+/// presenter, which a test replaces, so no test opens a file with the
+/// workspace. Reveal in Finder calls the system, and no test runs it. A
+/// Share with no view in a window opens no picker.
 @Suite @MainActor struct AttachmentPresenterTests {
+  /// A Quick Look panel that records the files it shows, and opens no
+  /// window.
+  final class RecordingQuickLookPanel: QuickLookPanel {
+    /// The URLs that the panel shows, or `nil` while it is closed.
+    private(set) var shownURLs: [URL]?
+
+    var isShown: Bool { shownURLs != nil }
+
+    func show(_ urls: [URL]) {
+      shownURLs = urls
+    }
+
+    func close() {
+      shownURLs = nil
+    }
+  }
+
   /// The attachment of the kit. FoundationModelsACP has a type of the same
   /// name.
   typealias Attachment = AgentViewKit.Attachment
@@ -19,27 +41,126 @@ import Testing
     Attachment(url: URL(filePath: "/tmp/avk-presenter/\($0)"))
   }
 
-  @Test func theSaveOfSeveralFilesExportsTheFirstFile() {
+  /// Makes a presenter whose opener opens no file.
+  ///
+  /// - Returns: The presenter.
+  static func presenterThatOpensNothing() -> AttachmentPresenter {
     let presenter = AttachmentPresenter()
-
-    _ = presenter.run(.saveAttachment, on: Self.files)
-
-    #expect(presenter.exportedAttachment == Self.files[0])
+    presenter.opener = { _ in false }
+    return presenter
   }
 
-  /// The file exporter saves one file. When its panel closes, the next file
-  /// of the save shows in a panel of its own.
-  @Test func eachClosedExportGivesTheNextFileOfTheSave() {
+  // MARK: - Save
+
+  /// A production change that fails this test: a save of several files
+  /// shows one save panel for each file, in place of one folder panel.
+  @Test func theSaveOfSeveralFilesExportsAllFilesInOnePanel() {
+    let presenter = AttachmentPresenter()
+
+    _ = presenter.run(.saveAttachment, on: Self.files)
+
+    #expect(presenter.exportedAttachments == Self.files)
+  }
+
+  /// A production change that fails this test: the close of the panel keeps
+  /// the files of the save, so the panel shows again.
+  @Test func theCloseOfThePanelEndsTheSave() {
     let presenter = AttachmentPresenter()
     _ = presenter.run(.saveAttachment, on: Self.files)
-    var exported: [Attachment] = []
 
-    while let file = presenter.exportedAttachment {
-      exported.append(file)
-      presenter.exportDidClose()
-      presenter.exportNextFile()
+    presenter.exportDidClose()
+
+    #expect(presenter.exportedAttachments.isEmpty)
+  }
+
+  // MARK: - Copy
+
+  /// A production change that fails this test: Copy of an attachment writes
+  /// a text, so a paste in the Finder gives no file.
+  @Test func copyWritesTheFileURLsToThePasteboard() async {
+    await NSPasteboard.withIsolatedAsync { pasteboard in
+      let presenter = AttachmentPresenter()
+      presenter.pasteboard = pasteboard
+
+      _ = presenter.run(.copyAttachment, on: Self.files)
+
+      #expect(pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] == Self.files.map(\.url))
     }
+  }
 
-    #expect(exported == Self.files)
+  // MARK: - Quick Look
+
+  /// A production change that fails this test: Quick Look does not show the
+  /// files of the command in the Quick Look panel.
+  @Test func quickLookShowsTheFilesInThePanel() {
+    let presenter = AttachmentPresenter()
+    let panel = RecordingQuickLookPanel()
+    presenter.quickLookPanel = panel
+
+    _ = presenter.run(.quickLookAttachment, on: Self.files)
+
+    #expect(panel.shownURLs == Self.files.map(\.url))
+  }
+
+  /// A production change that fails this test: a second Quick Look does not
+  /// close the panel, as the second Command-Y does in the Finder.
+  @Test func aSecondQuickLookClosesThePanel() {
+    let presenter = AttachmentPresenter()
+    let panel = RecordingQuickLookPanel()
+    presenter.quickLookPanel = panel
+    _ = presenter.run(.quickLookAttachment, on: Self.files)
+
+    _ = presenter.run(.quickLookAttachment, on: Self.files)
+
+    #expect(panel.shownURLs == nil)
+  }
+
+  // MARK: - Failures
+
+  /// A production change that fails this test: a failed Open only goes to
+  /// the log, and the person sees nothing.
+  @Test func aFailedOpenShowsAFailure() {
+    let presenter = Self.presenterThatOpensNothing()
+
+    _ = presenter.run(.openAttachment, on: [Self.files[0]])
+
+    #expect(presenter.failure == .open(Self.files[0]))
+  }
+
+  /// A production change that fails this test: a Share whose picker cannot
+  /// show only goes to the log, and the person sees nothing.
+  @Test func aShareWithNoViewShowsAFailure() {
+    let presenter = AttachmentPresenter()
+
+    _ = presenter.run(.shareAttachment, on: Self.files)
+
+    #expect(presenter.failure == .share(Self.files))
+  }
+
+  /// A production change that fails this test: the failure stays after the
+  /// person dismisses its alert, so the alert shows again.
+  @Test func theDismissOfTheAlertRemovesTheFailure() {
+    let presenter = Self.presenterThatOpensNothing()
+    _ = presenter.run(.openAttachment, on: [Self.files[0]])
+
+    presenter.dismissFailure()
+
+    #expect(presenter.failure == nil)
+  }
+
+  /// A production change that fails this test: the alert of a failed Open
+  /// does not name the file, so the person cannot tell which file failed.
+  @Test func theAlertOfAFailedOpenNamesTheFile() {
+    let failure = AttachmentFailure.open(Self.files[0])
+
+    #expect(failure.title == "The file “first.txt” could not be opened.")
+  }
+
+  /// A production change that fails this test: the alert of a failed Share
+  /// of several files names one file only.
+  @Test func theAlertOfAFailedShareOfSeveralFilesCountsTheFiles() {
+    let failure = AttachmentFailure.share(Self.files)
+
+    #expect(failure.title == "The 3 files could not be shared.")
   }
 }

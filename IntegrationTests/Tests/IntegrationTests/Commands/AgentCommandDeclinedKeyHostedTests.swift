@@ -38,11 +38,11 @@ struct CommandTargetCaptureView: NSViewRepresentable {
 /// The decision for ``AgentCommand``: a declined key falls through. The
 /// command declines when it has no target, or when the verb is not available
 /// at the run; EditorKit checks that same availability just before the run,
-/// so a key meets neither. The one decline a key meets is Focus Composer when
+/// so a key meets neither. The one decline a key meets is Move Focus to Composer when
 /// the composer cannot take the focus: the command did nothing, so the key
 /// goes on to the next binding, as a key that no command binds does.
 ///
-/// The test binds a chord that no agent verb uses to Focus Composer at the
+/// The test binds a chord that no agent verb uses to Move Focus to Composer at the
 /// thread scope, and the same chord to a recording command of the host at the
 /// scope around the thread. It drives the chord through
 /// `CommandRegistry.performKey(_:mode:at:payload:)`, the key path of the

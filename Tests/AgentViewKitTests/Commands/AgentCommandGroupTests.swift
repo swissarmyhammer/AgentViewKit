@@ -19,9 +19,9 @@ import Testing
     .control: [.cancel, .approvePending, .rejectPending],
     .navigate: [
       .jumpToNext, .jumpToPrevious, .nextRequest, .previousRequest, .scrollToTop, .scrollToBottom, .toggleExpandAll,
-      .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession,
+      .toggleErrorDetails, .goToParent, .openChild, .nextSibling, .previousSibling, .jumpToSession,
     ],
-    .clipboard: [.copyMessage, .copyThread, .copyCodeBlock],
+    .clipboard: [.copyMessage, .copyThread, .copyCodeBlock, .copyToolCall, .copyRequest, .copySessionTitle],
     .export: [.exportMarkdown],
     .fork: [.forkFromHere],
     .find: [.findNextHit, .findPreviousHit, .clearSearchHits],
@@ -127,7 +127,7 @@ import Testing
       fixture.target, at: fixture.path, into: &registry, groupsOff: [.clipboard, .control])
 
     #expect(
-      registry.contextMenuMirror(at: messagePath).map(\.id) == [AgentCommandVerb.jumpToNext, .jumpToPrevious].map(\.id))
+      registry.contextMenuMirror(at: messagePath).map(\.id) == [AgentCommandVerb.jumpToPrevious, .jumpToNext].map(\.id))
     #expect(registry.contextMenuMirror(at: requestPath).isEmpty)
   }
 

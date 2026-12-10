@@ -13,7 +13,7 @@ import Testing
 /// window (decisions of the user, 2026-12-07, and of the coordinator,
 /// 2026-12-08): while the composer has the focus, the key router gives
 /// Option-Shift-Command-Right Arrow to the text view of the composer first
-/// (`CommandDefinition.keysYieldToTextInput`), and Expand or Collapse All
+/// (`CommandDefinition.keysYieldToTextInput`), and Expand All
 /// stays available, so a menu click and the palette run it.
 ///
 /// Each test mounts a thread with a composer, sends one message, and moves
@@ -57,7 +57,7 @@ import Testing
   }
 
   /// A production change that fails this test: with the composer in edit,
-  /// Expand or Collapse All is not available, so its menu item is off and a
+  /// Expand All is not available, so its menu item is off and a
   /// menu click does not run it.
   @Test func expandOrCollapseAllWithTheComposerInEditRunsFromTheMenu() async throws {
     let session = try await ScriptedSession.open()
@@ -75,7 +75,7 @@ import Testing
   }
 
   /// A production change that fails this test: Option-Shift-Command-Right
-  /// Arrow does not resolve to Expand or Collapse All when no text input has
+  /// Arrow does not resolve to Expand All when no text input has
   /// the focus.
   @Test func theExpandAllKeyWithNoTextInputResolvesToToggleExpandAll() async throws {
     let session = try await ScriptedSession.open()

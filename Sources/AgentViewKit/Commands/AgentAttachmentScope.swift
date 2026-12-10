@@ -147,13 +147,18 @@ extension EnvironmentValues {
 
 // MARK: - Presentation
 
-/// Applies the file exporter of an ``AttachmentPresenter``, through the
-/// shared ``FileExportPresentation``.
+/// Applies the file exporter and the failure alert of an
+/// ``AttachmentPresenter``.
 ///
-/// The Save command writes the attachment to save. The panel clears its
-/// value when it closes. A save of several files shows a save panel for each
-/// file in turn: the update after a panel closes gives the exporter the next
-/// file, so the exporter sees its panel close before it shows the next one.
+/// The Save command writes the files to save. A save of one file shows the
+/// save panel through the shared ``FileExportPresentation``. A save of
+/// several files shows one folder panel, and the exporter writes each file
+/// in the chosen folder with its own name (card ^twkd2yt). The panel clears
+/// the files when it closes.
+///
+/// An Open or a Share that could not start shows an alert at the view of the
+/// scope, with the name of the file and what the person can do (card
+/// ^twkd2yt).
 private struct AttachmentPresentation: ViewModifier {
   /// The presenter of the scope.
   @Bindable var presenter: AttachmentPresenter
@@ -162,17 +167,40 @@ private struct AttachmentPresentation: ViewModifier {
   private let logger = Logger(subsystem: "AgentViewKit", category: "AttachmentPresentation")
 
   func body(content: Content) -> some View {
-    // The body reads the attachment itself, so that a new value evaluates
-    // the body again. A read in a binding closure is not tracked.
-    let exported = presenter.exportedAttachment
+    // The body reads the files itself, so that a new value evaluates the
+    // body again. A read in a binding closure is not tracked.
+    let exported = presenter.exportedAttachments
+    let single = exported.count == 1 ? exported.first : nil
+    let failure = presenter.failure
     content
       .modifier(
         FileExportPresentation(
-          document: exported.map { AttachmentDocument(url: $0.url) },
-          contentType: exported?.type ?? .data, defaultFilename: exported?.name,
+          document: single.map { AttachmentDocument(url: $0.url) },
+          contentType: single?.type ?? .data, defaultFilename: single?.name,
           close: presenter.exportDidClose, logger: logger)
       )
-      .onChange(of: exported) { presenter.exportNextFile() }
+      // One view holds one file exporter, so the folder panel stands on a
+      // view of its own behind the content.
+      .background {
+        Color.clear.fileExporter(
+          isPresented: Binding(get: { exported.count > 1 }, set: { if !$0 { presenter.exportDidClose() } }),
+          documents: exported.count > 1 ? exported.map { AttachmentDocument(url: $0.url) } : [],
+          contentType: .data,
+          onCompletion: { result in
+            if case .failure(let error) = result {
+              logger.error("The save of \(exported.count) files failed: \(error)")
+            }
+          }
+        )
+      }
+      .alert(
+        failure?.title ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { presenter.dismissFailure() } }),
+        presenting: failure
+      ) { _ in
+        Button(String(localized: "OK", bundle: .module)) { presenter.dismissFailure() }
+      } message: { failure in
+        Text(failure.message)
+      }
   }
 }
 

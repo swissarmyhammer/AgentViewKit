@@ -30,6 +30,12 @@ nonisolated struct AgentCommandPresentation: Sendable {
   /// The CUA key of the verb, or `nil` for no key.
   var key: KeyChord?
 
+  /// The standard role that the key of the verb runs, or `nil` for a key
+  /// that runs the verb itself. A scope that binds the role registers the
+  /// definition with `CommandRegistry.registerWithKeys(_:at:)`, so the key
+  /// runs the role walk, such as Command-Y for Quick Look.
+  var role: StandardRole?
+
   /// Tells if each key of the verb keeps its text meaning while an editable
   /// text view has the focus (`CommandDefinition.keysYieldToTextInput`). The
   /// verb stays available, so a menu click and the palette run it.
@@ -47,12 +53,14 @@ extension CommandDefinition {
   /// - Parameters:
   ///   - presentation: The presentation of the verb.
   ///   - target: The target of the scope that registers the definition.
+  ///   - title: The title that the surfaces show, or `nil` for the fixed
+  ///     title of the presentation.
   ///   - isVisible: Tells if the command shows in a surface. The default
   ///     shows the command in each surface.
   ///   - make: Makes the command from the target, or `nil` when the target
   ///     is gone, and the payload of the invocation.
   nonisolated init<Target: AnyObject & Sendable>(
-    _ presentation: AgentCommandPresentation, target: Target,
+    _ presentation: AgentCommandPresentation, target: Target, title: CommandTitle? = nil,
     isVisible: @escaping @Sendable (CommandContext) -> Bool = { _ in true },
     make: @escaping @Sendable (_ target: Target?, _ payload: CommandPayload?) -> any Command
   ) {
@@ -60,9 +68,10 @@ extension CommandDefinition {
     keys[.cua] = presentation.key
     self.init(
       id: presentation.id,
-      title: .static(presentation.title),
+      title: title ?? .static(presentation.title),
       buttonTitle: presentation.buttonTitle.map(CommandTitle.static),
       icon: presentation.icon,
+      role: presentation.role,
       menu: presentation.menu,
       contextMenu: presentation.contextMenu,
       keys: keys,

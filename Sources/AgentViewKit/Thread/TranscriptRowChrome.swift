@@ -62,7 +62,7 @@ nonisolated private struct TranscriptRowRule {
     case .toolCall(let call): toolCall(call)
     case .terminal(let terminal): self.terminal(terminal)
     case .plan(let rows): plan(rows)
-    case .error(let detail): error(detail: detail)
+    case .collapsedError: collapsedError
     case .compaction(let compaction): self.compaction(compaction)
     case .sessionMessage(let participants, let blocks): sessionMessage(participants: participants, blocks: blocks)
     case .blank: .chrome(height: .zero, line: nil)
@@ -386,13 +386,10 @@ nonisolated private struct TranscriptRowRule {
     return card([rowHeader] + [error].compactMap(\.self) + responses(compaction.blocks, isTail: true))
   }
 
-  /// The rule of an error notice (`ErrorView`): a row card with the header
-  /// line and the detail label.
-  ///
-  /// - Parameter detail: The detail text.
-  /// - Returns: The notice.
-  func error(detail: String) -> TranscriptRowNode? {
-    card(rowHeader, text(detail, .label(.ui(.callout))))
+  /// The rule of an error notice whose disclosure is closed (`ErrorView`):
+  /// a row card with the header line, whose title is the message.
+  var collapsedError: TranscriptRowNode? {
+    card(rowHeader)
   }
 
   /// The rule of a message from another session (`SessionMessageView`): a

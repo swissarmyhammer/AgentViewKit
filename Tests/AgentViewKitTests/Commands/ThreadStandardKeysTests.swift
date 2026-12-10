@@ -7,7 +7,7 @@ import Testing
 @testable import AgentViewKit
 
 /// Tests for the standard Mac keys of the thread verbs Jump to Session and
-/// Expand or Collapse All (decision of the user, 2026-12-07). Expand or
+/// Expand All (decision of the user, 2026-12-07). Expand or
 /// Collapse All takes the Expand All key of Notes,
 /// `StandardChords.expandAll`.
 ///
@@ -95,9 +95,9 @@ import Testing
     #expect(availability.isAvailable)
   }
 
-  // MARK: - Expand or Collapse All
+  // MARK: - Expand All
 
-  /// A production change that fails this test: Expand or Collapse All has no
+  /// A production change that fails this test: Expand All has no
   /// key, or has two keys. The verb flips one state, so a second key, such
   /// as Collapse All (Option-Shift-Command-Left Arrow), would also expand.
   @Test func toggleExpandAllIsTheExpandAllKeyAlone() {
@@ -105,7 +105,7 @@ import Testing
   }
 
   /// A production change that fails this test: Option-Shift-Command-Right
-  /// Arrow does not resolve to Expand or Collapse All in the thread scope.
+  /// Arrow does not resolve to Expand All in the thread scope.
   @Test func theExpandAllKeyResolvesToToggleExpandAll() {
     let fixture = Self.expandFixture()
 
@@ -134,7 +134,7 @@ import Testing
 
   /// A production change that fails this test: a verb that has no text
   /// meaning rule gives its key to the text view, so the key does nothing in
-  /// a field. Find Next Hit keeps its own rule (D133).
+  /// a field. Find Next keeps its own rule (D133).
   @Test func onlyTheTextInputVerbsYieldTheirKeys() {
     #expect(AgentKeymap.textInputVerbs == [.jumpToSession, .toggleExpandAll])
     for verb in AgentCommandVerb.allCases {

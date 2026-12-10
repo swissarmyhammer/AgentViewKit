@@ -77,7 +77,7 @@ import Testing
 
     let enabled = fixture.registry.contextMenuMirror(at: fixture.path).filter(\.isEnabled).map(\.id)
 
-    #expect(enabled == [AgentAttachmentVerb.openAttachment, .shareAttachment].map(\.id))
+    #expect(enabled == [AgentAttachmentVerb.openAttachment, .shareAttachment, .copyAttachment].map(\.id))
   }
 
   @Test func aCommandThatOneSelectedFileCannotRunRunsOnNoFile() throws {
