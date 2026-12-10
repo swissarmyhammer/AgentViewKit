@@ -78,35 +78,65 @@ extension CommandID {
   static let declineElicitation = CommandID(AgentCommandVerb.idPrefix + "declineElicitation")
 }
 
-/// The places of the elicitation commands in the menus.
+/// The places of the elicitation commands in the menus. A lower order comes
+/// first.
 private enum ElicitationCommandPlacement {
-  /// The menu group of the request verbs in the Session menu.
-  static let menuGroup = "agentRequest"
+  /// The menu group of the request verbs in the Session menu: the group of
+  /// the commands of a permission card (``PermissionSlot/menuGroup``), so the
+  /// commands of each request card stay together.
+  static let menuGroup = PermissionSlot.menuGroup
 
-  /// The context menu group of the actions on the item.
-  static let contextMenuGroup = 0
+  /// The context menu group of the actions on the item: the group of the
+  /// commands of a permission card (``PermissionSlot/contextMenuGroup``) and
+  /// of Copy Request.
+  static let contextMenuGroup = PermissionSlot.contextMenuGroup
 
-  /// Send Answer in the Session menu: after Approve Request and Reject
-  /// Request.
-  static let submitMenu = MenuPlacement(path: .session, group: menuGroup, order: 2)
+  /// The order of Send Answer in the Session menu: 2. Each command of a
+  /// permission card (``PermissionSlot``) has an order below 2, so Send
+  /// Answer comes after them.
+  static let submitMenuOrder: Double = 2
 
-  /// Decline Request in the Session menu: after Send Answer.
-  static let declineMenu = MenuPlacement(path: .session, group: menuGroup, order: 3)
+  /// The order of Decline Request in the Session menu: 3, after Send Answer
+  /// (2) and before Cancel Request (4).
+  static let declineMenuOrder: Double = 3
 
-  /// Cancel Request in the Session menu: after Decline Request.
-  static let cancelMenu = MenuPlacement(path: .session, group: menuGroup, order: 4)
+  /// The order of Cancel Request in the Session menu: 4, after Decline
+  /// Request (3). It is the last row of the group.
+  static let cancelMenuOrder: Double = 4
 
-  /// Send Answer in the context menu of the card: the first row.
-  static let submitContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 0)
+  /// The order of Send Answer in the context menu of the card: 0, the first
+  /// row of the group.
+  static let submitContextMenuOrder: Double = 0
 
-  /// Decline Request in the context menu of the card: after Send Answer.
-  static let declineContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 1)
+  /// The order of Decline Request in the context menu of the card: 1, after
+  /// Send Answer (0) and before Cancel Request (1.5).
+  static let declineContextMenuOrder: Double = 1
 
-  /// Cancel Request in the context menu of the card: after Decline Request,
-  /// and before Copy Request, which has the order 2 in the same group. Thus
+  /// The order of Cancel Request in the context menu of the card: 1.5, after
+  /// Decline Request (1) and before Copy Request (2 in the same group). Thus
   /// the three answers of the card stay together, as the answers of a
   /// permission card do.
-  static let cancelContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: 1.5)
+  static let cancelContextMenuOrder: Double = 1.5
+
+  /// Send Answer in the Session menu: after the commands of a permission
+  /// card.
+  static let submitMenu = MenuPlacement(path: .session, group: menuGroup, order: submitMenuOrder)
+
+  /// Decline Request in the Session menu: after Send Answer.
+  static let declineMenu = MenuPlacement(path: .session, group: menuGroup, order: declineMenuOrder)
+
+  /// Cancel Request in the Session menu: after Decline Request.
+  static let cancelMenu = MenuPlacement(path: .session, group: menuGroup, order: cancelMenuOrder)
+
+  /// Send Answer in the context menu of the card: the first row.
+  static let submitContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: submitContextMenuOrder)
+
+  /// Decline Request in the context menu of the card: after Send Answer.
+  static let declineContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: declineContextMenuOrder)
+
+  /// Cancel Request in the context menu of the card: after Decline Request
+  /// and before Copy Request.
+  static let cancelContextMenu = ContextMenuPlacement(group: contextMenuGroup, order: cancelContextMenuOrder)
 }
 
 extension CommandDefinition {
