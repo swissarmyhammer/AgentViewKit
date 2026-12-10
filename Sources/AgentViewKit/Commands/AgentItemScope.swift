@@ -205,7 +205,13 @@ extension AgentCommandTarget {
 }
 
 extension EnvironmentValues {
-  /// The command system of the nearest ``AgentCommandScope``, or `nil`.
+  /// The command system of the nearest agent command scope, or `nil` out of
+  /// one.
+  ///
+  /// The nearest agent command scope is the scope of a session
+  /// (``AgentCommandScope``) or the scope of a connection
+  /// (``AgentConnectionScope``). In the scope of a connection, the target
+  /// (`\.agentCommandTarget`) is `nil`, because the scope has no session.
   ///
   /// This is the ambient system, or the private system of the scope when no
   /// ancestor installs one. ``AgentItemScope`` builds its context menu from

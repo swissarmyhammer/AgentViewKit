@@ -262,7 +262,10 @@ scope of the connection (`.agentCommandScope(connection: "<id>")`). This
 scope adds the segment `agentConnection:<id>` and registers no command, so
 no verb of a session shows in the menus. In an agent command scope of a
 session, it does nothing. Use one id for each connection in a window, and
-while a session shows, use the scope of the session in place of it.
+while a session shows, use the scope of the session in place of it, as the
+sample below does. Do not put the scope of a session (or an
+`AgentThreadView`, which applies one) in the scope of a connection: the path
+of a session scope must start at the root (`agentThread:<sessionId>`).
 
 The keys of an `AgentRowList` and of the session list (the arrows, Home
 and End, Return, ⌘O and ⌘↓, and Move to Trash with ⌘⌫ and Delete) need
@@ -301,16 +304,27 @@ struct HostApp: App {
 
   var body: some Scene {
     WindowGroup {
-      VStack(spacing: 0) {
-        // The questions of a connection request, such as a sign-in form. The
-        // deck takes no space while no question waits and no notice of a
-        // withdrawn question shows.
-        RequestDeck(connection: connection)
-        // The window shows an open session of the connection model.
+      Group {
+        // The window shows an open session of the connection model. The
+        // content is in one agent command scope: the scope of the session
+        // while a session shows, else the scope of the connection. Do not
+        // put the scope of a session in the scope of the connection: the
+        // path of a session scope starts at the root. The deck of the
+        // connection shows the questions of a connection request, such as a
+        // sign-in form. It takes no space while no question waits and no
+        // notice of a withdrawn question shows.
         if let session = connection.openSessions.first {
-          HostThread(connection: connection, session: session)
+          VStack(spacing: 0) {
+            RequestDeck(connection: connection)
+            HostThread(connection: connection, session: session)
+          }
+          .agentCommandScope(session: session)
         } else {
-          ContentUnavailableView("No session", systemImage: "bubble.left.and.bubble.right")
+          VStack(spacing: 0) {
+            RequestDeck(connection: connection)
+            ContentUnavailableView("No session", systemImage: "bubble.left.and.bubble.right")
+          }
+          .agentCommandScope(connection: "agent")
         }
       }
       // Each status line and status bar in the window watches its folder

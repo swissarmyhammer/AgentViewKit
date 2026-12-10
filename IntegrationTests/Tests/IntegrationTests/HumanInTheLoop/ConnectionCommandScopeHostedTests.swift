@@ -157,6 +157,30 @@ import Testing
           json: #"{"action": "accept", "content": {"name": "\#(RequestCardKeysHostedTests.name)"}}"#)))
   }
 
+  /// A production change that fails this test: the connection scope
+  /// registers the verbs of a session (``AgentCommandVerb``), so a verb such
+  /// as Stop (`agent.cancel`) or Send Message (`agent.send`) resolves at the
+  /// sign-in card and shows in the menus.
+  @Test func aSignInCardInTheConnectionScopeResolvesNoVerbOfASession() async throws {
+    let session = try await ScriptedSession.openWithLoginElicitation(
+      id: Self.requestID, requestedSchema: Self.signInSchema)
+    defer { session.close() }
+    let system = CommandSystem()
+    let harness = Self.mount(session.connection, system: system)
+    defer { harness.close() }
+    let login = try await Self.focusSignInCard(of: session, system: system, in: harness)
+    let pending = try #require(session.connection.pendingElicitations.first)
+    let sessionVerbs = Set(AgentCommandVerb.allCases.map(\.id))
+
+    let eligible = system.registry.eligible(path: Self.cardPath(of: pending)).map(\.id)
+
+    #expect(eligible.filter(sessionVerbs.contains).isEmpty)
+    // Cancels the elicitation, so that the login ends before the session
+    // closes.
+    try harness.sendKey(.escape)
+    _ = try await Self.resultAfterLogin(of: session, login: login)
+  }
+
   /// A production change that fails this test: a connection scope in the
   /// agent command scope of a session adds its own segment, so the cards of
   /// the session deck get another path, and the keys of the session scope,

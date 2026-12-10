@@ -1156,13 +1156,24 @@ final class AgentCommandTarget {
 }
 
 extension EnvironmentValues {
-  /// The target of the nearest ``AgentCommandScope``, or `nil`.
+  /// The target of the nearest ``AgentCommandScope``, or `nil` out of the
+  /// scope of a session.
+  ///
+  /// The scope of a connection (``AgentConnectionScope``) writes no target,
+  /// so the value is `nil` in it.
   @Entry var agentCommandTarget: AgentCommandTarget? = nil
 
-  /// The focus segment of the nearest ``AgentCommandScope``, or `nil`.
+  /// The focus segment of the nearest agent command scope, or `nil` out of
+  /// one.
   ///
-  /// The scope writes this value in its body, before its mount gives the
-  /// model to the target, so that a scope below can see at once that it is
-  /// in a scope for the same model.
+  /// The nearest agent command scope is the scope of a session
+  /// (``AgentCommandScope``, segment `agentThread:<sessionId>`) or the scope
+  /// of a connection (``AgentConnectionScope``, segment
+  /// `agentConnection:<id>`). In the scope of a connection, the target
+  /// (`\.agentCommandTarget`) is `nil`, because the scope has no session.
+  ///
+  /// The scope of a session writes this value in its body, before its mount
+  /// gives the model to the target, so that a scope below can see at once
+  /// that it is in a scope for the same model.
   @Entry var agentCommandScopeSegment: FocusSegment? = nil
 }

@@ -75,7 +75,23 @@ extension View {
   /// Use one connection scope for each id in a window. Do not put two
   /// connection scopes with the same id side by side: their cards then have
   /// the same paths. While a session shows, use the session scope in place
-  /// of the connection scope.
+  /// of the connection scope:
+  ///
+  /// ```swift
+  /// if let session {
+  ///   content.agentCommandScope(session: session)
+  /// } else {
+  ///   content.agentCommandScope(connection: "<id>")
+  /// }
+  /// ```
+  ///
+  /// Do not put a session scope in a connection scope. The path of a session
+  /// scope must start at the root (`agentThread:<sessionId>`), as
+  /// `AgentCommandTarget.requestPath(in:request:)` tells. In a connection
+  /// scope, the path of a session scope starts at
+  /// `agentConnection:<id>/agentThread:<sessionId>`, so the cards of the
+  /// session deck get other paths. An ``AgentThreadView`` applies a session
+  /// scope itself, so do not put a thread view in a connection scope too.
   ///
   /// - Parameter id: A stable id of the connection, unique in the window,
   ///   such as the name of the agent.
