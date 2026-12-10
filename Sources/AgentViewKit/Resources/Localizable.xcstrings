@@ -535,6 +535,16 @@
         }
       }
     },
+    "Close Jump List" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Jump List"
+          }
+        }
+      }
+    },
     "Closed" : {
       "localizations" : {
         "en" : {
@@ -1319,6 +1329,16 @@
         }
       }
     },
+    "Go to Session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Session"
+          }
+        }
+      }
+    },
     "Hide Details" : {
       "localizations" : {
         "en" : {
@@ -1748,6 +1768,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Messages"
+          }
+        }
+      }
+    },
+    "No session is selected." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session is selected."
           }
         }
       }
@@ -3291,6 +3321,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The %lld files could not be shared."
+          }
+        }
+      }
+    },
+    "The jump list cannot close." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The jump list cannot close."
+          }
+        }
+      }
+    },
+    "The jump list is not shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The jump list is not shown."
           }
         }
       }

@@ -511,11 +511,17 @@ public struct AgentThreadView<Composer: View>: View {
       navigation: AgentSessionNavigation(show: show, presentJump: { isJumpPresented = true }),
       connection: connection, search: search, isUnavailable: unavailableMessage != nil
     )
+    // The sheet is another window, so its content has a key router of its
+    // own. The list is the scope of the sheet: Return runs Go to Session and
+    // Esc runs Close Jump List (``SessionJumpListCommands``).
     .sheet(isPresented: $isJumpPresented) {
-      SessionJumpList(agent: agentName, entries: session.jumpEntries) { id in
+      SessionJumpList(
+        agent: agentName, entries: session.jumpEntries, close: { isJumpPresented = false }
+      ) { id in
         isJumpPresented = false
         show(id)
       }
+      .commandKeyRouting()
     }
     .onDisappear(perform: closeWhenSupported)
   }

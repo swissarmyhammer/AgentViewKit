@@ -46,9 +46,11 @@ private struct SystemProbe: View {
   /// (a bounded wait), waits for the beacons of its rows, and gives the focus
   /// to the second row.
   ///
+  /// - Parameter trigger: What opens a row with the mouse. The default is a
+  ///   double click.
   /// - Throws: An issue when no row gives the system, or when a beacon is not
   ///   live in time.
-  init() async throws {
+  init(trigger: AgentRowOpenTrigger = .doubleClick) async throws {
     let opened = ReportRecorder<String>()
     let systems = ReportRecorder<CommandSystem?>()
     let open = opened.report
@@ -56,7 +58,7 @@ private struct SystemProbe: View {
     self.opened = opened
     harness = HostedViewHarness(
       AnyView(
-        AgentRowList(Self.ids, id: \.self, scope: Self.scope) { id in
+        AgentRowList(Self.ids, id: \.self, scope: Self.scope, openOn: trigger) { id in
           open(id)
         } row: { id in
           SystemProbe(id: id, report: { report($0) })
@@ -102,6 +104,22 @@ private struct SystemProbe: View {
     try #require(bed.focusedRow() == NoHostBed.rowPath(1))
 
     try bed.harness.sendKey(.return)
+
+    #expect(bed.opened.values.isEmpty)
+  }
+
+  /// A production change that fails this test: a row of a list that opens
+  /// on a click is a focusable view with the activate interaction of
+  /// SwiftUI (`.focusable(interactions: .activate)`), so Space opens the
+  /// row outside the keymap, with no key router in the window (card
+  /// ^rzf0y6k).
+  @Test(arguments: [AgentRowOpenTrigger.click, .doubleClick])
+  func spaceOpensNoRowWithNoHostSystemAndNoRouter(_ trigger: AgentRowOpenTrigger) async throws {
+    let bed = try await NoHostBed(trigger: trigger)
+    defer { bed.harness.close() }
+    try #require(bed.focusedRow() == NoHostBed.rowPath(1))
+
+    try bed.harness.sendKey(.space)
 
     #expect(bed.opened.values.isEmpty)
   }

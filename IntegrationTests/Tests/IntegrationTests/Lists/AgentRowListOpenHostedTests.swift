@@ -157,6 +157,20 @@ import Testing
     #expect(bed.opened.values == [OpenBed.ids[1]])
   }
 
+  /// A production change that fails this test: Space does not open the
+  /// selected row through the key router (card ^rzf0y6k).
+  @Test(arguments: [AgentRowOpenTrigger.click, .doubleClick])
+  func spaceOpensTheSelectedRow(_ trigger: AgentRowOpenTrigger) async throws {
+    let bed = try await OpenBed(trigger: trigger)
+    defer { bed.harness.close() }
+    try #require(bed.system.geometry.requestFocus(at: OpenBed.rowPath(1)))
+    bed.harness.render()
+
+    try bed.harness.sendKey(.space)
+
+    #expect(bed.opened.values == [OpenBed.ids[1]])
+  }
+
   /// A production change that fails this test: Command-O or Command-Down
   /// Arrow does not open the selected row through the key router.
   @Test(arguments: [KeyEquivalent("o"), .downArrow])
