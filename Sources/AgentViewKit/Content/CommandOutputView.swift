@@ -70,7 +70,7 @@ public struct CommandOutputView: View {
   static let successExitCode = 0
 
   /// The title and the help text of the Copy button.
-  private static var copyTitle: String { String(localized: "Copy output", bundle: .module) }
+  static var copyTitle: String { String(localized: "Copy Output", bundle: .module) }
 
   /// The result of a command, from its exit code.
   public enum ExitOutcome: Equatable, Sendable {

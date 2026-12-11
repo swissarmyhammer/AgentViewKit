@@ -187,7 +187,7 @@ import Testing
   }
 }
 
-/// The "Open session" button of an `agents` tool call in a thread view: the
+/// The Open Session button of an `agents` tool call in a thread view: the
 /// action of the host (`AgentThreadView.threadOpenSession(_:)`), or the show
 /// of the child in place when the host gave no action.
 ///
@@ -246,7 +246,7 @@ import Testing
     return harness
   }
 
-  /// The accessibility identifier of the "Open session" button of the call.
+  /// The accessibility identifier of the Open Session button of the call.
   ///
   /// - Parameter session: The scripted session.
   /// - Returns: The identifier.

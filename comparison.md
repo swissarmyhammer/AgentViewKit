@@ -83,7 +83,7 @@ The AgentViewKit paths are relative to `Sources/AgentViewKit/`.
 | Transcript minimap | ✓ `ThreadMinimapView` | ✗ | ✗ | ✗ |
 | Message grouping | ✗ | ✗ | ✓ `MessagePrimitive.GroupedParts` | ✓ `groupMessages` |
 | Message timing | ✓ `EntryTimingView`, a decorator: `.transcriptTiming()` on each row, `.entryTiming(_:)` on one view; the times come from the client `EntryTiming` (`Items/EntryTimingView.swift`) | ✗ | ✓ message timing element | ✗ |
-| Quote a selection into the composer | partial: `DiffView` "Attach to prompt" | ✗ | ✓ `SelectionToolbarPrimitive.Quote`, `ComposerPrimitive.Quote` | ✗ |
+| Quote a selection into the composer | partial: `DiffView` "Attach to Prompt" | ✗ | ✓ `SelectionToolbarPrimitive.Quote`, `ComposerPrimitive.Quote` | ✗ |
 | Popup / sidebar / modal shells | ✗ | ✗ | ✓ `AssistantModal`, `AssistantSidebar` | ✓ `CopilotPopup`, `CopilotSidebar` |
 | Long-thread windowing | ✓ `ConversationView` "load earlier", `conversationPageSize` | ✗ | ✓ `ThreadPrimitive.LoadEarlier`, virtualization guide | ? |
 

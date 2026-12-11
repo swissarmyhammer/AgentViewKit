@@ -54,8 +54,15 @@ import Testing
   @Test func aPunycodeHostHasAWarning() throws {
     let warning = URLDisplay.warning(for: try Self.url("https://xn--pple-43d.com/login"))
 
-    #expect(warning?.contains("Punycode") == true)
-    #expect(URLDisplay.warning(forHost: "login.XN--pple-43d.com")?.contains("Punycode") == true)
+    #expect(warning?.contains("encoded international characters") == true)
+    #expect(
+      URLDisplay.warning(forHost: "login.XN--pple-43d.com")?.contains("encoded international characters") == true)
+  }
+
+  @Test func theWarningOfAPunycodeHostUsesNoTechnicalName() throws {
+    let warning = try #require(URLDisplay.warning(forHost: "xn--pple-43d.com"))
+
+    #expect(!warning.localizedCaseInsensitiveContains("Punycode"))
   }
 
   @Test func aHostWithLettersOfTwoScriptsHasAWarning() {

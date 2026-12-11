@@ -405,12 +405,12 @@
         }
       }
     },
-    "Attach to prompt" : {
+    "Attach to Prompt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attach to prompt"
+            "value" : "Attach to Prompt"
           }
         }
       }
@@ -746,6 +746,16 @@
         }
       }
     },
+    "Copy Code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Code"
+          }
+        }
+      }
+    },
     "Copy Code Block" : {
       "localizations" : {
         "en" : {
@@ -762,6 +772,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Message"
+          }
+        }
+      }
+    },
+    "Copy Output" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Output"
           }
         }
       }
@@ -802,26 +822,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Tool Call"
-          }
-        }
-      }
-    },
-    "Copy code" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy code"
-          }
-        }
-      }
-    },
-    "Copy output" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy output"
           }
         }
       }
@@ -1339,6 +1339,16 @@
         }
       }
     },
+    "HTTP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP"
+          }
+        }
+      }
+    },
     "Hide Details" : {
       "localizations" : {
         "en" : {
@@ -1400,12 +1410,12 @@
         }
       }
     },
-    "Id" : {
+    "ID" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Id"
+            "value" : "ID"
           }
         }
       }
@@ -1557,6 +1567,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loading the history"
+          }
+        }
+      }
+    },
+    "Local Process" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Process"
           }
         }
       }
@@ -2104,6 +2124,16 @@
         }
       }
     },
+    "Open Session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Session"
+          }
+        }
+      }
+    },
     "Open Sessions" : {
       "localizations" : {
         "en" : {
@@ -2120,16 +2150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open in Browser"
-          }
-        }
-      }
-    },
-    "Open session" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open session"
           }
         }
       }
@@ -2326,16 +2346,6 @@
         }
       }
     },
-    "Refresh" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refresh"
-          }
-        }
-      }
-    },
     "Reject" : {
       "localizations" : {
         "en" : {
@@ -2392,6 +2402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reject with Comment…"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload"
           }
         }
       }
@@ -4527,16 +4547,6 @@
         }
       }
     },
-    "Tool call %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tool call %@"
-          }
-        }
-      }
-    },
     "Tool calls and reasoning show here." : {
       "localizations" : {
         "en" : {
@@ -4739,22 +4749,22 @@
         }
       }
     },
+    "Waiting for Your Answer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for Your Answer"
+          }
+        }
+      }
+    },
     "Waiting for you" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for you"
-          }
-        }
-      }
-    },
-    "Waiting for your answer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting for your answer"
           }
         }
       }
@@ -4837,7 +4847,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The agent answered with ACP protocol version %1$lld. The client sent protocol version %2$lld. This kit accepts only protocol version %3$@."
+            "value" : "The agent uses protocol version %1$lld. The app asked for protocol version %2$lld and supports only version %3$@."
           }
         }
       }
@@ -5006,13 +5016,13 @@
         }
       }
     },
-    "macOS could not start the watch of %@ and gave no reason. The likely cause is too many FSEvents streams on this Mac." : {
+    "macOS could not watch %@ for changes and gave no reason. The likely cause is that apps on this Mac watch too many folders." : {
       "comment" : "The reason in the tooltip of the warning sign of the status line: the path of the folder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS could not start the watch of %@ and gave no reason. The likely cause is too many FSEvents streams on this Mac."
+            "value" : "macOS could not watch %@ for changes and gave no reason. The likely cause is that apps on this Mac watch too many folders."
           }
         }
       }
@@ -5614,7 +5624,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The address %@ uses encoded international characters (Punycode). Make sure that it is the site that you expect."
+            "value" : "The address %@ uses encoded international characters, which can make it look like a different address. Make sure that it is the site that you expect."
           }
         }
       }

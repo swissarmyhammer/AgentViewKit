@@ -28,6 +28,9 @@ public struct CodeBlockView: View {
   /// The accessibility identifier of the Copy button.
   public static let copyIdentifier = "code-block-copy"
 
+  /// The title of the Copy Code button.
+  static var copyTitle: String { String(localized: "Copy Code", bundle: .module) }
+
   /// The accessibility identifier of the title of the header: the filename,
   /// the language, or ``plainTextName``.
   public static let titleIdentifier = "code-block-title"
@@ -318,7 +321,7 @@ struct CodeBlockHeader: View {
       RowTitle(title, look: .secondary)
         .accessibilityIdentifier(CodeBlockView.titleIdentifier)
     } action: {
-      RowToolButton(String(localized: "Copy code", bundle: .module), systemImage: AgentSymbol.copy, action: copy)
+      RowToolButton(CodeBlockView.copyTitle, systemImage: AgentSymbol.copy, action: copy)
         .accessibilityIdentifier(CodeBlockView.copyIdentifier)
     }
   }

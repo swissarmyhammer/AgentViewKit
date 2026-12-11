@@ -127,8 +127,8 @@ import Testing
   @Test func aWatchThatCouldNotStartTellsThatTheFolderIsNotWatchedAndWhy() throws {
     let sign = try #require(StatusLineWatchSign.sign(for: .failed(.streamNotStarted(path: Self.failedPath))))
     let reason = Self.catalogText(
-      "macOS could not start the watch of %@ and gave no reason. "
-        + "The likely cause is too many FSEvents streams on this Mac.", Self.failedPath)
+      "macOS could not watch %@ for changes and gave no reason. "
+        + "The likely cause is that apps on this Mac watch too many folders.", Self.failedPath)
 
     #expect(sign.reason == reason)
     #expect(sign.help == "\(Self.failedLead) \(reason) \(Self.failedEnd)")
@@ -145,8 +145,8 @@ import Testing
       "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder.",
       "You do not have permission to open a folder above this folder.", "The folder is on a read-only volume.",
       "The folder is not there.", "The system gave this error: %@.",
-      "macOS could not start the watch of %@ and gave no reason. "
-        + "The likely cause is too many FSEvents streams on this Mac.",
+      "macOS could not watch %@ for changes and gave no reason. "
+        + "The likely cause is that apps on this Mac watch too many folders.",
     ]
 
     for key in keys {

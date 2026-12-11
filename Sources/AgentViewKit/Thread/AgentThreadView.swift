@@ -366,7 +366,7 @@ public struct AgentThreadView<Composer: View>: View {
     focus.choose(found)
   }
 
-  /// Gives the "Open session" button of an `agents` tool call an action of
+  /// Gives the Open Session button of an `agents` tool call an action of
   /// the host.
   ///
   /// The host opens a child session of the tree, for example in its own tab.

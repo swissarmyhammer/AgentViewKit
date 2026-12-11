@@ -75,8 +75,8 @@ private struct Harness {
 
   /// The description of the refusal of version 1 after a request of version 2.
   static let refusalOfVersion1 = """
-    The agent answered with ACP protocol version 1. The client sent protocol version 2. \
-    This kit accepts only protocol version 2.
+    The agent uses protocol version 1. The app asked for protocol version 2 \
+    and supports only version 2.
     """
 
   @Test func theRefusalTellsBothVersionsAndTheAcceptedOnesInOneText() {

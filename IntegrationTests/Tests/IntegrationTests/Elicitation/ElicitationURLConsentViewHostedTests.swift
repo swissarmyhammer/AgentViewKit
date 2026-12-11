@@ -337,7 +337,7 @@ import Testing
 
     let warning = try #require(
       mounted.harness.element(identifier: ElicitationURLConsentView.warningIdentifier))
-    #expect(warning.label?.contains("Punycode") == true)
+    #expect(warning.label?.contains("encoded international characters") == true)
   }
 
   /// The waiting card and the tool call status read the host from

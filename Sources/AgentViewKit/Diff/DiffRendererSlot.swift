@@ -75,7 +75,7 @@ public nonisolated struct DiffAttachment: Sendable, Hashable {
 /// The lines that a person selects in a diff renderer.
 ///
 /// ``DiffView`` puts one selection in the environment of its renderer. A
-/// renderer writes the selected lines to it. The "Attach to prompt" button
+/// renderer writes the selected lines to it. The Attach to Prompt button
 /// sends these lines, or all the changed lines of the file when the
 /// selection is empty. The view clears the selection when the file changes.
 @Observable public final class DiffLineSelection {

@@ -52,7 +52,7 @@ extension View {
   /// no expanded body, and no expand control.
   ///
   /// The header keeps the symbol of the kind, the title and the status of
-  /// the call. The "Waiting for your answer" status stays below the header.
+  /// the call. The "Waiting for Your Answer" status stays below the header.
   /// A change of the value computes the heights of the rows of a thread
   /// again.
   ///
@@ -311,8 +311,12 @@ public struct ToolCallView: View {
     BodyEvaluationKey.make(prefix: bodyCounterPrefix, id: id)
   }
 
+  /// The title of the button of a call whose linked elicitation waits for
+  /// an answer.
+  static var waitingForAnswerTitle: String { String(localized: "Waiting for Your Answer", bundle: .module) }
+
   /// The accessibility identifier of the waiting status of the call of `id`:
-  /// "Waiting for your answer" or "Waiting for <host>".
+  /// "Waiting for Your Answer" or "Waiting for <host>".
   ///
   /// - Parameter id: The row key of the entry.
   /// - Returns: `tool-call-<id>-waiting`.
@@ -979,7 +983,7 @@ private struct ToolCallTerminalLabel: View {
   }
 }
 
-/// The "Waiting for your answer" status of a tool call entry that links a
+/// The "Waiting for Your Answer" status of a tool call entry that links a
 /// pending elicitation (plan.md §3.2 "Pending requests", §3.8 "Tool call
 /// view", deck design section 5).
 ///
@@ -1029,13 +1033,13 @@ private struct ToolCallWaitingStatus: View {
     }
   }
 
-  /// The "Waiting for your answer" button, which brings the linked
+  /// The "Waiting for Your Answer" button, which brings the linked
   /// elicitation to the front of the deck.
   ///
   /// - Parameter session: The session model of the entry.
   /// - Returns: The button.
   private func answerButton(session: SessionModel) -> some View {
-    EditorToolbarButton(String(localized: "Waiting for your answer", bundle: .module), systemImage: AgentSymbol.question) {
+    EditorToolbarButton(ToolCallView.waitingForAnswerTitle, systemImage: AgentSymbol.question) {
       session.bringToFront(toolCall: entry)
     }
     .accessibilityHint(Text("Shows the question", bundle: .module))
@@ -1089,7 +1093,7 @@ private struct ToolCallWaitingStatus: View {
 
 /// The link of an `agents` tool call to its child session.
 ///
-/// While the child session exists, the row shows an "Open session" button that
+/// While the child session exists, the row shows an Open Session button that
 /// opens the child from the nearest ``AgentThreadView``: the action of the
 /// host (``AgentThreadView/threadOpenSession(_:)``), or the show of the child
 /// in place. After the client removed the child, the row stays as history
@@ -1101,6 +1105,9 @@ struct ToolCallChildLink: View {
   /// - Parameter id: The text identity of the call.
   /// - Returns: The identifier.
   static func identifier(for id: String) -> String { "tool-call-open-session-" + id }
+
+  /// The title of the Open Session button.
+  static var openTitle: String { String(localized: "Open Session", bundle: .module) }
 
   /// The accessibility identifier of the label of a finished call.
   ///
@@ -1130,7 +1137,7 @@ struct ToolCallChildLink: View {
   var body: some View {
     let status = entry.status
     if let child = entry.childSession, !child.isClosed, let openSession {
-      EditorButton(String(localized: "Open session", bundle: .module), symbol: .action(.disclosure)) {
+      EditorButton(Self.openTitle, symbol: .action(.disclosure)) {
         openSession(child.sessionId)
       }
       .accessibilityIdentifier(Self.identifier(for: entry.id.rowKey))

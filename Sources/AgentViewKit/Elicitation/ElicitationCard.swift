@@ -10,7 +10,7 @@ import SwiftUI
 /// ``ElicitationURLConsentView`` for a URL mode request.
 /// ``RequestDeck`` shows one card for each pending elicitation of a
 /// client model. The deck is the only place that shows the card:
-/// ``ToolCallView`` shows only a "Waiting for your answer" status for an
+/// ``ToolCallView`` shows only a "Waiting for Your Answer" status for an
 /// elicitation that is linked to its tool call. Each card sends the answer of
 /// the user to the reply methods of the model that holds the elicitation.
 ///

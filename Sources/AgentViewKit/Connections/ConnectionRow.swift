@@ -104,11 +104,12 @@ public struct ConnectionRow: View {
   /// The name of a transport that the user sees.
   ///
   /// - Parameter transport: The transport of the server.
-  /// - Returns: `stdio` or `HTTP`.
+  /// - Returns: "Local Process" for a server that runs as a process on this
+  ///   Mac (`stdio`), or "HTTP".
   static func label(for transport: MCPServerTransport) -> String {
     switch transport {
-    case .stdio: "stdio"
-    case .http: "HTTP"
+    case .stdio: String(localized: "Local Process", bundle: .module)
+    case .http: String(localized: "HTTP", bundle: .module)
     }
   }
 }
