@@ -213,6 +213,91 @@ import Testing
     #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
   }
 
+  /// A fake FSEvents service that refuses each start of a stream that
+  /// watches one folder, and holds each start of a stream that watches a
+  /// second folder at a gate. Each other start gives a stream of
+  /// ``QuietFolderEvents``. The service keeps only the entry of the gate,
+  /// so a test that lets go of the gate with no release gets an issue, and
+  /// the held start gives no stream.
+  nonisolated final class RefusingAndHoldingEvents: FolderEventService {
+    let quiet = QuietFolderEvents()
+    let refusedFolder: String
+    let heldFolder: String
+    let hold: TestGate.Entry
+
+    /// Makes the service.
+    ///
+    /// - Parameters:
+    ///   - refusedFolder: The folder whose streams FSEvents cannot start.
+    ///   - heldFolder: The folder whose starts wait at the gate.
+    ///   - hold: The entry of the gate.
+    init(refusing refusedFolder: String, holding heldFolder: String, at hold: TestGate.Entry) {
+      self.refusedFolder = refusedFolder
+      self.heldFolder = heldFolder
+      self.hold = hold
+    }
+
+    func currentEventID() -> FSEventStreamEventId {
+      quiet.currentEventID()
+    }
+
+    func startStream(
+      watching paths: [String], from start: FolderStreamStart, groupingLatency: Duration, on queue: DispatchQueue,
+      delivering deliver: @escaping @Sendable ([FolderEvent]) -> Void
+    ) -> (any FolderEventStream)? {
+      guard !paths.contains(where: { $0.hasPrefix(refusedFolder) }) else { return nil }
+      if paths.contains(where: { $0.hasPrefix(heldFolder) }) {
+        hold.recordArrival()
+        guard hold.blockUntilReleased() else { return nil }
+      }
+      return quiet.startStream(
+        watching: paths, from: start, groupingLatency: groupingLatency, on: queue, delivering: deliver)
+    }
+
+    func writeMarker(atFolder path: String, keeping access: FolderAccess) {}
+  }
+
+  /// The SwiftUI task that follows a folder is cancelled when its key
+  /// changes. A cancelled watch is no fault of the watch, so it does not
+  /// hide the failure of a different path. The git folder of the root is
+  /// the lower path, so its error came first in the state of the line. A
+  /// production change that fails this test: the model keeps
+  /// `FolderWatchError.cancelled` as the failure of the git folder, so the
+  /// state is `.failed(.cancelled)` and the line shows no sign.
+  @Test(.timeLimit(.minutes(1)))
+  func aCancelledWatchDoesNotHideTheFailureOfADifferentPath() async throws {
+    let root = try TemporaryFolder()
+    let sources = root.path + "/Sources"
+    let gitFolder = root.path + "/.git"
+    for path in [sources, gitFolder] {
+      try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+    }
+    let gate = TestGate()
+    defer { gate.release() }
+    let watcher = Self.makeWatcher(RefusingAndHoldingEvents(refusing: sources, holding: gitFolder, at: gate.entry))
+    let snapshot = StatusLineGitSnapshot(root: root.path, branch: "main")
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot, watcher: watcher), watcher: watcher)
+    let follow = Task { await model.follow(sources, ignoreSubmodules: false) }
+
+    // A cancel of the test (its time limit) ends this wait with an issue.
+    await gate.waitForArrival()
+    follow.cancel()
+    // The cancel ends the wait of the held watch. The release of the gate
+    // at a cancel of the test is the second end of this wait.
+    await withTaskCancellationHandler {
+      await follow.value
+    } onCancel: {
+      gate.release()
+    }
+
+    if case .failed(.streamNotStarted(let path)) = model.watchState {
+      #expect(path.hasPrefix(sources))
+    } else {
+      Issue.record("state \(model.watchState)")
+    }
+    #expect(StatusLineWatchSign.sign(for: model.watchState) != nil)
+  }
+
   // MARK: - Marker errors through a restart of the stream
 
   /// Follows a folder whose markers the system refuses with `EPERM`, and

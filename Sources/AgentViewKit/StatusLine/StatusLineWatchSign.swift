@@ -70,8 +70,8 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// - Parameter state: The watch state of the model
   ///   (``StatusLineModel/watchState``).
   /// - Returns: The sign, or `nil` when the folder is watched, is not
-  ///   followed, waits for the proof of a new watch, or has a watcher that
-  ///   the app stopped.
+  ///   followed, waits for the proof of a new watch, has a watcher that the
+  ///   app stopped, or has a watch that was cancelled.
   public static func sign(for state: StatusLineWatchState) -> StatusLineWatchSign? {
     switch state {
     case .off, .live, .notWatched(markerError: nil):
@@ -180,8 +180,8 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
       // The app stopped the watcher on purpose, for example at its end.
       nil
     case .cancelled:
-      // A cancel of the task of the watch ended its wait. The watcher runs
-      // on, and the app no longer wants that watch.
+      // This arm is here only because the switch must be exhaustive:
+      // StatusLineModel never gives a cancelled watch as a failure.
       nil
     }
   }

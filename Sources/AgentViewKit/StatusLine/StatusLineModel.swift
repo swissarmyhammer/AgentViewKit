@@ -67,7 +67,8 @@ import os
   @ObservationIgnored private var watches: [String: WatchedFolder] = [:]
 
   /// The paths whose watch FSEvents could not start at the last try, with
-  /// the error of each.
+  /// the error of each. A cancelled watch is not a failure, so no value is
+  /// `FolderWatchError.cancelled`.
   @ObservationIgnored private var failedPaths: [String: FolderWatchError] = [:]
 
   /// The count of the changes of the followed folder: a watch that a
@@ -248,6 +249,8 @@ import os
   /// path needs a new proof, and its proof reads the folder again (gap (c)).
   /// A path whose watch FSEvents cannot start makes the state
   /// ``StatusLineWatchState/failed(_:)``, and the next read tries again.
+  /// A cancel of the task ends the watch of the paths, and changes no
+  /// failure: the next read tries the paths that it did not watch.
   ///
   /// - Parameter paths: The paths to watch.
   private func watch(paths: [String]) async {
@@ -272,6 +275,12 @@ import os
         // must still come: a change during the read that found the path
         // has no other event.
         if watched.state == .live { requestRead() }
+      } catch .cancelled {
+        // The task of the follow was cancelled, so each next watch throws the
+        // same. A cancel is no fault of the watch: the path stays out of
+        // `watches` and of `failedPaths`, and the next read tries it again.
+        Self.logger.debug("The status line stopped the watch of a folder because its task was cancelled")
+        break
       } catch {
         guard follow == followCount else { continue }
         failedPaths[path] = error
@@ -423,6 +432,8 @@ nonisolated public enum StatusLineWatchState: Hashable, Sendable {
   /// FSEvents could not start the watch of a folder. The line reads the
   /// folder only when the view asks, such as at the end of each turn, and
   /// each read tries the watch again. The value is the error of the start.
+  /// ``StatusLineModel`` never gives `FolderWatchError.cancelled`: a cancel
+  /// of the task of a watch is no failure of the watch.
   case failed(FolderWatchError)
 }
 
