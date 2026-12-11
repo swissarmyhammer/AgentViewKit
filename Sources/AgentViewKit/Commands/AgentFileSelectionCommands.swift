@@ -5,8 +5,11 @@ import Foundation
 /// The selection commands of a file view, Add to Selection and Extend
 /// Selection, as EditorKit commands (card ^se9sxxe).
 ///
-/// A file view (``InspectorSelectable``) binds its Command-click and its
-/// Shift-click to these commands with EditorKit's `.commandClick`. EditorKit
+/// Each click is a chord of the keymap: the definition of each command binds
+/// its CUA click chord (``clickChord``), and the CUA layer is under the Vim
+/// and the Emacs layers, so the click applies in each mode, and a user
+/// rebinds it as a key. A file view (``InspectorSelectable``) puts EditorKit's
+/// `.commandClick(command:)` of each command on itself. EditorKit
 /// takes a bound click in the window before any gesture sees it, and of two
 /// bindings that catch one click the outer one wins, so a host row around the
 /// file that binds the same clicks would take them from a tap gesture of the
@@ -43,6 +46,34 @@ nonisolated enum AgentFileSelectionVerb: String, CaseIterable, Sendable {
   /// press.
   var title: String {
     change.actionName
+  }
+
+  /// The CUA click chord of the verb: the click that runs it by default. A
+  /// Command-click adds, and a Shift-click extends.
+  var clickChord: KeyChord {
+    switch self {
+    case .addFileToSelection: StandardChords.toggleSelectionClick
+    case .extendFileSelection: StandardChords.extendSelectionClick
+    }
+  }
+
+  /// The EditorKit definition of the verb for `target`, whose keymap binds
+  /// the click chord of the verb (``clickChord``).
+  ///
+  /// The chord is in the definition only, not in the ``action``: the key of
+  /// an action also makes the command unavailable while a text input in its
+  /// scope has the focus (``AgentAttachmentCommand``), and a click is not a
+  /// key that a text input takes.
+  ///
+  /// - Parameter target: The target of the scope.
+  /// - Returns: The definition.
+  func definition(for target: AgentAttachmentTarget) -> CommandDefinition {
+    let action = action
+    var presentation = action.presentation
+    presentation.key = clickChord
+    return CommandDefinition(presentation, target: target) { target, _ in
+      AgentAttachmentCommand(action: action, target: target)
+    }
   }
 
   /// The command action of the verb: it runs the select action of the

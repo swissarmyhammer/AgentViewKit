@@ -169,7 +169,7 @@ import Testing
     let fixture = Self.makeFixture(session: session, recorder: RequestRecorder())
     let path = Self.messagePath(at: 0, of: session, in: fixture)
 
-    let ids = fixture.system.registry.contextMenuMirror(at: path).map(\.id)
+    let ids = fixture.system.registry.contextMenuMirror(at: path, unavailable: .disable).map(\.id)
 
     #expect(ids == [AgentCommandVerb.copyMessage, .forkFromHere, .jumpToPrevious, .jumpToNext].map(\.id))
   }

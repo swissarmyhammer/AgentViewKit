@@ -241,8 +241,8 @@ struct InspectorSelectable: ViewModifier {
     return content
       .selectableSurface(selectForInspector.isSelected(file), corners: corners)
       .gesture(pressGesture)
-      .commandClick(.command, command: AgentFileSelectionVerb.addFileToSelection.id, accessibilityAction: .hidden)
-      .commandClick(.shift, command: AgentFileSelectionVerb.extendFileSelection.id, accessibilityAction: .hidden)
+      .commandClick(command: AgentFileSelectionVerb.addFileToSelection.id, accessibilityAction: .hidden)
+      .commandClick(command: AgentFileSelectionVerb.extendFileSelection.id, accessibilityAction: .hidden)
       .blocksCommandClicks()
       .accessibilityAction(.default) { action(.select) }
       .accessibilityActions {

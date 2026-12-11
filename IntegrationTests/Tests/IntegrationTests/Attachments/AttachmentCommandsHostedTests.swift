@@ -200,7 +200,8 @@ struct HostInspectorWithAttachmentActions: View {
   ///   - content: The view to mount.
   ///   - id: The id of the attachment of the scope.
   /// - Returns: The ids of the definitions of the kit at
-  ///   `agentAttachment:<id>`, and the ids of its context menu.
+  ///   `agentAttachment:<id>`, and the ids of its context menu, with each
+  ///   unavailable row (`.disable`), so a row that is placed shows.
   /// - Throws: The error of `#require` when the root has no undo stack.
   static func commandIDs(
     of content: some View, at id: AttachmentID
@@ -213,7 +214,7 @@ struct HostInspectorWithAttachmentActions: View {
     try WindowUndoChecks.expectUnavailableOnAnEmptyStack(at: path, in: system)
     return (
       WindowUndoChecks.kitCommandIDs(at: path, in: system),
-      system.registry.contextMenuMirror(at: path).map(\.id)
+      system.registry.contextMenuMirror(at: path, unavailable: .disable).map(\.id)
     )
   }
 

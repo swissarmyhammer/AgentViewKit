@@ -127,7 +127,8 @@ import Testing
       fixture.target, at: fixture.path, into: &registry, groupsOff: [.clipboard, .control])
 
     #expect(
-      registry.contextMenuMirror(at: messagePath).map(\.id) == [AgentCommandVerb.jumpToPrevious, .jumpToNext].map(\.id))
+      registry.contextMenuMirror(at: messagePath, unavailable: .disable).map(\.id)
+        == [AgentCommandVerb.jumpToPrevious, .jumpToNext].map(\.id))
     #expect(registry.contextMenuMirror(at: requestPath).isEmpty)
   }
 

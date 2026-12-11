@@ -490,7 +490,7 @@ enum AgentAttachmentRegistration {
     }
     for verb in AgentFileSelectionVerb.allCases {
       if selects {
-        registry.register(AgentAttachmentCommand.definition(of: verb.action, for: target), at: path)
+        registry.register(verb.definition(for: target), at: path)
       } else {
         registry.unregister(verb.id, at: path)
       }

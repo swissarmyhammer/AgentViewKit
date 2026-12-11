@@ -316,7 +316,7 @@ import Testing
     try FileManager.default.removeItem(at: attachment.url)
     let fixture = Self.makeFixture(for: attachment)
 
-    let items = fixture.registry.contextMenuMirror(at: fixture.path)
+    let items = fixture.registry.contextMenuMirror(at: fixture.path, unavailable: .disable)
 
     #expect(items.map(\.id) == AttachmentFixtures.verbIDs)
     #expect(!items.contains { $0.isEnabled })

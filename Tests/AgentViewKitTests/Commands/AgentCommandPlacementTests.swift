@@ -138,7 +138,7 @@ import Testing
     let fixture = AgentCommandsTests.makeFixture(session: session.model)
     let path = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
-    let ids = fixture.system.registry.contextMenuMirror(at: path).map(\.id)
+    let ids = fixture.system.registry.contextMenuMirror(at: path, unavailable: .disable).map(\.id)
 
     #expect(ids == [AgentCommandVerb.copyMessage, .jumpToPrevious, .jumpToNext].map(\.id))
   }
@@ -203,8 +203,8 @@ import Testing
     let toolCallPath = fixture.path.appending(AgentScopeKind.toolCall(Self.toolCallID))
     let messagePath = AgentCommandsTests.itemPath(AgentScopeKind.message(rowKey: userKeys[0]), inThreadAt: fixture.path)
 
-    let toolCallIDs = registry.contextMenuMirror(at: toolCallPath).map(\.id)
-    let messageIDs = registry.contextMenuMirror(at: messagePath).map(\.id)
+    let toolCallIDs = registry.contextMenuMirror(at: toolCallPath, unavailable: .disable).map(\.id)
+    let messageIDs = registry.contextMenuMirror(at: messagePath, unavailable: .disable).map(\.id)
 
     #expect(toolCallIDs == [AgentCommandVerb.copyToolCall.id, Self.hostToolCallCommandID])
     #expect(!messageIDs.contains(Self.hostToolCallCommandID))

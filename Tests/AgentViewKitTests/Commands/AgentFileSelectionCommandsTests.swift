@@ -63,6 +63,24 @@ import Testing
     #expect(fixture.changes.values == [.toggle, .extend])
   }
 
+  /// The click chord that each verb binds: Command-click adds, and
+  /// Shift-click extends.
+  static let clickChords: [AgentFileSelectionVerb: KeyChord] = [
+    .addFileToSelection: StandardChords.toggleSelectionClick,
+    .extendFileSelection: StandardChords.extendSelectionClick,
+  ]
+
+  @Test(arguments: [KeymapMode.cua, .emacs, .vim])
+  func theKeymapBindsTheClickChordOfEachVerb(mode: KeymapMode) {
+    let fixture = Self.register(selects: true)
+
+    let unbound = Self.clickChords.filter { verb, chord in
+      !fixture.registry.bindsClick(chord, to: verb.id, mode: mode, at: Self.path)
+    }
+
+    #expect(unbound.isEmpty)
+  }
+
   @Test func aScopeWhoseViewSelectsNoFileRegistersNoSelectionVerb() {
     let fixture = Self.register(selects: false)
 

@@ -247,7 +247,8 @@ import UniformTypeIdentifiers
   ///   - id: The id of the attachment of the scope.
   ///   - condition: The condition on observable values to wait for before
   ///     the ids are read. The default holds at once.
-  /// - Returns: The ids of the context menu at `agentAttachment:<id>`.
+  /// - Returns: The ids of the context menu at `agentAttachment:<id>`, with
+  ///   each unavailable row (`.disable`), so a row that is placed shows.
   static func contextMenuIDs(
     of content: some View, at id: AttachmentID, when condition: @MainActor () -> Bool = { true }
   ) async -> [CommandID] {
@@ -255,7 +256,8 @@ import UniformTypeIdentifiers
     let harness = HostedViewHarness(content.commandSystem(system), size: hostSize)
     defer { harness.close() }
     await harness.renderAfter(condition)
-    return system.registry.contextMenuMirror(at: FocusPath.root(AgentScopeKind.attachment(id))).map(
-      \.id)
+    return system.registry.contextMenuMirror(
+      at: FocusPath.root(AgentScopeKind.attachment(id)), unavailable: .disable
+    ).map(\.id)
   }
 }

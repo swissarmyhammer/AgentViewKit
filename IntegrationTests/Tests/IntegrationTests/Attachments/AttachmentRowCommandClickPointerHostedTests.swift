@@ -26,9 +26,11 @@ nonisolated struct RowClickRecorder: Command {
 }
 
 /// The window of one test: a host row that binds the Command-click and the
-/// Shift-click to commands of its own (`.commandClick(_:segment:command:)`),
-/// as TestudoApp binds a chat row, and that holds three files: two location
-/// chips, then an attachment chip.
+/// Shift-click to commands of its own, as TestudoApp binds a chat row, and
+/// that holds three files: two location chips, then an attachment chip. The
+/// keymap binds the click chords (`StandardChords.toggleSelectionClick`,
+/// `StandardChords.extendSelectionClick`) to the commands of the row, and the
+/// row puts `.commandClick(segment:command:)` of each command on its view.
 ///
 /// The row holds a caption beside the files, so the row reaches past each
 /// file, as a chat row does. The selection starts with the first file, which
@@ -50,6 +52,13 @@ nonisolated struct RowClickRecorder: Command {
 
   /// The command that the Shift-click of the row runs.
   static let extendCommand: CommandID = "host.rowExtendSelection"
+
+  /// Each command of the row, with the click chord that the keymap binds to
+  /// it.
+  static let clickChords: [(CommandID, KeyChord)] = [
+    (addCommand, StandardChords.toggleSelectionClick),
+    (extendCommand, StandardChords.extendSelectionClick),
+  ]
 
   /// The accessibility identifier of the caption of the row.
   static let captionIdentifier = "row-caption"
@@ -97,8 +106,10 @@ nonisolated struct RowClickRecorder: Command {
     let selection = InspectorSelection(attachments: [anchor])
     let rowRuns = SubjectLog<CommandID>()
     let system = CommandSystem()
-    for command in [Self.addCommand, Self.extendCommand] {
-      let definition = CommandDefinition(id: command, title: .static(command.rawValue)) { [rowRuns] _ in
+    for (command, chord) in Self.clickChords {
+      let definition = CommandDefinition(
+        id: command, title: .static(command.rawValue), keys: [.cua: chord]
+      ) { [rowRuns] _ in
         RowClickRecorder(id: command, log: rowRuns)
       }
       system.registry.register(definition, at: .root(Self.window))
@@ -143,8 +154,8 @@ nonisolated struct RowClickRecorder: Command {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .commandScope(segment: row)
-    .commandClick(.command, segment: row, command: addCommand)
-    .commandClick(.shift, segment: row, command: extendCommand)
+    .commandClick(segment: row, command: addCommand)
+    .commandClick(segment: row, command: extendCommand)
   }
 
   /// Clicks the attachment chip with `modifiers` held, through the event

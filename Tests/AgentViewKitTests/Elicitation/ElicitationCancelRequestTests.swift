@@ -35,7 +35,7 @@ import Testing
     let bed = ElicitationDefaultActionBed(isComplete: true)
     defer { bed.mount.detach() }
 
-    let ids = bed.system.registry.contextMenuMirror(at: bed.cardPath).map(\.id)
+    let ids = bed.system.registry.contextMenuMirror(at: bed.cardPath, unavailable: .disable).map(\.id)
 
     #expect(ids.suffix(3) == [.submitElicitation, .declineElicitation, .cancel])
   }
