@@ -28,7 +28,7 @@ import Testing
       (.inProgress, "In progress"),
       (.completed, "Completed"),
       (.failed, "Failed"),
-      (.cancelled, "Cancelled"),
+      (.cancelled, "Canceled"),
       (.unknown(Self.lostWireValue), "Lost"),
       (.unknown("custom_status"), "Unknown: custom_status"),
     ]

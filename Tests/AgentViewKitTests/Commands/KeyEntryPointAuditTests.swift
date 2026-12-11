@@ -1,3 +1,4 @@
+import EditorTestSupport
 import Foundation
 import Testing
 
@@ -5,13 +6,16 @@ import Testing
 /// of the keymap. No view of the kit handles a key (EditorKit
 /// `FocusPathsAndCommands`, "Keys map to commands").
 ///
-/// This structural test reads each Swift file under `Sources/` and
-/// `Examples/`, and finds each entry point that runs code with no command: a
-/// raw SwiftUI `Button` with an action, an `.onTapGesture`, a `TapGesture`,
-/// an `.onKeyPress` and a `.keyboardShortcut`. It finds each tooltip
-/// (`.help(…)`) too: the kit shows no help text in the UI. Each entry point
-/// must be on ``KeyEntryPointAudit/allowList`` with its kind and its reason.
-/// A new entry point is not on the list, so the test fails.
+/// This structural test runs EditorKit's ``KeyEntryPointAudit`` (product
+/// `EditorTestSupport`) over each Swift file under `Sources/` and
+/// `Examples/`. The audit finds each key entry point of EditorKit's
+/// ``KeyEntryPointAudit/standardPatterns``, such as a raw SwiftUI `Button`
+/// with an action, an `.onTapGesture`, an `.onKeyPress` and a
+/// `.keyboardShortcut`. ``AgentViewKitKeyAudit/patterns`` adds a
+/// `TapGesture` and a tooltip (`.help(…)`): the kit shows no help text in the
+/// UI. Each entry point must be on ``AgentViewKitKeyAudit/allowList`` with its
+/// kind and its reason. A new entry point is not on the list, so the test
+/// fails.
 ///
 /// Fix a new entry point. Do not add it to the list:
 ///
@@ -26,22 +30,19 @@ import Testing
 /// - A click that gives the focus to the scope of a view is EditorKit's
 ///   `.focusesScopeOnClick()`, and a click with modifier keys that the
 ///   keymap binds is `.commandClick(command:)`.
-///
-/// This is the AgentViewKit copy of EditorKit's `KeyEntryPointAuditTests`
-/// (card ^r35tfdm).
 @Suite struct KeyEntryPointAuditTests {
   /// A production change that fails this test: a view of the kit adds a raw
   /// `Button` with an action, a tap gesture, a key handler, a key shortcut or
   /// a tooltip, or removes a listed one.
   @Test func eachEntryPointOfTheSourcesIsListed() throws {
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles())
-    #expect(findings.isEmpty, "\(findings.joined(separator: "\n"))")
+    let findings = try AgentViewKitKeyAudit.audit()
+    #expect(findings.isEmpty, "\(findings.map(\.description).joined(separator: "\n"))")
   }
 
   /// A production change that fails this test: the audit stops reading the
   /// sources of a library or the demo application.
   @Test func theAuditReadsTheSourcesAndTheExamples() throws {
-    let paths = Set(try KeyEntryPointAudit.sourceFiles().map(\.path))
+    let paths = Set(try AgentViewKitKeyAudit.sourceFiles().map(\.path))
     let expected: Set = [
       "Sources/AgentViewKit/StatusLine/StatusLineView.swift",
       "Sources/AgentViewKitStyle/Status/StatusBar.swift",
@@ -53,8 +54,8 @@ import Testing
   /// A production change that fails this test: an entry of the list has no
   /// reason.
   @Test func eachEntryHasAReason() {
-    let entries = KeyEntryPointAudit.allowList.filter { $0.reason.isEmpty }
-    #expect(entries.isEmpty, "\(entries.map { "\($0.path): \($0.pattern)" })")
+    let entries = AgentViewKitKeyAudit.allowList.filter { $0.reason.isEmpty }
+    #expect(entries.isEmpty, "\(entries.map { "\($0.file): \($0.pattern)" })")
   }
 
   /// A production change that fails this test: the audit does not read a raw
@@ -65,26 +66,24 @@ import Testing
   @Test(arguments: PlantedEntryPoint.all)
   func aPlantedEntryPointFailsTheAudit(_ planted: PlantedEntryPoint) throws {
     let file = KeyEntryPointAudit.SourceFile(path: planted.path, text: planted.text)
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [file])
-    #expect(findings == [planted.finding])
+    #expect(AgentViewKitKeyAudit.findings(of: file) == [planted.finding])
   }
 
   /// A production change that fails this test: a listed file gets a second
   /// entry point of a listed kind, and the audit does not count it.
   @Test func aPlantedTapInAListedFileFailsTheAudit() throws {
     let path = "Sources/AgentViewKit/Items/ReasoningView.swift"
-    let files = try KeyEntryPointAudit.sourceFiles().map { file in
-      file.path == path
-        ? KeyEntryPointAudit.SourceFile(path: path, text: file.text + "\n  .onTapGesture { open() }\n")
-        : file
-    }
-    #expect(KeyEntryPointAudit.audit(files) == ["\(path): onTapGesture, 2 found, 1 listed"])
+    let text = try String(contentsOf: AgentViewKitKeyAudit.packageRoot().appending(path: path), encoding: .utf8)
+    let file = KeyEntryPointAudit.SourceFile(path: path, text: text + "\n  .onTapGesture { open() }\n")
+    #expect(
+      AgentViewKitKeyAudit.findings(of: file)
+        == [KeyEntryPointAudit.Finding(file: path, pattern: "onTapGesture", found: 2, listed: 1)])
   }
 
-  /// A production change that fails this test: the audit counts a button
-  /// whose action is its Press command or a command, a button with an empty
-  /// action, a value type named `Button` of a look, or the `help(of:)`
-  /// method of a status line rendering.
+  /// A production change that fails this test: the patterns of the kit count
+  /// a button whose action is its Press command or a command, a button with
+  /// an empty action, a value type named `Button` of a look, or the
+  /// `help(of:)` method of a status line rendering.
   @Test func commandButtonsAndOtherNamesAreNoEntryPoints() {
     let file = KeyEntryPointAudit.SourceFile(
       path: "Sources/AgentViewKit/Buttons.swift",
@@ -103,16 +102,7 @@ import Testing
         public func help(of module: StatusLineModuleID) -> String? {
         .statusLineHelp(piece.help)
         """)
-    #expect(KeyEntryPointAudit.entryPoints(in: file).isEmpty)
-  }
-
-  /// A production change that fails this test: the audit reads a comment
-  /// that names an entry point.
-  @Test func aCommentIsNoEntryPoint() {
-    let file = KeyEntryPointAudit.SourceFile(
-      path: "Sources/AgentViewKit/Notes.swift",
-      text: "/// `.onKeyPress(.tab)` is not used here.\n  // .onTapGesture { open() }\n")
-    #expect(KeyEntryPointAudit.entryPoints(in: file).isEmpty)
+    #expect(KeyEntryPointAudit.entryPoints(in: file, patterns: AgentViewKitKeyAudit.patterns).isEmpty)
   }
 }
 
@@ -126,9 +116,22 @@ nonisolated struct PlantedEntryPoint: Sendable, CustomTestStringConvertible {
   let text: String
 
   /// The finding of the audit for the file.
-  let finding: String
+  let finding: KeyEntryPointAudit.Finding
 
   var testDescription: String { path }
+
+  /// Makes a planted file with no entry point on the allow list.
+  ///
+  /// - Parameters:
+  ///   - path: The path of the file from the package root.
+  ///   - text: The text of the file.
+  ///   - pattern: The name of the pattern that the file holds.
+  ///   - found: How many times the file holds the pattern.
+  init(path: String, text: String, pattern: String, found: Int) {
+    self.path = path
+    self.text = text
+    self.finding = KeyEntryPointAudit.Finding(file: path, pattern: pattern, found: found, listed: 0)
+  }
 
   /// One file for each pattern: a raw `Button` on one line and over two
   /// lines, a tap gesture, a tap gesture value, a key handler, a key
@@ -138,189 +141,136 @@ nonisolated struct PlantedEntryPoint: Sendable, CustomTestStringConvertible {
     PlantedEntryPoint(
       path: "Sources/AgentViewKit/PlantedButton.swift",
       text: "HStack {\n  Button(\"Retry\") { retry() }\n  SwiftUI.Button {\n    retry()\n  } label: {}\n}\n",
-      finding: "Sources/AgentViewKit/PlantedButton.swift: Button, 2 found, 0 listed"),
+      pattern: "Button", found: 2),
     PlantedEntryPoint(
       path: "Sources/AgentViewKit/PlantedTap.swift", text: "row\n  .onTapGesture(count: 2) { open() }\n",
-      finding: "Sources/AgentViewKit/PlantedTap.swift: onTapGesture, 1 found, 0 listed"),
+      pattern: "onTapGesture", found: 1),
     PlantedEntryPoint(
       path: "Sources/AgentViewKit/PlantedTapGesture.swift",
       text:
         "row\n  .simultaneousGesture(TapGesture().onEnded { select() })\n"
         + "TapGesture().modifiers(.shift).onEnded { extend() }\n",
-      finding: "Sources/AgentViewKit/PlantedTapGesture.swift: TapGesture, 2 found, 0 listed"),
+      pattern: "TapGesture", found: 2),
     PlantedEntryPoint(
       path: "Sources/AgentViewKit/PlantedKeys.swift",
       text: "view\n  .onKeyPress(.escape) { dismiss(); return .handled }\n",
-      finding: "Sources/AgentViewKit/PlantedKeys.swift: onKeyPress, 1 found, 0 listed"),
+      pattern: "onKeyPress", found: 1),
     PlantedEntryPoint(
       path: "Examples/AgentViewKitDemo/PlantedShortcut.swift",
       text: "EditorButton(\"Save\") { save() }\n  .keyboardShortcut(.defaultAction)\n",
-      finding: "Examples/AgentViewKitDemo/PlantedShortcut.swift: keyboardShortcut, 1 found, 0 listed"),
+      pattern: "keyboardShortcut", found: 1),
     PlantedEntryPoint(
       path: "Sources/AgentViewKit/PlantedHelp.swift",
       text: "Text(title)\n  .help(detail)\nText(title).help(Text(detail))\nhelp(Text(verbatim: detail))\n",
-      finding: "Sources/AgentViewKit/PlantedHelp.swift: help, 3 found, 0 listed"),
+      pattern: "help", found: 3),
   ]
 }
 
-/// The scan of ``KeyEntryPointAuditTests``.
-enum KeyEntryPointAudit {
-  /// One source file: its path from the package root, and its text.
-  struct SourceFile {
-    /// The path from the package root, such as
-    /// `Sources/AgentViewKit/Items/ReasoningView.swift`.
-    let path: String
+/// The patterns, the allow list and the folders of the AgentViewKit audit.
+/// EditorKit's ``KeyEntryPointAudit`` reads the files and counts the entry
+/// points.
+enum AgentViewKitKeyAudit {
+  /// A raw SwiftUI `Button` with an action: not a name that ends in
+  /// `Button`, such as `PressButton(`, not a member of another type, such as
+  /// the value type `MessageActionsLook.Button(`, and not an empty action,
+  /// `Button {}`. EditorKit's standard `Button` pattern counts a member of
+  /// another type, so this pattern takes its place.
+  static let button = KeyEntryPointAudit.Pattern(
+    name: "Button", regex: #"(^|[^A-Za-z0-9_.]|SwiftUI\.)Button(\(| ?\{(?!\s*\}))"#)
 
-    /// The text of the file.
-    let text: String
-  }
+  /// A tap gesture value, such as `.simultaneousGesture(TapGesture()…)`:
+  /// `TapGesture(` as a whole name.
+  static let tapGesture = KeyEntryPointAudit.Pattern(name: "TapGesture", regex: #"(^|[^A-Za-z0-9_])TapGesture\("#)
 
-  /// Why a listed entry point stays.
-  enum Kind {
-    /// The entry point takes a click of the pointer that EditorKit cannot
-    /// run as a command yet. No `.commandClick` of EditorKit takes a plain
-    /// click (`KeyChord.isPlainClick`), and the view cannot be a
-    /// `PressButton`: the reason says why. Card ^rxve0vn moves each entry of
-    /// this kind to a command, after EditorKit card ^zjkgxc4 gives a plain
-    /// click a command form. The reason names card ^rxve0vn.
-    case pointer
+  /// A tooltip: `help(` as a whole name, and not the method `help(of:)` of a
+  /// status line rendering.
+  static let tooltip = KeyEntryPointAudit.Pattern(name: "help", regex: #"(?<![A-Za-z0-9_])help\((?!of\b)"#)
 
-    /// The entry point takes a click of the pointer and runs a named command
-    /// through the command target of the view, so the click and the keymap
-    /// run the one command. The reason names the command.
-    case command
-
-    /// The button is an action that VoiceOver lists for an element. No key
-    /// reaches it.
-    case accessibilityAction
-
-    /// The tooltip is the work of a card that removes the tooltips of the
-    /// kit. The reason names the card.
-    case tooltip
-  }
-
-  /// One entry of the allow list.
-  struct Entry {
-    /// The path of the file from the package root.
-    let path: String
-
-    /// The name of the entry-point pattern (``patterns``).
-    let pattern: String
-
-    /// How many times the pattern occurs in the file.
-    let count: Int
-
-    /// Why the entry point stays.
-    let kind: Kind
-
-    /// Why the entry point stays, in words.
-    let reason: String
-
-    /// The number of times an entry finds its pattern when it gives no
-    /// count.
-    static let singleOccurrence = 1
-
-    /// Makes an entry.
-    ///
-    /// - Parameters:
-    ///   - path: The path of the file from the package root.
-    ///   - pattern: The name of the entry-point pattern.
-    ///   - count: How many times the pattern occurs in the file. Defaults to
-    ///     one.
-    ///   - kind: Why the entry point stays.
-    ///   - reason: Why the entry point stays, in words.
-    init(path: String, pattern: String, count: Int = singleOccurrence, kind: Kind, reason: String) {
-      self.path = path
-      self.pattern = pattern
-      self.count = count
-      self.kind = kind
-      self.reason = reason
-    }
-  }
-
-  /// The entry-point patterns, by name. Each one is a regular expression for
-  /// one line of code.
-  static let patterns: [(name: String, regex: String)] = [
-    ("onKeyPress", #"\.onKeyPress\("#),
-    ("keyboardShortcut", #"\.keyboardShortcut\("#),
-    // A raw SwiftUI `Button` with an action: not a name that ends in
-    // `Button`, such as `PressButton(`, not a member of another type, such as
-    // `MessageActionsLook.Button(`, and not an empty action, `Button {}`.
-    ("Button", #"(^|[^A-Za-z0-9_.]|SwiftUI\.)Button(\(| ?\{(?!\s*\}))"#),
-    ("onTapGesture", #"\.onTapGesture"#),
-    // A tap gesture value, such as `.simultaneousGesture(TapGesture()…)`:
-    // `TapGesture(` as a whole name.
-    ("TapGesture", #"(^|[^A-Za-z0-9_])TapGesture\("#),
-    // A tooltip: `help(` as a whole name, and not the method
-    // `help(of:)` of a status line rendering.
-    ("help", #"(?<![A-Za-z0-9_])help\((?!of\b)"#),
-  ]
+  /// The entry-point patterns: EditorKit's standard patterns, with
+  /// ``button`` in place of the standard `Button` pattern, and
+  /// ``tapGesture`` and ``tooltip``, which the standard patterns do not have.
+  static let patterns = KeyEntryPointAudit.standardPatterns.filter { $0.name != button.name }
+    + [button, tapGesture, tooltip]
 
   /// The reason of each tooltip of card ^zs51pw4, which removes the tooltips
   /// of the kit.
   static let tooltipReason = "a tooltip that card ^zs51pw4 removes (no help text in the UI)"
 
   /// Each entry point of the sources, with its kind and its reason.
-  static let allowList: [Entry] = [
-    // The clicks of the pointer that EditorKit cannot run as a command yet.
-    Entry(
-      path: "Sources/AgentViewKit/Lists/AgentRowList.swift", pattern: "onTapGesture", count: 2, kind: .pointer,
+  ///
+  /// EditorKit's ``KeyEntryPointAudit/Kind`` has no kind for a tooltip. A
+  /// tooltip shows on the pointer, and no key reaches it, so a tooltip has
+  /// the kind ``KeyEntryPointAudit/Kind/pointer``.
+  static let allowList: [KeyEntryPointAudit.AllowEntry] = [
+    // The clicks of the pointer that do not run a command yet. Card
+    // ^rxve0vn moves each one to a command with EditorKit's
+    // `.runsDefaultActionOnClick()` (EditorKit card ^zjkgxc4).
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/Lists/AgentRowList.swift", pattern: "onTapGesture", count: 2, kind: .pointer,
       reason:
         "a double click opens a row; in a list that opens on a click, a click opens the row, or selects a "
         + "row that does not open; the row holds buttons of its own; the keys open it through "
         + "`agentRowList.open` and select it through the `nav.*` commands; card ^rxve0vn moves the clicks "
         + "to commands"),
-    Entry(
-      path: "Sources/AgentViewKit/Items/ReasoningView.swift", pattern: "onTapGesture", kind: .pointer,
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/Items/ReasoningView.swift", pattern: "onTapGesture", kind: .pointer,
       reason:
         "a click on the header opens or closes the block, as its chevron button does through "
         + "`agent.toggleReasoning`; the header holds that button; card ^rxve0vn moves the click to "
         + "`agent.toggleReasoning`"),
-    Entry(
-      path: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "TapGesture", count: 2, kind: .pointer,
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "TapGesture", count: 2,
+      kind: .pointer,
       reason:
         "a click selects the attachment, and a click with Shift or Command and another key extends or "
         + "toggles the selection; a `PressButton` takes each click as its press, also a click with modifier "
         + "keys; a Shift-click and a Command-click already run `agent.extendFileSelection` and "
         + "`agent.addFileToSelection` through `.commandClick`; card ^rxve0vn moves the other clicks to commands"),
-    // The clicks of the pointer that run a named command.
-    Entry(
-      path: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift", pattern: "onTapGesture", kind: .command,
+    // The click of the pointer that runs a named command, which the keymap
+    // also runs.
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift", pattern: "onTapGesture", kind: .pointer,
       reason: "a click on the context item runs the command `agent.showContextUse` of the thread"),
     // The actions that VoiceOver lists.
-    Entry(
-      path: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "Button",
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "Button",
       kind: .accessibilityAction, reason: "VoiceOver lists each selection change of an attachment as an action"),
     // The tooltips that a card removes.
-    Entry(
-      path: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "help", kind: .tooltip,
+    KeyEntryPointAudit.AllowEntry(
+      file: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "help", kind: .pointer,
       reason: "the tooltip Show in the inspector, which cards ^3hyqmmg and ^zs51pw4 remove"),
-    Entry(path: "Sources/AgentViewKit/Config/ConfigCategoryChoice.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Config/ConfigOptionsView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(
-      path: "Sources/AgentViewKit/Content/OutputChrome.swift", pattern: "help", count: 2, kind: .tooltip,
-      reason: tooltipReason),
-    Entry(
-      path: "Sources/AgentViewKit/Elicitation/ElicitationFieldViews.swift", pattern: "help", kind: .tooltip,
-      reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Input/AttachmentChips.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Items/ErrorView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Items/MessageActions.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Items/RowHeader.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Items/SessionMessageView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Items/StatusCaption.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(
-      path: "Sources/AgentViewKit/Status/StateBanner.swift", pattern: "help", count: 2, kind: .tooltip,
-      reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Status/TaskListView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/Status/UsageRingView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKit/StatusLine/StatusLineView.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
-    Entry(
-      path: "Sources/AgentViewKit/Terminal/TerminalView.swift", pattern: "help", count: 2, kind: .tooltip,
-      reason: tooltipReason),
-    Entry(path: "Sources/AgentViewKitStyle/Status/StatusBar.swift", pattern: "help", kind: .tooltip, reason: tooltipReason),
+    tooltipEntry(in: "Sources/AgentViewKit/Config/ConfigCategoryChoice.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Config/ConfigOptionsView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Content/OutputChrome.swift", count: 2),
+    tooltipEntry(in: "Sources/AgentViewKit/Elicitation/ElicitationFieldViews.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Input/AttachmentChips.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Items/ErrorView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Items/MessageActions.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Items/RowHeader.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Items/SessionMessageView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Items/StatusCaption.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Status/StateBanner.swift", count: 2),
+    tooltipEntry(in: "Sources/AgentViewKit/Status/TaskListView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Status/UsageRingView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/StatusLine/StatusLineView.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Terminal/TerminalView.swift", count: 2),
+    tooltipEntry(in: "Sources/AgentViewKitStyle/Status/StatusBar.swift"),
   ]
+
+  /// The allow-list entry of the tooltips of card ^zs51pw4 in one file.
+  ///
+  /// - Parameters:
+  ///   - file: The path of the file from the package root.
+  ///   - count: How many tooltips the file has. Defaults to one.
+  /// - Returns: The entry, with the kind ``KeyEntryPointAudit/Kind/pointer``
+  ///   and ``tooltipReason``.
+  static func tooltipEntry(
+    in file: String, count: Int = KeyEntryPointAudit.AllowEntry.singleOccurrence
+  ) -> KeyEntryPointAudit.AllowEntry {
+    KeyEntryPointAudit.AllowEntry(
+      file: file, pattern: tooltip.name, count: count, kind: .pointer, reason: tooltipReason)
+  }
 
   /// The folders of the package root whose Swift files the audit reads: the
   /// sources, and the demo application, which teaches a host how to use the
@@ -350,81 +300,46 @@ enum KeyEntryPointAudit {
     return root
   }
 
-  /// The Swift files under `Sources/` and `Examples/`, from the package root.
+  /// The audited folders under the package root.
+  ///
+  /// - Returns: The URL of each of ``auditedFolders``.
+  /// - Throws: ``NoPackageRoot``.
+  static func folders() throws -> [URL] {
+    let root = try packageRoot()
+    return auditedFolders.map { root.appending(path: $0) }
+  }
+
+  /// The Swift files under `Sources/` and `Examples/`, each with its path
+  /// from the package root.
   ///
   /// - Returns: Each `.swift` file.
-  /// - Throws: ``NoPackageRoot``, or an error when a file cannot be read.
-  static func sourceFiles() throws -> [SourceFile] {
-    let root = try packageRoot()
-    return try auditedFolders.flatMap { folder in
-      try swiftFiles(under: root.appending(path: folder), root: root)
-    }
+  /// - Throws: ``NoPackageRoot``, or the error of a folder or a file that
+  ///   cannot be read.
+  static func sourceFiles() throws -> [KeyEntryPointAudit.SourceFile] {
+    try KeyEntryPointAudit.sourceFiles(in: folders())
   }
 
-  /// The Swift files under `folder`, with their paths from `root`.
+  /// Compares the entry points of `Sources/` and `Examples/` with
+  /// ``allowList``.
   ///
-  /// - Parameters:
-  ///   - folder: The folder to walk.
-  ///   - root: The package root.
-  /// - Returns: Each `.swift` file under `folder`.
-  /// - Throws: An error when a file cannot be read.
-  private static func swiftFiles(under folder: URL, root: URL) throws -> [SourceFile] {
-    guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return [] }
-    let rootPrefix = root.path(percentEncoded: false)
-    return try walk.compactMap { $0 as? URL }
-      .filter { $0.pathExtension == "swift" }
-      .map { url in
-        SourceFile(
-          path: String(url.path(percentEncoded: false).dropFirst(rootPrefix.count)),
-          text: try String(contentsOf: url, encoding: .utf8))
-      }
+  /// - Returns: One finding for each file and pattern whose count is not the
+  ///   listed count. Empty when each entry point is listed and each entry is
+  ///   found.
+  /// - Throws: ``NoPackageRoot``, or the error of a folder or a file that
+  ///   cannot be read.
+  static func audit() throws -> [KeyEntryPointAudit.Finding] {
+    try KeyEntryPointAudit.audit(folders: folders(), patterns: patterns, allowList: allowList)
   }
 
-  /// An empty block whose braces stand on two lines, such as the action of
-  /// `Button {` and `}` in the layout of `swift format`.
-  static let emptyBlockOnTwoLines = #"\{[ \t]*\n[ \t]*\}"#
-
-  /// The lines of code of `file`, each trimmed of white space: each line
-  /// whose text does not start with `//`, which is a comment. An empty block
-  /// on two lines reads as `{}`.
+  /// Compares the entry points of one file with the entries of
+  /// ``allowList`` for its path. A test audits one changed or new file this
+  /// way, and does not read each pattern in each source file again.
   ///
   /// - Parameter file: The source file.
-  /// - Returns: The lines of code.
-  static func codeLines(of file: SourceFile) -> [String] {
-    file.text.replacingOccurrences(of: emptyBlockOnTwoLines, with: "{}", options: .regularExpression)
-      .split(separator: "\n", omittingEmptySubsequences: false)
-      .map { $0.trimmingCharacters(in: .whitespaces) }
-      .filter { !$0.hasPrefix("//") }
-  }
-
-  /// The entry points of `file`: how many lines of code each pattern occurs
-  /// in.
-  ///
-  /// - Parameter file: The source file.
-  /// - Returns: The count of each pattern that occurs, by pattern name.
-  static func entryPoints(in file: SourceFile) -> [String: Int] {
-    let names = codeLines(of: file).flatMap { line in
-      patterns.filter { line.range(of: $0.regex, options: .regularExpression) != nil }.map(\.name)
-    }
-    return Dictionary(names.map { ($0, Entry.singleOccurrence) }, uniquingKeysWith: +)
-  }
-
-  /// Compares the entry points of `files` with ``allowList``.
-  ///
-  /// - Parameter files: The source files.
-  /// - Returns: One line for each file and pattern whose count is not the
-  ///   listed count, sorted. Empty when each entry point is listed and each
-  ///   entry is found.
-  static func audit(_ files: [SourceFile]) -> [String] {
-    let found = Dictionary(
-      files.flatMap { file in entryPoints(in: file).map { ("\(file.path): \($0.key)", $0.value) } },
-      uniquingKeysWith: +)
-    let listed = Dictionary(allowList.map { ("\($0.path): \($0.pattern)", $0.count) }, uniquingKeysWith: +)
-    return Set(found.keys).union(listed.keys).sorted().compactMap { key in
-      let foundCount = found[key] ?? 0
-      let listedCount = listed[key] ?? 0
-      guard foundCount != listedCount else { return nil }
-      return "\(key), \(foundCount) found, \(listedCount) listed"
-    }
+  /// - Returns: One finding for each pattern whose count in `file` is not the
+  ///   listed count.
+  static func findings(of file: KeyEntryPointAudit.SourceFile) -> [KeyEntryPointAudit.Finding] {
+    KeyEntryPointAudit.audit(files: [file], patterns: patterns, allowList: allowList)
+      .filter { $0.file == file.path }
   }
 }
