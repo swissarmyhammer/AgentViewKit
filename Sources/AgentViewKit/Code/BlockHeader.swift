@@ -355,7 +355,7 @@ extension BlockHeaderLayout {
       BlockHeader {
         Text(PreviewFixtures.codeSampleFilename)
       } actions: {
-        EditorToolbarButton(String(localized: "Copy code", bundle: .module), systemImage: AgentSymbol.copy) {}
+        EditorToolbarButton(CodeBlockView.copyTitle, systemImage: AgentSymbol.copy) {}
           .editorButtonCaptions(.hidden)
       }
       .frame(width: width)

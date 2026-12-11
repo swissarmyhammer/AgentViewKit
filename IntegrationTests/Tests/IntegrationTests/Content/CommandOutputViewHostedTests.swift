@@ -210,7 +210,7 @@ import Testing
       defer { harness.close() }
       harness.render()
 
-      #expect(harness.element(identifier: CommandOutputView.copyIdentifier)?.label == "Copy output")
+      #expect(harness.element(identifier: CommandOutputView.copyIdentifier)?.label == "Copy Output")
       try pasteboard.expectOneCopy(of: Self.longOutput) {
         try harness.perform(.press, on: CommandOutputView.copyIdentifier)
       }

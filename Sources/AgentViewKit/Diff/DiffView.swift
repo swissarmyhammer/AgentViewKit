@@ -32,7 +32,7 @@ import SwiftUI
 ///   render diffs itself. A host replaces the renderer with
 ///   ``SwiftUI/View/diffRenderer(_:)``.
 /// - An Accept and a Reject button for each hunk of the selected file.
-/// - An "Attach to prompt" button. It gives the lines that the renderer
+/// - An Attach to Prompt button. It gives the lines that the renderer
 ///   selects in the ``SwiftUI/EnvironmentValues/diffLineSelection``, or all
 ///   the changed lines of the selected file when there is no selection.
 ///
@@ -51,8 +51,11 @@ public struct DiffView: View {
   /// actions and the attach button, or the note of a diff with no patch text.
   public static let detailIdentifier = "diff-detail"
 
-  /// The accessibility identifier of the "Attach to prompt" button.
+  /// The accessibility identifier of the Attach to Prompt button.
   public static let attachIdentifier = "diff-attach"
+
+  /// The title of the Attach to Prompt button.
+  static var attachTitle: String { String(localized: "Attach to Prompt", bundle: .module) }
 
   /// The accessibility identifier of the note of a diff with no patch text.
   public static let noPatchIdentifier = "diff-no-patch"
@@ -280,7 +283,7 @@ public struct DiffView: View {
     .contentContainer(identifier: Self.detailIdentifier)
   }
 
-  /// The "Attach to prompt" button of the selected file.
+  /// The Attach to Prompt button of the selected file.
   ///
   /// - Parameters:
   ///   - file: The selected file.
@@ -289,7 +292,7 @@ public struct DiffView: View {
   @ViewBuilder
   private func attachButton(file: DiffSummary.FileSummary, actions: DiffActions) -> some View {
     if let onAttach = actions.onAttach {
-      EditorButton(String(localized: "Attach to prompt", bundle: .module), systemImage: AgentSymbol.attach) {
+      EditorButton(Self.attachTitle, systemImage: AgentSymbol.attach) {
         let lines = selection.lines.isEmpty ? file.changedLines : selection.lines
         onAttach(DiffAttachment(file: file.path, lines: lines))
       }

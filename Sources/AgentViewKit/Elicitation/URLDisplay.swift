@@ -111,8 +111,8 @@ public nonisolated enum URLDisplay {
       return String(
         localized: "url-display.punycode-warning",
         defaultValue: """
-          The address \(host) uses encoded international characters (Punycode). \
-          Make sure that it is the site that you expect.
+          The address \(host) uses encoded international characters, which can make it look like a different \
+          address. Make sure that it is the site that you expect.
           """, bundle: .module,
         comment: "The warning for a web address whose host has a Punycode label, which can look like another host.")
     }

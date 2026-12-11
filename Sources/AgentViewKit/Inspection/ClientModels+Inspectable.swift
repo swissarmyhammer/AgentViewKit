@@ -60,7 +60,7 @@ extension SessionModel: InspectableClientModel {
     ) {
       Field(InspectionLabel.title) { $0.model.title }
       Field(InspectionLabel.status) { $0.model.status.text }
-      Field(FieldLabel(localized: "Id", bundle: .module)) { $0.model.sessionId.rawValue }
+      Field(FieldLabel(localized: "ID", bundle: .module)) { $0.model.sessionId.rawValue }
       Field(FieldLabel(localized: "Closed", bundle: .module)) { $0.model.isClosed }
       InspectionPath.workingDirectory { $0.model.cwd }
       Field(FieldLabel(localized: "Additional Directories", bundle: .module)) { session in

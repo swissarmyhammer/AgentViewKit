@@ -20,13 +20,13 @@ import SwiftUI
 /// the last activity of one `SessionInfo`. A `session_info_update` of an open
 /// session changes its item in the model, so the row changes with no other
 /// step. When `hasMoreSessions` is true, the last row is a "Load More" button
-/// that calls `loadMoreSessions()`. The Refresh button calls
+/// that calls `loadMoreSessions()`. The Reload button calls
 /// `refreshSessions(cwd:)` again. The search field filters the rows of the
 /// model, and sends no request.
 ///
 /// The view reads each capability flag of the model when it draws:
 ///
-/// - When `canListSessions` is false, the view shows no list and no Refresh
+/// - When `canListSessions` is false, the view shows no list and no Reload
 ///   button, and sends no `session/list`.
 /// - When `canResumeSessions` is false, a row does not open.
 /// - When `canTrashSessions` is false, a row has no Move to Trash button,
@@ -84,8 +84,11 @@ public struct SessionListView: View {
   /// The symbol of the empty list: EditorKit's conversation action.
   static let emptySymbol = EditorSymbol.action(.conversation)
 
-  /// The accessibility identifier of the Refresh button.
+  /// The accessibility identifier of the Reload button.
   public static let refreshIdentifier = "session-list-refresh"
+
+  /// The title of the Reload button.
+  static var reloadTitle: String { String(localized: "Reload", bundle: .module) }
 
   /// The accessibility identifier of the new session button.
   public static let newSessionIdentifier = "session-list-new"
@@ -257,7 +260,7 @@ public struct SessionListView: View {
     .task(id: connection.canListSessions) { await refresh() }
   }
 
-  /// The search field, the Refresh button and the new session button.
+  /// The search field, the Reload button and the new session button.
   ///
   /// The search field is a kit one-line field (``AgentOneLineField``). The
   /// search sends no request, so Return in the field submits nothing.
@@ -267,7 +270,7 @@ public struct SessionListView: View {
         model: searchModel, identifier: Self.searchIdentifier,
         placeholder: String(localized: "Search", bundle: .module))
       if connection.canListSessions {
-        EditorButton(String(localized: "Refresh", bundle: .module), symbol: .action(.reload), look: .action) {
+        EditorButton(Self.reloadTitle, symbol: .action(.reload), look: .action) {
           start(Self.refreshIdentifier) { await refresh() }
         }
         .accessibilityIdentifier(Self.refreshIdentifier)
@@ -603,7 +606,7 @@ extension EnvironmentValues {
   /// `nil`.
   ///
   /// The view calls the report in the same step as the press, before it
-  /// starts the task of the call: the Refresh button, the "Load More" row, a
+  /// starts the task of the call: the Reload button, the "Load More" row, a
   /// resume row, and a Move to Trash button.
   @Entry var sessionListPressReport: ObservationReport<String>? = nil
 }

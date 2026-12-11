@@ -185,7 +185,7 @@ import Testing
     let transports = names.map {
       harness.element(identifier: ConnectionRow.transportIdentifier(for: $0))?.label
     }
-    #expect(transports == ["HTTP", "stdio"])
+    #expect(transports == ["HTTP", "Local Process"])
   }
 
   @Test func aServerWithNoTransportShowsItsRowWithNoTransportText() async throws {

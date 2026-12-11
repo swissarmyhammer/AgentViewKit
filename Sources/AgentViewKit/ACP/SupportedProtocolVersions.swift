@@ -49,9 +49,9 @@ public nonisolated enum SupportedProtocolVersions {
     return String(
       localized: "acp.protocol-version-refusal",
       defaultValue: """
-        The agent answered with ACP protocol version \(Int(received.rawValue)). \
-        The client sent protocol version \(Int(requested.rawValue)). \
-        This kit accepts only protocol version \(accepted, format: .list(memberStyle: .number, type: .or)).
+        The agent uses protocol version \(Int(received.rawValue)). \
+        The app asked for protocol version \(Int(requested.rawValue)) \
+        and supports only version \(accepted, format: .list(memberStyle: .number, type: .or)).
         """, bundle: .module,
       comment: """
         The error when an agent answers with an ACP protocol version that the kit does not accept: \

@@ -293,23 +293,35 @@ public struct PermissionView: View {
   ///
   /// - Parameter id: The id of the tool call.
   /// - Returns: The summary from the `ToolCallEntry` of the session model.
-  ///   When the session model has no such entry, the summary shows the id.
-  @ViewBuilder
+  ///   The summary never shows the id: the inspector shows it.
   private func toolCallSummary(id: ToolCallId) -> some View {
-    if let entry = session.transcript.entry(withID: .wire(.toolCall(id)))?.toolCall {
-      HStack(spacing: editorStyle.spacing.s) {
-        Label(entry.title ?? id.rawValue, columnSymbol: Self.toolCallSymbol)
-        if let kind = entry.kind {
-            Text(kind.wireValue)
-            .font(editorTheme.font(for: .ui, style: .caption))
-            .foregroundStyle(placedSecondary)
-        }
+    let entry = session.transcript.entry(withID: .wire(.toolCall(id)))?.toolCall
+    return HStack(spacing: editorStyle.spacing.s) {
+      Label(Self.toolCallTitle(entry?.title), columnSymbol: Self.toolCallSymbol)
+      if let kind = entry?.kind.flatMap(Self.kindName) {
+        Text(kind)
+          .font(editorTheme.font(for: .ui, style: .caption))
+          .foregroundStyle(placedSecondary)
       }
-    } else {
-      Label(
-        String(localized: "Tool call \(id.rawValue)", bundle: .module),
-        columnSymbol: Self.toolCallSymbol)
     }
+  }
+
+  /// The title of the tool call summary.
+  ///
+  /// - Parameter title: The title of the tool call, or `nil`.
+  /// - Returns: `title`, or "Tool call" for no title or an empty title.
+  static func toolCallTitle(_ title: String?) -> String {
+    ToolCallView.displayTitle(title ?? "")
+  }
+
+  /// The name of a tool kind that the tool call summary shows.
+  ///
+  /// - Parameter kind: The ACP kind of the tool.
+  /// - Returns: The readable name of the kind, or `nil` for a kind that the
+  ///   kit does not know: the card shows no wire value.
+  static func kindName(_ kind: ToolKind) -> String? {
+    if case .unknown = kind { return nil }
+    return InspectionText.kind(kind)
   }
 
   /// The command, its working directory, and the link to its terminal.

@@ -296,6 +296,33 @@ import Testing
     #expect(subject?.label?.contains(Self.toolCallTitle) == true)
   }
 
+  @Test func theToolCallShowsTheReadableNameOfItsKind() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    try await session.sendUpdate(
+      #"""
+      {"sessionUpdate": "tool_call_update", "toolCallId": "\#(Self.toolCallID)",
+       "title": "\#(Self.toolCallTitle)", "kind": "execute", "status": "pending"}
+      """#)
+    let harness = try await Self.mountCard(
+      in: session, params: Self.makeParams(subject: Self.toolCallSubject))
+    defer { harness.close() }
+
+    let subject = harness.element(identifier: PermissionView.subjectIdentifier)
+    #expect(subject?.label?.contains(InspectionText.kind(.execute)) == true)
+  }
+
+  @Test func aToolCallThatTheSessionModelDoesNotHaveShowsNoID() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let harness = try await Self.mountCard(
+      in: session, params: Self.makeParams(subject: Self.toolCallSubject))
+    defer { harness.close() }
+
+    let subject = harness.element(identifier: PermissionView.subjectIdentifier)
+    #expect(subject?.label == PermissionView.toolCallTitle(nil))
+  }
+
   @Test func theMinimumHeightOfTheCardIsNotMoreThanItsHeightAtTheCardWidth() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }

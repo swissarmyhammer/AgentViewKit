@@ -169,8 +169,8 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
     case .streamNotStarted(let path):
       String(
         localized: """
-          macOS could not start the watch of \(path) and gave no reason. \
-          The likely cause is too many FSEvents streams on this Mac.
+          macOS could not watch \(path) for changes and gave no reason. \
+          The likely cause is that apps on this Mac watch too many folders.
           """,
         bundle: .module,
         comment: "The reason in the tooltip of the warning sign of the status line: the path of the folder.")

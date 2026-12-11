@@ -3,8 +3,8 @@ import Testing
 
 @testable import AgentViewKit
 
-/// Checks the accessibility identifiers of the status of an MCP server, with
-/// no view.
+/// Checks the accessibility identifiers of the status of an MCP server, and
+/// the names of its transports, with no view.
 @Suite struct ConnectionRowTests {
   /// Each status of an MCP server, with no reason for the failed status.
   nonisolated static let statuses: [MCPServerStatus] = [
@@ -24,5 +24,13 @@ import Testing
     #expect(
       ConnectionRow.statusIdentifier(for: .failed(reason: "The command was not found."))
         == ConnectionRow.statusIdentifier(for: .failed(reason: nil)))
+  }
+
+  @Test func theTransportOfALocalProcessHasAPlainName() {
+    #expect(ConnectionRow.label(for: .stdio) == "Local Process")
+  }
+
+  @Test func theTransportOfAWebServerIsHTTP() {
+    #expect(ConnectionRow.label(for: .http) == "HTTP")
   }
 }

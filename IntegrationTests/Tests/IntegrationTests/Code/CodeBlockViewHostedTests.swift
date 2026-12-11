@@ -122,7 +122,7 @@ import Testing
     defer { harness.close() }
     harness.render()
 
-    #expect(harness.element(identifier: CodeBlockView.copyIdentifier)?.label == "Copy code")
+    #expect(harness.element(identifier: CodeBlockView.copyIdentifier)?.label == "Copy Code")
   }
 }
 

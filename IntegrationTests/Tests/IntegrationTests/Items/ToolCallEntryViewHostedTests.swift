@@ -42,7 +42,7 @@
 
     /// The label of the status of a call that waits for the answer of the
     /// user.
-    static let waitingLabel = "Waiting for your answer"
+    static let waitingLabel = "Waiting for Your Answer"
 
     /// The host of the URL of the linked URL elicitation.
     static let urlHost = "example.com"
