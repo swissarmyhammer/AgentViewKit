@@ -22,7 +22,7 @@ import Testing
   /// sign.
   nonisolated static let states: [StatusLineWatchState] = [
     .off, .live, .notWatched(markerError: nil), .notWatched(markerError: EPERM), .notWatched(markerError: EROFS),
-    .failed(.streamNotStarted(path: failedPath)), .failed(.stopped),
+    .failed(.streamNotStarted(path: failedPath)), .failed(.stopped), .failed(.cancelled),
   ]
 
   /// The value that a lookup in the catalog gives when the catalog has no
@@ -75,6 +75,14 @@ import Testing
   /// shows for each error of a watch that could not start.
   @Test func aWatcherThatTheAppStoppedHasNoSign() {
     #expect(StatusLineWatchSign.sign(for: .failed(.stopped)) == nil)
+  }
+
+  /// A cancel of the task of the watch ended its wait: the app no longer
+  /// wants that watch, and the watcher itself runs on. That is no fault
+  /// that a person must act on, so it shows no sign. A production change
+  /// that fails this test: the sign shows for a cancelled watch.
+  @Test func aWatchThatWasCancelledHasNoSign() {
+    #expect(StatusLineWatchSign.sign(for: .failed(.cancelled)) == nil)
   }
 
   /// A refused marker does not stop the watch: the help tells that a change

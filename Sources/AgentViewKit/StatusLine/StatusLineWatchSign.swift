@@ -13,10 +13,11 @@ import Foundation
 ///
 /// - ``StatusLineWatchState/failed(_:)`` shows the sign: FSEvents could not
 ///   start the watch, so the folder is not watched, and the line reads the
-///   folder only at the end of each turn. The error
-///   `FolderWatchError.stopped` shows no sign: the app stopped the watcher
-///   on purpose (`FolderWatcher.stop()`), so it is no fault that a person
-///   must act on.
+///   folder only at the end of each turn. The errors
+///   `FolderWatchError.stopped` and `FolderWatchError.cancelled` show no
+///   sign: the app stopped the watcher on purpose (`FolderWatcher.stop()`),
+///   or a cancel of the task of the watch ended its wait while the watcher
+///   runs on. Neither is a fault that a person must act on.
 /// - ``StatusLineWatchState/notWatched(markerError:)`` with an error shows the
 ///   sign: the system refused the marker of the folder, for example for a
 ///   folder of a different owner or on a read-only volume. The stream still
@@ -163,7 +164,8 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   ///
   /// - Parameter error: The error of the start.
   /// - Returns: The reason, or `nil` when the error is no fault that a
-  ///   person must act on, so the line shows no sign.
+  ///   person must act on, so the line shows no sign:
+  ///   `FolderWatchError.stopped` and `FolderWatchError.cancelled`.
   static func reason(of error: FolderWatchError) -> String? {
     switch error {
     case .streamNotStarted(let path):
@@ -176,6 +178,10 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
         comment: "The reason in the tooltip of the warning sign of the status line: the path of the folder.")
     case .stopped:
       // The app stopped the watcher on purpose, for example at its end.
+      nil
+    case .cancelled:
+      // A cancel of the task of the watch ended its wait. The watcher runs
+      // on, and the app no longer wants that watch.
       nil
     }
   }
