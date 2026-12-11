@@ -442,20 +442,25 @@ public struct ElicitationTextField: View {
 /// answer, as a text field writes its text: the number when the whole text
 /// is one number of the format of the field in the locale of the
 /// environment, and no answer for an empty text or for a text that is no
-/// number, so the form shows the field as not valid. The text that the
-/// input shows for its committed number keeps the answer of that number, so
-/// the number that the input shows with no answer is no answer, and an
-/// answer from outside the input, which the input cannot show, stays. An
-/// integer field reads its text with the integer format, which reads a
-/// fraction as its whole part. Esc (Cancel Edit) puts back the text of the
-/// focus-in. A commit (Commit Edit, a focus loss) finishes the edit: it shows
-/// the number again in the format of the field; other text keeps the last
-/// number. In an ``ElicitationView``, Return and Command-Return are Send
-/// Answer of the card, which is available at once when the typed number
-/// completes the form, as in a one-line text field.
+/// number, so the form shows the field as not valid. A field with no answer
+/// shows empty text, not the minimum or 0, so each typed number is an
+/// answer, also the minimum or 0. The text that the input shows for its
+/// committed number keeps the answer of that number, so an answer from
+/// outside the input, which the input cannot show, stays. An integer field
+/// reads its text with the integer format, which reads a fraction as its
+/// whole part. Esc (Cancel Edit) puts back the text of the focus-in. A
+/// commit (Commit Edit, a focus loss) finishes the edit: it shows the number
+/// again in the format of the field; empty text clears the answer, and other
+/// text keeps the last number. In an ``ElicitationView``, Return and
+/// Command-Return are Send Answer of the card, which is available at once
+/// when the typed number completes the form, as in a one-line text field.
 public struct ElicitationNumberField: View {
   /// The step of the stepper.
   public static let step: Double = 1
+
+  /// The text of the number input of a field with no answer: empty, not the
+  /// minimum or 0, so each typed number is a change of the text.
+  static let noAnswerText = ""
 
   /// The largest width of the stepper field, in points at the default theme
   /// font.
@@ -508,7 +513,7 @@ public struct ElicitationNumberField: View {
   @ViewBuilder
   private var control: some View {
     if case .number(let integer, let minimum, let maximum) = context.schema.kind {
-      stepperField(numberBinding(integer: integer, minimum: minimum), integer: integer, minimum: minimum, maximum: maximum)
+      stepperField(numberBinding(integer: integer), integer: integer, minimum: minimum, maximum: maximum)
         .frame(maxWidth: Self.numberInputMaximumWidth * fontScale)
     }
   }
@@ -592,18 +597,23 @@ public struct ElicitationNumberField: View {
   /// typed (`typedValues: .keep`), so the validator shows the error of the
   /// bound, as it does for each answer.
   ///
+  /// The stepper binds an optional number, so a field with no answer shows
+  /// empty text, not the minimum or 0. A typed number is a change of that
+  /// empty text, also a typed minimum or 0, so it is an answer. A step from
+  /// no answer goes to the lower end of the range.
+  ///
   /// - Parameters:
-  ///   - number: The binding to the number.
+  ///   - number: The binding to the answer, or `nil` for no answer.
   ///   - integer: Whether the field takes whole numbers only.
   ///   - minimum: The `minimum` of the schema.
   ///   - maximum: The `maximum` of the schema.
   /// - Returns: The stepper field.
   private func stepperField(
-    _ number: Binding<Double>, integer: Bool, minimum: Double?, maximum: Double?
+    _ number: Binding<Double?>, integer: Bool, minimum: Double?, maximum: Double?
   ) -> some View {
     let model = Self.inputModel(in: inputModel, context: context)
-    let committed = Binding<Double>(
-      get: { committedNumber ?? minimum ?? 0 },
+    let committed = Binding<Double?>(
+      get: { committedNumber },
       set: { newValue in
         number.wrappedValue = newValue
         committedNumber = context.value.wrappedValue?.doubleValue
@@ -613,9 +623,9 @@ public struct ElicitationNumberField: View {
         stepperField(
           StepperField(
             model: model, id: context.controlIdentifier,
-            value: Binding(
-              get: { Self.wholeNumber(nearest: committed.wrappedValue) },
-              set: { committed.wrappedValue = Double($0) }),
+            value: Binding<Int?>(
+              get: { committed.wrappedValue.map(Self.wholeNumber(nearest:)) },
+              set: { committed.wrappedValue = $0.map(Double.init) }),
             in: Self.integerStepperRange(minimum: minimum, maximum: maximum), step: Int(Self.step),
             typedValues: .keep))
       } else {
@@ -627,7 +637,7 @@ public struct ElicitationNumberField: View {
       }
     }
     .onChange(of: model.text) { _, text in
-      let answer = typedAnswer(text, integer: integer, minimum: minimum)
+      let answer = typedAnswer(text, integer: integer)
       if context.value.wrappedValue != answer {
         context.value.wrappedValue = answer
       }
@@ -635,25 +645,24 @@ public struct ElicitationNumberField: View {
     .onChange(of: context.value.wrappedValue) { _, answer in
       // A change of the answer from outside the input, such as a host
       // that writes the answer, is a new committed number.
-      if answer != typedAnswer(model.text, integer: integer, minimum: minimum) {
+      if answer != typedAnswer(model.text, integer: integer) {
         committedNumber = answer?.doubleValue
       }
     }
   }
 
   /// The answer that the text of the number input gives. The text that the
-  /// input shows for the committed number (``committedNumber``, or the
-  /// minimum or zero with no committed number) gives the committed answer.
-  /// Other text gives the number that it spells in the format of the
-  /// stepper, or no answer for a text that is no number.
+  /// input shows for the committed number (``committedNumber``, or empty
+  /// text with no committed number) gives the committed answer. Other text
+  /// gives the number that it spells in the format of the stepper, or no
+  /// answer for a text that is no number.
   ///
   /// - Parameters:
   ///   - text: The text of the number input.
   ///   - integer: Whether the field takes whole numbers only.
-  ///   - minimum: The `minimum` of the schema.
   /// - Returns: The answer.
-  private func typedAnswer(_ text: String, integer: Bool, minimum: Double?) -> JSONValue? {
-    if text == shownText(integer: integer, minimum: minimum) {
+  private func typedAnswer(_ text: String, integer: Bool) -> JSONValue? {
+    if text == shownText(integer: integer) {
       return committedNumber.map { .number($0) }
     }
     if integer {
@@ -662,16 +671,13 @@ public struct ElicitationNumberField: View {
     return ValueFieldFormat<Double>.floatingPoint.parse(text, locale: locale).map { .number($0) }
   }
 
-  /// The text that the number input shows for the committed number, or for
-  /// the minimum or zero with no committed number, in the format of the
-  /// stepper.
+  /// The text that the number input shows for the committed number in the
+  /// format of the stepper, or empty text with no committed number.
   ///
-  /// - Parameters:
-  ///   - integer: Whether the field takes whole numbers only.
-  ///   - minimum: The `minimum` of the schema.
+  /// - Parameter integer: Whether the field takes whole numbers only.
   /// - Returns: The text.
-  private func shownText(integer: Bool, minimum: Double?) -> String {
-    let number = committedNumber ?? minimum ?? 0
+  private func shownText(integer: Bool) -> String {
+    guard let number = committedNumber else { return Self.noAnswerText }
     guard integer else { return ValueFieldFormat<Double>.floatingPoint.format(number, locale: locale) }
     return ValueFieldFormat<Int>.integer.format(Self.wholeNumber(nearest: number), locale: locale)
   }
@@ -703,19 +709,17 @@ public struct ElicitationNumberField: View {
     return rounded < 0 ? .min : .max
   }
 
-  /// A binding that reads the answer as a number and writes a number.
+  /// A binding that reads the answer as a number, or `nil` for no answer,
+  /// and writes a number, or no answer for `nil`.
   ///
-  /// - Parameters:
-  ///   - integer: Whether the field takes whole numbers only.
-  ///   - minimum: The lower bound, which the control shows when there is no
-  ///     answer.
+  /// - Parameter integer: Whether the field takes whole numbers only.
   /// - Returns: The binding.
-  private func numberBinding(integer: Bool, minimum: Double?) -> Binding<Double> {
+  private func numberBinding(integer: Bool) -> Binding<Double?> {
     let value = context.value
     return Binding(
-      get: { value.wrappedValue?.doubleValue ?? minimum ?? 0 },
+      get: { value.wrappedValue?.doubleValue },
       set: { newValue in
-        value.wrappedValue = .number(integer ? newValue.rounded() : newValue)
+        value.wrappedValue = newValue.map { .number(integer ? $0.rounded() : $0) }
       }
     )
   }

@@ -167,8 +167,10 @@ struct HostedTextField: View {
   }
 
   /// A production change that fails this test: a field with a minimum and
-  /// a maximum shows a slider, so it has no stepper to press.
-  @Test func theUpButtonOfABoundedFieldStepsFromTheMinimum() throws {
+  /// a maximum shows a slider, so it has no stepper to press, or its up
+  /// button steps from a shown minimum, and not from no answer to the
+  /// minimum.
+  @Test func theUpButtonOfABoundedFieldWithNoAnswerGoesToTheMinimum() throws {
     let schema = Self.field("level", .number(integer: true, minimum: 2, maximum: 10))
     let box = AnswerBox()
     let harness = Self.mount(schema, box: box)
@@ -176,7 +178,7 @@ struct HostedTextField: View {
 
     try harness.perform(.press, on: ElicitationFieldView.controlIdentifier(for: "level") + ".increase")
 
-    #expect(box.value == .number(3))
+    #expect(box.value == .number(2))
   }
 
   /// A production change that fails this test: a field with a minimum and

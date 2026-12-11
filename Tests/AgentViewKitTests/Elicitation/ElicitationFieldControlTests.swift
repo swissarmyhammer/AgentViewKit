@@ -113,15 +113,39 @@ import Testing
   }
 
   /// A production change that fails this test: the up button of a number
-  /// field with a range does not step from the minimum, or writes no answer.
-  @Test func aStepUpOfABoundedFieldWithNoAnswerGoesOneAboveTheMinimum() async {
+  /// field with a range and no answer steps from a shown number, such as
+  /// the minimum, and not from no answer to the minimum, or writes no answer.
+  @Test func aStepUpOfABoundedFieldWithNoAnswerGoesToTheMinimum() async {
     let box = AnswerBox()
 
     _ = await ControlProbe.read(Self.increaseIdentifier, in: Self.boundedField(box: box)) {
       try? performAccessibilityPress(on: $0)
     }
 
-    #expect(box.value == .number(Self.minimum + 1))
+    #expect(box.value == .number(Self.minimum))
+  }
+
+  /// The text of the number input of a field with no answer: empty, so the
+  /// text that the input shows is no number, and a typed number is an
+  /// answer.
+  static let noAnswerText = ""
+
+  /// A production change that fails this test: the number field binds a
+  /// number that is not optional, so with no answer the input shows the
+  /// minimum, and a typed minimum is no change of the text and no answer.
+  @Test func theNumberInputOfABoundedFieldWithNoAnswerIsEmpty() async {
+    let text = await ControlProbe.read(Self.controlIdentifier, in: Self.boundedField(), accessibilityValue(of:))
+
+    #expect(text == Self.noAnswerText)
+  }
+
+  /// A production change that fails this test: the number field binds a
+  /// number that is not optional, so with no answer and no minimum the input
+  /// shows 0, and a typed 0 is no change of the text and no answer.
+  @Test func theNumberInputOfAFieldWithNoMinimumAndNoAnswerIsEmpty() async {
+    let text = await ControlProbe.read(Self.controlIdentifier, in: Self.stepperField(), accessibilityValue(of:))
+
+    #expect(text == Self.noAnswerText)
   }
 
   /// A production change that fails this test: a boolean field shows a
