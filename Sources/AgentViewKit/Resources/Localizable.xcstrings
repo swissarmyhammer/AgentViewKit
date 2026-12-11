@@ -685,6 +685,16 @@
         }
       }
     },
+    "Context" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context"
+          }
+        }
+      }
+    },
     "Context Size" : {
       "localizations" : {
         "en" : {
@@ -902,6 +912,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dictation is not allowed. Allow speech recognition in Privacy & Security settings."
+          }
+        }
+      }
+    },
+    "Directory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directory"
           }
         }
       }
@@ -1365,6 +1385,36 @@
         }
       }
     },
+    "Git Branch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git Branch"
+          }
+        }
+      }
+    },
+    "Git State" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git State"
+          }
+        }
+      }
+    },
+    "Git Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git Status"
+          }
+        }
+      }
+    },
     "Go to Session" : {
       "localizations" : {
         "en" : {
@@ -1532,6 +1582,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kind"
+          }
+        }
+      }
+    },
+    "Languages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Languages"
           }
         }
       }

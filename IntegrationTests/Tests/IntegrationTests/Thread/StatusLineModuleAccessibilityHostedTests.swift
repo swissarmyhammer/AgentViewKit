@@ -80,29 +80,80 @@
     /// on a tap only, and binds no Press command (`control.press`) at a scope
     /// of its own, so the palette and the keys of a focused module run
     /// nothing (card ^r35tfdm).
-    @Test func thePressCommandOfTheDirectoryModuleRunsItsActionOneTime() throws {
+    @Test func thePressCommandOfTheDirectoryModuleRunsItsActionOneTime() {
       let log = StatusLineActionLog()
       let system = CommandSystem()
-      let scope = FocusSegment(kind: "statusLineHost")
-      let harness = HostedViewHarness(size: Self.size) {
-        StatusLineContent(
-          input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd),
-          definition: StatusLines.defaultDefinition, path: [], rootTitle: nil, select: { _ in }
-        )
-        .statusLineActions { module, _ in log.record(module) }
-        .commandScope(segment: scope)
-        .commandSystem(system)
-      }
-      harness.render()
+      let harness = Self.mountLine(
+        input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd),
+        definition: StatusLines.defaultDefinition, log: log, system: system)
       defer { harness.close() }
-      let rendering = StatusLineRenderer.render(
-        StatusLines.defaultDefinition, input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd))
-      let caption = try #require(rendering.pieces.first { $0.module == .directory }?.plainText)
 
-      let pressed = system.registry.perform(.press, at: FocusPath([scope, .pressButton(title: caption)]))
+      let pressed = system.registry.perform(.press, at: Self.pressPath(of: .directory))
 
       #expect(pressed)
       #expect(log.modules == [.directory])
+    }
+
+    /// A production change that fails this test: the caption of the button
+    /// of a module is the text of the module again, so two modules that show
+    /// the same text share one scope path, and a click on one module runs the
+    /// action of the other (card ^r35tfdm).
+    @Test func aClickOnEachOfTwoModulesWithTheSameTextRunsOnlyItsOwnAction() throws {
+      let log = StatusLineActionLog()
+      let input = StatusLineInput(
+        cwd: StatusLineModuleFixtures.cwd, homeFolder: StatusLineModuleFixtures.homeFolder,
+        sessionTitle: Self.sharedText, agentName: Self.sharedText)
+      var definition = StatusLines.defaultDefinition
+      definition.format = try StatusLineFormat(parsing: "$session $agent")
+      let texts = StatusLineRenderer.render(definition, input: input).pieces
+        .filter { $0.module != nil }.map(\.plainText)
+      try #require(texts == [Self.sharedText, Self.sharedText])
+      let harness = Self.mountLine(input: input, definition: definition, log: log, system: CommandSystem())
+      defer { harness.close() }
+
+      try harness.perform(.press, on: StatusLineView.identifier(for: .agent))
+      try harness.perform(.press, on: StatusLineView.identifier(for: .session))
+
+      #expect(log.modules == [.agent, .session])
+    }
+
+    /// The text that both modules of
+    /// ``aClickOnEachOfTwoModulesWithTheSameTextRunsOnlyItsOwnAction()``
+    /// show.
+    static let sharedText = "main"
+
+    /// The scope that holds the line of ``mountLine(input:definition:log:system:)``.
+    static let lineScope = FocusSegment(kind: "statusLineHost")
+
+    /// Mounts a line of a root session, with no crumbs, in ``lineScope`` of
+    /// `system`, whose status line action records each module in `log`.
+    ///
+    /// - Parameters:
+    ///   - input: The data of the line.
+    ///   - definition: The status line definition.
+    ///   - log: The log of the action.
+    ///   - system: The command system of the line.
+    /// - Returns: The harness, after one render pass.
+    static func mountLine(
+      input: StatusLineInput, definition: StatusLineDefinition, log: StatusLineActionLog, system: CommandSystem
+    ) -> HostedViewHarness<some View> {
+      let harness = HostedViewHarness(size: size) {
+        StatusLineContent(input: input, definition: definition, path: [], rootTitle: nil, select: { _ in })
+          .statusLineActions { module, _ in log.record(module) }
+          .commandScope(segment: lineScope)
+          .commandSystem(system)
+      }
+      harness.render()
+      return harness
+    }
+
+    /// The scope path of the button of `module` in the line of
+    /// ``mountLine(input:definition:log:system:)``.
+    ///
+    /// - Parameter module: The module.
+    /// - Returns: The path of the scope of its button.
+    static func pressPath(of module: StatusLineModuleID) -> FocusPath {
+      FocusPath([lineScope, .pressButton(title: module.localizedName)])
     }
 
     /// A production change that fails this test: the glass of the header has

@@ -86,6 +86,15 @@ import Testing
     #expect(log.modules == [.directory])
   }
 
+  /// A production change that fails this test: two modules have one name, so
+  /// their buttons share one scope path, and a click on one module can run
+  /// the action of the other (card ^r35tfdm).
+  @Test func eachModuleHasANameOfItsOwn() {
+    let names = Set(StatusLineModuleID.allCases.map(\.localizedName))
+
+    #expect(names.count == StatusLineModuleID.allCases.count)
+  }
+
   /// A production change that fails this test: the module element does not
   /// give its help as its value.
   @Test func theDirectoryModuleGivesItsHelpAsItsValue() async {
