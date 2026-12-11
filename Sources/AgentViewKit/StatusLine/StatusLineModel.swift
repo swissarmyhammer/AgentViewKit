@@ -249,8 +249,10 @@ import os
   /// path needs a new proof, and its proof reads the folder again (gap (c)).
   /// A path whose watch FSEvents cannot start makes the state
   /// ``StatusLineWatchState/failed(_:)``, and the next read tries again.
-  /// A cancel of the task ends the watch of the paths, and changes no
-  /// failure: the next read tries the paths that it did not watch.
+  /// A cancel of the task of this call ends the starts of the paths that
+  /// are not watched yet. The watches that started before the cancel stay
+  /// in `watches` and go on, and the cancel changes no failure: the next
+  /// read tries the paths that this call did not watch.
   ///
   /// - Parameter paths: The paths to watch.
   private func watch(paths: [String]) async {
@@ -276,10 +278,12 @@ import os
         // has no other event.
         if watched.state == .live { requestRead() }
       } catch .cancelled {
-        // The task of the follow was cancelled, so each next watch throws the
+        // The task of this call was cancelled (for example the SwiftUI task
+        // of the follow, or the read loop), so each next watch throws the
         // same. A cancel is no fault of the watch: the path stays out of
         // `watches` and of `failedPaths`, and the next read tries it again.
-        Self.logger.debug("The status line stopped the watch of a folder because its task was cancelled")
+        Self.logger.debug(
+          "The status line did not start the watch of a folder because the task of the call was cancelled")
         break
       } catch {
         guard follow == followCount else { continue }

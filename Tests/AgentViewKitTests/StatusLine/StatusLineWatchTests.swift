@@ -13,7 +13,10 @@ import Testing
 /// (j)). Each test gives the FSEvents events itself (``GivenFolderEvents``)
 /// and ends no pause of the markers (``GivenClock``), so no test waits for an
 /// event of fseventsd or for a time. A test waits for a change of the model
-/// with `Observations`, which has no time limit and does not poll.
+/// with `Observations`, which has no time limit and does not poll. A test
+/// that waits at a `TestGate` has a time limit as the second end of
+/// `TestGate.waitForArrival()`: the limit cancels the wait, and the gate then
+/// records an issue, so the test fails and does not hang.
 @MainActor @Suite struct StatusLineWatchTests {
   /// A probe whose answers the test changes, and that records the watched
   /// folders of the watcher at each read.
@@ -160,29 +163,74 @@ import Testing
     #expect(events.startCount > starts)
   }
 
-  /// A fake FSEvents service that refuses each start until the test accepts
-  /// starts, the same as FSEvents that has too many streams and then has
-  /// fewer. An accepted start gives a stream of ``QuietFolderEvents``, from
-  /// the start that the watcher asks for; that stream gives no events, also
-  /// at a flush (`FolderEventStream.flush()`).
-  nonisolated final class RefusingThenAcceptingEvents: FolderEventService {
-    let quiet = QuietFolderEvents()
-    let accepts = Mutex(false)
+  /// A fake FSEvents service whose rule for each start of a stream comes
+  /// from the folders that the stream watches. A start that FSEvents
+  /// refuses is the same as FSEvents that has too many streams. An accepted
+  /// start gives a stream of ``QuietFolderEvents``, from the start that the
+  /// watcher asks for; that stream gives no events, also at a flush
+  /// (`FolderEventStream.flush()`). The service keeps only the entry of a
+  /// gate, so a test that lets go of the gate with no release gets an
+  /// issue, and the held start gives no stream.
+  nonisolated final class RuledStartEvents: FolderEventService {
+    /// The rule for a start of a stream.
+    enum StartRule: Sendable {
+      /// FSEvents cannot start the stream.
+      case refuse
+      /// The start records its arrival at the gate of the entry, and waits
+      /// for the release of the gate.
+      case hold(TestGate.Entry)
+      /// The start gives a stream.
+      case accept
+    }
 
-    /// Accepts each later start.
-    func acceptStarts() {
-      accepts.withLock { $0 = true }
+    let quiet = QuietFolderEvents()
+    /// The rule for each folder. A start of a stream that watches no folder
+    /// of the rules is accepted.
+    let rules: Mutex<[String: StartRule]>
+
+    /// Makes the service.
+    ///
+    /// - Parameter rules: The rule for each folder.
+    init(rules: [String: StartRule]) {
+      self.rules = Mutex(rules)
+    }
+
+    /// Sets the rule for each later start of a stream that watches a folder.
+    ///
+    /// - Parameters:
+    ///   - rule: The rule.
+    ///   - folder: The folder.
+    func setRule(_ rule: StartRule, for folder: String) {
+      rules.withLock { $0[folder] = rule }
+    }
+
+    /// The rules for a start of a stream that watches some paths: the rule
+    /// of each folder that contains a path.
+    ///
+    /// - Parameter paths: The paths of the stream.
+    /// - Returns: The rules.
+    func startRules(watching paths: [String]) -> [StartRule] {
+      rules.withLock { rules in
+        rules.filter { folder, _ in paths.contains { $0.hasPrefix(folder) } }.map(\.value)
+      }
     }
 
     func currentEventID() -> FSEventStreamEventId {
       quiet.currentEventID()
     }
 
+    /// Starts a stream. A refusal of one folder of the stream refuses the
+    /// start; then each hold of a folder holds the start at its gate.
     func startStream(
       watching paths: [String], from start: FolderStreamStart, groupingLatency: Duration, on queue: DispatchQueue,
       delivering deliver: @escaping @Sendable ([FolderEvent]) -> Void
     ) -> (any FolderEventStream)? {
-      guard accepts.withLock({ $0 }) else { return nil }
+      let rules = startRules(watching: paths)
+      guard !rules.contains(where: { if case .refuse = $0 { true } else { false } }) else { return nil }
+      for case .hold(let entry) in rules {
+        entry.recordArrival()
+        guard entry.blockUntilReleased() else { return nil }
+      }
       return quiet.startStream(
         watching: paths, from: start, groupingLatency: groupingLatency, on: queue, delivering: deliver)
     }
@@ -194,7 +242,7 @@ import Testing
   /// of a path after a later start of its watch, so the sign stays.
   @Test func aWatchThatStartsAfterAFailureRemovesTheSign() async throws {
     let folder = try TemporaryFolder()
-    let events = RefusingThenAcceptingEvents()
+    let events = RuledStartEvents(rules: [folder.path: .refuse])
     let watcher = Self.makeWatcher(events)
     let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
@@ -204,57 +252,13 @@ import Testing
     }
     #expect(StatusLineWatchSign.sign(for: model.watchState) != nil)
 
-    events.acceptStarts()
+    events.setRule(.accept, for: folder.path)
     await model.refresh()
 
     // The read starts the watch and sets the state before it returns, so
     // the test waits for no event.
     #expect(model.watchState == .notWatched(markerError: nil))
     #expect(StatusLineWatchSign.sign(for: model.watchState) == nil)
-  }
-
-  /// A fake FSEvents service that refuses each start of a stream that
-  /// watches one folder, and holds each start of a stream that watches a
-  /// second folder at a gate. Each other start gives a stream of
-  /// ``QuietFolderEvents``. The service keeps only the entry of the gate,
-  /// so a test that lets go of the gate with no release gets an issue, and
-  /// the held start gives no stream.
-  nonisolated final class RefusingAndHoldingEvents: FolderEventService {
-    let quiet = QuietFolderEvents()
-    let refusedFolder: String
-    let heldFolder: String
-    let hold: TestGate.Entry
-
-    /// Makes the service.
-    ///
-    /// - Parameters:
-    ///   - refusedFolder: The folder whose streams FSEvents cannot start.
-    ///   - heldFolder: The folder whose starts wait at the gate.
-    ///   - hold: The entry of the gate.
-    init(refusing refusedFolder: String, holding heldFolder: String, at hold: TestGate.Entry) {
-      self.refusedFolder = refusedFolder
-      self.heldFolder = heldFolder
-      self.hold = hold
-    }
-
-    func currentEventID() -> FSEventStreamEventId {
-      quiet.currentEventID()
-    }
-
-    func startStream(
-      watching paths: [String], from start: FolderStreamStart, groupingLatency: Duration, on queue: DispatchQueue,
-      delivering deliver: @escaping @Sendable ([FolderEvent]) -> Void
-    ) -> (any FolderEventStream)? {
-      guard !paths.contains(where: { $0.hasPrefix(refusedFolder) }) else { return nil }
-      if paths.contains(where: { $0.hasPrefix(heldFolder) }) {
-        hold.recordArrival()
-        guard hold.blockUntilReleased() else { return nil }
-      }
-      return quiet.startStream(
-        watching: paths, from: start, groupingLatency: groupingLatency, on: queue, delivering: deliver)
-    }
-
-    func writeMarker(atFolder path: String, keeping access: FolderAccess) {}
   }
 
   /// The SwiftUI task that follows a folder is cancelled when its key
@@ -264,6 +268,12 @@ import Testing
   /// production change that fails this test: the model keeps
   /// `FolderWatchError.cancelled` as the failure of the git folder, so the
   /// state is `.failed(.cancelled)` and the line shows no sign.
+  ///
+  /// The time limit is the second end of the wait at the gate. Its source is
+  /// the DocC of `TestGate.waitForArrival()` in FolderWatchTestSupport: a
+  /// cancel ends `waitForArrival()`, "so the time limit of the suite fails
+  /// the test". The suites of FolderWatch that wait at a `TestGate` use the
+  /// same `.timeLimit(.minutes(1))`.
   @Test(.timeLimit(.minutes(1)))
   func aCancelledWatchDoesNotHideTheFailureOfADifferentPath() async throws {
     let root = try TemporaryFolder()
@@ -274,7 +284,8 @@ import Testing
     }
     let gate = TestGate()
     defer { gate.release() }
-    let watcher = Self.makeWatcher(RefusingAndHoldingEvents(refusing: sources, holding: gitFolder, at: gate.entry))
+    let events = RuledStartEvents(rules: [sources: .refuse, gitFolder: .hold(gate.entry)])
+    let watcher = Self.makeWatcher(events)
     let snapshot = StatusLineGitSnapshot(root: root.path, branch: "main")
     let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot, watcher: watcher), watcher: watcher)
     let follow = Task { await model.follow(sources, ignoreSubmodules: false) }
