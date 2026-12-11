@@ -1,6 +1,7 @@
 import AppKit
 import EditorCommands
 import EditorCommandsUI
+import EditorSwiftUI
 import OSLog
 import SwiftUI
 
@@ -202,7 +203,7 @@ private struct AttachmentPresentation: ViewModifier {
         failure?.title ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { presenter.dismissFailure() } }),
         presenting: failure
       ) { _ in
-        Button(String(localized: "OK", bundle: .module)) { presenter.dismissFailure() }
+        EditorDialogAction(String(localized: "OK", bundle: .module)) { presenter.dismissFailure() }
       } message: { failure in
         Text(failure.message)
       }
