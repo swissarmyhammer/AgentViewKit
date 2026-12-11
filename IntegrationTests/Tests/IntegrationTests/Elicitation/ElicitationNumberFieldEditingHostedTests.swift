@@ -18,8 +18,11 @@ import Testing
 /// text of the focus-in. Return then presses Submit
 /// when the form is complete, after the number is written.
 @Suite(.serialized, .hostedSerially) @MainActor struct ElicitationNumberFieldEditingHostedTests {
+  /// The property name of the number field of each test.
+  static let name = "count"
+
   /// The control identifier of the `count` field.
-  static let control = ElicitationFieldView.controlIdentifier(for: "count")
+  static let control = ElicitationFieldView.controlIdentifier(for: name)
 
   /// The JSON text of a property schema of an integer field with a maximum
   /// and no minimum, so that the field shows a stepper and a number input.
@@ -31,22 +34,25 @@ import Testing
   /// The default of ``countWithDefaultProperty``, as the field shows it.
   static let defaultCount = "3"
 
-  /// The text that the input shows when the field has no answer and no
-  /// minimum.
-  static let noAnswerText = "0"
+  /// The text that the input shows when the field has no answer: empty, not
+  /// the minimum or 0.
+  static let noAnswerText = ""
+
+  /// The number 0, which a person types as an answer of 0.
+  static let typedZero = "0"
 
   /// The number that the tests type into the input.
   static let typedCount = "5"
 
   /// The params of a request with the one required field `count`.
   static var requiredCountParams: String {
-    ElicitationViewHostedTests.makeFormParams(properties: ["count": countProperty], required: ["count"])
+    ElicitationViewHostedTests.makeFormParams(properties: [name: countProperty], required: [name])
   }
 
   /// The params of a request with the one optional field `count`, whose
   /// default is ``defaultCount``.
   static var countWithDefaultParams: String {
-    ElicitationViewHostedTests.makeFormParams(properties: ["count": countWithDefaultProperty])
+    ElicitationViewHostedTests.makeFormParams(properties: [name: countWithDefaultProperty])
   }
 
   /// The response of the agent to an accepted form whose only answer is
@@ -80,21 +86,44 @@ import Testing
   }
 
   /// A typed 0 in a field with no answer and no minimum is an answer of 0,
-  /// although the input shows 0 with no answer (``noAnswerText``).
+  /// and one Return sends it.
   ///
-  /// A production change that fails this test: the field reads the text
-  /// that it shows with no answer as no answer, so the typed 0 writes
-  /// nothing, Send Answer is not available, and one Return sends nothing.
-  @Test(.disabled("waits for EditorKit StepperField with an optional value"))
-  func returnWritesATypedZeroAndSubmitsTheForm() async throws {
+  /// A production change that fails this test: the field shows 0 with no
+  /// answer, so the typed 0 is no change of the text, it writes nothing,
+  /// Send Answer is not available, and one Return sends nothing.
+  @Test func returnWritesATypedZeroAndSubmitsTheForm() async throws {
     let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.requiredCountParams)
     defer { mounted.form.close() }
 
     try SingleLineFieldChecks.type(
-      Self.noAnswerText, intoFieldWith: Self.control, in: mounted.form.harness, replacingAllText: true,
+      Self.typedZero, intoFieldWith: Self.control, in: mounted.form.harness, replacingAllText: true,
       thenPress: .return)
 
-    #expect(try await mounted.form.result() == Self.accepted(count: Self.noAnswerText))
+    #expect(try await mounted.form.result() == Self.accepted(count: Self.typedZero))
+  }
+
+  /// Empty text in a required field is no answer: when the person deletes
+  /// the typed number and leaves the field, the field shows "Required", and
+  /// Send Answer is not available.
+  ///
+  /// A production change that fails this test: the commit of empty text
+  /// writes the minimum or 0 as the answer, so the form is complete and
+  /// Send Answer is available.
+  @Test func anEmptyRequiredFieldShowsRequiredAndBlocksSendAnswer() async throws {
+    let mounted = try await ElicitationTextFieldEditingHostedTests.mount(Self.requiredCountParams)
+    defer { mounted.form.close() }
+    let harness = mounted.form.harness
+
+    let textView = try SingleLineFieldChecks.type(
+      Self.typedCount, intoFieldWith: Self.control, in: harness, replacingAllText: true)
+    try harness.sendKey(.delete)
+    try #require(textView.string == Self.noAnswerText)
+    try #require(harness.window.makeFirstResponder(nil))
+    harness.render()
+
+    let errors = ElicitationFieldErrorsHostedTests.errors(of: Self.name, in: harness)
+    #expect(errors?.label?.contains(ElicitationFieldErrorsHostedTests.requiredMessage) == true)
+    #expect(harness.element(identifier: ElicitationView.submitIdentifier)?.isEnabled == false)
   }
 
   /// A commit of text that is not one number keeps the last number, and the
