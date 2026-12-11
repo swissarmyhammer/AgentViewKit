@@ -185,10 +185,6 @@ import Testing
   /// accessibility value of an image element there, and VoiceOver reads it.
   static let valueDescriptionSelector = "accessibilityValueDescription"
 
-  /// The selector of the help of an element: SwiftUI puts the tooltip
-  /// there.
-  static let helpSelector = "accessibilityHelp"
-
   /// The line of a root session with a watch state.
   ///
   /// - Parameter state: The watch state.
@@ -243,15 +239,21 @@ import Testing
     let sign = try #require(StatusLineWatchSign.sign(for: state))
 
     let read = await ControlProbe.read(StatusLineWatchSign.identifier, in: Self.line(state)) {
-      (
-        label: accessibilityLabel(of: $0),
-        value: accessibilityString(Self.valueDescriptionSelector, of: $0),
-        help: accessibilityString(Self.helpSelector, of: $0)
-      )
+      (label: accessibilityLabel(of: $0), value: accessibilityString(Self.valueDescriptionSelector, of: $0))
     }
 
     #expect(read?.label == sign.label)
     #expect(read?.value == sign.help)
-    #expect(read?.help == sign.help)
+  }
+
+  /// A production change that fails this test: the sign has its help as
+  /// its tooltip (the user, 2026-12-10: "no help text in the UI"). The help
+  /// stays the accessibility value of the sign.
+  @Test func theSignHasNoTooltip() async throws {
+    let state = StatusLineWatchState.notWatched(markerError: EPERM)
+
+    let hint = try #require(await ControlProbe.hint(of: StatusLineWatchSign.identifier, in: Self.line(state)))
+
+    #expect(hint == nil)
   }
 }

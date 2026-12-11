@@ -27,10 +27,11 @@ import SwiftUI
 /// same host command as a tap. With crumbs,
 /// each crumb is an element. The `directory` module shows the widest form of
 /// its path that fits the width of the line, with whole names only, and the
-/// full path of the working folder as its tooltip and its accessibility
-/// value. When the folder is not watched for a reason that stays, a warning
-/// sign shows after the folder and git modules (``StatusLineWatchSign``),
-/// with the identifier ``StatusLineWatchSign/identifier``.
+/// full path of the working folder as its accessibility value, and no
+/// tooltip (the user, 2026-12-10: "no help text in the UI"). When the
+/// folder is not watched for a reason that stays, a warning sign shows
+/// after the folder and git modules (``StatusLineWatchSign``), with the
+/// identifier ``StatusLineWatchSign/identifier``.
 public struct StatusLineView: View {
   /// The accessibility identifier of the line.
   public static let identifier = "agent-status-line"
@@ -220,8 +221,7 @@ package struct StatusLineContent: View {
   }
 
   /// The warning sign of a folder that is not watched: a symbol in the
-  /// secondary color, with the help of the sign as its tooltip and its
-  /// accessibility value.
+  /// secondary color, with the help of the sign as its accessibility value.
   ///
   /// - Parameter sign: The sign.
   /// - Returns: The view of the sign.
@@ -231,7 +231,7 @@ package struct StatusLineContent: View {
       .padding(.leading, editorStyle.spacing.xs)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: sign.label))
-      .statusLineHelp(sign.help)
+      .statusLineAccessibilityValue(sign.help)
       .accessibilityIdentifier(StatusLineWatchSign.identifier)
   }
 
@@ -252,7 +252,7 @@ package struct StatusLineContent: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { run(module) }
-        .statusLineHelp(piece.help)
+        .statusLineAccessibilityValue(piece.help)
         .accessibilityIdentifier(StatusLineView.identifier(for: module))
     } else {
       StatusLineText(spans: piece.spans)
@@ -261,20 +261,7 @@ package struct StatusLineContent: View {
 }
 
 extension View {
-  /// Shows a text as the tooltip and as the accessibility value of a
-  /// module.
-  ///
-  /// - Parameter text: The help text of the module, or `nil` for none.
-  /// - Returns: The view with the tooltip and the value.
-  @ViewBuilder fileprivate func statusLineHelp(_ text: String?) -> some View {
-    if let text {
-      help(Text(verbatim: text)).statusLineAccessibilityValue(text)
-    } else {
-      self
-    }
-  }
-
-  /// Sets the accessibility value of the line or of a module.
+  /// Sets the accessibility value of the line, of a module or of the sign.
   ///
   /// - Parameter text: The value, or `nil` for no value.
   /// - Returns: The view with the value.

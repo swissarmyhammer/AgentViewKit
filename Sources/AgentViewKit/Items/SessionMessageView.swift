@@ -103,7 +103,6 @@ public struct SessionMessageView: View {
         EditorSymbolImage(systemName: AgentSymbol.sessionMessage, tone: .neutral)
       } title: {
         RowTitle(participants, look: .secondary)
-          .help(participants)
       }
     } body: {
       EntryContentView(content: entry.content, id: "\(Self.identifierPrefix)\(entry.messageId.rawValue)")

@@ -92,8 +92,7 @@ public struct TaskListView: View {
     }
   }
 
-  /// The name of a priority, for the entry label and the help tag of the
-  /// priority symbol.
+  /// The name of a priority, for the accessibility label of an entry.
   ///
   /// - Parameter priority: The ACP priority of an entry.
   /// - Returns: The name of the priority. An unknown priority gives its wire
@@ -225,7 +224,10 @@ private struct PlanEntryRow: View {
     } status: {
       StatusGlyph(EditorStatus(entry.status))
     }
-    .help(TaskListView.entryLabel(entry))
+    // The element has the frame of the header line, from the symbol column
+    // to the status column. With no shape, its frame is the union of its
+    // parts, and a symbol wider than its column makes it wider.
+    .contentShape(.accessibility, Rectangle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(TaskListView.entryLabel(entry))
     .accessibilityAddTraits(.isStaticText)

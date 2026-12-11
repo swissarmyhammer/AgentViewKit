@@ -15,8 +15,8 @@ import SwiftUI
 ///   of a command, the command as the title, the Copy button in the action
 ///   column, and the exit status in the status column, the last one (the
 ///   user, 2026-12-06). The exit code of a failure stands before the Copy
-///   button. The full text ("Exit code 1") is the help tag and the
-///   accessibility label of the status. When the exit code is `nil`, the
+///   button. The full text ("Exit code 1") is the accessibility label of
+///   the status. When the exit code is `nil`, the
 ///   header shows no exit status. The Copy button writes the full output to
 ///   the pasteboard of the environment. See `EnvironmentValues.pasteboard`.
 ///
@@ -69,7 +69,7 @@ public struct CommandOutputView: View {
   /// The exit code of a command that completed.
   static let successExitCode = 0
 
-  /// The title and the help text of the Copy Output button.
+  /// The title of the Copy Output button: its accessibility label.
   static var copyTitle: String { String(localized: "Copy Output", bundle: .module) }
 
   /// The result of a command, from its exit code.

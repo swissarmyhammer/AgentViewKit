@@ -209,13 +209,11 @@ import Testing
     #expect(without.height < withLine.height)
   }
 
-  @Test func aMessageKeepsItsAccessibilityLabelAndItsSymbolHelp() {
+  @Test func aMessageKeepsItsAccessibilityLabel() {
     let message = StatusBar.Message(
       title: "Title", explanation: "Explanation", symbolName: EditorSymbol.severity(.information).systemImage,
-      identifier: "message",
-      accessibilityLabel: "Warning, Title", symbolHelp: "Warning")
+      identifier: "message", accessibilityLabel: "Warning, Title")
 
     #expect(message.accessibilityLabel == "Warning, Title")
-    #expect(message.symbolHelp == "Warning")
   }
 }

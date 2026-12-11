@@ -35,6 +35,12 @@ import Testing
     #expect(ErrorView.content(code: Self.acpCode, message: " ").title == "The agent sent an error")
   }
 
+  /// A production change that fails this test: the details of a card with
+  /// no message show an empty line, or repeat the plain title.
+  @Test func anEmptyMessageGivesNoMessageLine() {
+    #expect(ErrorView.content(code: Self.acpCode, message: " ").message == nil)
+  }
+
   @Test func theSymbolIsTheErrorSymbol() {
     #expect(
       ErrorView.content(code: Self.acpCode, message: Self.message).symbolName

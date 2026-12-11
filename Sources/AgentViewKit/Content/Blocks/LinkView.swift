@@ -13,7 +13,7 @@ import SwiftUI
 /// card. The card does not get other metadata from the network. The card is
 /// EditorKit's `EditorLink`: a press on the card opens the link through the
 /// `openURL` action of the environment, so the link opens in the browser of
-/// the user, and the URI is its help text. A link with a URI that is
+/// the user, and the URI is its accessibility hint. A link with a URI that is
 /// not a URL shows the name and the URI as text.
 ///
 /// The view shows an ACP `ResourceLink`, such as a link that a transcript

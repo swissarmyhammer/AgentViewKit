@@ -159,8 +159,9 @@ nonisolated public struct StatusLinePiece: Hashable, Sendable {
   /// line shows the widest form that fits its width. The `directory` module
   /// gives its path with fewer names of the middle.
   public var narrowerSpans: [[StatusLineSpan]]
-  /// The tooltip and the accessibility value of the part, or `nil`. The
-  /// `directory` module gives the full POSIX path of the folder.
+  /// The help text of the part, or `nil`: the accessibility value of its
+  /// module. The `directory` module gives the full POSIX path of the
+  /// folder.
   public var help: String?
 
   /// Makes a part.
@@ -169,7 +170,8 @@ nonisolated public struct StatusLinePiece: Hashable, Sendable {
   ///   - module: The module, or `nil` for literal text.
   ///   - spans: The runs.
   ///   - narrowerSpans: The narrower forms of the runs, from the widest.
-  ///   - help: The tooltip and the accessibility value, or `nil`.
+  ///   - help: The help text, the accessibility value of the module, or
+  ///     `nil`.
   public init(
     module: StatusLineModuleID?, spans: [StatusLineSpan], narrowerSpans: [[StatusLineSpan]] = [], help: String? = nil
   ) {
@@ -205,7 +207,7 @@ nonisolated public struct StatusLineRendering: Hashable, Sendable {
     pieces.compactMap(\.module)
   }
 
-  /// The tooltip and the accessibility value of a module, or `nil`.
+  /// The help text of a module, its accessibility value, or `nil`.
   ///
   /// - Parameter module: The module.
   /// - Returns: The help text of the module, or `nil` when the module does

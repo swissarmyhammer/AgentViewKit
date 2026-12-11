@@ -243,7 +243,8 @@ struct RowChevron: View {
 
 /// A tool button of a row, for the action slot of a ``RowHeader``, such as
 /// Copy: an EditorKit `EditorPlainButton` with a symbol only. The title is
-/// the help tag and the accessibility label of the button.
+/// the accessibility label of the button. The button shows no tooltip (the
+/// user, 2026-12-10: "no help text in the UI").
 struct RowToolButton: View {
   /// The title.
   let title: String
@@ -271,7 +272,6 @@ struct RowToolButton: View {
       EditorSymbolImage(systemName: systemImage, tone: .neutral)
         .contentShape(Rectangle())
     }
-    .help(title)
   }
 }
 

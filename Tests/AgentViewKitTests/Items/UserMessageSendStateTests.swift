@@ -143,19 +143,17 @@ import Testing
   }
 
   /// A production change that fails this test: the symbol of the send
-  /// state has no help tag, so a pointer over it tells nothing.
+  /// state has the label of its status as its tooltip (the user,
+  /// 2026-12-10: "no help text in the UI"). A send state has no detail, so
+  /// it has no hint.
   @Test(arguments: [SendState.pending, .sent, .failed])
-  func theSendStateHasTheLabelOfItsStatusAsItsHelpTag(state: SendState) async throws {
-    let help = try await Self.withEntry(in: state) { entry in
-      await ControlProbe.read(
-        UserMessageView.sendStateIdentifier(for: entry.id.rowKey), in: UserMessageView(entry: entry)
-      ) {
-        accessibilityString("accessibilityHelp", of: $0)
-      }
+  func theSendStateHasNoTooltip(state: SendState) async throws {
+    let hint = try await Self.withEntry(in: state) { entry in
+      await ControlProbe.hint(
+        of: UserMessageView.sendStateIdentifier(for: entry.id.rowKey), in: UserMessageView(entry: entry))
     }
-    let status = EditorStatus(state)
 
-    #expect(help == status.detail ?? status.label)
+    #expect(try #require(hint) == nil)
   }
 
   /// A production change that fails this test: the send state takes a line

@@ -85,18 +85,18 @@ import Testing
     #expect(ConfigOptionFields.value(of: Self.modelID, in: [Self.web]) == nil)
   }
 
-  /// A production change that fails this test: the tooltip of a menu field
-  /// shows only the description of its option, and not its name first.
-  @Test func theTooltipOfAnOptionWithADescriptionIsItsNameThenItsDescription() {
+  /// A production change that fails this test: the hint of a menu field
+  /// repeats the name of its option, which is already its label.
+  @Test func theHintOfAnOptionWithADescriptionIsItsDescription() {
     var option = Self.web
     option.description = "Searches the web."
 
-    #expect(ConfigOptionFields.tooltip(of: option) == "Web Search\nSearches the web.")
+    #expect(ConfigOptionFields.hint(of: option) == "Searches the web.")
   }
 
-  /// A production change that fails this test: the tooltip of a menu field
-  /// with no description shows its name two times.
-  @Test func theTooltipOfAnOptionWithNoDescriptionIsItsName() {
-    #expect(ConfigOptionFields.tooltip(of: Self.web) == "Web Search")
+  /// A production change that fails this test: a menu field with no
+  /// description has its name as its hint.
+  @Test func anOptionWithNoDescriptionHasNoHint() {
+    #expect(ConfigOptionFields.hint(of: Self.web) == nil)
   }
 }

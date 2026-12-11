@@ -56,8 +56,8 @@ struct OutputCapRow: View {
 /// outcome. The exit code of a failure stands in the detail slot of the
 /// header line (``OutputExitCode``).
 ///
-/// The status is one accessibility element. Its label and its help tag are
-/// the full text, such as "Exit code 1". Its value is the outcome.
+/// The status is one accessibility element. Its label is the full text, such
+/// as "Exit code 1". Its value is the outcome.
 struct OutputExitLabel: View {
   /// The exit status to show.
   let summary: TerminalView.ExitSummary
@@ -77,7 +77,6 @@ struct OutputExitLabel: View {
     .accessibilityLabel(summary.label)
     .accessibilityValue(summary.outcome?.label ?? "")
     .accessibilityIdentifier(identifier)
-    .help(summary.label)
   }
 }
 
@@ -102,7 +101,6 @@ struct OutputExitCode: View {
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(summary.label)
         .accessibilityIdentifier(identifier)
-        .help(summary.label)
     }
   }
 }

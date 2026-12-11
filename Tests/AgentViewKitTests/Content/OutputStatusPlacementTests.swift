@@ -127,16 +127,26 @@ import Testing
     #expect(value == outcome.label)
   }
 
-  /// A production change that fails this test: the exit status has no help
-  /// tag with its full text, so a pointer over the number tells nothing.
-  @Test func theExitStatusOfACommandOutputHasItsFullTextAsItsHelpTag() async throws {
-    let help = await ControlProbe.read(
-      CommandOutputView.footerIdentifier, in: Self.commandOutput(exitCode: Self.failureExitCode)
-    ) {
-      accessibilityString("accessibilityHelp", of: $0)
-    }
+  /// A production change that fails this test: the exit status has its
+  /// full text as its tooltip (the user, 2026-12-10: "no help text in the
+  /// UI"). Its label keeps the full text.
+  @Test func theExitStatusOfACommandOutputHasNoTooltip() async throws {
+    let hint = try #require(
+      await ControlProbe.hint(
+        of: CommandOutputView.footerIdentifier, in: Self.commandOutput(exitCode: Self.failureExitCode)))
 
-    #expect(help == Self.failureLabel)
+    #expect(hint == nil)
+  }
+
+  /// A production change that fails this test: the exit code of a failed
+  /// command has the full text of the exit status as its tooltip. Its label
+  /// keeps the full text.
+  @Test func theExitCodeOfACommandOutputHasNoTooltip() async throws {
+    let hint = try #require(
+      await ControlProbe.hint(
+        of: CommandOutputView.exitCodeIdentifier, in: Self.commandOutput(exitCode: Self.failureExitCode)))
+
+    #expect(hint == nil)
   }
 
   /// A production change that fails this test: the header of a failed
@@ -230,15 +240,24 @@ import Testing
   }
 
   /// A production change that fails this test: the exit status of a
-  /// terminal has no help tag with its full text.
-  @Test func theExitStatusOfATerminalHasItsFullTextAsItsHelpTag() async throws {
-    let help = await ControlProbe.read(
-      TerminalView.footerIdentifier, in: try Self.terminal(exitCode: Self.failureExitCode)
-    ) {
-      accessibilityString("accessibilityHelp", of: $0)
-    }
+  /// terminal has its full text as its tooltip. Its label keeps the full
+  /// text.
+  @Test func theExitStatusOfATerminalHasNoTooltip() async throws {
+    let terminal = try Self.terminal(exitCode: Self.failureExitCode)
 
-    #expect(help == Self.failureLabel)
+    let hint = try #require(await ControlProbe.hint(of: TerminalView.footerIdentifier, in: terminal))
+
+    #expect(hint == nil)
+  }
+
+  /// A production change that fails this test: the command of a terminal
+  /// has its text as its tooltip. Its label keeps the full text.
+  @Test func theCommandOfATerminalHasNoTooltip() async throws {
+    let terminal = try Self.terminal(exitCode: Self.failureExitCode)
+
+    let hint = try #require(await ControlProbe.hint(of: TerminalView.commandIdentifier, in: terminal))
+
+    #expect(hint == nil)
   }
 
   /// A production change that fails this test: the progress mark of a

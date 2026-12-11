@@ -11,7 +11,8 @@ import SwiftUI
 /// The view reads `SessionModel.configOptions` in its body. When the session
 /// has no select option of the category, or its values do not read, the view
 /// is empty. Each value is a named accessibility action of the field, the
-/// name of the value.
+/// name of the value. The description of the option is the accessibility
+/// hint of the field.
 ///
 /// A change calls `SessionModel.setConfigOption(_:)` with an `id` value. The
 /// field shows the value of the model only, and keeps no copy of the
@@ -50,7 +51,7 @@ struct ConfigCategoryChoice<Style: PickerStyle>: View {
         options: showsGroups ? choices.choiceOptions : choices.options.map { $0.choiceOption() }
       )
       .pickerStyle(pickerStyle)
-      .help(ConfigOptionFields.tooltip(of: option))
+      .accessibilityHint(ifAny: ConfigOptionFields.hint(of: option))
       .accessibilityIdentifier(identifier)
       .agentControlScope(identifier)
     }

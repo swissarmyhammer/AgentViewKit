@@ -95,6 +95,16 @@ import Testing
     #expect(value == Self.rendering.help(of: .directory))
   }
 
+  /// A production change that fails this test: the module has its help as
+  /// its tooltip (the user, 2026-12-10: "no help text in the UI"). The help
+  /// stays the accessibility value of the module.
+  @Test func theDirectoryModuleHasNoTooltip() async throws {
+    let hint = try #require(
+      await ControlProbe.hint(of: StatusLineModuleFixtures.directoryIdentifier, in: Self.rootLine()))
+
+    #expect(hint == nil)
+  }
+
   /// A production change that fails this test: the module element takes the
   /// frame of the full width of the line, and not the frame of its text.
   @Test func theDirectoryModuleIsNarrowerThanTheLine() async {

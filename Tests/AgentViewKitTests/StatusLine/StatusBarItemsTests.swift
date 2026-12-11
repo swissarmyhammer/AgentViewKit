@@ -95,15 +95,14 @@ import Testing
   }
 
   /// A production change that fails this test: the context item has no
-  /// hover text with the use of the window, or another item has one.
-  @Test func theContextItemHasTheUseOfTheWindowAsItsHelpText() {
+  /// hint with the use of the window, or another item has one.
+  @Test func theContextItemHasTheUseOfTheWindowAsItsHint() {
     let usage = UsageUpdate(size: 200_000, used: 90_000)
     let locale = Locale(identifier: "en_US")
 
-    #expect(
-      StatusBarItems.helpText(for: .context, usage: usage, locale: locale) == "90,000 of 200,000 tokens (45%)")
-    #expect(StatusBarItems.helpText(for: .context, usage: nil, locale: locale) == nil)
-    #expect(StatusBarItems.helpText(for: .model, usage: usage, locale: locale) == nil)
+    #expect(StatusBarItems.hint(for: .context, usage: usage, locale: locale) == "90,000 of 200,000 tokens (45%)")
+    #expect(StatusBarItems.hint(for: .context, usage: nil, locale: locale) == nil)
+    #expect(StatusBarItems.hint(for: .model, usage: usage, locale: locale) == nil)
   }
 }
 

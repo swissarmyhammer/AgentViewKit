@@ -130,9 +130,6 @@ public struct StatusBar: View {
     /// and the explanation.
     public let accessibilityLabel: String?
 
-    /// The help tag of the symbol, or `nil` for no help tag.
-    public let symbolHelp: String?
-
     /// Makes the text of a bar.
     ///
     /// - Parameters:
@@ -148,10 +145,9 @@ public struct StatusBar: View {
     ///     default is `false`.
     ///   - accessibilityLabel: The accessibility label of the text of the bar,
     ///     or `nil` for the title and the explanation.
-    ///   - symbolHelp: The help tag of the symbol, or `nil` for no help tag.
     public init(
       title: String, explanation: String, symbolName: String, identifier: String, severity: Severity = .neutral,
-      isOngoing: Bool = false, accessibilityLabel: String? = nil, symbolHelp: String? = nil
+      isOngoing: Bool = false, accessibilityLabel: String? = nil
     ) {
       self.title = title
       self.explanation = explanation
@@ -160,7 +156,6 @@ public struct StatusBar: View {
       self.severity = severity
       self.isOngoing = isOngoing
       self.accessibilityLabel = accessibilityLabel
-      self.symbolHelp = symbolHelp
     }
 
     /// The accessibility label of the text of the bar: ``accessibilityLabel``,
@@ -295,7 +290,6 @@ public struct StatusBar: View {
       identifier: message.identifier
     ) {
       EditorSymbolImage(systemName: message.symbolName, tone: message.severity.tone, isLive: message.isOngoing)
-        .help(message.symbolHelp ?? "")
         .accessibilityHidden(true)
     } action: {
       if let action {

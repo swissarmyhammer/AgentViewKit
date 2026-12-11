@@ -20,7 +20,7 @@ import SwiftUI
 ///   for a tool call that runs. After the command exits, the status is the
 ///   symbol of the exit, and the exit code of a failure stands before the
 ///   action column. The full text, such as "Exit code 1" or "Running", is
-///   the help tag and the accessibility label.
+///   the accessibility label.
 /// - The output in a read-only EditorKit editor that grows to the height of
 ///   its text and wraps a long line to its width, with no scroll of its own,
 ///   so its host scrolls the view (`EditorView.sizedToContent()`).
@@ -98,8 +98,8 @@ public struct TerminalView: View {
       }
     }
 
-    /// The full text of the exit status, such as "Exit code 1": the help tag
-    /// and the accessibility label of the status on the header line.
+    /// The full text of the exit status, such as "Exit code 1": the
+    /// accessibility label of the status on the header line.
     public var label: String {
       switch self {
       case .code(let code): String(localized: "Exit code \(code)", bundle: .module)
@@ -113,8 +113,8 @@ public struct TerminalView: View {
     ///
     /// A success shows its symbol only. A stop by a signal and an exit with
     /// no code show their symbol only, because they have no exit code (the
-    /// user, 2026-12-05). The full text (``label``) is the help tag and the
-    /// accessibility label of the status.
+    /// user, 2026-12-05). The full text (``label``) is the accessibility
+    /// label of the status.
     var shownCode: String? {
       guard case .code(let code) = self, outcome == .failure else { return nil }
       return String(code)
@@ -232,13 +232,11 @@ public struct TerminalView: View {
       EditorSymbolImage(.tool(.execute))
     } title: {
       RowTitle(command ?? Self.untitledCommand, look: command == nil ? .secondary : .primary)
-        .help(command ?? "")
         .accessibilityIdentifier(Self.commandIdentifier)
     } detail: {
       if let cwd = entry.cwd?.rawValue {
         RowDetail(Text(verbatim: cwd))
           .accessibilityLabel(String(localized: "Working directory \(cwd)", bundle: .module))
-          .help(cwd)
           .accessibilityIdentifier(Self.cwdIdentifier)
       }
       if let exitSummary {

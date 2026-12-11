@@ -1,5 +1,6 @@
 import AgentViewKitTestSupport
 import EditorTestSupport
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 import Testing
@@ -37,5 +38,18 @@ import Testing
     }
 
     #expect(value == "No context use yet")
+  }
+
+  /// A production change that fails this test: the context item does not
+  /// give the use of the window as its accessibility hint, so the totals of
+  /// a former tooltip show in no place for VoiceOver (the user, 2026-12-10:
+  /// "no help text in the UI").
+  @Test func theContextItemGivesTheUseOfTheWindowAsItsHint() async throws {
+    let usage = UsageUpdate(size: 200_000, used: 90_000)
+    let bar = StatusBarItems(session: SessionModel.preview(transcript: [.update(.usageUpdate(usage))]))
+
+    let hint = try #require(await ControlProbe.hint(of: Self.contextIdentifier, in: bar))
+
+    #expect(hint == StatusBarItems.hint(for: .context, usage: usage))
   }
 }

@@ -84,15 +84,15 @@ enum ConfigOptionFields {
     return boolean.currentValue
   }
 
-  /// The tooltip of the menu field of `option`: the name of the option,
-  /// then its description on the next line when it has one. It is the same
-  /// text as the tooltip of an inspector row of the option
-  /// (EditorKit `FieldLabel.tooltip(help:)`).
+  /// The accessibility hint of the field of `option` in a menu or in an
+  /// accessory row: the description of the option. The name of the option
+  /// is the label of the field, so the hint does not repeat it. The field
+  /// shows no tooltip (the user, 2026-12-10: "no help text in the UI").
   ///
   /// - Parameter option: The option.
-  /// - Returns: The text of the tooltip.
-  static func tooltip(of option: SessionConfigOption) -> String {
-    FieldLabel.verbatim(option.name).tooltip(help: option.description)
+  /// - Returns: The description, or `nil` when the option has none.
+  static func hint(of option: SessionConfigOption) -> String? {
+    option.description
   }
 
   // MARK: - Inspection

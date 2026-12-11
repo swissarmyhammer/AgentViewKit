@@ -69,9 +69,13 @@ The status of each MCP server is the `status` of an `MCPServerItem` in
 - The status label is one element with the static text trait. An element
   with no role does not give its accessibility value, and the value of a
   failed server is the reason, which is also the help tag.
-- `ToolCallView` shows the same status label for a tool call that waits
-  for a server, when the host gives `toolCallConnectionState`. ACP does not
-  link a tool call to a server, so only the host can give that link.
+- `ToolCallView` shows the status of the server for a tool call that waits
+  for a server, when the host gives `toolCallConnectionState`, as its status
+  symbol with no text (`StatusSymbol`). The label of the status is its
+  accessibility label, and the reason of a failed server is its
+  accessibility hint, with no tooltip (the user, 2026-12-10: "no help text
+  in the UI"). ACP does not link a tool call to a server, so only the host
+  can give that link.
 
 ## Removed
 

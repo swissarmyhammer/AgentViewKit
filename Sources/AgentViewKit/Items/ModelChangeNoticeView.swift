@@ -226,8 +226,7 @@ struct ModelChangeNoticeView: View {
     StatusBar(
       message: StatusBar.Message(
         title: line.title, explanation: "", symbolName: NoticeBanner.symbolName(for: Self.severity),
-        identifier: line.identifier, severity: StatusBar.Message.Severity(notice: Self.severity),
-        symbolHelp: NoticeBanner.severityLabel(Self.severity)),
+        identifier: line.identifier, severity: StatusBar.Message.Severity(notice: Self.severity)),
       action: nil
     )
     .statusBarPlacement(.content)

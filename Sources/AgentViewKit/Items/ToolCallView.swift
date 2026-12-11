@@ -16,8 +16,9 @@ extension EnvironmentValues {
   ///
   /// ``ToolCallView`` shows the status of the server, as its status symbol
   /// with no text (``StatusSymbol``), when the function gives a status. The
-  /// label of the status is the help tag and the accessibility label of the
-  /// symbol. The value is
+  /// label of the status is the accessibility label of the symbol, and its
+  /// detail, such as the reason of a failed server, is the accessibility
+  /// hint. The value is
   /// `nil` until a host sets a function with
   /// ``SwiftUI/View/toolCallConnectionState(_:)``.
   @Entry public var toolCallConnectionState: ToolCallConnectionStateProvider? = nil

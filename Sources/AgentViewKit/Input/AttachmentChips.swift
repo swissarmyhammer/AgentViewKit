@@ -242,7 +242,9 @@ public struct AttachmentChips: View {
   }
 
   /// The mark that tells that the agent does not accept an attachment, so
-  /// the prompt does not carry it.
+  /// the prompt does not carry it. The mark shows no tooltip (the user,
+  /// 2026-12-10: "no help text in the UI"): its label names the file, and
+  /// its accessibility hint tells that the prompt does not send it.
   ///
   /// - Parameter attachment: The attachment that the agent does not accept.
   /// - Returns: The mark.
@@ -250,11 +252,7 @@ public struct AttachmentChips: View {
     Label(String(localized: "Not accepted", bundle: .module), systemImage: EditorSymbol.severity(.warning).systemImage)
       .labelStyle(.iconOnly)
       .foregroundStyle(editorTheme.severityWarning)
-      .help(
-        String(
-          localized: "The agent does not accept this kind of file. The prompt does not send it.",
-          bundle: .module)
-      )
+      .accessibilityHint(String(localized: "The prompt does not send this file.", bundle: .module))
       .accessibilityLabel(
         String(localized: "The agent does not accept \(attachment.name)", bundle: .module)
       )

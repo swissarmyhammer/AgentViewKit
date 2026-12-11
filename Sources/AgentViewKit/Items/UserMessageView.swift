@@ -10,8 +10,8 @@ import SwiftUI
 /// object, and the send state of the message. The send state is the status
 /// symbol only, with no text, at the trailing edge of the header line, where
 /// a tool call row shows its status symbol (the user, 2026-12-05). The label
-/// of the status ("Sent", "Sending", "Failed") is its help tag and its
-/// accessibility label. The send state is in the item scope of the message,
+/// of the status ("Sent", "Sending", "Failed") is its accessibility label.
+/// The send state is in the item scope of the message,
 /// so the focus ring of the message goes around it.
 ///
 /// The view shows a `UserMessageEntry` of a `SessionModel` (plan.md §3.2).
@@ -63,7 +63,7 @@ public struct UserMessageView: View, PrefixedAccessibilityIdentifier {
 
 /// The send state of a user message: the status symbol only, with no text,
 /// as the status symbol of a tool call row (``StatusGlyph``). The label
-/// of the status is the help tag and the accessibility label of the symbol.
+/// of the status is the accessibility label of the symbol.
 /// The real row and the flat form of a row (``TranscriptChromeLine``) show
 /// it, so the two have one look.
 struct SendStateSymbol: View {

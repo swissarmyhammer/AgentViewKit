@@ -34,21 +34,7 @@ public struct StatusBarActionButton: View {
       .editorButtonCaptions(action.isIconOnly ? .hidden : captions)
       .disabled(!action.isEnabled)
       .accessibilityIdentifier(action.identifier)
-      .modifier(AccessibilityHint(hint: action.hint))
-  }
-}
-
-/// The accessibility hint of a button, when it has one.
-private struct AccessibilityHint: ViewModifier {
-  /// The hint, or `nil` for no hint.
-  let hint: String?
-
-  func body(content: Content) -> some View {
-    if let hint {
-      content.accessibilityHint(hint)
-    } else {
-      content
-    }
+      .accessibilityHint(ifAny: action.hint)
   }
 }
 

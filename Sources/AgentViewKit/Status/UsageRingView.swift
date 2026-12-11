@@ -8,8 +8,9 @@ import SwiftUI
 /// The caller gives the part (`numerator`), the whole (`denominator`) and the
 /// caption of the counts, such as `tokens`. The view does not keep a copy of
 /// a model value. ``TextStyle`` selects the text beside the ring: the
-/// percentage, or the part of the whole with the caption. The help tag and
-/// the accessibility hint give the other text.
+/// percentage, or the part of the whole with the caption. The accessibility
+/// hint gives the other text. The view shows no tooltip (the user,
+/// 2026-12-10: "no help text in the UI").
 ///
 /// The ring is an SF Symbol with a variable value, so it scales with the
 /// font of the view, as the text does. A full ring shows a different symbol
@@ -144,7 +145,6 @@ public struct UsageRingView: View {
       Text(shown)
         .monospacedDigit()
     }
-    .help(other)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Self.labelText)
     .accessibilityValue(shown)

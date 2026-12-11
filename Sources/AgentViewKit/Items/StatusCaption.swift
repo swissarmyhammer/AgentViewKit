@@ -35,8 +35,9 @@ struct StatusCaption: View {
 /// status of a step of a plan and the status of a compaction show this
 /// view in the status column of their header line (the user, 2026-12-06). The
 /// symbol is one accessibility element with the image trait. Its label is
-/// the label of the status, and its help tag is the detail of the status,
-/// or the label when the status has no detail.
+/// the label of the status, and its accessibility hint is the detail of the
+/// status. A status with no detail has no hint. The symbol shows no tooltip
+/// (the user, 2026-12-10: "no help text in the UI").
 struct StatusSymbol: View {
   /// The status to show.
   let status: EditorStatus
@@ -51,7 +52,7 @@ struct StatusSymbol: View {
       .accessibilityAddTraits(.isImage)
       .accessibilityLabel(status.label)
       .accessibilityIdentifier(identifier)
-      .help(status.detail ?? status.label)
+      .accessibilityHint(ifAny: status.detail)
   }
 }
 

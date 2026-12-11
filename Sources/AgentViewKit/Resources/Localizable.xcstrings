@@ -2952,16 +2952,6 @@
         }
       }
     },
-    "Show in the inspector" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in the inspector"
-          }
-        }
-      }
-    },
     "Showing the last %lld of %lld lines" : {
       "localizations" : {
         "en" : {
@@ -2978,6 +2968,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows the details"
+          }
+        }
+      }
+    },
+    "Shows the file in the inspector." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the file in the inspector."
           }
         }
       }
@@ -3395,16 +3395,6 @@
         }
       }
     },
-    "The agent does not accept this kind of file. The prompt does not send it." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The agent does not accept this kind of file. The prompt does not send it."
-          }
-        }
-      }
-    },
     "The agent does not list its sessions." : {
       "localizations" : {
         "en" : {
@@ -3757,7 +3747,7 @@
       }
     },
     "The folder is not there." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3768,7 +3758,7 @@
       }
     },
     "The folder is on a read-only volume." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3934,6 +3924,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The output stopped at the token limit."
+          }
+        }
+      }
+    },
+    "The prompt does not send this file." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The prompt does not send this file."
           }
         }
       }
@@ -4189,7 +4189,7 @@
       }
     },
     "The status line cannot prove that this folder is watched, so a change can show late." : {
-      "comment" : "The first sentence of the tooltip of the status line sign when a change can show late.",
+      "comment" : "The first sentence of the VoiceOver value of the status line sign when a change can show late.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4200,7 +4200,7 @@
       }
     },
     "The status line reads the folder again at the end of each turn." : {
-      "comment" : "The last sentence of the tooltip of the status line sign when the folder is not watched.",
+      "comment" : "The last sentence of the VoiceOver value of the status line sign when the folder is not watched.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4211,7 +4211,7 @@
       }
     },
     "The system gave this error: %@." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line: the message of the system.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line: the message of the system.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4312,7 +4312,7 @@
       }
     },
     "This folder is not watched for changes." : {
-      "comment" : "The first sentence of the tooltip of the status line sign when the folder is not watched.",
+      "comment" : "The first sentence of the VoiceOver value of the status line sign when the folder is not watched.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4810,7 +4810,7 @@
       }
     },
     "You are not the owner of the folder, or macOS does not let the status line write a mark to the folder." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4821,7 +4821,7 @@
       }
     },
     "You do not have permission to open a folder above this folder." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5017,7 +5017,7 @@
       }
     },
     "macOS could not watch %@ for changes and gave no reason. The likely cause is that apps on this Mac watch too many folders." : {
-      "comment" : "The reason in the tooltip of the warning sign of the status line: the path of the folder.",
+      "comment" : "The reason in the VoiceOver value of the warning sign of the status line: the path of the folder.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

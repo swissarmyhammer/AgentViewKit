@@ -8,7 +8,7 @@ import Foundation
 /// ``sign(for:)`` is the one place that decides whether the line shows the
 /// sign, and its words. The line shows a small symbol after the modules of
 /// the folder and of git, in the secondary color, with ``help`` as its
-/// tooltip and its accessibility value. The help tells the state, and why:
+/// accessibility value. The help tells the state, and why:
 /// the reason comes from the state.
 ///
 /// - ``StatusLineWatchState/failed(_:)`` shows the sign: FSEvents could not
@@ -45,7 +45,7 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// volume."
   public let reason: String
 
-  /// The tooltip and the accessibility value of the sign: the state,
+  /// The accessibility value of the sign: the state,
   /// ``reason``, and for a folder that is not watched, when the line reads
   /// the folder.
   public let help: String
@@ -84,7 +84,7 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
         lead: String(
           localized: "The status line cannot prove that this folder is watched, so a change can show late.",
           bundle: .module,
-          comment: "The first sentence of the tooltip of the status line sign when a change can show late."),
+          comment: "The first sentence of the VoiceOver value of the status line sign when a change can show late."),
         reason: reason(ofMarkerError: code))
     case .failed(let error):
       reason(of: error).map(failedSign(reason:))
@@ -102,11 +102,11 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
         comment: "The VoiceOver label of the warning sign of the status line when the folder is not watched."),
       lead: String(
         localized: "This folder is not watched for changes.", bundle: .module,
-        comment: "The first sentence of the tooltip of the status line sign when the folder is not watched."),
+        comment: "The first sentence of the VoiceOver value of the status line sign when the folder is not watched."),
       reason: reason,
       end: String(
         localized: "The status line reads the folder again at the end of each turn.", bundle: .module,
-        comment: "The last sentence of the tooltip of the status line sign when the folder is not watched."))
+        comment: "The last sentence of the VoiceOver value of the status line sign when the folder is not watched."))
   }
 
   /// The position of the sign in the parts of a line: after the last part
@@ -138,25 +138,25 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
           You are not the owner of the folder, or macOS does not let the status line write a mark to the folder.
           """,
         bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line.")
     case EACCES:
       // `stat` and `chmod` give EACCES when a folder above cannot be searched.
       String(
         localized: "You do not have permission to open a folder above this folder.", bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line.")
     case EROFS:
       String(
         localized: "The folder is on a read-only volume.", bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line.")
     case ENOENT:
       String(
         localized: "The folder is not there.", bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line.")
     default:
       String(
         localized: "The system gave this error: \(FolderMarkerFailure(code: code).description).",
         bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line: the message of the system.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line: the message of the system.")
     }
   }
 
@@ -177,7 +177,7 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
           The likely cause is that apps on this Mac watch too many folders.
           """,
         bundle: .module,
-        comment: "The reason in the tooltip of the warning sign of the status line: the path of the folder.")
+        comment: "The reason in the VoiceOver value of the warning sign of the status line: the path of the folder.")
     case .stopped:
       // The app stopped the watcher on purpose, for example at its end.
       nil

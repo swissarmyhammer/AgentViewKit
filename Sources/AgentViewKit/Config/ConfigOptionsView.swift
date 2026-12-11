@@ -261,11 +261,11 @@ struct ConfigOptionControl: View {
   /// or `nil`.
   @Environment(\.requestStartReport) private var reportRequestStart
 
-  /// The field of ``option``, with the help text and the accessibility
-  /// identifier of the control.
+  /// The field of ``option``, with the description of the option as its
+  /// accessibility hint, and the accessibility identifier of the control.
   var body: some View {
     control
-      .help(ConfigOptionFields.tooltip(of: option))
+      .accessibilityHint(ifAny: ConfigOptionFields.hint(of: option))
       .accessibilityIdentifier(ConfigOptionsView.controlIdentifier(for: option.configId))
   }
 

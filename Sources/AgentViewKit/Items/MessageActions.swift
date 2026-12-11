@@ -244,8 +244,8 @@ public struct MessageActions: View {
   /// the action in an agent command scope, the command button of its
   /// ``Action/itemCommand`` in the scope of the message, else a button that
   /// runs the action here. A button with no scope is disabled with the
-  /// reason of ``disabledReason(of:in:)`` as its tooltip, as the command
-  /// button is.
+  /// reason of ``disabledReason(of:in:)`` as its accessibility hint. The kit
+  /// shows no tooltip (the user, 2026-12-10: "no help text in the UI").
   ///
   /// - Parameters:
   ///   - action: The action of the button.
@@ -259,12 +259,10 @@ public struct MessageActions: View {
     } else if inItemScope, let command = action.itemCommand {
       EditorToolbarButton(command: command)
     } else {
-      // The row hides the captions, so the tooltip of an enabled button is
-      // its title, as the button itself gives it.
       let reason = disabledReason(of: action)
       EditorToolbarButton(action.title, systemImage: action.systemImage) { perform(action) }
         .disabled(reason != nil)
-        .help(reason ?? action.title)
+        .accessibilityHint(ifAny: reason)
     }
   }
 

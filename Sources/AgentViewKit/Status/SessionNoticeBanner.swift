@@ -235,8 +235,7 @@ struct NoticeRow: View {
     StatusBar(
       message: StatusBar.Message(
         title: title, explanation: description, symbolName: NoticeBanner.symbolName(for: severity),
-        identifier: identifier, severity: StatusBar.Message.Severity(notice: severity), accessibilityLabel: label,
-        symbolHelp: NoticeBanner.severityLabel(severity)),
+        identifier: identifier, severity: StatusBar.Message.Severity(notice: severity), accessibilityLabel: label),
       action: .makeDismiss(identifier: dismissIdentifier, perform: dismiss)
     )
     .statusBarActionStyle(AgentStatusBarActionStyle())

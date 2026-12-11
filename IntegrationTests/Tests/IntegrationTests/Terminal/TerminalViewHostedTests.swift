@@ -86,6 +86,21 @@
           == "Working directory \(Self.cwd)")
     }
 
+    /// A production change that fails this test: the working directory has
+    /// its path as its tooltip (the user, 2026-12-10: "no help text in the
+    /// UI"). Its label keeps the full path.
+    @Test func theWorkingDirectoryHasNoTooltip() async throws {
+      let (session, terminal) = try await Self.openTerminal(Self.headerFields)
+      defer { session.close() }
+      let harness = HostedViewHarness(TerminalView(entry: terminal))
+      defer { harness.close() }
+      harness.render()
+
+      let directory = try #require(harness.element(identifier: TerminalView.cwdIdentifier))
+
+      #expect(directory.hint == nil)
+    }
+
     @Test func aTerminalWithNoCommandShowsAPlaceholderAndNoWorkingDirectory() async throws {
       let (session, terminal) = try await Self.openTerminal(Self.outputField("ok"))
       defer { session.close() }

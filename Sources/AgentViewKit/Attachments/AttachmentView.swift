@@ -183,7 +183,10 @@ struct AttachmentSurfaceCornersKey: PreferenceKey {
 /// (``AttachmentSelectionChange/toggle``), and a Shift-click extends
 /// (``AttachmentSelectionChange/extend``). The view has a named
 /// accessibility action for each kind, Select, Add to Selection and Extend
-/// Selection, so VoiceOver and a test do what each click does.
+/// Selection, so VoiceOver and a test do what each click does. Its
+/// accessibility hint tells that a press shows the file in the inspector.
+/// The view shows no tooltip (the user, 2026-12-10: "no help text in the
+/// UI").
 ///
 /// The Command-click and the Shift-click are EditorKit bound clicks
 /// (`.commandClick`, card ^se9sxxe): each runs its ``AgentFileSelectionVerb``
@@ -250,7 +253,7 @@ struct InspectorSelectable: ViewModifier {
           Button(change.actionName) { action(change) }
         }
       }
-      .help(String(localized: "Show in the inspector", bundle: .module))
+      .accessibilityHint(String(localized: "Shows the file in the inspector.", bundle: .module))
       .onGeometryChange(for: CGRect.self, of: { Self.frame(of: $0, isInRow: isInRow) }) { frame in
         order?.place(file, row: row, frame: frame, view: viewID)
       }

@@ -46,7 +46,8 @@ import SwiftUI
 /// the title and the explanation. The ``Form/line`` form is one line of the
 /// height of the accessory row of the composer: a capsule item on the
 /// capsule glass of the status bar items with the symbol and the title,
-/// truncated at its end, and the Show Error button as a round button. The explanation is the help tag of the line. The default
+/// truncated at its end, and the Show Error button as a round button. The
+/// accessibility label of the line reads the explanation. The default
 /// accessory row of the composer (``DefaultPromptAccessory``) shows the line
 /// between the status bar items and the buttons at the end of the row (the
 /// user, 2026-12-04).
@@ -60,7 +61,7 @@ public struct StateBanner: View {
     /// One line of the height of the accessory row of the composer: a capsule
     /// item on the capsule glass of the status bar items with the symbol and
     /// the title, truncated at its end, and the Show Error button as a round
-    /// button. The explanation is the help tag of the line.
+    /// button. The accessibility label of the line reads the explanation.
     case line
   }
 
@@ -310,10 +311,11 @@ extension StateBanner {
 /// status bar items: the symbol of the message in the tone of its severity
 /// (with the live effect while the work goes on) and the title on one line,
 /// truncated at its end. The round Show Error button follows it. The line
-/// stands in the free width of the row, and the capsule hugs the title. The explanation is the help tag of the
-/// line. The line is one accessibility container with the label of the
-/// title; its text has the identifier of the message, and it reads the
-/// title and the explanation.
+/// stands in the free width of the row, and the capsule hugs the title. The
+/// line shows no tooltip (the user, 2026-12-10: "no help text in the UI").
+/// The line is one accessibility container with the label of the title; its
+/// text has the identifier of the message, and it reads the title and the
+/// explanation.
 private struct StateLine: View {
   /// The message of the line.
   let message: StatusBar.Message
@@ -333,7 +335,6 @@ private struct StateLine: View {
       // the composer, as the glass of the gauge does.
       HStack(spacing: editorStyle.spacing.s) {
         EditorSymbolImage(systemName: message.symbolName, tone: message.severity.tone, isLive: message.isOngoing)
-          .help(message.symbolHelp ?? "")
         Text(message.title)
           .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
           .lineLimit(1)
@@ -342,7 +343,6 @@ private struct StateLine: View {
       .padding(.horizontal, editorStyle.spacing.m)
       .composerRowItem()
       .capsuleGlass()
-      .help(StatusTitleText.label(title: message.title, explanation: message.explanation))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(StatusTitleText.label(title: message.title, explanation: message.explanation))
       .accessibilityIdentifier(message.identifier)
