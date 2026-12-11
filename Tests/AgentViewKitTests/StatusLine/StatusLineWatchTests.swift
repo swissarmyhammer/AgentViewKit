@@ -538,7 +538,18 @@ import Testing
     func files(in folder: String) async -> [String]? { [] }
   }
 
-  @Test func theChangesDuringASlowReadGiveOneMoreRead() async throws {
+  /// The requests for a read that come while a read runs give one more read
+  /// after it, not one read for each request. A production change that
+  /// fails this test: the model drops the requests that come during a read
+  /// (one read in all), or it reads once for each request (six reads).
+  ///
+  /// The time limit is the second end of the wait at the gate. Its source is
+  /// the DocC of `TestGate.waitForArrival()` in FolderWatchTestSupport: a
+  /// cancel ends `waitForArrival()`, "so the time limit of the suite fails
+  /// the test". The suites of FolderWatch that wait at a `TestGate` use the
+  /// same `.timeLimit(.minutes(1))`.
+  @Test(.timeLimit(.minutes(1)))
+  func theChangesDuringASlowReadGiveOneMoreRead() async throws {
     let folder = try TemporaryFolder()
     let probe = GateProbe()
     let model = StatusLineModel(probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
