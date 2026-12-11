@@ -249,10 +249,12 @@ package struct StatusLineContent: View {
       // The module is a button with the frame of its text (^y43c2hw). Its
       // action is its Press command (`control.press`), so a click, a press
       // of VoiceOver, the palette and the keys of a focused module run the
-      // host command (card ^r35tfdm). The button shows no system focus ring:
-      // the focus ring of its EditorKit scope is its one focus look
-      // (Docs/decisions/focus-audit.md).
-      PressButton(piece.plainText) {
+      // host command (card ^r35tfdm). Its caption is the fixed name of the
+      // module, so its scope path stays while its text changes, and each
+      // module has a path of its own; the text is its label. The button
+      // shows no system focus ring: the focus ring of its EditorKit scope is
+      // its one focus look (Docs/decisions/focus-audit.md).
+      PressButton(module.localizedName) {
         run(module)
       } label: {
         StatusLinePieceText(piece: piece)
@@ -264,6 +266,30 @@ package struct StatusLineContent: View {
       .accessibilityIdentifier(StatusLineView.identifier(for: module))
     } else {
       StatusLineText(spans: piece.spans)
+    }
+  }
+}
+
+extension StatusLineModuleID {
+  /// The localized name of the module, such as Git Branch: the caption of
+  /// the button of the module, which the scope segment of the button holds
+  /// and the palette title of its Press command names.
+  ///
+  /// The name is fixed, so the scope path of a module stays the same while
+  /// its text changes, and two modules that show the same text have two
+  /// paths (card ^r35tfdm).
+  var localizedName: String {
+    switch self {
+    case .directory: String(localized: "Directory", bundle: .module)
+    case .gitBranch: String(localized: "Git Branch", bundle: .module)
+    case .gitStatus: String(localized: "Git Status", bundle: .module)
+    case .gitState: String(localized: "Git State", bundle: .module)
+    case .languages: String(localized: "Languages", bundle: .module)
+    case .session: String(localized: "Session", bundle: .module)
+    case .agent: String(localized: "Agent", bundle: .module)
+    case .model: String(localized: "Model", bundle: .module)
+    case .context: String(localized: "Context", bundle: .module)
+    case .time: String(localized: "Time", bundle: .module)
     }
   }
 }

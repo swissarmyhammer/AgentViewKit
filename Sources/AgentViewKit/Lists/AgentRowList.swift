@@ -981,10 +981,11 @@ struct AgentRowClicks: ViewModifier {
   /// second child, so the row element stands a level above the content.
   func body(content: Content) -> some View {
     labeled(
-      clicks(on: content)
-        .overlay { Color.clear.accessibilityHidden(true).allowsHitTesting(false) }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier),
+      selectsOnClick(
+        clicks(on: content)
+          .overlay { Color.clear.accessibilityHidden(true).allowsHitTesting(false) }
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier(identifier)),
       content: content
     )
     .accessibilityAction(
@@ -1022,11 +1023,29 @@ struct AgentRowClicks: ViewModifier {
       content
         .focusable()
         .onTapGesture(count: AgentRowListLayout.openTapCount) { open?() }
-        .simultaneousGesture(TapGesture().onEnded { select() })
     case .click:
       content
         .focusable(interactions: .activate)
         .onTapGesture(perform: openOnFirstClick)
+    }
+  }
+
+  /// The row element with the click that selects the row under
+  /// ``AgentRowOpenTrigger/doubleClick``: EditorKit's
+  /// `.focusesScopeOnClick()` gives the focus to the scope of the row on a
+  /// plain click, beside the double click that opens it and the clicks of
+  /// the buttons in the row. The modifier stands on the row element, so its
+  /// Focus accessibility action is an action of the row, and the elements of
+  /// the content keep only their own actions.
+  ///
+  /// - Parameter element: The row element.
+  /// - Returns: The row element, with the click that selects it.
+  @ViewBuilder private func selectsOnClick(_ element: some View) -> some View {
+    switch trigger {
+    case .doubleClick:
+      element.focusesScopeOnClick()
+    case .click:
+      element
     }
   }
 

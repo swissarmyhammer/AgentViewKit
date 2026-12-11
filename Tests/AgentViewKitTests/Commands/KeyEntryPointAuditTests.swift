@@ -7,11 +7,11 @@ import Testing
 ///
 /// This structural test reads each Swift file under `Sources/` and
 /// `Examples/`, and finds each entry point that runs code with no command: a
-/// raw SwiftUI `Button` with an action, an `.onTapGesture`, an `.onKeyPress`
-/// and a `.keyboardShortcut`. It finds each tooltip (`.help(…)`) too: the kit
-/// shows no help text in the UI. Each entry point must be on
-/// ``KeyEntryPointAudit/allowList`` with its kind and its reason. A new entry
-/// point is not on the list, so the test fails.
+/// raw SwiftUI `Button` with an action, an `.onTapGesture`, a `TapGesture`,
+/// an `.onKeyPress` and a `.keyboardShortcut`. It finds each tooltip
+/// (`.help(…)`) too: the kit shows no help text in the UI. Each entry point
+/// must be on ``KeyEntryPointAudit/allowList`` with its kind and its reason.
+/// A new entry point is not on the list, so the test fails.
 ///
 /// Fix a new entry point. Do not add it to the list:
 ///
@@ -23,6 +23,9 @@ import Testing
 ///   scope (`.defaultActionCommand(…)`), never
 ///   `.keyboardShortcut(.defaultAction)`.
 /// - A button of a system alert is EditorKit's `EditorDialogAction`.
+/// - A click that gives the focus to the scope of a view is EditorKit's
+///   `.focusesScopeOnClick()`, and a click with modifier keys that the
+///   keymap binds is `.commandClick(command:)`.
 ///
 /// This is the AgentViewKit copy of EditorKit's `KeyEntryPointAuditTests`
 /// (card ^r35tfdm).
@@ -55,51 +58,15 @@ import Testing
   }
 
   /// A production change that fails this test: the audit does not read a raw
-  /// `Button` with an action, on one line or over two lines.
-  @Test func aPlantedRawButtonFailsTheAudit() throws {
-    let planted = KeyEntryPointAudit.SourceFile(
-      path: "Sources/AgentViewKit/PlantedButton.swift",
-      text: "HStack {\n  Button(\"Retry\") { retry() }\n  SwiftUI.Button {\n    retry()\n  } label: {}\n}\n")
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [planted])
-    #expect(findings == ["Sources/AgentViewKit/PlantedButton.swift: Button, 2 found, 0 listed"])
-  }
-
-  /// A production change that fails this test: the audit does not read a tap
-  /// gesture.
-  @Test func aPlantedTapGestureFailsTheAudit() throws {
-    let planted = KeyEntryPointAudit.SourceFile(
-      path: "Sources/AgentViewKit/PlantedTap.swift", text: "row\n  .onTapGesture(count: 2) { open() }\n")
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [planted])
-    #expect(findings == ["Sources/AgentViewKit/PlantedTap.swift: onTapGesture, 1 found, 0 listed"])
-  }
-
-  /// A production change that fails this test: the audit does not read a key
-  /// handler of a view.
-  @Test func aPlantedKeyHandlerFailsTheAudit() throws {
-    let planted = KeyEntryPointAudit.SourceFile(
-      path: "Sources/AgentViewKit/PlantedKeys.swift", text: "view\n  .onKeyPress(.escape) { dismiss(); return .handled }\n")
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [planted])
-    #expect(findings == ["Sources/AgentViewKit/PlantedKeys.swift: onKeyPress, 1 found, 0 listed"])
-  }
-
-  /// A production change that fails this test: the audit does not read a key
-  /// shortcut, such as the default button of a sheet.
-  @Test func aPlantedKeyboardShortcutFailsTheAudit() throws {
-    let planted = KeyEntryPointAudit.SourceFile(
-      path: "Examples/AgentViewKitDemo/PlantedShortcut.swift",
-      text: "EditorButton(\"Save\") { save() }\n  .keyboardShortcut(.defaultAction)\n")
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [planted])
-    #expect(findings == ["Examples/AgentViewKitDemo/PlantedShortcut.swift: keyboardShortcut, 1 found, 0 listed"])
-  }
-
-  /// A production change that fails this test: the audit does not read a
-  /// tooltip, as a modifier on its own line or after a call.
-  @Test func aPlantedTooltipFailsTheAudit() throws {
-    let planted = KeyEntryPointAudit.SourceFile(
-      path: "Sources/AgentViewKit/PlantedHelp.swift",
-      text: "Text(title)\n  .help(detail)\nText(title).help(Text(detail))\nhelp(Text(verbatim: detail))\n")
-    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [planted])
-    #expect(findings == ["Sources/AgentViewKit/PlantedHelp.swift: help, 3 found, 0 listed"])
+  /// `Button` with an action, a tap gesture, a key handler, a key shortcut or
+  /// a tooltip in a new file.
+  ///
+  /// - Parameter planted: The new file and the one finding it gives.
+  @Test(arguments: PlantedEntryPoint.all)
+  func aPlantedEntryPointFailsTheAudit(_ planted: PlantedEntryPoint) throws {
+    let file = KeyEntryPointAudit.SourceFile(path: planted.path, text: planted.text)
+    let findings = KeyEntryPointAudit.audit(try KeyEntryPointAudit.sourceFiles() + [file])
+    #expect(findings == [planted.finding])
   }
 
   /// A production change that fails this test: a listed file gets a second
@@ -149,6 +116,53 @@ import Testing
   }
 }
 
+/// A new source file with one kind of entry point, and the one finding of
+/// the audit for it.
+nonisolated struct PlantedEntryPoint: Sendable, CustomTestStringConvertible {
+  /// The path of the file from the package root.
+  let path: String
+
+  /// The text of the file.
+  let text: String
+
+  /// The finding of the audit for the file.
+  let finding: String
+
+  var testDescription: String { path }
+
+  /// One file for each pattern: a raw `Button` on one line and over two
+  /// lines, a tap gesture, a tap gesture value, a key handler, a key
+  /// shortcut such as the default button of a sheet, and a tooltip as a
+  /// modifier on its own line or after a call.
+  static let all = [
+    PlantedEntryPoint(
+      path: "Sources/AgentViewKit/PlantedButton.swift",
+      text: "HStack {\n  Button(\"Retry\") { retry() }\n  SwiftUI.Button {\n    retry()\n  } label: {}\n}\n",
+      finding: "Sources/AgentViewKit/PlantedButton.swift: Button, 2 found, 0 listed"),
+    PlantedEntryPoint(
+      path: "Sources/AgentViewKit/PlantedTap.swift", text: "row\n  .onTapGesture(count: 2) { open() }\n",
+      finding: "Sources/AgentViewKit/PlantedTap.swift: onTapGesture, 1 found, 0 listed"),
+    PlantedEntryPoint(
+      path: "Sources/AgentViewKit/PlantedTapGesture.swift",
+      text:
+        "row\n  .simultaneousGesture(TapGesture().onEnded { select() })\n"
+        + "TapGesture().modifiers(.shift).onEnded { extend() }\n",
+      finding: "Sources/AgentViewKit/PlantedTapGesture.swift: TapGesture, 2 found, 0 listed"),
+    PlantedEntryPoint(
+      path: "Sources/AgentViewKit/PlantedKeys.swift",
+      text: "view\n  .onKeyPress(.escape) { dismiss(); return .handled }\n",
+      finding: "Sources/AgentViewKit/PlantedKeys.swift: onKeyPress, 1 found, 0 listed"),
+    PlantedEntryPoint(
+      path: "Examples/AgentViewKitDemo/PlantedShortcut.swift",
+      text: "EditorButton(\"Save\") { save() }\n  .keyboardShortcut(.defaultAction)\n",
+      finding: "Examples/AgentViewKitDemo/PlantedShortcut.swift: keyboardShortcut, 1 found, 0 listed"),
+    PlantedEntryPoint(
+      path: "Sources/AgentViewKit/PlantedHelp.swift",
+      text: "Text(title)\n  .help(detail)\nText(title).help(Text(detail))\nhelp(Text(verbatim: detail))\n",
+      finding: "Sources/AgentViewKit/PlantedHelp.swift: help, 3 found, 0 listed"),
+  ]
+}
+
 /// The scan of ``KeyEntryPointAuditTests``.
 enum KeyEntryPointAudit {
   /// One source file: its path from the package root, and its text.
@@ -163,12 +177,18 @@ enum KeyEntryPointAudit {
 
   /// Why a listed entry point stays.
   enum Kind {
-    /// The entry point takes a click of the pointer on a view that holds
-    /// buttons of its own, so it cannot be a `PressButton`, and no
-    /// `.commandClick` of EditorKit takes a plain click
-    /// (`KeyChord.isPlainClick`). The keys of the same work are commands of
-    /// the keymap.
+    /// The entry point takes a click of the pointer that EditorKit cannot
+    /// run as a command yet. No `.commandClick` of EditorKit takes a plain
+    /// click (`KeyChord.isPlainClick`), and the view cannot be a
+    /// `PressButton`: the reason says why. Card ^rxve0vn moves each entry of
+    /// this kind to a command, after EditorKit card ^zjkgxc4 gives a plain
+    /// click a command form. The reason names card ^rxve0vn.
     case pointer
+
+    /// The entry point takes a click of the pointer and runs a named command
+    /// through the command target of the view, so the click and the keymap
+    /// run the one command. The reason names the command.
+    case command
 
     /// The button is an action that VoiceOver lists for an element. No key
     /// reaches it.
@@ -228,6 +248,9 @@ enum KeyEntryPointAudit {
     // `MessageActionsLook.Button(`, and not an empty action, `Button {}`.
     ("Button", #"(^|[^A-Za-z0-9_.]|SwiftUI\.)Button(\(| ?\{(?!\s*\}))"#),
     ("onTapGesture", #"\.onTapGesture"#),
+    // A tap gesture value, such as `.simultaneousGesture(TapGesture()…)`:
+    // `TapGesture(` as a whole name.
+    ("TapGesture", #"(^|[^A-Za-z0-9_])TapGesture\("#),
     // A tooltip: `help(` as a whole name, and not the method
     // `help(of:)` of a status line rendering.
     ("help", #"(?<![A-Za-z0-9_])help\((?!of\b)"#),
@@ -239,19 +262,30 @@ enum KeyEntryPointAudit {
 
   /// Each entry point of the sources, with its kind and its reason.
   static let allowList: [Entry] = [
-    // The clicks of the pointer.
+    // The clicks of the pointer that EditorKit cannot run as a command yet.
     Entry(
       path: "Sources/AgentViewKit/Lists/AgentRowList.swift", pattern: "onTapGesture", count: 2, kind: .pointer,
       reason:
-        "a click or a double click opens or selects a row, which holds buttons of its own; the keys open "
-        + "it through `agentRowList.open` and select it through the `nav.*` commands"),
+        "a double click opens a row; in a list that opens on a click, a click opens the row, or selects a "
+        + "row that does not open; the row holds buttons of its own; the keys open it through "
+        + "`agentRowList.open` and select it through the `nav.*` commands; card ^rxve0vn moves the clicks "
+        + "to commands"),
     Entry(
       path: "Sources/AgentViewKit/Items/ReasoningView.swift", pattern: "onTapGesture", kind: .pointer,
       reason:
         "a click on the header opens or closes the block, as its chevron button does through "
-        + "`agent.toggleReasoning`; the header holds that button"),
+        + "`agent.toggleReasoning`; the header holds that button; card ^rxve0vn moves the click to "
+        + "`agent.toggleReasoning`"),
     Entry(
-      path: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift", pattern: "onTapGesture", kind: .pointer,
+      path: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "TapGesture", count: 2, kind: .pointer,
+      reason:
+        "a click selects the attachment, and a click with Shift or Command and another key extends or "
+        + "toggles the selection; a `PressButton` takes each click as its press, also a click with modifier "
+        + "keys; a Shift-click and a Command-click already run `agent.extendFileSelection` and "
+        + "`agent.addFileToSelection` through `.commandClick`; card ^rxve0vn moves the other clicks to commands"),
+    // The clicks of the pointer that run a named command.
+    Entry(
+      path: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift", pattern: "onTapGesture", kind: .command,
       reason: "a click on the context item runs the command `agent.showContextUse` of the thread"),
     // The actions that VoiceOver lists.
     Entry(
@@ -293,28 +327,50 @@ enum KeyEntryPointAudit {
   /// kit.
   static let auditedFolders = ["Sources", "Examples"]
 
-  /// The folder of the package, above `Tests/AgentViewKitTests/Commands/`.
-  static let packageRoot = URL(filePath: #filePath)
-    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+  /// The error of an audit that cannot find the package root.
+  struct NoPackageRoot: Error {}
+
+  /// The manifest file that marks the package root.
+  static let manifestName = "Package.swift"
+
+  /// The package root: the nearest folder above this file that holds
+  /// ``manifestName``.
+  ///
+  /// - Returns: The folder of the package.
+  /// - Throws: ``NoPackageRoot`` when no folder above this file holds the
+  ///   manifest.
+  static func packageRoot() throws -> URL {
+    let folders = sequence(first: URL(filePath: #filePath).deletingLastPathComponent()) { folder in
+      folder.pathComponents.count > 1 ? folder.deletingLastPathComponent() : nil
+    }
+    let root = folders.first { folder in
+      FileManager.default.fileExists(atPath: folder.appending(path: manifestName).path(percentEncoded: false))
+    }
+    guard let root else { throw NoPackageRoot() }
+    return root
+  }
 
   /// The Swift files under `Sources/` and `Examples/`, from the package root.
   ///
   /// - Returns: Each `.swift` file.
-  /// - Throws: An error when a file cannot be read.
+  /// - Throws: ``NoPackageRoot``, or an error when a file cannot be read.
   static func sourceFiles() throws -> [SourceFile] {
-    try auditedFolders.flatMap { folder in
-      try swiftFiles(under: packageRoot.appending(path: folder))
+    let root = try packageRoot()
+    return try auditedFolders.flatMap { folder in
+      try swiftFiles(under: root.appending(path: folder), root: root)
     }
   }
 
-  /// The Swift files under `folder`, with their paths from the package root.
+  /// The Swift files under `folder`, with their paths from `root`.
   ///
-  /// - Parameter folder: The folder to walk.
+  /// - Parameters:
+  ///   - folder: The folder to walk.
+  ///   - root: The package root.
   /// - Returns: Each `.swift` file under `folder`.
   /// - Throws: An error when a file cannot be read.
-  private static func swiftFiles(under folder: URL) throws -> [SourceFile] {
+  private static func swiftFiles(under folder: URL, root: URL) throws -> [SourceFile] {
     guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else { return [] }
-    let rootPrefix = packageRoot.path(percentEncoded: false)
+    let rootPrefix = root.path(percentEncoded: false)
     return try walk.compactMap { $0 as? URL }
       .filter { $0.pathExtension == "swift" }
       .map { url in
