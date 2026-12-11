@@ -45,6 +45,10 @@ enum InspectionText {
 
   /// The readable name of a tool kind, such as `Execute` for `execute`.
   ///
+  /// The inspector shows it, and the permission card shows it through
+  /// `PermissionView.kindName(_:)`, which gives no name for a kind that the
+  /// kit does not know.
+  ///
   /// - Parameters:
   ///   - kind: The ACP kind of a tool.
   ///   - locale: The locale of the name.
@@ -72,8 +76,10 @@ enum InspectionText {
     }
   }
 
-  /// The comment of the name of each tool kind in the String Catalog.
-  private static let toolKindComment: StaticString = "The kind of a tool call in the inspector."
+  /// The comment of the name of each tool kind in the String Catalog: the
+  /// inspector and the permission card show the name.
+  private static let toolKindComment: StaticString =
+    "The kind of a tool call in the inspector and on the permission card."
 
   /// The progress of a plan: the number of its completed steps of the
   /// number of all its steps.

@@ -41,9 +41,10 @@ public nonisolated enum SupportedProtocolVersions {
   /// - Parameters:
   ///   - received: The version that the agent answered with.
   ///   - requested: The version that the client sent.
-  /// - Returns: A message that names both versions and the accepted list,
-  ///   in one localized string, with the accepted versions in a list of the
-  ///   current locale.
+  /// - Returns: A message in one localized string that gives the version of
+  ///   the agent, the version that the app asked for, and the versions that
+  ///   the kit supports, in a list of the current locale. The message does
+  ///   not use the term "ACP".
   static func refusalMessage(received: ProtocolVersion, requested: ProtocolVersion) -> String {
     let accepted = values.map(Int.init)
     return String(

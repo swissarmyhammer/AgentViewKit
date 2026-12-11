@@ -350,7 +350,8 @@ public struct ToolCallView: View {
   /// The title that the row shows.
   ///
   /// - Parameter title: The title of the call.
-  /// - Returns: `title`, or "Tool call" when `title` is empty.
+  /// - Returns: `title`, or the localized "Tool call" from the String
+  ///   Catalog when `title` is empty.
   static func displayTitle(_ title: String) -> String {
     title.isEmpty ? String(localized: "Tool call", bundle: .module) : title
   }

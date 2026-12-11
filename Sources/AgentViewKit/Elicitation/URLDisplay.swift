@@ -102,9 +102,11 @@ public nonisolated enum URLDisplay {
   /// The warning for a host that can look like a different host.
   ///
   /// - Parameter host: The host to check.
-  /// - Returns: A Punycode warning when a label of `host` starts with
-  ///   `xn--`, a mixed-script warning when `host` has letters of more than
-  ///   one script, else `nil`.
+  /// - Returns: A warning about encoded international characters when a
+  ///   label of `host` starts with `xn--` (Punycode; the warning does not use
+  ///   that term), a mixed-script warning when `host` has letters of more
+  ///   than one script, else `nil`. Each warning names `host` and tells the
+  ///   person to make sure that it is the site that they expect.
   public static func warning(forHost host: String) -> String? {
     let labels = host.lowercased().split(separator: ".")
     if labels.contains(where: { $0.hasPrefix(punycodePrefix) }) {

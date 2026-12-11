@@ -5498,7 +5498,7 @@
       }
     },
     "tool-kind.delete" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5509,7 +5509,7 @@
       }
     },
     "tool-kind.edit" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5520,7 +5520,7 @@
       }
     },
     "tool-kind.execute" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5531,7 +5531,7 @@
       }
     },
     "tool-kind.fetch" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5542,7 +5542,7 @@
       }
     },
     "tool-kind.move" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5553,7 +5553,7 @@
       }
     },
     "tool-kind.other" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5564,7 +5564,7 @@
       }
     },
     "tool-kind.read" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5575,7 +5575,7 @@
       }
     },
     "tool-kind.search" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5586,7 +5586,7 @@
       }
     },
     "tool-kind.switch-mode" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5597,7 +5597,7 @@
       }
     },
     "tool-kind.think" : {
-      "comment" : "The kind of a tool call in the inspector.",
+      "comment" : "The kind of a tool call in the inspector and on the permission card.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

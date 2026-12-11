@@ -163,8 +163,10 @@ nonisolated public struct StatusLineWatchSign: Hashable, Sendable {
   /// Why FSEvents could not start the watch.
   ///
   /// - Parameter error: The error of the start.
-  /// - Returns: The reason, or `nil` when the error is no fault that a
-  ///   person must act on, so the line shows no sign:
+  /// - Returns: For `FolderWatchError.streamNotStarted`, a reason that names
+  ///   the path and gives the likely cause (apps on this Mac watch too many
+  ///   folders) without the term FSEvents. `nil` when the error is no fault
+  ///   that a person must act on, so the line shows no sign:
   ///   `FolderWatchError.stopped` and `FolderWatchError.cancelled`.
   static func reason(of error: FolderWatchError) -> String? {
     switch error {

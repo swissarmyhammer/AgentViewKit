@@ -292,8 +292,12 @@ public struct PermissionView: View {
   /// The title and the kind of the tool call with `id`.
   ///
   /// - Parameter id: The id of the tool call.
-  /// - Returns: The summary from the `ToolCallEntry` of the session model.
-  ///   The summary never shows the id: the inspector shows it.
+  /// - Returns: The summary from the `ToolCallEntry` of the session model:
+  ///   its title, or "Tool call" for no title or an empty title, then the
+  ///   readable name of its kind, or no kind for no kind or a kind that the
+  ///   kit does not know. A call that the session model does not have shows
+  ///   the title "Tool call" and no kind. The summary never shows the id:
+  ///   the inspector shows it.
   private func toolCallSummary(id: ToolCallId) -> some View {
     let entry = session.transcript.entry(withID: .wire(.toolCall(id)))?.toolCall
     return HStack(spacing: editorStyle.spacing.s) {
@@ -309,7 +313,8 @@ public struct PermissionView: View {
   /// The title of the tool call summary.
   ///
   /// - Parameter title: The title of the tool call, or `nil`.
-  /// - Returns: `title`, or "Tool call" for no title or an empty title.
+  /// - Returns: `title`, or the ``ToolCallView`` localized "Tool call" for no
+  ///   title or an empty title.
   static func toolCallTitle(_ title: String?) -> String {
     ToolCallView.displayTitle(title ?? "")
   }
@@ -317,8 +322,9 @@ public struct PermissionView: View {
   /// The name of a tool kind that the tool call summary shows.
   ///
   /// - Parameter kind: The ACP kind of the tool.
-  /// - Returns: The readable name of the kind, or `nil` for a kind that the
-  ///   kit does not know: the card shows no wire value.
+  /// - Returns: The ``InspectionText/kind(_:locale:)`` name of the kind, or
+  ///   `nil` for a kind that the kit does not know: the card shows no wire
+  ///   value.
   static func kindName(_ kind: ToolKind) -> String? {
     if case .unknown = kind { return nil }
     return InspectionText.kind(kind)
