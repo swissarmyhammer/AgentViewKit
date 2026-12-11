@@ -210,11 +210,11 @@ struct HostInspectorWithAttachmentActions: View {
     let harness = HostedViewHarness(content.commandSystem(system), size: viewSize)
     defer { harness.close() }
     harness.render()
-    let path = FocusPath.root(AgentScopeKind.attachment(id))
+    let path = AttachmentScopeLookup.scopePath(of: id)
     try WindowUndoChecks.expectUnavailableOnAnEmptyStack(at: path, in: system)
     return (
       WindowUndoChecks.kitCommandIDs(at: path, in: system),
-      system.registry.contextMenuMirror(at: path, unavailable: .disable).map(\.id)
+      AttachmentScopeLookup.contextMenuIDs(in: system, at: id)
     )
   }
 
@@ -277,7 +277,7 @@ struct HostInspectorWithAttachmentActions: View {
       path.segments.contains { $0.kind == AgentScopeKind.attachment }
     }
 
-    #expect(attachmentPaths == [.root(AgentScopeKind.attachment(attachment.id))])
+    #expect(attachmentPaths == [AttachmentScopeLookup.scopePath(of: attachment.id)])
   }
 
   /// Two windows show the scope of one attachment, so both register at the
@@ -304,7 +304,7 @@ struct HostInspectorWithAttachmentActions: View {
     let newer = SwitchedWindow(
       Color.clear.agentAttachmentScope(attachment).environment(\.attachmentFileService, newerService),
       system: system, size: Self.viewSize)
-    let path = FocusPath.root(AgentScopeKind.attachment(attachment.id))
+    let path = AttachmentScopeLookup.scopePath(of: attachment.id)
     let open = AgentAttachmentVerb.openAttachment
     let call = RecordingAttachmentFileService.Call(verb: open, attachment: attachment)
     try #require(system.registry.perform(open.id, at: path, clicked: path))
@@ -332,7 +332,7 @@ struct HostInspectorWithAttachmentActions: View {
     defer { harness.close() }
     harness.render()
 
-    let path = FocusPath.root(AgentScopeKind.attachment(attachment.id))
+    let path = AttachmentScopeLookup.scopePath(of: attachment.id)
     #expect(WindowUndoChecks.kitCommandIDs(at: path, in: system).isEmpty)
     try WindowUndoChecks.expectUnavailableOnAnEmptyStack(at: path, in: system)
     for identifier in AttachmentInspector.actionIdentifiers {

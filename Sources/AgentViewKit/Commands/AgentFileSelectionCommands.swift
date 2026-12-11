@@ -68,12 +68,7 @@ nonisolated enum AgentFileSelectionVerb: String, CaseIterable, Sendable {
   /// - Parameter target: The target of the scope.
   /// - Returns: The definition.
   func definition(for target: AgentAttachmentTarget) -> CommandDefinition {
-    let action = action
-    var presentation = action.presentation
-    presentation.key = clickChord
-    return CommandDefinition(presentation, target: target) { target, _ in
-      AgentAttachmentCommand(action: action, target: target)
-    }
+    AgentAttachmentCommand.definition(of: action, for: target, key: clickChord)
   }
 
   /// The command action of the verb: it runs the select action of the

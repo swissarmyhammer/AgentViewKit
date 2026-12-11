@@ -311,12 +311,24 @@ nonisolated struct AgentAttachmentCommand: EditorCommands.Command {
   /// The EditorKit definition of `action` for `target`, from the
   /// presentation of the action (``Action/presentation``).
   ///
+  /// A non-`nil` `key` replaces the key of the presentation, so the keymap
+  /// of the definition binds it. It is in the definition only, not in the
+  /// action: ``Action/key`` also makes the command unavailable while a text
+  /// input in its scope has the focus, and `key` does not. A file view
+  /// binds its click chords so (``AgentFileSelectionVerb``).
+  ///
   /// - Parameters:
   ///   - action: The action.
   ///   - target: The target of the scope.
+  ///   - key: The CUA key of the definition in place of the key of the
+  ///     action, or `nil` for the key of the action. The default is `nil`.
   /// - Returns: The definition.
-  static func definition(of action: Action, for target: AgentAttachmentTarget) -> CommandDefinition {
-    CommandDefinition(action.presentation, target: target) { target, _ in
+  static func definition(
+    of action: Action, for target: AgentAttachmentTarget, key: KeyChord? = nil
+  ) -> CommandDefinition {
+    var presentation = action.presentation
+    if let key { presentation.key = key }
+    return CommandDefinition(presentation, target: target) { target, _ in
       AgentAttachmentCommand(action: action, target: target)
     }
   }

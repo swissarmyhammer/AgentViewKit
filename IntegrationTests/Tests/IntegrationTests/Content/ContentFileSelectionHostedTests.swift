@@ -256,8 +256,6 @@ import UniformTypeIdentifiers
     let harness = HostedViewHarness(content.commandSystem(system), size: hostSize)
     defer { harness.close() }
     await harness.renderAfter(condition)
-    return system.registry.contextMenuMirror(
-      at: FocusPath.root(AgentScopeKind.attachment(id)), unavailable: .disable
-    ).map(\.id)
+    return AttachmentScopeLookup.contextMenuIDs(in: system, at: id)
   }
 }
