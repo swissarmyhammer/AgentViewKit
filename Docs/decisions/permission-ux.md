@@ -184,6 +184,12 @@ Buttons: "Don't assign the primary role to a button that performs a
 destructive action, even if that action is the most likely choice." A tool
 call can delete or change files.
 
+Return on a focused button of the card runs the Press command of that button
+(EditorKit `control.press`), as Space does. EditorKit gives Return to the
+default action of the scope, and to Press only while the scope has no
+available default action. The person moved the focus to that button, so the
+button is the choice that the person read (card ^r35tfdm).
+
 An elicitation card that asks for an answer keeps Submit Answer as its
 default action.
 

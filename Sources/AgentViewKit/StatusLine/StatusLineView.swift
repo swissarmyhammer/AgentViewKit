@@ -1,4 +1,5 @@
 import AppKit
+import EditorCommandsUI
 import EditorStyle
 import EditorTheme
 import FoundationModelsACP
@@ -12,9 +13,9 @@ import SwiftUI
 /// (``SwiftUI/View/statusLine(_:)``): by default the working folder, the git
 /// branch and status, the languages of the code, and the session. It follows
 /// the file and git changes of the folder and the end of each turn. The
-/// text has the UI font and the colors of the theme (D143). The line has no
-/// button (D193 (f)): a click on a module runs the host command of the
-/// module (``SwiftUI/View/statusLineActions(_:)``). For a child session, the
+/// text has the UI font and the colors of the theme (D143). The line draws
+/// no button look (D193 (f)): a click on a module runs the host command of
+/// the module (``SwiftUI/View/statusLineActions(_:)``). For a child session, the
 /// session module shows the crumbs of the path to it, with their sibling
 /// menus.
 ///
@@ -23,8 +24,9 @@ import SwiftUI
 /// identifier ``identifier``. Each module that takes a tap is a button
 /// element in the container, also with no crumbs (^y43c2hw): it has the
 /// identifier ``identifier(for:)``, its help as its value, and the frame of
-/// its text, also when it is the one module of the line. A press runs the
-/// same host command as a tap. With crumbs,
+/// its text, also when it is the one module of the line. The action of the
+/// module is its Press command (`control.press`): a click, a press of
+/// VoiceOver, the palette and the keys run the same host command. With crumbs,
 /// each crumb is an element. The `directory` module shows the widest form of
 /// its path that fits the width of the line, with whole names only, and the
 /// full path of the working folder as its tooltip and its accessibility
@@ -212,7 +214,7 @@ package struct StatusLineContent: View {
   }
 
   /// Runs the host command of a module on the working folder: the action of
-  /// a tap and of an accessibility press.
+  /// the Press command of the module.
   ///
   /// - Parameter module: The module.
   private func run(_ module: StatusLineModuleID) {
@@ -244,16 +246,22 @@ package struct StatusLineContent: View {
         .environment(\.editorStyle, Self.lineCrumbStyle(editorStyle))
         .accessibilityIdentifier(StatusLineView.identifier(for: .session))
     } else if let module = piece.module {
-      StatusLinePieceText(piece: piece)
-        .contentShape(Rectangle())
-        .onTapGesture { run(module) }
-        // The module is one button element with the frame of its text, and a
-        // press of VoiceOver runs the action of a tap (^y43c2hw).
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { run(module) }
-        .statusLineHelp(piece.help)
-        .accessibilityIdentifier(StatusLineView.identifier(for: module))
+      // The module is a button with the frame of its text (^y43c2hw). Its
+      // action is its Press command (`control.press`), so a click, a press
+      // of VoiceOver, the palette and the keys of a focused module run the
+      // host command (card ^r35tfdm). The button shows no system focus ring:
+      // the focus ring of its EditorKit scope is its one focus look
+      // (Docs/decisions/focus-audit.md).
+      PressButton(piece.plainText) {
+        run(module)
+      } label: {
+        StatusLinePieceText(piece: piece)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .withoutSystemFocusEffect()
+      .statusLineHelp(piece.help)
+      .accessibilityIdentifier(StatusLineView.identifier(for: module))
     } else {
       StatusLineText(spans: piece.spans)
     }

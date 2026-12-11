@@ -2,6 +2,8 @@
   @testable import AgentViewKit
   import AgentViewKitTestSupport
   import AppKit
+  import EditorCommands
+  import EditorCommandsUI
   import EditorTestSupport
   import SwiftUI
   import Testing
@@ -71,6 +73,35 @@
 
       try harness.perform(.press, on: StatusLineModuleFixtures.directoryIdentifier)
 
+      #expect(log.modules == [.directory])
+    }
+
+    /// A production change that fails this test: the module runs its action
+    /// on a tap only, and binds no Press command (`control.press`) at a scope
+    /// of its own, so the palette and the keys of a focused module run
+    /// nothing (card ^r35tfdm).
+    @Test func thePressCommandOfTheDirectoryModuleRunsItsActionOneTime() throws {
+      let log = StatusLineActionLog()
+      let system = CommandSystem()
+      let scope = FocusSegment(kind: "statusLineHost")
+      let harness = HostedViewHarness(size: Self.size) {
+        StatusLineContent(
+          input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd),
+          definition: StatusLines.defaultDefinition, path: [], rootTitle: nil, select: { _ in }
+        )
+        .statusLineActions { module, _ in log.record(module) }
+        .commandScope(segment: scope)
+        .commandSystem(system)
+      }
+      harness.render()
+      defer { harness.close() }
+      let rendering = StatusLineRenderer.render(
+        StatusLines.defaultDefinition, input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.cwd))
+      let caption = try #require(rendering.pieces.first { $0.module == .directory }?.plainText)
+
+      let pressed = system.registry.perform(.press, at: FocusPath([scope, .pressButton(title: caption)]))
+
+      #expect(pressed)
       #expect(log.modules == [.directory])
     }
 

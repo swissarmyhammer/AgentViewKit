@@ -202,6 +202,34 @@ import Testing
     #expect(session.model.pendingPermissions.map(\.id) == [request.id])
   }
 
+  /// A production change that fails this test: Return on a focused option
+  /// button runs nothing, or another option. The card has no default action
+  /// (D259), so Return on a focused button runs the Press command of the
+  /// button (`control.press`), as Space does: the person chose the button
+  /// that has the focus (card ^r35tfdm).
+  @Test func returnOnAFocusedOptionButtonPressesIt() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let system = CommandSystem()
+    let starts = ReportRecorder<String>()
+    let harness = Self.mount(session, system: system, starts: starts.report)
+    defer { harness.close() }
+    let request = try await Self.receive(in: session, rendering: harness)
+    let card = AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(request.id), in: session.model)
+    let button = card.appending(AgentScopeKind.permissionOption(PermissionViewHostedTests.optionID(.allowOnce)))
+    try #require(system.geometry.requestFocus(at: button))
+    harness.render()
+    try harness.requireKeyboardFocusOutsideText()
+
+    try harness.sendKey(.return)
+    // The command starts the answer in the same step as the key, so a key
+    // that ran no command stops the test here.
+    try #require(starts.values == [ScriptedSession.permissionMethod])
+    let result = await session.result(ofRequest: Self.requestID)
+
+    #expect(result == (try PermissionViewHostedTests.selectedResult(.allowOnce)))
+  }
+
   // MARK: - Approve and Switch to Auto Mode
 
   /// A production change that fails this test: the button calls the session

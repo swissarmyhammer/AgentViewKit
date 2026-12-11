@@ -58,7 +58,8 @@ import SwiftUI
 //   that a person must read before it acts. HIG Alerts: "If you want to
 //   encourage people to read an alert and not just automatically press Return
 //   to dismiss it, avoid making any button the default button." Return on the
-//   card runs nothing of the card.
+//   card runs nothing of the card. Return on a focused button runs the Press
+//   command of that button (EditorKit `control.press`), as Space does.
 // - Reject with Comment is the default action of the comment row, with
 //   `takesReturnInFields`, so Return and Command-Return in the field run it.
 // - Esc is Cancel Edit while an edit of the field is in progress, and with no
