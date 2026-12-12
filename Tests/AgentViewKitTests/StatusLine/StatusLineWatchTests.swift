@@ -167,8 +167,7 @@ import Testing
   /// from the folders that the stream watches. A start that FSEvents
   /// refuses is the same as FSEvents that has too many streams. An accepted
   /// start gives a stream of ``QuietFolderEvents``, from the start that the
-  /// watcher asks for; that stream gives no events, also at a flush
-  /// (`FolderEventStream.flush()`). The service keeps only the entry of a
+  /// watcher asks for; that stream gives no events. The service keeps only the entry of a
   /// gate, so a test that lets go of the gate with no release gets an
   /// issue, and the held start gives no stream.
   nonisolated final class RuledStartEvents: FolderEventService {
