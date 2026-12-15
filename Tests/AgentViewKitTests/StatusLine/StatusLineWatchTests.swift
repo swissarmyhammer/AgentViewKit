@@ -271,9 +271,11 @@ import Testing
   /// The time limit is the second end of the wait at the gate. Its source is
   /// the DocC of `TestGate.waitForArrival()` in FolderWatchTestSupport: a
   /// cancel ends `waitForArrival()`, "so the time limit of the suite fails
-  /// the test". The suites of FolderWatch that wait at a `TestGate` use the
-  /// same `.timeLimit(.minutes(1))`.
-  @Test(.timeLimit(.minutes(1)))
+  /// the test". The limit is five minutes, not the minute of the suites of
+  /// FolderWatch: in the run of the whole suite the tests of the main actor
+  /// queue for about a minute, so a limit of one minute ends a test that only
+  /// waits for its turn.
+  @Test(.timeLimit(.minutes(5)))
   func aCancelledWatchDoesNotHideTheFailureOfADifferentPath() async throws {
     let root = try TemporaryFolder()
     let sources = root.path + "/Sources"
@@ -566,14 +568,20 @@ import Testing
   /// The time limit is the second end of the wait at the gate. Its source is
   /// the DocC of `TestGate.waitForArrival()` in FolderWatchTestSupport: a
   /// cancel ends `waitForArrival()`, "so the time limit of the suite fails
-  /// the test". The suites of FolderWatch that wait at a `TestGate` use the
-  /// same `.timeLimit(.minutes(1))`.
-  @Test(.timeLimit(.minutes(1)))
+  /// the test". The limit is five minutes, not the minute of the suites of
+  /// FolderWatch: in the run of the whole suite the tests of the main actor
+  /// queue for about a minute, so a limit of one minute ends a test that only
+  /// waits for its turn.
+  @Test(.timeLimit(.minutes(5)))
   func theChangesDuringASlowReadGiveOneMoreRead() async throws {
     let folder = try TemporaryFolder()
     let probe = GateProbe()
     let model = StatusLineModel(probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
     await model.follow(folder.path, ignoreSubmodules: false)
+    // The read of the follow ends before the test arms the gate: a read
+    // still running would pass the gate unarmed, and no read would come to
+    // it.
+    await model.waitForReads()
     let gate = TestGate()
     defer { gate.release() }
     probe.entry.withLock { $0 = gate.entry }
