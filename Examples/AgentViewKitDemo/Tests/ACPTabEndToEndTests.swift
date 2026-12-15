@@ -87,18 +87,23 @@ final class ACPTabEndToEndTests: XCTestCase {
   func testASendOfHelloShowsTheReplyOfTheAgent() throws {
     waitForTheSession()
     let editor = app.element(DemoTestValues.promptEditor)
-    // The hit test of the window over a bar control answers the control, not
-    // the transcript row under the bar, so XCUI clicks the control itself.
-    XCTAssertTrue(editor.becomesHittable(), "The composer editor is not hittable.")
-
+    // A click of XCUI goes to the middle of the frame of the element, whether
+    // or not the accessibility hit test answers the element, so the text that
+    // lands in the editor proves that the click reached it.
     editor.click()
     editor.typeText("hello")
+    XCTAssertEqual(
+      editor.value as? String, "hello",
+      "The click did not focus the composer editor.\n\(editor.diagnosis(in: app))")
     let submit = app.element(DemoTestValues.promptSubmit)
     XCTAssertTrue(submit.appears())
-    XCTAssertTrue(submit.becomesHittable(), "The Send button is not hittable.")
+    XCTAssertTrue(
+      submit.becomesHittable(), "The Send button is not hittable.\n\(submit.diagnosis(in: app))")
     submit.click()
 
-    XCTAssertTrue(waitForElement(Self.firstReplyRow), "The transcript shows no reply.")
+    XCTAssertTrue(
+      waitForElement(Self.firstReplyRow),
+      "The transcript shows no reply.\n\(editor.diagnosis(in: app))")
     let userRow = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH %@ AND identifier != %@", Self.itemRowPrefix, Self.firstReplyRow)
     ).firstMatch

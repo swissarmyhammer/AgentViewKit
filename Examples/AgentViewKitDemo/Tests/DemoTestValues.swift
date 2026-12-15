@@ -162,6 +162,21 @@ extension XCUIElement {
     return XCTWaiter().wait(for: [hittable], timeout: DemoTestValues.elementTimeout) == .completed
   }
 
+  /// What a failed check of this element needs to name its cause: the state of
+  /// the element and the accessibility tree of the app. CI keeps no screen, so
+  /// the message of the failure is the one record of what the window showed.
+  ///
+  /// - Parameter app: The app that shows the element.
+  /// - Returns: The state of the element, then the tree of the app.
+  func diagnosis(in app: XCUIApplication) -> String {
+    """
+    element \(identifier): exists \(exists), enabled \(isEnabled), hittable \(isHittable), \
+    frame \(frame), value \(String(describing: value))
+    window \(app.windows.firstMatch.frame)
+    \(app.debugDescription)
+    """
+  }
+
   /// The first element of any type with `identifier` under this element.
   ///
   /// - Parameter identifier: The accessibility identifier.
