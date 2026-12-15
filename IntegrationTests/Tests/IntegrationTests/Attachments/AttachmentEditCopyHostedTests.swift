@@ -31,6 +31,10 @@ import Testing
 /// window responder of EditorKit in the chain, as the host does.
 /// ``AttachmentSelectionCommandsHostedTests`` supplies the thread view, the
 /// chips and the recording hook of the host.
+///
+/// Edit > Copy can write the general pasteboard of the Mac, which each test
+/// of each run shares. So each test holds it for its body (EditorKit
+/// `PasteboardGuard`), and the guard puts back what it held.
 @Suite(.serialized, .hostedSerially) @MainActor struct AttachmentEditCopyHostedTests {
   /// Sends the action of Edit > Copy to the key window, as the system sends
   /// it, after the harness window took the key focus.
@@ -48,50 +52,56 @@ import Testing
   /// a chip does not run Copy of the file of the chip through the responder
   /// chain.
   @Test func editCopyWithTheFocusOnAChipCopiesItsFile() async throws {
-    let bed = try await AttachmentSelectionCommandsHostedTests()
-    defer { bed.close() }
-    let harness = bed.mount { $0.agentAttachmentInspector(.host(Bindable(bed.state).selection)).commandKeyRouting() }
-    defer { harness.close() }
-    let path = try bed.path(of: 2)
-    try #require(await waitForLiveBeacons([path], in: bed.system))
-    try #require(bed.system.geometry.requestFocus(at: path))
-    harness.render()
+    try await PasteboardGuard.holding { _ in
+      let bed = try await AttachmentSelectionCommandsHostedTests()
+      defer { bed.close() }
+      let harness = bed.mount { $0.agentAttachmentInspector(.host(Bindable(bed.state).selection)).commandKeyRouting() }
+      defer { harness.close() }
+      let path = try bed.path(of: 2)
+      try #require(await waitForLiveBeacons([path], in: bed.system))
+      try #require(bed.system.geometry.requestFocus(at: path))
+      harness.render()
 
-    try #require(try chooseEditCopy(in: harness))
+      try #require(try chooseEditCopy(in: harness))
 
-    #expect(bed.service.calls == AttachmentFixtures.calls(of: .copyAttachment, on: [bed.files[2]]))
+      #expect(bed.service.calls == AttachmentFixtures.calls(of: .copyAttachment, on: [bed.files[2]]))
+    }
   }
 
   /// A production change that fails this test: Edit > Copy with the focus in
   /// a text view runs Copy of a chip, and the text view does not keep its
   /// own Copy.
   @Test func editCopyWithTheFocusInATextViewKeepsTheCopyOfTheTextView() async throws {
-    let bed = try await AttachmentSelectionCommandsHostedTests()
-    defer { bed.close() }
-    let harness = bed.mount()
-    defer { harness.close() }
-    let textView = CopyCountingTextView()
-    harness.hostingView.addSubview(textView)
-    try #require(harness.window.makeFirstResponder(textView))
+    try await PasteboardGuard.holding { _ in
+      let bed = try await AttachmentSelectionCommandsHostedTests()
+      defer { bed.close() }
+      let harness = bed.mount()
+      defer { harness.close() }
+      let textView = CopyCountingTextView()
+      harness.hostingView.addSubview(textView)
+      try #require(harness.window.makeFirstResponder(textView))
 
-    try #require(try chooseEditCopy(in: harness))
+      try #require(try chooseEditCopy(in: harness))
 
-    #expect(textView.copies == 1)
+      #expect(textView.copies == 1)
+    }
   }
 
   /// A production change that fails this test: Edit > Copy with the focus in
   /// a text view also runs Copy of a chip.
   @Test func editCopyWithTheFocusInATextViewCopiesNoFile() async throws {
-    let bed = try await AttachmentSelectionCommandsHostedTests()
-    defer { bed.close() }
-    let harness = bed.mount()
-    defer { harness.close() }
-    let textView = CopyCountingTextView()
-    harness.hostingView.addSubview(textView)
-    try #require(harness.window.makeFirstResponder(textView))
+    try await PasteboardGuard.holding { _ in
+      let bed = try await AttachmentSelectionCommandsHostedTests()
+      defer { bed.close() }
+      let harness = bed.mount()
+      defer { harness.close() }
+      let textView = CopyCountingTextView()
+      harness.hostingView.addSubview(textView)
+      try #require(harness.window.makeFirstResponder(textView))
 
-    try #require(try chooseEditCopy(in: harness))
+      try #require(try chooseEditCopy(in: harness))
 
-    #expect(bed.service.calls.isEmpty)
+      #expect(bed.service.calls.isEmpty)
+    }
   }
 }

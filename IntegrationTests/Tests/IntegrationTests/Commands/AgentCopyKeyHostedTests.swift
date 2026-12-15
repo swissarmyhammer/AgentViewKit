@@ -120,19 +120,23 @@ private struct SelectedTextField: NSViewRepresentable {
     }
   }
 
-  /// Runs `body` with the general pasteboard of the text view put back as it
-  /// was, and an isolated pasteboard for Copy Message.
-  private func keepingPasteboards(
-    _ body: (NSPasteboard) async throws -> Void
+  /// Runs `body` while this test holds the general pasteboard of the Mac
+  /// (EditorKit `PasteboardGuard`), which the text view copies to, with an
+  /// isolated pasteboard for Copy Message.
+  ///
+  /// The guard writes its marker to the general pasteboard first, and puts
+  /// back what the pasteboard held when `body` ends.
+  ///
+  /// - Parameter body: The test body. It gets the session of the general
+  ///   pasteboard, then the pasteboard of Copy Message.
+  private func holdingPasteboards(
+    _ body: @MainActor (PasteboardGuard.Session, NSPasteboard) async throws -> Void
   ) async throws {
-    let general = NSPasteboard.general
-    let saved = general.string(forType: .string)
-    defer {
-      general.clearContents()
-      if let saved { general.setString(saved, forType: .string) }
+    try await PasteboardGuard.holding { general in
+      try await NSPasteboard.withIsolatedAsync { messagePasteboard in
+        try await body(general, messagePasteboard)
+      }
     }
-    general.clearContents()
-    try await NSPasteboard.withIsolatedAsync(body)
   }
 
   /// A production change that fails this test: Command-C runs the copy role
@@ -141,14 +145,14 @@ private struct SelectedTextField: NSViewRepresentable {
   @Test func commandCWithTextSelectedCopiesTheSelectedText() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
-    try await keepingPasteboards { messagePasteboard in
+    try await holdingPasteboards { general, messagePasteboard in
       let bed = try await Bed(session: session, system: CommandSystem(), pasteboard: messagePasteboard)
       defer { bed.harness.close() }
       try bed.focusTextView()
 
       try bed.harness.sendKey("c", modifiers: .command)
 
-      #expect(NSPasteboard.general.string(forType: .string) == "Hello")
+      #expect(general.string == "Hello")
       #expect(messagePasteboard.string(forType: .string) == nil)
     }
   }
@@ -158,7 +162,7 @@ private struct SelectedTextField: NSViewRepresentable {
   @Test func commandCWithAMessageFocusedRunsCopyMessage() async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }
-    try await keepingPasteboards { messagePasteboard in
+    try await holdingPasteboards { general, messagePasteboard in
       let bed = try await Bed(session: session, system: CommandSystem(), pasteboard: messagePasteboard)
       defer { bed.harness.close() }
       try bed.focusMessage()
@@ -166,7 +170,9 @@ private struct SelectedTextField: NSViewRepresentable {
       try bed.harness.sendKey("c", modifiers: .command)
 
       #expect(messagePasteboard.string(forType: .string) == AgentCommandScopeHostedTests.message)
-      #expect(NSPasteboard.general.string(forType: .string) == nil)
+      // The text view copied nothing: the general pasteboard still holds the
+      // marker of the guard.
+      #expect(general.string == general.marker)
     }
   }
 }
