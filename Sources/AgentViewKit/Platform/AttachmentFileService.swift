@@ -93,6 +93,17 @@ final class AttachmentPresenter: AttachmentFileService {
   /// gives an opener that opens no file.
   @ObservationIgnored var opener: @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) }
 
+  /// The view that the share picker shows at when the view of the scope is in
+  /// no window (the row of the file scrolled out of sight): the content view
+  /// of the key window. A test gives a view of its own.
+  @ObservationIgnored var fallbackShareAnchor: @MainActor () -> NSView? = { NSApp.keyWindow?.contentView }
+
+  /// Shows the share picker for files at a view. A test gives a picker that
+  /// shows nothing.
+  @ObservationIgnored var showSharePicker: @MainActor ([URL], NSView) -> Void = { urls, view in
+    NSSharingServicePicker(items: urls).show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
+  }
+
   /// The log of the actions that fail.
   @ObservationIgnored private let logger = Logger(subsystem: "AgentViewKit", category: "AttachmentPresenter")
 
@@ -107,7 +118,7 @@ final class AttachmentPresenter: AttachmentFileService {
     guard !attachments.isEmpty else { return false }
     switch verb {
     case .openAttachment:
-      return attachments.map(open).allSatisfy(\.self)
+      return open(attachments)
     case .revealAttachment:
       NSWorkspace.shared.activateFileViewerSelecting(attachments.map(\.url))
       return true
@@ -162,35 +173,41 @@ final class AttachmentPresenter: AttachmentFileService {
     quickLookPanel.close()
   }
 
-  /// Opens the file in its default application: the action on a single
-  /// file. A file that does not open sets ``failure``.
+  /// Opens each file in its default application. Each file that does not
+  /// open goes to the log, and all of them together set ``failure``, so the
+  /// alert names each file or counts them.
   ///
-  /// - Parameter attachment: The attachment to open.
-  /// - Returns: `true` when the workspace opened the file.
-  private func open(_ attachment: Attachment) -> Bool {
-    guard opener(attachment.url) else {
-      logger.error("The workspace did not open \(attachment.url, privacy: .private).")
-      failure = .open(attachment)
-      return false
+  /// - Parameter attachments: The attachments to open, in order.
+  /// - Returns: `true` when the workspace opened each file.
+  private func open(_ attachments: [Attachment]) -> Bool {
+    let failed = attachments.filter { attachment in
+      let opened = opener(attachment.url)
+      if !opened { logger.error("The workspace did not open \(attachment.url, privacy: .private).") }
+      return !opened
     }
-    return true
+    guard !failed.isEmpty else { return true }
+    failure = .open(failed)
+    return false
   }
 
   /// Shows the share picker of the system for the files, at the view of the
-  /// scope. A picker with no view sets ``failure``.
+  /// scope, or at the content view of the key window while the view of the
+  /// scope is in no window: the alert of a failure shows at the same view, so
+  /// it could not show when the person needs it. Only an app with no window
+  /// to show at sets ``failure``.
   ///
   /// - Parameter attachments: The attachments to share, in order.
-  /// - Returns: `true` when the picker opened. `false` when the scope has no
-  ///   view in a window.
+  /// - Returns: `true` when the picker opened. `false` when no window can
+  ///   show it.
   private func share(_ attachments: [Attachment]) -> Bool {
     let urls = attachments.map(\.url)
-    guard let anchor, anchor.window != nil else {
-      logger.error("The share picker has no view for \(urls, privacy: .private).")
+    let ownView = anchor.flatMap { $0.window == nil ? nil : $0 }
+    guard let view = ownView ?? fallbackShareAnchor() else {
+      logger.error("The share picker has no window for \(urls, privacy: .private).")
       failure = .share(attachments)
       return false
     }
-    NSSharingServicePicker(items: urls)
-      .show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
+    showSharePicker(urls, view)
     return true
   }
 }

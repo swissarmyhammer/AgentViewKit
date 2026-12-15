@@ -7,17 +7,19 @@ import Foundation
 ///
 /// The alert shows at the view of the attachment scope.
 enum AttachmentFailure: Equatable {
-  /// The workspace did not open the file.
-  case open(Attachment)
+  /// The workspace did not open these files.
+  case open([Attachment])
 
-  /// The share picker had no view in a window to show at.
+  /// The app had no window to show the share picker at.
   case share([Attachment])
 
   /// The title of the alert, which names the file.
   var title: String {
     switch self {
-    case .open(let file):
-      String(localized: "The file “\(file.name)” could not be opened.", bundle: .module)
+    case .open(let files) where files.count == 1:
+      String(localized: "The file “\(files[0].name)” could not be opened.", bundle: .module)
+    case .open(let files):
+      String(localized: "The \(files.count) files could not be opened.", bundle: .module)
     case .share(let files) where files.count == 1:
       String(localized: "The file “\(files[0].name)” could not be shared.", bundle: .module)
     case .share(let files):
@@ -31,7 +33,7 @@ enum AttachmentFailure: Equatable {
     case .open:
       String(localized: "No app opened it. Choose Reveal in Finder to open it from the Finder.", bundle: .module)
     case .share:
-      String(localized: "Scroll the file into view, then choose Share… again.", bundle: .module)
+      String(localized: "Bring a window of the app forward, then choose Share… again.", bundle: .module)
     }
   }
 }

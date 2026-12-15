@@ -183,17 +183,51 @@ import Testing
 
     _ = presenter.run(.openAttachment, on: [Self.files[0]])
 
-    #expect(presenter.failure == .open(Self.files[0]))
+    #expect(presenter.failure == .open([Self.files[0]]))
+  }
+
+  /// A production change that fails this test: an Open of several files
+  /// keeps only the last failure, so the person learns of one file only.
+  @Test func severalFailedOpensShowAllTheFailedFiles() {
+    let presenter = Self.presenterThatOpensNothing()
+
+    _ = presenter.run(.openAttachment, on: Self.files)
+
+    #expect(presenter.failure == .open(Self.files))
+  }
+
+  /// A production change that fails this test: the alert of several failed
+  /// Opens names one file, or gives no count.
+  @Test func theAlertOfSeveralFailedOpensCountsTheFiles() {
+    let failure = AttachmentFailure.open(Self.files)
+
+    #expect(failure.title == "The \(Self.files.count) files could not be opened.")
   }
 
   /// A production change that fails this test: a Share whose picker cannot
   /// show only goes to the log, and the person sees nothing.
   @Test func aShareWithNoViewShowsAFailure() {
     let presenter = AttachmentPresenter()
+    presenter.fallbackShareAnchor = { nil }
 
     _ = presenter.run(.shareAttachment, on: Self.files)
 
     #expect(presenter.failure == .share(Self.files))
+  }
+
+  /// A production change that fails this test: a Share while the view of the
+  /// scope is in no window fails, though the key window could show the
+  /// picker, so the alert shows at a view that is in no window too.
+  @Test func aShareWithNoWindowAtTheScopeShowsThePickerAtTheKeyWindow() {
+    let presenter = AttachmentPresenter()
+    let keyWindowView = NSView()
+    presenter.fallbackShareAnchor = { keyWindowView }
+    var shown: [(urls: [URL], view: NSView)] = []
+    presenter.showSharePicker = { urls, view in shown.append((urls, view)) }
+
+    let started = presenter.run(.shareAttachment, on: Self.files)
+
+    #expect(started && presenter.failure == nil && shown.map(\.view) == [keyWindowView])
   }
 
   /// A production change that fails this test: the failure stays after the
@@ -210,7 +244,7 @@ import Testing
   /// A production change that fails this test: the alert of a failed Open
   /// does not name the file, so the person cannot tell which file failed.
   @Test func theAlertOfAFailedOpenNamesTheFile() {
-    let failure = AttachmentFailure.open(Self.files[0])
+    let failure = AttachmentFailure.open([Self.files[0]])
 
     #expect(failure.title == "The file “first.txt” could not be opened.")
   }

@@ -99,7 +99,20 @@ nonisolated struct AttachmentDocument: ExportOnlyDocument {
   /// - Returns: A file wrapper with the contents of the file.
   /// - Throws: The error of the read.
   func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-    try FileWrapper(url: url, options: .immediate)
+    try makeWrapper()
+  }
+
+  /// Reads the file into a file wrapper whose preferred name is the name of
+  /// the file. A save of several files writes each file in the chosen folder
+  /// under this name (`fileExporter(documents:)` gives a document no other
+  /// name).
+  ///
+  /// - Returns: A file wrapper with the contents and the name of the file.
+  /// - Throws: The error of the read.
+  func makeWrapper() throws -> FileWrapper {
+    let wrapper = try FileWrapper(url: url, options: .immediate)
+    wrapper.preferredFilename = url.lastPathComponent
+    return wrapper
   }
 }
 

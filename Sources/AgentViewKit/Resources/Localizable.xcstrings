@@ -465,6 +465,16 @@
         }
       }
     },
+    "Bring a window of the app forward, then choose Share… again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring a window of the app forward, then choose Share… again."
+          }
+        }
+      }
+    },
     "Cached Tokens" : {
       "localizations" : {
         "en" : {
@@ -2616,16 +2626,6 @@
         }
       }
     },
-    "Scroll the file into view, then choose Share… again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scroll the file into view, then choose Share… again."
-          }
-        }
-      }
-    },
     "Scroll to Bottom" : {
       "localizations" : {
         "en" : {
@@ -3347,6 +3347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text"
+          }
+        }
+      }
+    },
+    "The %lld files could not be opened." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %lld files could not be opened."
           }
         }
       }

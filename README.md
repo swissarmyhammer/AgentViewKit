@@ -241,6 +241,12 @@ the host's watcher (TestudoApp: `HostFolderWatcher.shared` or its own one);
 `StatusLineModel.defaultFolderWatcher` is removed. `nil` stays allowed and
 means "no watch": the line reads at the end of each turn.
 
+Migration for hosts: `AgentAttachmentVerb.menu` is now `MenuPlacement?`. It
+is `nil` for Copy (`copyAttachment`), which the Copy row of the Edit menu
+runs, so a host that reads the property unwraps it. A save of several
+attachments writes each file in the chosen folder under its own name. An
+Open of several files that fail shows one alert for all of them.
+
 Esc and Return on a request card are keymap commands (migration: the cards
 have no `.onExitCommand` and no `.keyboardShortcut(.defaultAction)`). A host
 that shows `PermissionView`, `ElicitationView`, `ElicitationURLConsentView`
