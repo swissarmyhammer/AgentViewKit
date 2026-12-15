@@ -87,9 +87,12 @@ final class ACPTabEndToEndTests: XCTestCase {
   func testASendOfHelloShowsTheReplyOfTheAgent() throws {
     waitForTheSession()
     let editor = app.element(DemoTestValues.promptEditor)
-    // A click of XCUI goes to the middle of the frame of the element, whether
-    // or not the accessibility hit test answers the element, so the text that
-    // lands in the editor proves that the click reached it.
+    // The hit test of another process at the editor must answer the editor:
+    // VoiceOver with the pointer, Hover Text and Voice Control reach the
+    // composer through the same read. Then the text that lands in the editor
+    // proves that the click reached it.
+    XCTAssertTrue(
+      editor.becomesHittable(), "The composer editor is not hittable.\n\(editor.diagnosis(in: app))")
     editor.click()
     editor.typeText("hello")
     XCTAssertEqual(

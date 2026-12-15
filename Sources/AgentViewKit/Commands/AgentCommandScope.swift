@@ -118,7 +118,21 @@ struct AgentCommandScope: ViewModifier {
         AgentCommandMount(
           target: enclosingTarget, scope: nil, anchors: anchors, expandedBlocks: expandedBlocks,
           navigation: navigation, connection: connection, search: search,
-          isUnavailable: isUnavailable))
+          isUnavailable: isUnavailable)
+      )
+      // With no scope of its own, the view still is one accessibility
+      // container, as the scope in the other branch is. A thread view keeps
+      // its list and its two bars as the children of one SwiftUI container,
+      // in the order of their layers. A hit test from another process
+      // (VoiceOver with the pointer, Hover Text, Voice Control, XCUI) gets
+      // the list from SwiftUI at a point of a bar, and EditorKit corrects
+      // that answer to the element of the later layer there. It reads the
+      // layers only from the children of a SwiftUI container, never from
+      // those of a platform view. Without this container, in the detail
+      // column of a `NavigationSplitView` the list and the bars were children
+      // of the hosting view of the column, and the hit test at the composer
+      // editor answered the empty state behind the bar (CI run 49537573597).
+      .accessibilityElement(children: .contain)
     } else {
       let path = parentPath?.appending(segment) ?? .root(segment)
       let system = ambientSystem ?? standaloneSystem
