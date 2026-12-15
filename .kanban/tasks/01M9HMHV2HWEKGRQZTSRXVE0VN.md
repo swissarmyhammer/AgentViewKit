@@ -30,6 +30,12 @@ comments:
     - A plain list row (select on click, open on double-click/Return) keeps `.focusesScopeOnClick()` + `.commandClick` of the open command (`StandardChords.openClick`).
     Needs the EditorKit pin at 03284162 or newer. Do it in the same pin step as ^67yvwr4, ToggleField description and ^3nnej09 if they land close together.
   timestamp: 2026-12-11T04:53:58.882970+00:00
+- actor: claude-code
+  id: 01m9w2hmpw1yy81wddt5nwqaqk
+  text: |-
+    ### implement — stuck (not started on code)
+    EditorKit `.runsDefaultActionOnClick()` runs the scope's `std.defaultAction`, and a view binds that only with `.defaultActionCommand(id,title,isActive){…}` or `registry.bindDefaultAction(definition, at:)` in the scope's mount. The three sites have their commands as contributions of their own scope (`OwnScopeCommandView` for `agent.toggleReasoning`; the row's `agentRowList.open` and the attachment select verb in their mounts), and `defaultActionCommand` registers a definition under the same id, which clashes with the contributed one (EditorKit gives a contribution clash). Needs a decision on the EditorKit side: a way to bind an already registered command as the default action from a view (for example `.defaultActionCommand(existing: id)`), or this card turns each row mount's registration into `bindDefaultAction` calls. The attachment plain click also needs a select command (`agent.selectFile`) that does not exist yet. Asked of the coordinator; nothing changed in the code.
+  timestamp: 2026-12-15T05:24:31.068453+00:00
 position_column: todo
 position_ordinal: ab80
 title: 'Row, reasoning header and attachment: a plain click runs a command through EditorKit (remove 3 onTapGesture and 2 TapGesture audit exceptions)'

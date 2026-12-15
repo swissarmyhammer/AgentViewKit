@@ -1,8 +1,13 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: a580
+comments:
+- actor: claude-code
+  id: 01m9vtfja3hqjmh39mx2gype84
+  text: 'Closed as obsolete (2026-12-14). main already holds the family past the ids this card names: Extras 5d4aa483 (descends from 6614ca16), Router 7baaad22, CodeContext a7b58c9c, Multitool f1847a57, ACPClient 51cbf537, Marketplaces a05fa625, ACPAgent 9b3aee44, in both Package.resolved and IntegrationTests/Package.resolved. The step 5 window is long past, and each package''s current main is what is pinned (or newer than its local main head for none). Nothing to move.'
+  timestamp: 2026-12-15T03:03:34.467109+00:00
+position_column: done
+position_ordinal: ffffffffffc780
 title: 'Family pin move: Extras 6614ca16+ with ACPClient, Marketplaces, Router, CodeContext, Multitool as ONE set (step 5 window)'
 ---
 ## Why

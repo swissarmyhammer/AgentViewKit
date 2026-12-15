@@ -185,10 +185,17 @@ comments:
   id: 01m9jhmx5b33k4rt83npkef8n8
   text: 'UNBLOCKED. editorkit-45: EditorKit main c78b87c82c57beb793cee07915eca8c7187c5255 fixes ⌘V (^5b1grpq). Bind Paste as Attachment at the composer scope: `bindRole` / `RoleBinding(PasteAsAttachment(), policy: .offers, takesRoleFromInnerBindings: true)` (default false). While the command is available it takes std.paste before the editor''s paste; while unavailable the editor pastes as before. Test ⌘V and Edit > Paste. EditorKit reports local root and hosted runs pass; its CI for c78b87c8 was still running, and its previous main was red in CI on 2 unrelated tests. Next: after the FolderWatch pin is on main, rebase wip/r35tfdm-press-audit and pin EditorKit c78b87c8 (or newer).'
   timestamp: 2026-12-11T12:36:02.347954+00:00
+- actor: claude-code
+  id: 01m9w2hfzpcqdrhfpvy9mxe3cg
+  text: |-
+    ### implement — changed
+    - commits on main: 8dfa012c, 9d686c7a (the two reviewed commits, cherry-picked from the wip branch), 24290d57 (public EditorKit scanner already; ynberaz changes: standard Button pattern, `.tooltip` kind with the reason "tooltips stay", ElicitationFieldViews entry removed), 6e1f9d21 (Command-V and Edit > Paste: `bindRole`-style `RoleBinding(policy: .offers, takesRoleFromInnerBindings: true)` of Paste as Attachment at the composer scope; hosted tests for Command-V and the role walk of Edit > Paste pass). EditorKit pin: 7db0aff3 (cd8bdf3a). Unit: 2911 passed. Hosted full run: only failures unrelated to this card (fixed in 0b338c4a). wip/r35tfdm-press-audit is tagged archive/r35tfdm-press-audit and deleted locally.
+    - All 8 review findings were already checked; ^rxve0vn holds the remaining 5 pointer exceptions.
+  timestamp: 2026-12-15T05:24:26.230230+00:00
 depends_on:
 - 01M9H1J7FHX6SGV048KGJKM73W
-position_column: todo
-position_ordinal: ad80
+position_column: done
+position_ordinal: ffffffffffcb80
 title: 'Adopt EditorKit Press (9584cd07): no raw Button or onTapGesture with an action and no command; an AgentViewKit key entry-point audit test'
 ---
 EditorKit main 9584cd07 (^mtfhjsy) adds `control.press`. Every focusable EditorKit control registers it while it has the focus. A click, SwiftUI activation, a landed jump, the palette and the keymap all run that one command. Space runs Press. Return runs the scope's Default Action (`std.defaultAction`), and Press when no default action is available.
