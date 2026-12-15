@@ -80,7 +80,7 @@ import Testing
 
   @Test func aCancelEndsTheOpenRequestWithACancelRequestAndSendsTheCancelledIdle() async throws {
     let (clientEnd, agentEnd) = InMemoryTransport.pair()
-    let connection = await AgentSideConnection(stream: agentEnd) { connection in
+    let connection = await AgentSideConnection(stream: agentEnd, requestTimeLimit: .noLimit) { connection in
       InMemoryDemoACPAgent(connection: connection, script: .gallery)
     }
     let client = RawWireClient(transport: clientEnd)

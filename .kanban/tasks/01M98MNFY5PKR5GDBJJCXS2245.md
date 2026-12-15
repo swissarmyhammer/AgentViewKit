@@ -17,8 +17,16 @@ comments:
   id: 01m99j0pbrvnz50ygvmmawwbgh
   text: 'DECIDED and built in EditorKit main c77e1cb9 (EditorKit card ^4kyj9qc, 2026-12-07): option A with the three texts of option B. The limit only guards against a change that never comes. Gate closed first: condition holds + an observed change came (also late) = PASS; holds + no observed change = fail "...the condition reads a value that is not observable"; false + a late change = fail "an observed change came, but after ...: the run was slow, or the limit is too short"; false + no change = fail "the change never came". No pass becomes a failure. LEFT FOR AGENTVIEWKIT: move the local EditorKit pin to c77e1cb9 AFTER the running lanes A, C1 and D merge (they build against the current pin), then run the full unit and hosted suites, and close this card.'
   timestamp: 2026-12-08T00:49:18.712077+00:00
-position_column: todo
-position_ordinal: '8380'
+- actor: claude-code
+  id: 01m9ct379stc201hts4v4bcb59
+  text: 'Lane ek-pin, 2026-12-09 (worktree AgentViewKit-editorkit-pin, branch editorkit-pin). Full unit run on EditorKit 59fb6ef0 (no unit test calls sendKey): 2705 tests (2647 in 326 suites + 58 in 12 suites), 0 failures, no mount conflict. Pins then moved to EditorKit 3846c60d (both local Package.resolved files; only editorkit changed). Full hosted run on 3846c60d: 1165 tests in 178 suites, 5 failures, all from sendKey through the application (^a18ww94), no mount-conflict assertion. 2 fixed (tests used Esc as a commit; commits 0bb162f5, 1b7d375d; filtered re-run 18/18 pass). 3 EditorKitPromptEditorHostedTests Esc tests are a true conflict between the EditorKit in-place edit contract and the composer contract: recorded on ^a18ww94 as a blocker (#stuck). Not pushed.'
+  timestamp: 2026-12-09T07:08:13.497599+00:00
+- actor: claude-code
+  id: 01m9cxrpk3663pswmk16zjersk
+  text: 'Final pin EditorKit c1dd166d (both local Package.resolved files), branch reset to origin/main 08ebd93d plus commit 2045f61b (composer draft edit, ^a18ww94). FULL hosted run (ek-pin-hosted-full2.log): 1167 tests in 178 suites passed, 5 known issues, no mount-conflict assertion. FULL unit run: 2720 tests (2662 in 327 suites + 58 in 12 suites) passed. Not pushed.'
+  timestamp: 2026-12-09T08:12:23.011226+00:00
+position_column: done
+position_ordinal: ffffffffff9f80
 title: 'EditorKit ObservationWait: a change after the limit fails with the text of a non-observable read'
 ---
 For the EditorKit session (none now) and the user. Do not touch the EditorKit checkout: it has uncommitted work that nobody may touch (coordinator, 2026-12-07).

@@ -48,7 +48,7 @@ public enum TurnAnnouncementFixtures {
     await ObservationWait.until(within: BoundedWait.defaultBound) {
       session.model.agentState == last
     }
-    await session.connection.disconnect()
+    try? await session.connection.disconnect()
     let reader = Task {
       // An async sequence has no `map` into an array, so the loop collects it.
       var texts: [String] = []

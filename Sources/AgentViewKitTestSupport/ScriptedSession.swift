@@ -171,7 +171,7 @@ public final class ScriptedSession {
     configure(agent)
     agent.start()
     let connection = ConnectionModel(coalescingCadence: coalescingCadence, now: now)
-    _ = await connection.connect(over: clientEnd, bufferLimits: bufferLimits)
+    _ = await connection.connect(over: clientEnd, requestTimeLimit: .noLimit, bufferLimits: bufferLimits)
     _ = try await connection.initialize(
       InitializeRequest.makeAgentViewKitRequest(info: clientInfo, terminalAuthRunner: terminalAuthRunner))
     let model = try await connection.newSession(

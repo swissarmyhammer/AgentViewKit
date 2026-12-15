@@ -1,0 +1,1 @@
+{"id":"01M9CT15F2C3ECN6JP2S2AQ2FR","timestamp":"2026-12-09T07:07:06.082597Z","op":"create","item_id":"01M9CT15F2VGSGCQMHECPGPB39","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: '008672'\n+tag_name: stuck\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: '008672'\n-tag_name: stuck\n","transaction_id":null}

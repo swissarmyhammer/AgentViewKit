@@ -1,0 +1,1 @@
+{"id":"01M9GMT5PAFJARENHZA70XENRD","timestamp":"2026-12-10T18:52:51.786929Z","op":"create","item_id":"01M9GMT5PA7Y252QP704CHNC2A","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: 0e8a16\n+tag_name: build\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: 0e8a16\n-tag_name: build\n","transaction_id":null}

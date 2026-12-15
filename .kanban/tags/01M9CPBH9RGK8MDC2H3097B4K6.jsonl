@@ -1,0 +1,1 @@
+{"id":"01M9CPBH9RB8ZRG3CQMCK5R4W5","timestamp":"2026-12-09T06:02:51.576923Z","op":"create","item_id":"01M9CPBH9RGK8MDC2H3097B4K6","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: 006b75\n+tag_name: nit\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: 006b75\n-tag_name: nit\n","transaction_id":null}

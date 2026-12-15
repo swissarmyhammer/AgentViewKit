@@ -1,0 +1,1 @@
+{"id":"01M9G0XYGRY9KKSTTCW63FHKXJ","timestamp":"2026-12-10T13:05:23.992886Z","op":"create","item_id":"01M9G0XYGRBBQ0NX1MSDXBRSE7","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: b60205\n+tag_name: hig\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: b60205\n-tag_name: hig\n","transaction_id":null}

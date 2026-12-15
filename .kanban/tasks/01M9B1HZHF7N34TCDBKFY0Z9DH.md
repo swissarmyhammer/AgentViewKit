@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: 8c80
+position_column: done
+position_ordinal: ffffffffff9a80
 title: New Session is the ⌘N role of the session list (EditorKit StandardRole.newItem)
 ---
 EditorKit 844842ec (^0gv36hq, 2026-12-08): ⌘N is one contextual role, `StandardRole.newItem`. The app's `file.newItem` has ⌘N and the one File > New row, whose title follows the focus. A list whose items a user makes binds: `registry.bind(.newItem, to: <its New command titled with the noun>, policy: .offers, at: listScope)`; the command has NO ⌘N key of its own and NO File menu row; `.offers` lets a command that cannot run fall through to the app default.

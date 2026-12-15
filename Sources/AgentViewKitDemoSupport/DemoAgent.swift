@@ -348,7 +348,7 @@ public final class DemoAgent {
     workingDirectory: AbsolutePath,
     waitForTeardown: TeardownWait? = nil
   ) async throws -> DemoAgent {
-    let connection = await InProcessAgent.makeConnection(serving: makeAgent)
+    let connection = await InProcessAgent.makeConnection(requestTimeLimit: .noLimit, serving: makeAgent)
     return try await makeStarted(
       connection: connection,
       workingDirectory: workingDirectory,
@@ -455,7 +455,7 @@ public final class DemoAgent {
   /// the agent side, and the agent stops. For FoundationModelsACPAgent, the
   /// call then waits until the agent closed each open session.
   public func stop() async {
-    await connection.disconnect()
+    try? await connection.disconnect()
     await waitForTeardown?()
   }
 }

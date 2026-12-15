@@ -16,7 +16,7 @@ private struct Harness {
   /// Connects a new connection model to a new scripted agent.
   init() async {
     let (clientEnd, agentEnd) = InMemoryTransport.pair()
-    _ = await connection.connect(over: clientEnd)
+    _ = await connection.connect(over: clientEnd, requestTimeLimit: .noLimit)
     agent = ScriptedWireAgent(transport: agentEnd)
     agent.start()
   }

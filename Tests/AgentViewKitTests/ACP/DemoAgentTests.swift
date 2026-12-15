@@ -311,7 +311,7 @@ import Testing
     scripted.errorCodes[newSessionMethod] = authenticationRequiredCode
     scripted.start()
     let connection = ConnectionModel()
-    _ = await connection.connect(over: clientEnd)
+    _ = await connection.connect(over: clientEnd, requestTimeLimit: .noLimit)
     let agent = try await DemoAgent.makeStarted(
       connection: connection, workingDirectory: AbsolutePath(rawValue: DemoAgentFixtures.workingDirectory))
     return Scenario(agent: agent, scripted: scripted)
