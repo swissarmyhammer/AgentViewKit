@@ -265,7 +265,7 @@ struct ConfigOptionControl: View {
   /// identifier of the control.
   var body: some View {
     control
-      .help(ConfigOptionFields.tooltip(of: option))
+      .help(ConfigOptionFields.menuTooltip(of: option))
       .accessibilityIdentifier(ConfigOptionsView.controlIdentifier(for: option.configId))
   }
 

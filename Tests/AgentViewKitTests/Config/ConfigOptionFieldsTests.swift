@@ -99,4 +99,22 @@ import Testing
   @Test func theTooltipOfAnOptionWithNoDescriptionIsItsName() {
     #expect(ConfigOptionFields.tooltip(of: Self.web) == "Web Search")
   }
+
+  /// A production change that fails this test: the menu item of an option
+  /// with no description shows its name as a tooltip, though the menu shows
+  /// the name in full (HIG Offering help: "avoid repeating a control's name
+  /// in its tooltip").
+  @Test func theMenuTooltipOfAnOptionWithNoDescriptionIsEmpty() {
+    #expect(ConfigOptionFields.menuTooltip(of: Self.web).isEmpty)
+  }
+
+  /// A production change that fails this test: the menu item of an option
+  /// with a description loses its tooltip, which is the only place that
+  /// shows the description.
+  @Test func theMenuTooltipOfAnOptionWithADescriptionIsItsNameThenItsDescription() {
+    var option = Self.web
+    option.description = "Searches the web."
+
+    #expect(ConfigOptionFields.menuTooltip(of: option) == "Web Search\nSearches the web.")
+  }
 }

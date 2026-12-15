@@ -95,6 +95,19 @@ enum ConfigOptionFields {
     FieldLabel.verbatim(option.name).tooltip(help: option.description)
   }
 
+  /// The tooltip of the control of `option` in a menu, where the name of the
+  /// option is the title of its item and shows in full. The tooltip is the
+  /// name then the description (``tooltip(of:)``) only when the option has a
+  /// description, because only the description is not on screen (HIG Offering
+  /// help: "In general, avoid repeating a control's name in its tooltip.").
+  ///
+  /// - Parameter option: The option.
+  /// - Returns: The text of the tooltip, or an empty text, which shows no
+  ///   tooltip, for an option with no description.
+  static func menuTooltip(of option: SessionConfigOption) -> String {
+    option.description == nil ? "" : tooltip(of: option)
+  }
+
   // MARK: - Inspection
 
   /// The inspection of the options of `sections`: one group for each
