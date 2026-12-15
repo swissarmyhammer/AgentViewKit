@@ -248,6 +248,7 @@ public struct PermissionView: View {
     .accessibilityLabel(request.request.title)
     .accessibilityIdentifier(Self.identifier)
     .accessibilityFocusTarget(Self.identifier)
+    .cardMinimumHeight()
   }
 
   /// The title and the description.
