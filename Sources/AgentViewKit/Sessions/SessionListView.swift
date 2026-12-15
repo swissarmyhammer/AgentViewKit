@@ -181,7 +181,7 @@ public struct SessionListView: View {
   let onOpen: (SessionModel) -> Void
 
   /// The new session action, or `nil` for no button.
-  let onNewSession: (() -> Void)?
+  let onNewSession: (@MainActor () -> Void)?
 
   /// The action that shows the Trash of the host, or `nil` for no Show
   /// Trash command.
@@ -232,7 +232,7 @@ public struct SessionListView: View {
     cwd: AbsolutePath? = nil,
     currentSession: SessionId? = nil,
     onOpen: @escaping (SessionModel) -> Void,
-    onNewSession: (() -> Void)? = nil,
+    onNewSession: (@MainActor () -> Void)? = nil,
     onShowTrash: (() -> Void)? = nil,
     onSessionMovedToTrash: ((SessionId) -> Void)? = nil
   ) {

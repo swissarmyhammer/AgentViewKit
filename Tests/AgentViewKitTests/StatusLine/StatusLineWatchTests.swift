@@ -500,7 +500,13 @@ import Testing
     await Self.wait(for: second) { $0.git?.branch == "feature" }
   }
 
-  @Test func theStateFollowsAStreamChangeThatAnotherReceiverCauses() async throws {
+  /// A live folder keeps its proof when another receiver of the shared
+  /// watcher adds a different folder: the new stream gives the folder no
+  /// marker and no batch (FolderWatch, "The proofs that a new stream keeps"),
+  /// so the state of the line is never `notWatched` while the other folder
+  /// proves its own watch. A production change that fails this test: the
+  /// model drops the live state at a stream change that keeps the proof.
+  @Test func aLiveFolderStaysLiveWhenAnotherReceiverAddsAFolder() async throws {
     let folder = try TemporaryFolder()
     let other = try TemporaryFolder()
     let events = GivenFolderEvents()
@@ -509,13 +515,19 @@ import Testing
     await model.follow(folder.path, ignoreSubmodules: false)
     events.give(markerOf: folder.url)
     await Self.wait(for: model) { $0.watchState == .live }
+    let seen = Mutex<[StatusLineWatchState]>([])
+    let recorder = Task { @MainActor in
+      for await state in Observations({ model.watchState }) { seen.withLock { $0.append(state) } }
+    }
+    defer { recorder.cancel() }
 
-    // Another package of the host watches a different folder: a new stream,
-    // and no batch for the model.
+    // Another package of the host watches a different folder: a new stream.
     let otherWatch = try await watcher.watch(other.url)
-
-    await Self.wait(for: model) { $0.watchState == .notWatched(markerError: nil) }
+    events.give(markerOf: other.url)
+    for await states in watcher.stateChanges() where states[other.url] == .live { break }
     await otherWatch.stop()
+
+    #expect(!seen.withLock { $0 }.contains(.notWatched(markerError: nil)))
   }
 
   /// A probe that counts its reads, and holds a read at a gate while the
@@ -529,7 +541,16 @@ import Testing
       reads.withLock { $0 += 1 }
       if let entry = entry.withLock({ $0 }) {
         entry.recordArrival()
-        entry.blockUntilReleased()
+        // The wait blocks a thread until the release, so it runs on a
+        // dispatch thread, not on a thread of the cooperative pool: a pool
+        // that other tests keep busy would never run the test that
+        // releases the gate.
+        await withCheckedContinuation { continuation in
+          DispatchQueue.global().async {
+            entry.blockUntilReleased()
+            continuation.resume()
+          }
+        }
       }
       return nil
     }

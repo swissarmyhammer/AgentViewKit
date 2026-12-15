@@ -12,7 +12,7 @@ enum StatusBarFixtures {
   ///   - perform: The closure that a press calls. The default does nothing.
   /// - Returns: The action.
   static func reloadAction(
-    identifier: String, hint: String? = nil, perform: @escaping () -> Void = {}
+    identifier: String, hint: String? = nil, perform: @escaping @MainActor () -> Void = {}
   ) -> StatusBar.Action {
     StatusBar.Action(
       title: "Reload", systemImage: EditorSymbol.action(.reload).systemImage, identifier: identifier,

@@ -34,7 +34,7 @@ import Testing
       in: ElicitationNumberField(context: context),
       accessibilityRole(of:))
 
-    #expect(role == NSAccessibility.Role.textArea.rawValue)
+    #expect(role == NSAccessibility.Role.textField.rawValue)
   }
 
   /// A production change that fails this test: the stepper range keeps the

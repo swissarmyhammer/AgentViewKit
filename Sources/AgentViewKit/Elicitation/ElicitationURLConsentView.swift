@@ -321,7 +321,7 @@ public struct ElicitationURLConsentView: View {
   ///
   /// - Parameter action: The action of the button in the current step.
   /// - Returns: The Cancel button.
-  private func cancelButton(action: @escaping () -> Void) -> some View {
+  private func cancelButton(action: @escaping @MainActor () -> Void) -> some View {
     EditorButton(
       String(localized: "Cancel", bundle: .module), systemImage: Self.cancelSymbol, role: .cancel,
       action: action

@@ -546,7 +546,7 @@ struct ToolCallHeaderControl: View {
   var covered = ToolCallHeaderCover()
 
   /// The action of a press on the button: it expands or collapses the call.
-  let action: () -> Void
+  let action: @MainActor () -> Void
 
   var body: some View {
     switch header.disclosure {
@@ -580,7 +580,7 @@ struct ToolCallToggle: View {
   var covered = ToolCallHeaderCover()
 
   /// The action of a press: it expands or collapses the call.
-  let action: () -> Void
+  let action: @MainActor () -> Void
 
   var body: some View {
     EditorPlainButton(ToolCallView.accessibilityLabel(title: header.title, status: header.status), action: action) {

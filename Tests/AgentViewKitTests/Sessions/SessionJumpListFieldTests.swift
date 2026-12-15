@@ -22,12 +22,13 @@ import Testing
   static var list: SessionJumpList { SessionJumpList(agent: nil, entries: []) { _ in } }
 
   /// A production change that fails this test: the filter field is a
-  /// system `TextField`, whose element is a text field, in place of the
-  /// text view of an EditorKit field, whose element is a text area.
+  /// system `TextField`, whose element is the cell of a text field, in place
+  /// of the text view of an EditorKit field. Both report the text field
+  /// role, so the test reads the kind of the element, not its role.
   @Test func theFilterFieldIsTheTextViewOfAnEditorKitField() async {
-    let role = await ControlProbe.read(SessionJumpList.fieldIdentifier, in: Self.list, accessibilityRole(of:))
+    let isTextView = await ControlProbe.read(SessionJumpList.fieldIdentifier, in: Self.list) { $0 is NSTextView }
 
-    #expect(role == NSAccessibility.Role.textArea.rawValue)
+    #expect(isTextView == true)
   }
 
   /// A production change that fails this test: the filter field draws its

@@ -184,7 +184,7 @@ public struct StateBanner: View {
   ///   - showError: The closure of the Show Error button, or `nil` for no
   ///     button.
   /// - Returns: The bar.
-  private func bar(_ message: StatusBar.Message, showError: (() -> Void)?) -> some View {
+  private func bar(_ message: StatusBar.Message, showError: (@MainActor () -> Void)?) -> some View {
     StatusBar(
       message: message,
       action: showError.map {
@@ -212,7 +212,7 @@ public struct StateBanner: View {
   ///   transcript has no error entry.
   private static func makeShowErrorAction(
     in session: SessionModel, _ onShowError: ((TranscriptEntry.ID) -> Void)?
-  ) -> (() -> Void)? {
+  ) -> (@MainActor () -> Void)? {
     guard let onShowError, let lastError = session.transcript.last(where: \.isError) else { return nil }
     let id = lastError.id
     return { onShowError(id) }
@@ -319,7 +319,7 @@ private struct StateLine: View {
   let message: StatusBar.Message
 
   /// The closure of the Show Error button, or `nil` for no button.
-  let showError: (() -> Void)?
+  let showError: (@MainActor () -> Void)?
 
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme

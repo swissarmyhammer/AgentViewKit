@@ -211,7 +211,7 @@ private struct ActivityEntryRow: View {
   let isExpanded: Bool
 
   /// The function that expands or collapses the row.
-  let onToggle: () -> Void
+  let onToggle: @MainActor () -> Void
 
   @Environment(\.editorStyle) private var editorStyle
 

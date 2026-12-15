@@ -252,7 +252,7 @@ struct RowToolButton: View {
   let systemImage: String
 
   /// The action of a press.
-  let action: () -> Void
+  let action: @MainActor () -> Void
 
   /// Makes a tool button.
   ///
@@ -260,7 +260,7 @@ struct RowToolButton: View {
   ///   - title: The title.
   ///   - systemImage: The SF Symbol name.
   ///   - action: The action of a press.
-  init(_ title: String, systemImage: String, action: @escaping () -> Void) {
+  init(_ title: String, systemImage: String, action: @escaping @MainActor () -> Void) {
     self.title = title
     self.systemImage = systemImage
     self.action = action

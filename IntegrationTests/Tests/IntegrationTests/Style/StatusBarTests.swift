@@ -80,7 +80,7 @@ import Testing
   ///
   /// - Parameter perform: The closure that a press calls.
   /// - Returns: The action.
-  static func dismiss(perform: @escaping () -> Void = {}) -> StatusBar.Action {
+  static func dismiss(perform: @escaping @MainActor () -> Void = {}) -> StatusBar.Action {
     StatusBar.Action.makeDismiss(identifier: "dismiss", perform: perform)
   }
 

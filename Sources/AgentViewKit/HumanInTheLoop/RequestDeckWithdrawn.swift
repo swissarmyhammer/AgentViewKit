@@ -104,7 +104,7 @@ struct WithdrawnNoticeRow: View {
   let notice: WithdrawnNotice
 
   /// The closure that the Dismiss button calls.
-  let dismiss: () -> Void
+  let dismiss: @MainActor () -> Void
 
   var body: some View {
     NoticeRow(

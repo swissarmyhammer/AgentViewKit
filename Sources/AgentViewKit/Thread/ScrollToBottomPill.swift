@@ -30,7 +30,7 @@ public struct ScrollToBottomPill: View {
   let newItemCount: Int
 
   /// The closure that the pill calls on a tap.
-  let action: () -> Void
+  let action: @MainActor () -> Void
 
   /// Makes a pill.
   ///
@@ -39,7 +39,7 @@ public struct ScrollToBottomPill: View {
   ///     became unpinned, such as
   ///     ``ScrollAnchorManager/newItemsSinceUnpinned``.
   ///   - action: The closure that the pill calls on a tap.
-  public init(newItemCount: Int, action: @escaping () -> Void) {
+  public init(newItemCount: Int, action: @escaping @MainActor () -> Void) {
     self.newItemCount = newItemCount
     self.action = action
   }

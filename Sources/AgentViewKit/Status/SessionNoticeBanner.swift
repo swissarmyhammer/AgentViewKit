@@ -86,7 +86,7 @@ struct NoticeBanner: View {
   let notice: SessionNotice
 
   /// The closure that the Dismiss button calls.
-  let dismiss: () -> Void
+  let dismiss: @MainActor () -> Void
 
   @Environment(\.locale) private var locale
 
@@ -229,7 +229,7 @@ struct NoticeRow: View {
   let dismissIdentifier: String
 
   /// The closure that the Dismiss button calls.
-  let dismiss: () -> Void
+  let dismiss: @MainActor () -> Void
 
   var body: some View {
     StatusBar(

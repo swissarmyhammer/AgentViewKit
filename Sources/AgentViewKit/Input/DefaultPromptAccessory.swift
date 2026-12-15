@@ -195,7 +195,7 @@ public struct DefaultPromptAccessory: View {
   ///   - action: What a press does.
   /// - Returns: The button.
   private func circleActionButton(
-    title: String, symbol: String, identifier: String, action: @escaping () -> Void
+    title: String, symbol: String, identifier: String, action: @escaping @MainActor () -> Void
   ) -> some View {
     EditorButton(title, systemImage: symbol, look: .action, action: action)
       .circleAction(identifier: identifier)

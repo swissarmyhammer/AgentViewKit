@@ -24,7 +24,7 @@ struct ElicitationTabChip: View {
   let isSelected: Bool
 
   /// The action that selects the tab.
-  let select: () -> Void
+  let select: @MainActor () -> Void
 
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme

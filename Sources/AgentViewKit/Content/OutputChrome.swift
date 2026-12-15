@@ -20,7 +20,7 @@ struct OutputCapRow: View {
   /// The accessibility identifier of the Show All button.
   let showAllIdentifier: String
   /// The action of the Show All button.
-  let showAll: () -> Void
+  let showAll: @MainActor () -> Void
 
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme

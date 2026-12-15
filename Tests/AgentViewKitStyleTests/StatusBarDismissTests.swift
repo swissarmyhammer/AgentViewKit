@@ -59,7 +59,7 @@ import Testing
   ///
   /// - Parameter perform: The closure that a press calls.
   /// - Returns: The button.
-  static func openSettings(perform: @escaping () -> Void = {}) -> StatusBar.Action {
+  static func openSettings(perform: @escaping @MainActor () -> Void = {}) -> StatusBar.Action {
     StatusBar.Action(
       title: "Open Models Settings", systemImage: EditorSymbol.action(.reload).systemImage,
       identifier: "open-settings", isEnabled: true, perform: perform)

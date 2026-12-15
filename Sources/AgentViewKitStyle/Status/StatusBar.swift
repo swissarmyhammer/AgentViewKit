@@ -187,7 +187,7 @@ public struct StatusBar: View {
     /// form holds only what it needs.
     enum Form {
       /// The button holds its own title, symbol and closure.
-      case closure(title: String, systemImage: String, perform: () -> Void)
+      case closure(title: String, systemImage: String, perform: @MainActor () -> Void)
 
       /// The button names a command and reads the rest from the registry.
       case command(CommandID)
@@ -220,7 +220,7 @@ public struct StatusBar: View {
 
     /// The closure that a press calls, or `nil` for the command form, where a
     /// press runs the command.
-    public var perform: (() -> Void)? {
+    public var perform: (@MainActor () -> Void)? {
       guard case .closure(_, _, let perform) = form else { return nil }
       return perform
     }
@@ -253,7 +253,7 @@ public struct StatusBar: View {
     ///   - perform: The closure that a press calls.
     public init(
       title: String, systemImage: String, identifier: String, isEnabled: Bool, hint: String? = nil,
-      isIconOnly: Bool = false, perform: @escaping () -> Void
+      isIconOnly: Bool = false, perform: @escaping @MainActor () -> Void
     ) {
       self.form = .closure(title: title, systemImage: systemImage, perform: perform)
       self.identifier = identifier
@@ -293,7 +293,7 @@ public struct StatusBar: View {
     ///   - perform: The closure that a press calls: it removes the bar.
     /// - Returns: The button, which shows only the `EditorSymbol.action(.dismiss)`
     ///   symbol.
-    public static func makeDismiss(identifier: String, perform: @escaping () -> Void) -> Action {
+    public static func makeDismiss(identifier: String, perform: @escaping @MainActor () -> Void) -> Action {
       Action(
         title: String(localized: "Dismiss", bundle: .module), systemImage: EditorSymbol.action(.dismiss).systemImage,
         identifier: identifier, isEnabled: true, isIconOnly: true, perform: perform)

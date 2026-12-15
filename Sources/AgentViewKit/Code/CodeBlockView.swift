@@ -310,7 +310,7 @@ struct CodeBlockHeader: View {
   let iconName: String?
 
   /// The action of the Copy button.
-  let copy: () -> Void
+  let copy: @MainActor () -> Void
 
   @Environment(\.themeSecondary) private var themeSecondary
 

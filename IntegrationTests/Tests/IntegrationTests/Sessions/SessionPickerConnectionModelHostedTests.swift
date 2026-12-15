@@ -154,7 +154,7 @@ import Testing
     _ session: ScriptedSession, cwd: AbsolutePath? = nil, currentSession: SessionId? = nil,
     calls: ReportRecorder<String?> = ReportRecorder(),
     presses: ReportRecorder<String> = ReportRecorder(),
-    onOpen: @escaping (SessionModel) -> Void = { _ in }, onNewSession: (() -> Void)? = nil
+    onOpen: @escaping (SessionModel) -> Void = { _ in }, onNewSession: (@MainActor () -> Void)? = nil
   ) async -> HostedViewHarness<some View> {
     let harness = HostedViewHarness(
       SessionListView(
