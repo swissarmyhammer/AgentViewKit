@@ -169,7 +169,7 @@ import Testing
     }
     defer { harness.close() }
 
-    _ = await connection.connect(over: FailingTransport())
+    _ = await connection.connect(over: FailingTransport(), requestTimeLimit: .noLimit)
     await harness.renderAfter { Self.hasFailed(connection) }
 
     let label = try #require(

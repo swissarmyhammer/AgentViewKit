@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorStyle
 import EditorSwiftUI
 import SwiftUI
@@ -172,31 +173,73 @@ public struct StatusBar: View {
   }
 
   /// The button of a bar.
+  ///
+  /// An action has one of two forms. The closure form
+  /// (``init(title:systemImage:identifier:isEnabled:hint:isIconOnly:perform:)``)
+  /// holds its own title, symbol, availability and closure. The command form
+  /// (``init(command:identifier:hint:isIconOnly:)``) names a registered
+  /// command and holds none of these: the bar draws it as an EditorKit
+  /// `EditorButton(command:look:)`, which reads the title, the symbol, the
+  /// availability and the reason from the command and runs the command on a
+  /// press. Every behavior is a named command, and a button runs it.
   public struct Action {
-    /// The text of the button.
-    public let title: String
+    /// What a press does: runs a closure, or runs a registered command. Each
+    /// form holds only what it needs.
+    enum Form {
+      /// The button holds its own title, symbol and closure.
+      case closure(title: String, systemImage: String, perform: () -> Void)
 
-    /// The SF Symbol name that the button shows before its text. Read it
+      /// The button names a command and reads the rest from the registry.
+      case command(CommandID)
+    }
+
+    /// What a press does.
+    let form: Form
+
+    /// The text of the button, or `nil` for the command form, whose text is
+    /// the title of its command.
+    public var title: String? {
+      guard case .closure(let title, _, _) = form else { return nil }
+      return title
+    }
+
+    /// The SF Symbol name that the button shows before its text, or `nil`
+    /// for the command form, whose symbol is the icon of its command. Read it
     /// from EditorKit's `EditorSymbol`.
-    public let systemImage: String
+    public var systemImage: String? {
+      guard case .closure(_, let systemImage, _) = form else { return nil }
+      return systemImage
+    }
+
+    /// The id of the command that the button runs, or `nil` for the closure
+    /// form.
+    public var command: CommandID? {
+      guard case .command(let command) = form else { return nil }
+      return command
+    }
+
+    /// The closure that a press calls, or `nil` for the command form, where a
+    /// press runs the command.
+    public var perform: (() -> Void)? {
+      guard case .closure(_, _, let perform) = form else { return nil }
+      return perform
+    }
 
     /// The accessibility identifier of the button.
     public let identifier: String
 
-    /// Whether the button takes a press.
+    /// Whether the button takes a press. It is always `true` for the command
+    /// form: the availability of the command decides there.
     public let isEnabled: Bool
 
     /// The accessibility hint of the button, or `nil` for no hint.
     public let hint: String?
 
-    /// Whether the button shows only its symbol. Its title is then the tooltip
-    /// and the accessibility label.
+    /// Whether the button shows only its symbol. Its title is then the
+    /// accessibility label.
     public let isIconOnly: Bool
 
-    /// The closure that a press calls.
-    public let perform: () -> Void
-
-    /// Makes the button of a bar.
+    /// Makes the button of a bar that runs a closure.
     ///
     /// - Parameters:
     ///   - title: The text of the button.
@@ -212,13 +255,34 @@ public struct StatusBar: View {
       title: String, systemImage: String, identifier: String, isEnabled: Bool, hint: String? = nil,
       isIconOnly: Bool = false, perform: @escaping () -> Void
     ) {
-      self.title = title
-      self.systemImage = systemImage
+      self.form = .closure(title: title, systemImage: systemImage, perform: perform)
       self.identifier = identifier
       self.isEnabled = isEnabled
       self.hint = hint
       self.isIconOnly = isIconOnly
-      self.perform = perform
+    }
+
+    /// Makes the button of a bar that runs a registered command.
+    ///
+    /// The bar draws the button as `EditorButton(command:look:)` in the action
+    /// look. The title, the symbol, the availability and the reason come from
+    /// the command at the scope of the bar, so the button follows the registry
+    /// as it changes, and a command with no visible row there shows no button.
+    /// A press runs the command at that scope. The button sets no tooltip of
+    /// its own.
+    ///
+    /// - Parameters:
+    ///   - command: The id of the command.
+    ///   - identifier: The accessibility identifier of the button.
+    ///   - hint: The accessibility hint of the button, or `nil` for no hint.
+    ///   - isIconOnly: Whether the button shows only its symbol. The default
+    ///     is `false`.
+    public init(command: CommandID, identifier: String, hint: String? = nil, isIconOnly: Bool = false) {
+      self.form = .command(command)
+      self.identifier = identifier
+      self.isEnabled = true
+      self.hint = hint
+      self.isIconOnly = isIconOnly
     }
 
     /// Makes the Dismiss button of a dismissible bar, such as the bar of a

@@ -7,7 +7,7 @@
       "location": "git@github.com:swissarmyhammer/EditorKit.git",
       "state": {
         "branch": "main",
-        "revision": "2007556f8b7a791d830331e39ce2b7b1b0a167fc"
+        "revision": "c78b87c82c57beb793cee07915eca8c7187c5255"
       }
     },
     {
@@ -25,7 +25,7 @@
       "location": "git@github.com:swissarmyhammer/FolderWatch.git",
       "state": {
         "branch": "main",
-        "revision": "0a41fca1cf1fe3766da83d92f6bca88db7461ec1"
+        "revision": "3eb80250e46a17083767086075d6fe17987aa6f5"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsACP.git",
       "state": {
         "branch": "main",
-        "revision": "6c676b19b33c5911c7038c7713388a13a5c5bf8b"
+        "revision": "e50b3c7fbf3efb7d273a807f4f633b069d3aecef"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsACPAgent.git",
       "state": {
         "branch": "main",
-        "revision": "353005eaff047080c55e75c78ff836a1bf1623c8"
+        "revision": "9b3aee44e965d91a7128fc9edd3bdc4d602f5848"
       }
     },
     {
@@ -52,7 +52,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsACPClient.git",
       "state": {
         "branch": "main",
-        "revision": "aa4d544c7a3ce14874bd891c7b0adb54ceec78d2"
+        "revision": "51cbf53752eac090046ad3fc2f6268b2aaa4deeb"
       }
     },
     {
@@ -61,7 +61,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsAgents.git",
       "state": {
         "branch": "main",
-        "revision": "f235cc49f103046114d736d6eb79586efcf9279d"
+        "revision": "bfb4fec4404909b407577b429afe1dcaef5498b0"
       }
     },
     {
@@ -79,7 +79,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsCodeContext.git",
       "state": {
         "branch": "main",
-        "revision": "8847eeddb4f0751a6043659412047f0537c4ffb9"
+        "revision": "a7b58c9c1c7c4aba6a0cf166c6b78f609c9649df"
       }
     },
     {
@@ -97,7 +97,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsExtras.git",
       "state": {
         "branch": "main",
-        "revision": "3c82ed2e6eb6a914cef795f74131354c8a080441"
+        "revision": "5d4aa4830478ccd912097c3abe42b5e7ed714590"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsKanban.git",
       "state": {
         "branch": "main",
-        "revision": "8f83f1fde4f2b138069c301580e7c2375721ddc5"
+        "revision": "178fc06d3935a13640d6d713e78c361f62fa0022"
       }
     },
     {
@@ -124,7 +124,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsLlamaCpp.git",
       "state": {
         "branch": "main",
-        "revision": "1f80d6c81fa89c08945326787892abc29be9e574"
+        "revision": "81169afe559aac3e576303791cd60a14342abf03"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsMarketplaces.git",
       "state": {
         "branch": "main",
-        "revision": "f73bcde8b552222d633533860f6e7e0ededa82cb"
+        "revision": "a05fa6251a7307679934a83303822489f03f6a35"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsMetadataRegistry.git",
       "state": {
         "branch": "main",
-        "revision": "e71698c2662e2400b8f740ef8482d068a1cfcffa"
+        "revision": "d6b497e1ec6f0e119642c0655ef6de80df8cbae0"
       }
     },
     {
@@ -151,7 +151,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsMultitool.git",
       "state": {
         "branch": "main",
-        "revision": "d9c7725e5f0c7605ab60ee06a9866104a0726378"
+        "revision": "f1847a5744c73da49fb63ae066a4733bc4baddfa"
       }
     },
     {
@@ -169,7 +169,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsRouter.git",
       "state": {
         "branch": "main",
-        "revision": "3c9e51386060c42d611c4052a6f14a8ad1339f20"
+        "revision": "7baaad22fe36588984566251c3b33b7de2c4b2db"
       }
     },
     {
@@ -178,7 +178,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsRules.git",
       "state": {
         "branch": "main",
-        "revision": "520c26247fec180ff8ffa50346cedfe98a20443c"
+        "revision": "9df57ed8525dab3993d8c69199400f75ebf77020"
       }
     },
     {
@@ -187,7 +187,7 @@
       "location": "git@github.com:swissarmyhammer/FoundationModelsSkills.git",
       "state": {
         "branch": "main",
-        "revision": "b2f682dc2df881c44fa4b9365653612fcebdb23a"
+        "revision": "c28f6ebfec2ae0872a24e4fda2228e680c1de998"
       }
     },
     {
@@ -241,7 +241,7 @@
       "location": "https://github.com/swissarmyhammer/mlx-swift",
       "state": {
         "branch": "stable",
-        "revision": "4256565239f1fa86bf8fb96b216d9245d2ee5eae"
+        "revision": "6ba624b30bf0f555660fb08c0e35912f38d9d485"
       }
     },
     {
@@ -393,8 +393,8 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/apple/swift-log.git",
       "state": {
-        "revision": "c7413d967b97aae67c46452bf7645bdb7b200e8e",
-        "version": "1.17.2"
+        "revision": "a8e21d20ba39cdcbd148faf0ea78c7c28206449c",
+        "version": "1.18.0"
       }
     },
     {
@@ -411,8 +411,8 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/apple/swift-nio.git",
       "state": {
-        "revision": "7b21dca05cdb80b9806b3000ccc375d3306544e5",
-        "version": "2.105.3"
+        "revision": "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
+        "version": "2.106.0"
       }
     },
     {
@@ -456,8 +456,8 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/apple/swift-system.git",
       "state": {
-        "revision": "640e5755b5826f4437eaeedd366fd776737db62c",
-        "version": "1.9.0"
+        "revision": "97add3185a407c9c2a8b5a09578c49bda2706dba",
+        "version": "1.9.1"
       }
     },
     {
@@ -474,8 +474,8 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/scinfu/SwiftSoup.git",
       "state": {
-        "revision": "73399b41161da90a1b1644b04cdd84d2ad2b7679",
-        "version": "2.14.8"
+        "revision": "0f2673d141da653f5a0747525524dbed72dbc4ff",
+        "version": "2.15.0"
       }
     },
     {

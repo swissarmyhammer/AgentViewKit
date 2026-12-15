@@ -158,7 +158,7 @@ import Testing
       throw ReloadPhaseTests.ReloadFailure()
     }
 
-    action.perform()
+    action.perform?()
 
     #expect(phase == .failed(ReloadPhaseTests.ReloadFailure().localizedDescription))
   }
@@ -171,7 +171,7 @@ import Testing
       for await _ in gate {}
     }
 
-    action.perform()
+    action.perform?()
 
     #expect(!phase.canReload(isLoading: false))
     opening.finish()
@@ -183,7 +183,7 @@ import Testing
     var started = false
     let action = StatusBar.Action.reload(identifier: "r", isEnabled: true) { started = true }
 
-    action.perform()
+    action.perform?()
 
     #expect(started)
   }
@@ -246,7 +246,7 @@ import Testing
     /// - Parameter reload: The reload of the press.
     func press(_ reload: HeldReload) {
       let binding = Binding(get: { self.phase }, set: { self.phase = $0 })
-      StatusBar.Action.reload(identifier: "r", isEnabled: true, phase: binding, perform: reload.run).perform()
+      StatusBar.Action.reload(identifier: "r", isEnabled: true, phase: binding, perform: reload.run).perform?()
     }
   }
 

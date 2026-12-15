@@ -1,3 +1,4 @@
+import EditorCommands
 import EditorStyle
 import EditorSwiftUI
 import SwiftUI
@@ -30,11 +31,27 @@ public struct StatusBarActionButton: View {
   }
 
   public var body: some View {
-    EditorButton(action.title, systemImage: action.systemImage, look: .action, action: action.perform)
+    actionButton
       .editorButtonCaptions(action.isIconOnly ? .hidden : captions)
       .disabled(!action.isEnabled)
       .accessibilityIdentifier(action.identifier)
       .modifier(AccessibilityHint(hint: action.hint))
+  }
+}
+
+extension StatusBarActionButton {
+  /// The `EditorButton` of the action: the button of its command for the
+  /// command form, and the button of its title, symbol and closure for the
+  /// closure form. The registry decides the availability of a command, so
+  /// ``StatusBar/Action/isEnabled`` disables only the closure form.
+  @ViewBuilder
+  fileprivate var actionButton: some View {
+    switch action.form {
+    case .command(let command):
+      EditorButton(command: command, look: .action)
+    case .closure(let title, let systemImage, let perform):
+      EditorButton(title, systemImage: systemImage, look: .action, action: perform)
+    }
   }
 }
 

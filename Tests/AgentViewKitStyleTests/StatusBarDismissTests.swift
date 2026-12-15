@@ -40,7 +40,7 @@ import Testing
     var pressed = false
     let action = StatusBar.Action.makeDismiss(identifier: "dismiss") { pressed = true }
 
-    action.perform()
+    action.perform?()
 
     #expect(pressed)
   }
@@ -91,9 +91,9 @@ import Testing
       message: Self.message, action: Self.openSettings { presses.append("open-settings") },
       dismiss: .makeDismiss(identifier: "dismiss") { presses.append("dismiss") })
 
-    bar.action?.perform()
+    bar.action?.perform?()
     #expect(presses == ["open-settings"])
-    bar.dismiss?.perform()
+    bar.dismiss?.perform?()
     #expect(presses == ["open-settings", "dismiss"])
   }
 }

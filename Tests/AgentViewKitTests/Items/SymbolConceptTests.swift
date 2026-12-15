@@ -128,7 +128,7 @@ import Testing
         name: NoticeBanner.symbolName(for: WithdrawnNoticeRow.severity)),
       Use(
         concept: .dismiss, place: "notice Dismiss",
-        name: StatusBar.Action.makeDismiss(identifier: "", perform: {}).systemImage),
+        name: StatusBar.Action.makeDismiss(identifier: "", perform: {}).systemImage ?? ""),
     ]
     return severities.map { Use(concept: $1, place: "notice \($0)", name: NoticeBanner.symbolName(for: $0)) }
       + notices
@@ -235,7 +235,7 @@ import Testing
       Use(concept: .terminal, place: "permission terminal link", name: PermissionView.terminalLinkSymbol),
       Use(concept: .accept, place: "hunk Accept", name: DiffView.acceptSymbol),
       Use(concept: .reject, place: "hunk Reject", name: DiffView.rejectSymbol),
-      Use(concept: .reload, place: "banner Reload", name: StatusBar.Action.reload(identifier: "", isEnabled: true) {}.systemImage),
+      Use(concept: .reload, place: "banner Reload", name: StatusBar.Action.reload(identifier: "", isEnabled: true) {}.systemImage ?? ""),
       Use(concept: .details, place: "banner Show Error", name: StateBanner.showErrorSymbol),
       Use(concept: .loadMore, place: "session list Load More", name: SessionListView.loadMoreSymbol),
       Use(concept: .delete, place: "session list Move to Trash", name: SessionListView.moveToTrashSymbol.systemImage),

@@ -1,10 +1,20 @@
 ---
 assignees:
 - claude-code
+comments:
+- actor: claude-code
+  id: 01m9vqvjegkmpcqtrxcmref9ax
+  text: |-
+    ### implement — changed
+    - StatusBar.Action gains the command form `init(command:identifier:hint:isIconOnly:)`; the bar draws it as EditorButton(command:look: .action). Action now holds an internal `Form` enum; title/systemImage/perform are optional (nil for the command form), `command` is new. No `.help` added. ReloadPhase.startReload()/endReload(_:in:) are public with DocC.
+    - No kit caller moved: every kit caller of StatusBar.Action (reload, dismiss, notice, banners) is a closure action with no registered command, so they stay in the closure form.
+    - Tests: style unit tests (StatusBarCommandActionTests, ReloadPhaseStartEndTests) pass, 75 in the style target; hosted StatusBarCommandActionHostedTests (title, press runs the command, off when unavailable) pass. The title/availability/press checks are hosted, since a unit test of this package mounts no view.
+    - Also fixed the stale nested IntegrationTests package: Package.resolved synced to the root pins, and one connect(over:) call needed requestTimeLimit.
+  timestamp: 2026-12-15T02:17:42.096517+00:00
 depends_on:
 - 01M9H1J7FHX6SGV048KGJKM73W
-position_column: todo
-position_ordinal: a280
+position_column: done
+position_ordinal: ffffffffffbd80
 title: StatusBar.Action command form and public ReloadPhase start/end (for SnapshotViewKit)
 ---
 ## Why

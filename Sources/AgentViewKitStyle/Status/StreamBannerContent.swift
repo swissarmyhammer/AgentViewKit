@@ -36,8 +36,12 @@ public enum ReloadPhase: Equatable, Sendable {
 
   /// Moves on to a new reload, which takes the phase from any earlier one.
   ///
+  /// A host that draws its own Reload button, such as one that runs a command,
+  /// calls this where ``StatusBar/Action/reload(identifier:isEnabled:phase:perform:)``
+  /// calls it for the button of the kit.
+  ///
   /// - Returns: The identity of the new reload, for ``endReload(_:in:)``.
-  mutating func startReload() -> UUID {
+  public mutating func startReload() -> UUID {
     let id = UUID()
     self = .reloading(id: id)
     return id
@@ -45,10 +49,14 @@ public enum ReloadPhase: Equatable, Sendable {
 
   /// Writes the outcome of a reload, while the phase is still that reload.
   ///
+  /// A reload that is no longer the current one, because a newer reload took
+  /// the phase or the host wrote ``idle``, changes nothing. Get `outcome` from
+  /// ``outcome(of:)``.
+  ///
   /// - Parameters:
-  ///   - id: The identity of the reload.
+  ///   - id: The identity of the reload, from ``startReload()``.
   ///   - outcome: The phase that the reload ended in.
-  mutating func endReload(_ id: UUID, in outcome: ReloadPhase) {
+  public mutating func endReload(_ id: UUID, in outcome: ReloadPhase) {
     guard self == .reloading(id: id) else { return }
     self = outcome
   }

@@ -108,9 +108,9 @@ import Testing
     let reload = try #require(record.values.first { $0.identifier == "reload" })
     let dismiss = try #require(record.values.first { $0.identifier == "dismiss" })
 
-    reload.perform()
+    reload.perform?()
     #expect(presses == ["reload"])
-    dismiss.perform()
+    dismiss.perform?()
     #expect(presses == ["reload", "dismiss"])
   }
 
