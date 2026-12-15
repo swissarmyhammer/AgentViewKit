@@ -13,8 +13,12 @@ comments:
   id: 01m9wn7fq177mbt14254q7tabg
   text: 'Item 3 (real Edit > Copy tests): editCopyWithTheFocusOnAChipCopiesItsFile and the two text-view tests pass on mini-01 (commit d8ed47d6; the chip test needed .commandKeyRouting() so the window responder is in the chain). Items 1, 2, 4, 5, 6 of this card are not done, so the card stays open.'
   timestamp: 2026-12-15T10:51:01.217452+00:00
-position_column: todo
-position_ordinal: '9980'
+- actor: claude-code
+  id: 01m9wpm3a72w2hr7emyk7p82ra
+  text: 'Status checked against the code: all six items are done. 1 Share picker falls back to the key window (0393d563, test aShareWithNoWindowAtTheScopeShowsThePickerAtTheKeyWindow); 2 AttachmentDrag.canDrag + tests (0393d563); 3 real Edit > Copy hosted tests: chip, text view keeps copy, no file copied from a text view (495a8f8e, d8ed47d6, green on mini-01), plus Command-C on a message runs Copy Message and Command-C with selected text copies it (b1c81be3, d8ed47d6); 4 all failed Opens in one alert (0393d563, tests severalFailedOpensShowAllTheFailedFiles and theAlertOfSeveralFailedOpensCountsTheFiles); 5 AttachmentDocument.makeWrapper keeps the file name (0393d563, test in AttachmentDragTests); 6 README migration note for MenuPlacement? (0393d563). The earlier comment "items 1, 2, 4, 5, 6 not done" was wrong; they landed in 0393d563. Closing.'
+  timestamp: 2026-12-15T11:15:23.079433+00:00
+position_column: done
+position_ordinal: ffffffffffd080
 title: 'Thread and attachment commands: review nits of 9e299173 (Share alert timing, drag of non-files, a real Edit > Copy test, many Open failures, folder save names)'
 ---
 Review of ^twkd2yt (NITs; the blockers are fixed in that lane).
