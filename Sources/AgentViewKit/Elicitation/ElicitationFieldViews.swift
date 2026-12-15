@@ -458,6 +458,11 @@ public struct ElicitationNumberField: View {
   /// The step of the stepper.
   public static let step: Double = 1
 
+  /// The number that a step from no answer writes, before the range
+  /// clamps it: 0. A field with no minimum has an open lower end, so a step
+  /// from no answer must not go to that end.
+  public static let stepStart: Double = 0
+
   /// The text of the number input of a field with no answer: empty, not the
   /// minimum or 0, so each typed number is a change of the text.
   static let noAnswerText = ""
@@ -600,7 +605,8 @@ public struct ElicitationNumberField: View {
   /// The stepper binds an optional number, so a field with no answer shows
   /// empty text, not the minimum or 0. A typed number is a change of that
   /// empty text, also a typed minimum or 0, so it is an answer. A step from
-  /// no answer goes to the lower end of the range.
+  /// no answer goes to ``stepStart``, clamped into the range: 0, or the
+  /// minimum when 0 is below it.
   ///
   /// - Parameters:
   ///   - number: The binding to the answer, or `nil` for no answer.
@@ -627,13 +633,13 @@ public struct ElicitationNumberField: View {
               get: { committed.wrappedValue.map(Self.wholeNumber(nearest:)) },
               set: { committed.wrappedValue = $0.map(Double.init) }),
             in: Self.integerStepperRange(minimum: minimum, maximum: maximum), step: Int(Self.step),
-            typedValues: .keep))
+            from: Int(Self.stepStart), typedValues: .keep))
       } else {
         stepperField(
           StepperField(
             model: model, id: context.controlIdentifier, value: committed,
             in: Self.stepperRange(minimum: minimum, maximum: maximum), step: Self.step,
-            typedValues: .keep))
+            from: Self.stepStart, typedValues: .keep))
       }
     }
     .onChange(of: model.text) { _, text in

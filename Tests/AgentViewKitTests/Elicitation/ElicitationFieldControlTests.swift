@@ -125,6 +125,33 @@ import Testing
     #expect(box.value == .number(Self.minimum))
   }
 
+  /// A production change that fails this test: the number field gives the
+  /// stepper no start for a step from no answer, so a step up in a field
+  /// with no minimum goes to the lower end of the open range, a number near
+  /// -9007199254740991, and not to 0.
+  @Test func aStepUpOfAFieldWithNoMinimumAndNoAnswerGoesToZero() async {
+    let box = AnswerBox()
+
+    _ = await ControlProbe.read(Self.increaseIdentifier, in: Self.stepperField(box: box)) {
+      try? performAccessibilityPress(on: $0)
+    }
+
+    #expect(box.value == .number(0))
+  }
+
+  /// A production change that fails this test: a step down from no answer
+  /// in a field with no minimum goes to the lower end of the open range and
+  /// not to 0.
+  @Test func aStepDownOfAFieldWithNoMinimumAndNoAnswerGoesToZero() async {
+    let box = AnswerBox()
+
+    _ = await ControlProbe.read(Self.decreaseIdentifier, in: Self.stepperField(box: box)) {
+      try? performAccessibilityPress(on: $0)
+    }
+
+    #expect(box.value == .number(0))
+  }
+
   /// The text of the number input of a field with no answer: empty, so the
   /// text that the input shows is no number, and a typed number is an
   /// answer.
