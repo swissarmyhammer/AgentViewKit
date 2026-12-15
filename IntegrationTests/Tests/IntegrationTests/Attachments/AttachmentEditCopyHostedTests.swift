@@ -27,6 +27,8 @@ import Testing
 /// The window must be key, because the application sends `copy:` to its key
 /// window only. So the tests take the key focus (`NSWindow.takeKeyFocus()`)
 /// and run under `.hostedSerially`, on a Mac where a window can be key.
+/// The chip test mounts the thread under `.commandKeyRouting()`, which puts the
+/// window responder of EditorKit in the chain, as the host does.
 /// ``AttachmentSelectionCommandsHostedTests`` supplies the thread view, the
 /// chips and the recording hook of the host.
 @Suite(.serialized, .hostedSerially) @MainActor struct AttachmentEditCopyHostedTests {
@@ -48,7 +50,7 @@ import Testing
   @Test func editCopyWithTheFocusOnAChipCopiesItsFile() async throws {
     let bed = try await AttachmentSelectionCommandsHostedTests()
     defer { bed.close() }
-    let harness = bed.mount()
+    let harness = bed.mount { $0.agentAttachmentInspector(.host(Bindable(bed.state).selection)).commandKeyRouting() }
     defer { harness.close() }
     let path = try bed.path(of: 2)
     try #require(await waitForLiveBeacons([path], in: bed.system))

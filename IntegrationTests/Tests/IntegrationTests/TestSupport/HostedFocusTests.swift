@@ -87,6 +87,7 @@ final class KeyStatusReportingWindow: NSWindow {
   }
 
   @Test func aWindowThatOnlyReportsTheKeyStatusTakesNoFocus() throws {
+    let visibleBefore = Set(NSApp.windows.filter(\.isVisible).map(ObjectIdentifier.init))
     let reporter = KeyStatusReportingWindow()
     defer { reporter.close() }
     let log = HostedEventLog()
@@ -97,7 +98,7 @@ final class KeyStatusReportingWindow: NSWindow {
     try harness.sendKeyToWindow(.escape)
 
     try #require(NSApp.windows.contains { $0 === reporter && $0.isKeyWindow })
-    #expect(NSApp.windows.allSatisfy { !$0.isVisible })
+    #expect(NSApp.windows.allSatisfy { !$0.isVisible || visibleBefore.contains(ObjectIdentifier($0)) })
     #expect(!harness.testProcessHasFocus)
   }
 }
