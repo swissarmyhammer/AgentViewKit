@@ -5,9 +5,9 @@ import Testing
 
 @testable import AgentViewKit
 
-/// Tests of Select Next Choice (`agent.selectNextChoice`) and Select
-/// Previous Choice (`agent.selectPreviousChoice`) of the radio group of a
-/// single-choice field. Each test runs a command with no key: a perform of
+/// Tests of Select Next Choice (`agent.selectNextChoice`), Select Previous
+/// Choice (`agent.selectPreviousChoice`) and Press (`control.press`) of the
+/// radio group of a single-choice field. Each test runs a command with no key: a perform of
 /// the registry at the path of the group.
 @Suite @MainActor struct ElicitationChoiceCommandsTests {
   /// The values of the options of the group.
@@ -125,6 +125,39 @@ import Testing
     #expect(bed.system.registry.performKey(StandardChords.up.asSequence, mode: .cua, at: bed.path))
 
     #expect(bed.answer == "red")
+  }
+
+  /// A production change that fails this test: Space is no key of Press at
+  /// the scope of the group, so a focused radio group with no selected
+  /// option does nothing on Space.
+  @Test func spaceWithNoAnswerPressesTheFirstOption() {
+    let bed = Bed(answer: nil)
+
+    #expect(bed.system.registry.performKey(KeyChord.space.asSequence, mode: .cua, at: bed.path))
+
+    #expect(bed.answer == "red")
+  }
+
+  /// A production change that fails this test: Press moves the selection of
+  /// a group that has a selected option, which a Space on a focused radio
+  /// button does not do.
+  @Test func spaceWithAnAnswerKeepsTheSelectedOption() {
+    let bed = Bed(answer: "green")
+
+    #expect(bed.system.registry.performKey(KeyChord.space.asSequence, mode: .cua, at: bed.path))
+
+    #expect(bed.answer == "green")
+  }
+
+  /// A production change that fails this test: a deregister keeps Press of
+  /// the group, so Space on a group that is gone still selects.
+  @Test func aDeregisterRemovesPressOfTheGroup() {
+    let bed = Bed(answer: nil)
+
+    ElicitationChoiceRegistration.deregister(at: bed.path, from: &bed.system.registry)
+
+    #expect(!bed.perform(.press))
+    #expect(bed.answer == nil)
   }
 
   /// A production change that fails this test: a deregister keeps a command

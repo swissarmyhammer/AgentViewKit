@@ -329,6 +329,54 @@ struct HostedTextField: View {
         == nil)
   }
 
+  // MARK: - Descriptions of choices
+
+  /// The description of the described choice of the tests.
+  static let choiceDescription = "Runs the unit tests."
+
+  /// Makes three choices; the second has ``choiceDescription``.
+  static func describedChoices() -> [ElicitationFieldSchema.Choice] {
+    var choices = Self.choices(3)
+    choices[1].description = choiceDescription
+    return choices
+  }
+
+  /// A production change that fails this test: the description of a choice
+  /// of a multi-choice field is no hint of its check box, so VoiceOver does
+  /// not read it, or it is the tooltip again.
+  @Test func theDescriptionOfAChoiceIsTheHintOfItsCheckbox() throws {
+    let kind = ElicitationFieldSchema.Kind.multiChoice(Self.describedChoices(), minItems: nil, maxItems: nil)
+    let harness = Self.mount(Self.field("tags", kind), box: AnswerBox())
+    defer { harness.close() }
+
+    let described = harness.element(identifier: ElicitationFieldView.choiceIdentifier(for: "tags", value: "c1"))
+    #expect(described?.label == "Choice 1")
+    #expect(described?.hint == Self.choiceDescription)
+  }
+
+  /// A production change that fails this test: a choice with no description
+  /// gets a hint, such as its title.
+  @Test func aChoiceWithNoDescriptionHasNoHint() throws {
+    let kind = ElicitationFieldSchema.Kind.multiChoice(Self.describedChoices(), minItems: nil, maxItems: nil)
+    let harness = Self.mount(Self.field("tags", kind), box: AnswerBox())
+    defer { harness.close() }
+
+    let plain = harness.element(identifier: ElicitationFieldView.choiceIdentifier(for: "tags", value: "c0"))
+    #expect(plain?.hint == nil)
+  }
+
+  /// A production change that fails this test: the description of a choice
+  /// of a radio group is no hint of its radio button.
+  @Test func theDescriptionOfAChoiceIsTheHintOfItsRadioButton() throws {
+    let kind = ElicitationFieldSchema.Kind.singleChoice(Self.describedChoices())
+    let harness = Self.mount(Self.field("color", kind), box: AnswerBox())
+    defer { harness.close() }
+
+    let radios = harness.elements(under: ElicitationSingleChoiceField.radioGroupIdentifier(for: "color"))
+      .filter { $0.role == NSAccessibility.Role.radioButton.rawValue }
+    #expect(radios.first { $0.label == "Choice 1" }?.hint == Self.choiceDescription)
+  }
+
   // MARK: - Multi choice
 
   @Test func checksWriteTheValuesInChoiceOrder() throws {

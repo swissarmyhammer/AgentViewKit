@@ -23,8 +23,13 @@ import SwiftUI
 // The keymap binds Down Arrow to Select Next Choice and Up Arrow to Select
 // Previous Choice (`StandardChords.nextKeys` and `previousKeys`: also `j` and
 // `k` in Vim, and Control-N and Control-P in Emacs). A click on an option
-// selects it. Space on a focused radio button presses it, as on each AppKit
-// control (EditorKit: "Space or Return presses the focused control").
+// selects it.
+//
+// Press (`control.press`) is the Press command of the group, with the keys of
+// `StandardChords.pressKeys` (EditorKit: "Space or Return presses the focused
+// control"). The focus of a radio group is on its selected option, so a press
+// keeps it; a group with no selected option selects its first option, as the
+// first press of an AppKit radio group does.
 
 extension CommandID {
   /// `agent.selectNextChoice`: Select Next Choice. Selects the option after
@@ -55,6 +60,9 @@ nonisolated extension AgentScopeKind {
 /// group keeps them current, and the commands of the group read them.
 @MainActor
 final class ElicitationChoiceTarget {
+  /// The title of the field, which the palette shows in the title of Press.
+  var title = ""
+
   /// The values of the options, in the order of the group.
   var values: [String] = []
 
@@ -75,6 +83,17 @@ final class ElicitationChoiceTarget {
     }
     let next = index + step
     return values.indices.contains(next) ? values[next] : nil
+  }
+
+  /// Whether a press of the group has an option to press: the group has an
+  /// option.
+  var canPress: Bool { !values.isEmpty }
+
+  /// Presses the group: with no selected option, it selects the first
+  /// option. A group with a selected option keeps it.
+  func press() {
+    guard answer.wrappedValue == nil, let first = values.first else { return }
+    answer.wrappedValue = first
   }
 
   /// Selects the option `step` places after the selected option.
@@ -165,9 +184,10 @@ nonisolated extension Availability {
 /// scope.
 enum ElicitationChoiceRegistration {
   /// The ids of the commands of a radio group.
-  static let commandIDs: [CommandID] = [.selectNextChoice, .selectPreviousChoice]
+  static let commandIDs: [CommandID] = [.selectNextChoice, .selectPreviousChoice, .press]
 
-  /// Registers Select Next Choice and Select Previous Choice at `path`.
+  /// Registers Select Next Choice, Select Previous Choice and Press at
+  /// `path`.
   ///
   /// - Parameters:
   ///   - target: The target of the group.
@@ -184,6 +204,10 @@ enum ElicitationChoiceRegistration {
         .selectPreviousChoice, title: ElicitationChoiceStepCommand.previousTitle, step: -1,
         keys: StandardChords.previousKeys, target: target),
       at: path)
+    registry.bindPress(
+      .press(.press(target.title), isActive: { [weak target] in target?.canPress ?? false }) { [weak target] in
+        target?.press()
+      }, at: path)
   }
 
   /// Removes the commands that ``register(_:at:into:)`` wrote at `path`.
@@ -208,6 +232,9 @@ private struct ElicitationChoiceScope: ViewModifier {
   /// The property name of the field.
   let name: String
 
+  /// The title of the field.
+  let title: String
+
   /// The values of the options, in order.
   let values: [String]
 
@@ -231,7 +258,8 @@ private struct ElicitationChoiceScope: ViewModifier {
           AgentScopeAnchor(
             target: target, system: system, path: parentPath.appending(segment),
             unregister: ElicitationChoiceRegistration.deregister(at:from:),
-            write: { [values, answer] target, _ in
+            write: { [title, values, answer] target, _ in
+              target.title = title
               target.values = values
               target.answer = answer
             },
@@ -246,14 +274,17 @@ private struct ElicitationChoiceScope: ViewModifier {
 extension View {
   /// Puts the radio group of a single-choice field in a command scope of
   /// its own, with Select Next Choice (Down Arrow) and Select Previous
-  /// Choice (Up Arrow).
+  /// Choice (Up Arrow), and Press (Space).
   ///
   /// - Parameters:
   ///   - name: The property name of the field.
+  ///   - title: The title of the field, for the title of Press.
   ///   - values: The values of the options, in order.
   ///   - answer: The answer of the field.
   /// - Returns: The group in its scope.
-  func elicitationChoiceCommands(name: String, values: [String], answer: Binding<String?>) -> some View {
-    modifier(ElicitationChoiceScope(name: name, values: values, answer: answer))
+  func elicitationChoiceCommands(
+    name: String, title: String, values: [String], answer: Binding<String?>
+  ) -> some View {
+    modifier(ElicitationChoiceScope(name: name, title: title, values: values, answer: answer))
   }
 }

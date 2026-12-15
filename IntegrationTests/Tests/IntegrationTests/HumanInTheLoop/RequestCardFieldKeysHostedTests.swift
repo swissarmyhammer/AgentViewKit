@@ -2,6 +2,7 @@ import AgentViewKitTestSupport
 import AppKit
 import EditorCommands
 import EditorCommandsUI
+import EditorSwiftUI
 import EditorTestSupport
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -428,6 +429,38 @@ import Testing
 
     let result = try await Self.result(of: signIn)
     #expect(result == (try Self.cancelledResult))
+  }
+
+  // MARK: - A check box of a multiple choice
+
+  /// The title of the check box of the choice of ``multiChoiceSchema``.
+  static let checkBoxTitle = "Alpha"
+
+  /// The JSON text of the schema of a form with one optional multiple
+  /// choice field `tags` with the choice `a`, titled ``checkBoxTitle``, which
+  /// has a description.
+  static let multiChoiceSchema = #"""
+    {"type": "object", "properties": {"tags": {"type": "array", "title": "Tags",
+     "items": {"anyOf": [{"const": "a", "title": "Alpha", "description": "The first."}]}}}}
+    """#
+
+  /// A production change that fails this test: Space on a focused check box
+  /// of a choice does not run Press, so the choice stays off.
+  @Test func spaceOnAFocusedCheckBoxTurnsItOn() async throws {
+    let (signIn, harness) = try await Self.showSignIn(schema: Self.multiChoiceSchema)
+    defer { signIn.session.close() }
+    defer { harness.close() }
+    let path = ConnectionCommandScopeHostedTests.cardPath(of: signIn.pending)
+      .appending(.toggleField(title: Self.checkBoxTitle))
+    try #require(signIn.system.geometry.requestFocus(at: path))
+    harness.render()
+
+    try harness.sendKey(.space)
+    harness.render()
+    try harness.sendKey(.return)
+
+    let result = try await Self.result(of: signIn)
+    #expect(result == (try JSONValue(json: #"{"action": "accept", "content": {"tags": ["a"]}}"#)))
   }
 
   // MARK: - A one-line field

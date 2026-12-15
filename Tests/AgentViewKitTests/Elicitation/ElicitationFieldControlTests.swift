@@ -245,15 +245,6 @@ import Testing
     #expect(box.value == .string(choice))
   }
 
-  /// A production change that fails this test: a choice with no description
-  /// gets its title as its tooltip (HIG Offering help: "In general, avoid
-  /// repeating a control’s name in its tooltip.").
-  @Test func aChoiceWithNoDescriptionHasNoTooltip() {
-    let choice = ElicitationFieldSchema.Choice(const: "c0", title: "Choice 0")
-
-    #expect(ElicitationMultiChoiceField.tooltip(of: choice).isEmpty)
-  }
-
   /// A menu field over ``menuChoiceValues`` that reads and writes `box`.
   ///
   /// - Parameter box: The answer of the field.

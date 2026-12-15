@@ -1036,11 +1036,13 @@ public struct ElicitationSingleChoiceField: View {
   /// (HIG Toggles: "A radio button is a small, circular button followed by a
   /// label."). VoiceOver reads the group as a radio group, and each choice
   /// as a radio button. Each choice is also a named accessibility action of
-  /// the group.
+  /// the group. The description of a choice shows as a second line under its
+  /// title, and VoiceOver reads it as the hint of its radio button.
   ///
   /// The group is a command scope of its own
-  /// (`elicitationChoiceCommands(name:values:answer:)`): Down Arrow is
-  /// Select Next Choice and Up Arrow is Select Previous Choice. The group has
+  /// (`elicitationChoiceCommands(name:title:values:answer:)`): Down Arrow is
+  /// Select Next Choice, Up Arrow is Select Previous Choice, and Space is
+  /// Press (`control.press`). The group has
   /// no item of no selection, so a selected choice stays selected.
   ///
   /// - Parameter choices: The choices.
@@ -1050,12 +1052,13 @@ public struct ElicitationSingleChoiceField: View {
     let selection = selectionBinding
     return ChoiceField(
       context.schema.title, selection: selection,
-      options: choices.map { ChoiceOption(Optional($0.const), label: $0.title) }
+      options: choices.map { ChoiceOption(Optional($0.const), label: $0.title, description: $0.description) }
     )
     .pickerStyle(.radioGroup)
     .labelsHidden()
     .accessibilityIdentifier(Self.radioGroupIdentifier(for: name))
-    .elicitationChoiceCommands(name: name, values: choices.map(\.const), answer: selection)
+    .elicitationChoiceCommands(
+      name: name, title: context.schema.title, values: choices.map(\.const), answer: selection)
   }
 
   /// A menu with the item of no selection and each choice: EditorKit's
@@ -1072,7 +1075,7 @@ public struct ElicitationSingleChoiceField: View {
       context.schema.title,
       selection: selectionBinding,
       options: [ChoiceOption(String?.none, label: Self.noSelectionTitle)]
-        + choices.map { ChoiceOption(Optional($0.const), label: $0.title) }
+        + choices.map { ChoiceOption(Optional($0.const), label: $0.title, description: $0.description) }
     )
     .pickerStyle(.menu)
     .labelsHidden()
@@ -1085,6 +1088,10 @@ public struct ElicitationSingleChoiceField: View {
 /// The default view of a multi-choice field (plan.md §13.1).
 ///
 /// The view shows a check box (EditorKit's `ToggleField`) for each choice.
+/// The description of a choice is data, so it shows as a second line under
+/// the title of its check box, and VoiceOver reads it as the hint of the
+/// check box. It is no tooltip. Space on a focused check box is Press
+/// (`control.press`), which `ToggleField` binds at its own scope.
 /// When the answer has `maxItems` values, each clear check box is disabled.
 /// The answer keeps the order of the choices.
 public struct ElicitationMultiChoiceField: View {
@@ -1109,17 +1116,6 @@ public struct ElicitationMultiChoiceField: View {
   public static func isAtLimit(selectedCount: Int, maxItems: Int?) -> Bool {
     guard let maxItems else { return false }
     return selectedCount >= maxItems
-  }
-
-  /// The tooltip of the checkbox of a choice: the description of the choice.
-  /// A choice with no description has no tooltip, because the title of the
-  /// checkbox already shows its name (HIG Offering help: "In general, avoid
-  /// repeating a control’s name in its tooltip.").
-  ///
-  /// - Parameter choice: The choice.
-  /// - Returns: The description, or an empty text, which shows no tooltip.
-  static func tooltip(of choice: ElicitationFieldSchema.Choice) -> String {
-    choice.description ?? ""
   }
 
   public var body: some View {
@@ -1153,7 +1149,7 @@ public struct ElicitationMultiChoiceField: View {
       ForEach(choices, id: \.const) { choice in
         let isOn = selected.contains(choice.const)
         ToggleField(
-          choice.title,
+          choice.title, description: choice.description,
           isOn: Binding(
             get: { isOn },
             set: { write(choice.const, isOn: $0, choices: choices) }
@@ -1161,7 +1157,6 @@ public struct ElicitationMultiChoiceField: View {
         )
         .toggleFieldStyle(.checkbox)
         .disabled(isAtLimit && !isOn)
-        .help(Self.tooltip(of: choice))
         .accessibilityIdentifier(
           ElicitationFieldView.choiceIdentifier(for: name, value: choice.const))
       }
