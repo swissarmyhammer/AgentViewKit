@@ -1043,7 +1043,9 @@ public struct ElicitationSingleChoiceField: View {
   /// (`elicitationChoiceCommands(name:title:values:answer:)`): Down Arrow is
   /// Select Next Option, Up Arrow is Select Previous Option, and Space is
   /// Press (`control.press`). The group has
-  /// no item of no selection, so a selected choice stays selected.
+  /// no item of no selection, so a selected choice stays selected. A click on
+  /// a radio button selects it and leaves the keyboard focus where it was
+  /// (``keepsFocusOnClick()``).
   ///
   /// - Parameter choices: The choices.
   /// - Returns: The group.
@@ -1057,6 +1059,7 @@ public struct ElicitationSingleChoiceField: View {
     .pickerStyle(.radioGroup)
     .labelsHidden()
     .accessibilityIdentifier(Self.radioGroupIdentifier(for: name))
+    .keepsFocusOnClick()
     .elicitationChoiceCommands(
       name: name, title: context.schema.title, values: choices.map(\.const), answer: selection)
   }
