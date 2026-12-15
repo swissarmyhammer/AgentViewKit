@@ -123,8 +123,16 @@ public struct ElicitationView: View {
   /// The fields of the request, in the order of the form.
   let fields: [ElicitationFieldSchema]
 
+  /// The model that holds the answers. It is `@Observable`, so a command
+  /// that reads the answers, such as Send Answer, redraws its buttons when an
+  /// answer changes, with no new registration of the command.
+  @State private var answers: ElicitationAnswers
+
   /// The answers, keyed by field name. A field with no answer has no key.
-  @State private var values: [String: JSONValue]
+  private var values: [String: JSONValue] {
+    get { answers.values }
+    nonmutating set { answers.values = newValue }
+  }
 
   /// The text that tells why the agent cannot accept the last submitted
   /// answer, or `nil` when there is no such failure. A change of
@@ -162,7 +170,7 @@ public struct ElicitationView: View {
     self.requestedSchema = requestedSchema
     let fields = ElicitationFieldSchema.normalize(from: requestedSchema)
     self.fields = fields
-    _values = State(initialValue: Self.defaultValues(of: fields))
+    _answers = State(initialValue: ElicitationAnswers(Self.defaultValues(of: fields)))
     _errorShowingFields = State(initialValue: Self.fieldsWithInvalidDefault(fields))
   }
 
@@ -812,4 +820,23 @@ extension View {
 
 #Preview("Form footer") {
   ElicitationFooter(context: ElicitationFooterContext(canSubmit: true, submit: {}, decline: {}, cancel: {}))
+}
+
+/// The answers of an ``ElicitationView``, keyed by field name. A field with no
+/// answer has no key.
+///
+/// The model is `@Observable`. The availability of Send Answer reads it, so a
+/// command button of the card follows a change of an answer by itself
+/// (EditorKit `CommandSystem.availabilityChanged(at:)`: the preferred kind).
+@MainActor @Observable
+final class ElicitationAnswers {
+  /// The answers.
+  var values: [String: JSONValue]
+
+  /// Makes the model.
+  ///
+  /// - Parameter values: The first answers.
+  init(_ values: [String: JSONValue]) {
+    self.values = values
+  }
 }

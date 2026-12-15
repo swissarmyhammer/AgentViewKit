@@ -450,15 +450,6 @@ private struct ElicitationCommandsModifier: ViewModifier {
     content
       .onAppear { attach() }
       .onChange(of: path) { attach() }
-      // A new availability of a command mounts the commands again: the
-      // refresh redraws the buttons of the commands, such as the enabled
-      // state of Send Answer when the form becomes complete. EditorKit command
-      // buttons do not follow a change of availability by themselves; this
-      // re-mount stays until EditorKit gives command buttons that follow it
-      // (the ask of ^jsjt7y8).
-      .onChange(of: blocks.canSubmit()) { attach() }
-      .onChange(of: blocks.canDecline()) { attach() }
-      .onChange(of: blocks.canCancel()) { attach() }
       .onDisappear { mount.detach() }
   }
 

@@ -411,11 +411,10 @@ import Testing
   /// multi-line field, no edit is in progress, but Esc does not reach Cancel
   /// Request of the card.
   ///
-  /// EditorKit drills out of a bare `EditorView` at the scope that the view
-  /// sits in (`EditorTextInputScope.begin(model:cursors:)`), here the card,
-  /// so the focus goes to the deck, above the card, where Esc has no Cancel
-  /// Request.
-  @Test(.disabled("waits for EditorKit drill-out from the editor scope"))
+  /// The multi-line field takes no scope focus (`.editorTakesScopeFocus(false)`),
+  /// so EditorKit drills out of it from the path of the editor itself, and the
+  /// focus stops at the card, where Esc is Cancel Request.
+  @Test
   func escapeAfterACancelEditInAMultiLineFieldRunsCancelRequest() async throws {
     let (signIn, harness) = try await Self.showSignIn(schema: ScriptedSession.loginRequestedSchema)
     defer { signIn.session.close() }
