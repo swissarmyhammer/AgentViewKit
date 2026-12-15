@@ -42,10 +42,14 @@ comments:
   id: 01m9hwfzbsvv18fx2f2y159afb
   text: 'EditorKit ^aj76wwm is on EditorKit main at 498548e8 (editorkit-29, 2026-12-11); it also contains d76dfec7 (StepperField `from:`), so one pin to 498548e8 covers this card, ^t68hsxt and ^t1ftgpv. API: `ToggleField(_ title:, description: String? = nil, isOn:)` (a LocalizedStringResource title, or a StringProtocol title shown as written; the description is shown as written). The description is a second line under the title (shared SecondaryLine, secondary style, no line limit), inside the toggle''s label (the accessibility element and the focus ring cover it); VoiceOver reads it once as the hint; no tooltip; nil gives no hint. EditorKit cannot test a mouse click on the line yet (no harness click toggles a SwiftUI toggle; its own card); test the hint, the line under the title, and an accessibility press here.'
   timestamp: 2026-12-11T06:26:20.665008+00:00
+- actor: claude-code
+  id: 01m9vt7cqcg5jgzsy2wgyrya44
+  text: 'Done (d43e419e). The pin c78b87c8 contains EditorKit 1d385848, 9584cd07 and 498548e8 (ToggleField description), so no pin change. (1) Single choice: `ChoiceOption(..., description: $0.description)` in the radio group and in the menu. (2) Multiple choice: `ToggleField(title, description:, isOn:)`; the `.help` and `ElicitationMultiChoiceField.tooltip(of:)` are removed, with the test that named it. (3) Space: each checkbox already binds Press in `ToggleField`; the radio group now binds Press (`bindPress` at the scope `agentElicitationChoices:<name>`, the palette title names the field): with no selected option it selects the first option, with a selection it keeps it. Tests: unit ElicitationChoiceCommandsTests (Space with no answer selects the first; Space with an answer keeps it; deregister removes Press) and ElicitationFieldControlTests: 29 passed; hosted ElicitationFieldViewsHostedTests (hint of a described checkbox, no hint with no description, hint of a described radio button) and RequestCardFieldKeysHostedTests.spaceOnAFocusedCheckBoxTurnsItOn: passed with the 97 hosted tests. Note: the Press unit tests were written before the code, but I did not watch them fail before the code was in.'
+  timestamp: 2026-12-15T02:59:06.604785+00:00
 depends_on:
 - 01M9H1J7FHX6SGV048KGJKM73W
-position_column: todo
-position_ordinal: a980
+position_column: done
+position_ordinal: ffffffffffc580
 title: 'Elicitation choices: each choice''s description as a second line (no tooltips), and Space runs Press (after EditorKit)'
 ---
 From ^81wzykc. The user's rule (via EditorKit, 2026-12-10): no help text in the UI, so no tooltips on controls. The MCP description of an option is DATA, so it shows as content: a second line under the option's label (the macOS pattern for radio options with explanatory text), and the option's VoiceOver hint.

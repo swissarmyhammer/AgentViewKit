@@ -14,10 +14,14 @@ comments:
     2. Fallback: replace those re-mounts with `.onChange(of: blocks.canSubmit()) { system?.availabilityChanged(at: path) }`, and the same for canDecline.
     Pin EditorKit b88c660a or newer (the tracked Package.resolved, with a run). With ^84m4ms5 (26d9c7c9), this card is now unblocked.
   timestamp: 2026-12-10T20:45:07.794671+00:00
+- actor: claude-code
+  id: 01m9vt792pbwrz0ke7xq6t2k0d
+  text: 'Done (be9dda57). The pin c78b87c8 already contains EditorKit 26d9c7c9 (^84m4ms5) and b88c660a (^6dzwgfs), so no pin change. Form 1 (preferred): the answers of ElicitationView moved from `@State values` to `@State answers: ElicitationAnswers` (@Observable); `values` is a computed property over it, so the Send Answer availability closure reads observable state. The three `.onChange(of: blocks.can…()) { attach() }` re-mounts and their comment are deleted from ElicitationCommandsModifier. `escapeAfterACancelEditInAMultiLineFieldRunsCancelRequest` is enabled (the multi-line field already has `.editorTakesScopeFocus(false)`). Tests: typingInTheFieldWritesTheAnswerAndEnablesSubmit and the rest of ElicitationTextFieldEditingHostedTests, ElicitationViewHostedTests, RequestCardKeysHostedTests, RequestCardFieldKeysHostedTests (with the enabled Esc test): 97 hosted tests passed.'
+  timestamp: 2026-12-15T02:59:02.870168+00:00
 depends_on:
 - 01M9H1J7FHX6SGV048KGJKM73W
-position_column: todo
-position_ordinal: '9680'
+position_column: done
+position_ordinal: ffffffffffc480
 title: 'After EditorKit 84m4ms5 and 6dzwgfs: remove the request card''s re-mount workaround, and enable the Esc-after-Cancel-Edit test'
 ---
 From ^jsjt7y8. Two EditorKit changes that editorkit-29 took on 2026-12-10:

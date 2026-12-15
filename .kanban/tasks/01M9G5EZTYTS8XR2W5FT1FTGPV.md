@@ -33,10 +33,14 @@ comments:
     - the work is on branch wip/t1ftgpv-optional-number, commit cecb4168 (pushed). main is not changed.
     - asked editorkit-29 for a start value of a step from no value (`from start:`). This card now depends on ^t68hsxt. Do ^t68hsxt and this card together, with one full unit and hosted run.
   timestamp: 2026-12-11T03:51:55.200602+00:00
+- actor: claude-code
+  id: 01m9vr73mhfhn508ssmfy4t3cx
+  text: 'Brought wip/t1ftgpv-optional-number (cecb4168) onto main by cherry-pick, together with ^t68hsxt (the step start). Pin c78b87c8 already contains the needed EditorKit. returnWritesATypedZeroAndSubmitsTheForm is enabled in that change; hosted ElicitationNumberFieldEditingHostedTests and ElicitationFieldViewsHostedTests: 33 passed. Unit ElicitationFieldControlTests: 18 passed.'
+  timestamp: 2026-12-15T02:24:00.145438+00:00
 depends_on:
 - 01M9HKG1J244D0HH6Y1T68HSXT
-position_column: todo
-position_ordinal: a880
+position_column: done
+position_ordinal: ffffffffffc080
 title: A typed 0 (the empty-state number) in an empty number field is an answer of 0
 ---
 From ^jsjt7y8. A number field of an elicitation card with no answer shows the minimum, or 0, because EditorKit's StepperField takes only a non-optional value. Typing that same number is no edit, and its commit writes nothing, so the person cannot answer 0 with one Return. This was already true before jsjt7y8.
