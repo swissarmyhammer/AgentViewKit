@@ -110,7 +110,9 @@ import Testing
     let layout = StatusTitleLayout(
       title: title, explanation: explanation, textLabel: title, identifier: textIdentifier
     ) {
-      EditorSymbolImage(.status(.failed))
+      // A symbol with no label is decorative and hidden from accessibility,
+      // so the test gives it a label to find its frame.
+      EditorSymbolImage(.status(.failed), label: "Failed")
         .accessibilityIdentifier(symbolIdentifier)
     } action: {
       StatusBarActionButton(action: action)

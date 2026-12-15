@@ -218,9 +218,8 @@ private struct SourceLink: View {
 
   var body: some View {
     HStack(spacing: editorStyle.spacing.xs) {
-      EditorSymbolImage(.action(.link))
+      EditorSymbolImage(.action(.link), label: String(localized: "Link", bundle: .module))
         .symbolColumn()
-        .accessibilityLabel(Text("Link", bundle: .module))
         .accessibilityIdentifier(SourcesView.linkMarkIdentifier(index: index))
       LinkView(link: link)
         .accessibilityIdentifier(SourcesView.cardIdentifier(index: index))
