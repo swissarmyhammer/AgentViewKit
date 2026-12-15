@@ -9,6 +9,10 @@ comments:
     Commit 0393d563: item 1 (Share shows the picker at the key window while the scope view is in no window; only an app with no window fails; alert text updated), item 2 (AttachmentDrag.canDrag + tests), item 4 (all failed Opens in one alert; plural title), item 5 (AttachmentDocument.makeWrapper keeps the file name; test), item 6 (README migration note). Unit tests pass.
     Open: item 3, a hosted test of the real Edit > Copy route. I tried `copy:` along the responder chain with `.commandKeyRouting()` in the window: the WindowCommandResponder is in the chain, but it answers only while the role walk of the router reaches a binding, and the harness window is never the key window (`isKeyWindow` false even after a click), so `tryToPerform` and `NSApp.sendAction` return false. Needs a harness way to make the window key (EditorKit EditorTestSupport), or a different seam. Reverted my attempt.
   timestamp: 2026-12-15T05:24:33.952888+00:00
+- actor: claude-code
+  id: 01m9wn7fq177mbt14254q7tabg
+  text: 'Item 3 (real Edit > Copy tests): editCopyWithTheFocusOnAChipCopiesItsFile and the two text-view tests pass on mini-01 (commit d8ed47d6; the chip test needed .commandKeyRouting() so the window responder is in the chain). Items 1, 2, 4, 5, 6 of this card are not done, so the card stays open.'
+  timestamp: 2026-12-15T10:51:01.217452+00:00
 position_column: todo
 position_ordinal: '9980'
 title: 'Thread and attachment commands: review nits of 9e299173 (Share alert timing, drag of non-files, a real Edit > Copy test, many Open failures, folder save names)'
