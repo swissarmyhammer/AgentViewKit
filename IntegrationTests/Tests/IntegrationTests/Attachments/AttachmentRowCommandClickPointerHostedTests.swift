@@ -227,4 +227,37 @@ nonisolated struct RowClickRecorder: Command {
 
     #expect(bed.rowRuns.subjects.isEmpty)
   }
+
+  /// A production change that fails this test: a plain click on the file does
+  /// not run its Select command (`agent.selectFile`, the default action of the
+  /// scope of the file), so it leaves the selection as it was.
+  @Test func aPlainClickOnTheFileSelectsOnlyIt() async throws {
+    let bed = try await RowBed()
+    defer { bed.close() }
+
+    try await bed.clickChip(with: [])
+
+    #expect(bed.selection.attachments == [bed.clicked])
+  }
+
+  @Test func aPlainClickOnTheFileRunsNoCommandOfTheRow() async throws {
+    let bed = try await RowBed()
+    defer { bed.close() }
+
+    try await bed.clickChip(with: [])
+
+    #expect(bed.rowRuns.subjects.isEmpty)
+  }
+
+  /// A production change that fails this test: a click with Shift and
+  /// Command held selects the file alone, or adds it, in place of extending
+  /// the selection to it.
+  @Test func aShiftCommandClickOnTheFileExtendsTheSelection() async throws {
+    let bed = try await RowBed()
+    defer { bed.close() }
+
+    try await bed.clickChip(with: [.shift, .command])
+
+    #expect(bed.selection.attachments == bed.files)
+  }
 }

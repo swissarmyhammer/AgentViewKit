@@ -78,6 +78,54 @@ struct OwnScopeCommandView<Bound: View, Unbound: View>: View {
   }
 }
 
+/// Makes a plain click on a view run a command of the item that the item
+/// added at its own scope, the same command as its key, as its default
+/// action (EditorKit `.runsDefaultActionOnClick()`).
+///
+/// A click on a control inside the view, such as the button of the command,
+/// runs only that control. The modifier acts only in the scope of the item
+/// (``OwnScopeCommands/isOwn(_:segment:)``): out of it, such as with no
+/// command system or in the picture of a static row, it changes nothing, and
+/// the buttons of the item run its actions.
+private struct OwnScopeClick: ViewModifier {
+  /// The segment of the scope of the item.
+  let segment: FocusSegment
+
+  /// The id of the command that the click runs, which the item registered.
+  let command: CommandID
+
+  /// The command system of the window, or `nil`.
+  @Environment(\.commandSystem) private var system
+
+  /// The path of the nearest enclosing scope, or `nil` above each scope.
+  @Environment(\.commandScopePath) private var path
+
+  @ViewBuilder func body(content: Content) -> some View {
+    if system != nil, OwnScopeCommands.isOwn(path, segment: segment) {
+      content
+        .runsDefaultActionOnClick()
+        .defaultActionCommand(existing: command)
+    } else {
+      content
+    }
+  }
+}
+
+extension View {
+  /// Makes a plain click on this view run `command` in the scope of the item
+  /// of `segment`: Return runs it as the default action of the scope, and so
+  /// does the click.
+  ///
+  /// - Parameters:
+  ///   - command: The id of the command, which the item adds at its scope
+  ///     (``OwnScopeCommandView``).
+  ///   - segment: The segment of the scope of the item.
+  /// - Returns: The view, with its click.
+  func clickRuns(_ command: CommandID, inScopeOf segment: FocusSegment) -> some View {
+    modifier(OwnScopeClick(segment: segment, command: command))
+  }
+}
+
 /// A view with no size that adds the commands of an item at the nearest
 /// enclosing scope while it is on screen.
 ///

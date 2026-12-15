@@ -207,8 +207,9 @@ struct ReasoningBlock<Content: View>: View {
 /// button is the button of Show Reasoning / Hide Reasoning
 /// (`agent.toggleReasoning`), which the header adds at that scope, so a
 /// press, Space, the context menu and the palette run the same command (card
-/// ^y9b0k3f). Out of that scope, such as in the picture of a static row, the
-/// button runs `toggle`.
+/// ^y9b0k3f), and a plain click on the header runs that command too, as
+/// Return does (EditorKit `.runsDefaultActionOnClick()`). Out of that scope,
+/// such as in the picture of a static row, the button runs `toggle`.
 struct ReasoningHeader: View {
   /// The SF Symbol of the expand button while the block is open: the
   /// chevron of the rows, turned down.
@@ -225,7 +226,8 @@ struct ReasoningHeader: View {
   /// Whether the block is open.
   let isExpanded: Bool
 
-  /// The action of a tap on the header: it opens or closes the block.
+  /// The action of the expand button out of the scope of the thought row: it
+  /// opens or closes the block.
   let toggle: @MainActor () -> Void
 
   var body: some View {
@@ -235,7 +237,7 @@ struct ReasoningHeader: View {
       RowTitle(title, look: .secondary)
         .accessibilityIdentifier(ReasoningView.titleIdentifier(for: id))
     } action: {
-      OwnScopeCommandView(segment: FocusSegment(kind: AgentScopeKind.thought, id: id)) {
+      OwnScopeCommandView(segment: Self.thoughtSegment(id: id)) {
         [.toggleReasoning(isExpanded: { isExpanded }, toggle)]
       } bound: {
         EditorToolbarButton(command: .toggleReasoning)
@@ -255,7 +257,15 @@ struct ReasoningHeader: View {
       .accessibilityIdentifier(ReasoningView.toggleIdentifier(for: id))
     }
     .contentShape(Rectangle())
-    .onTapGesture(perform: toggle)
+    .clickRuns(.toggleReasoning, inScopeOf: Self.thoughtSegment(id: id))
+  }
+
+  /// The segment of the scope of the thought row of `id`.
+  ///
+  /// - Parameter id: The id of the reasoning.
+  /// - Returns: The segment.
+  private static func thoughtSegment(id: String) -> FocusSegment {
+    FocusSegment(kind: AgentScopeKind.thought, id: id)
   }
 }
 

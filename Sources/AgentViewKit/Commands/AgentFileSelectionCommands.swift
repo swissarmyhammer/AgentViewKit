@@ -2,11 +2,17 @@ import EditorCommands
 import EditorCommandsUI
 import Foundation
 
-/// The selection commands of a file view, Add to Selection and Extend
+/// The selection commands of a file view, Select, Add to Selection and Extend
 /// Selection, as EditorKit commands (card ^se9sxxe).
 ///
-/// Each click is a chord of the keymap: the definition of each command binds
-/// its CUA click chord (``clickChord``), and the CUA layer is under the Vim
+/// Select is the default action of the scope of the file
+/// (`CommandRegistry.bindDefaultAction(existing:at:)`, bound by
+/// `.defaultActionCommand(existing:)` of the file view): a plain click on the
+/// view runs it, as `.runsDefaultActionOnClick()` does, and so does Return.
+/// A plain click is no chord of the keymap, so Select binds no click.
+///
+/// Each other click is a chord of the keymap: the definition of each command
+/// binds its CUA click chord (``clickChord``), and the CUA layer is under the Vim
 /// and the Emacs layers, so the click applies in each mode, and a user
 /// rebinds it as a key. A file view (``InspectorSelectable``) puts EditorKit's
 /// `.commandClick(command:)` of each command on itself. EditorKit
@@ -23,6 +29,9 @@ import Foundation
 /// the view selects its file. The commands have no place in a menu: the view
 /// names each one as an accessibility action of its own.
 nonisolated enum AgentFileSelectionVerb: String, CaseIterable, Sendable {
+  /// Makes the file the whole selection: a plain click.
+  case selectFile
+
   /// Adds the file to the selection, or takes it out: a Command-click.
   case addFileToSelection
 
@@ -37,6 +46,7 @@ nonisolated enum AgentFileSelectionVerb: String, CaseIterable, Sendable {
   /// The kind of the press that the verb makes.
   var change: AttachmentSelectionChange {
     switch self {
+    case .selectFile: .select
     case .addFileToSelection: .toggle
     case .extendFileSelection: .extend
     }
@@ -49,11 +59,23 @@ nonisolated enum AgentFileSelectionVerb: String, CaseIterable, Sendable {
   }
 
   /// The CUA click chord of the verb: the click that runs it by default. A
-  /// Command-click adds, and a Shift-click extends.
-  var clickChord: KeyChord {
+  /// Command-click adds, and a Shift-click extends. `nil` for Select, whose
+  /// plain click is the default action of the scope.
+  var clickChord: KeyChord? {
     switch self {
+    case .selectFile: nil
     case .addFileToSelection: StandardChords.toggleSelectionClick
     case .extendFileSelection: StandardChords.extendSelectionClick
+    }
+  }
+
+  /// The other click chords of the verb, which the keymap binds beside
+  /// ``clickChord``: a click with Shift and Command held extends, as a click
+  /// with Shift and another key does.
+  var otherClickChords: [KeyChord] {
+    switch self {
+    case .selectFile, .addFileToSelection: []
+    case .extendFileSelection: [KeyChord.click(modifiers: [.shift, .command])]
     }
   }
 

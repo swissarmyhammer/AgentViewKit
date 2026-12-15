@@ -29,7 +29,10 @@ import Testing
   private(set) var opened: [String] = []
 
   /// Registers the open command and the `nav.*` commands of the list.
-  init() {
+  ///
+  /// - Parameter opensOnClick: Whether a click opens a row of the list.
+  init(opensOnClick: Bool = false) {
+    target.opensOnClick = opensOnClick
     target.listPath = Self.listPath
     target.rowSegments = Self.ids.map { FocusSegment(kind: Self.rowKind, id: $0) }
     target.open = { [weak self] segment in self?.opened.append(segment.id ?? "") }
@@ -67,7 +70,28 @@ import Testing
     #expect(bed.route(KeyChord.escape))
   }
 
+  /// A production change that fails this test: the second click of a double
+  /// click opens a row of a list that opens on a click, which the first click
+  /// opened already.
+  @Test func aDoubleClickOpensNothingInAListThatOpensOnAClick() {
+    let bed = KeysBed(opensOnClick: true)
+
+    #expect(bed.route(StandardChords.openClick))
+    #expect(bed.opened.isEmpty)
+  }
+
   // MARK: - Standard Mac keys
+
+  /// A production change that fails this test: the keymap does not bind the
+  /// double click (`StandardChords.openClick`) to the open command, so the
+  /// `.commandClick` of a row of an `openOn: .doubleClick` list runs nothing.
+  @Test func aDoubleClickOpensTheRow() {
+    let bed = KeysBed()
+
+    _ = bed.route(StandardChords.openClick)
+
+    #expect(bed.opened == [KeysBed.ids[1]])
+  }
 
   /// A production change that fails this test: Space does not open the
   /// selected row through the keymap (card ^rzf0y6k).

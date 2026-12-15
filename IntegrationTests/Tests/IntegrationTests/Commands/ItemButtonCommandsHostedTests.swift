@@ -73,3 +73,62 @@ import Testing
     #expect(model.plainText == Self.suggestions[1])
   }
 }
+
+/// The click of the pointer on the header of a reasoning block, which only a
+/// real click reaches: it runs `agent.toggleReasoning` in the scope of the
+/// thought row, as the button of the header and Return do. The click orders
+/// the window in behind every window and off the screen, and the window stays
+/// not key.
+@Suite(.serialized, .hostedSerially) @MainActor struct ReasoningHeaderClickPointerHostedTests {
+  /// A window with a collapsed reasoning block in the scope of its thought
+  /// row, under a command system.
+  @MainActor private struct HeaderBed {
+    /// The reasoning of the window.
+    let entry: ThoughtEntry
+
+    /// The expanded blocks of the window.
+    let store: ExpandedBlocksStore
+
+    /// The harness that shows the window.
+    let harness: HostedViewHarness<AnyView>
+
+    init() throws {
+      let entry = try #require(PreviewFixtures.firstEntry(in: .previewSample, as: ThoughtEntry.self))
+      let store = ExpandedBlocksStore()
+      store.collapse(entry: .thought(entry))
+      let system = CommandSystem()
+      let thought = FocusSegment(kind: AgentScopeKind.thought, id: entry.id.rowKey)
+      self.entry = entry
+      self.store = store
+      harness = HostedViewHarness(size: ItemButtonCommandsHostedTests.size) {
+        AnyView(
+          ReasoningView(entry: entry)
+            .environment(\.expandedBlocksStore, store)
+            .commandScope(segment: thought)
+            .commandScope(segment: ItemButtonCommandsHostedTests.root)
+            .commandSystem(system))
+      }
+      harness.render()
+    }
+  }
+
+  @Test func aClickOnTheTitleOfTheHeaderRunsToggleReasoning() async throws {
+    let bed = try HeaderBed()
+    defer { bed.harness.close() }
+
+    try await bed.harness.sendClick(identifier: ReasoningView.titleIdentifier(for: bed.entry.id.rowKey))
+
+    #expect(bed.store.isExpanded(entry: .thought(bed.entry)))
+  }
+
+  /// A production change that fails this test: a click on the chevron button
+  /// also runs the click of the header, so the block opens and closes again.
+  @Test func aClickOnTheChevronOpensTheBlockOnce() async throws {
+    let bed = try HeaderBed()
+    defer { bed.harness.close() }
+
+    try await bed.harness.sendClick(identifier: ReasoningView.toggleIdentifier(for: bed.entry.id.rowKey))
+
+    #expect(bed.store.isExpanded(entry: .thought(bed.entry)))
+  }
+}

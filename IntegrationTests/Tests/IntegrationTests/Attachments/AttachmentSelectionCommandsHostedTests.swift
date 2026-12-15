@@ -26,8 +26,10 @@ import Testing
   /// The size of a host window with a thread and an inspector.
   static let hostSize = CGSize(width: 1_200, height: 700)
 
-  /// The key that the keyboard tests bind to the command under test.
-  static let key = KeyChord.return
+  /// The key that the keyboard tests bind to the command under test: a chord
+  /// that no scope binds, so Return stays the key of the default action of the
+  /// scope of a file (Select).
+  static let key: KeyChord = "⌃⌥⌘J"
 
   /// The scripted session of the thread view.
   let session: ScriptedSession

@@ -71,7 +71,7 @@ import Testing
   /// A production change that fails this test: a listed file gets a second
   /// entry point of a listed kind, and the audit does not count it.
   @Test func aPlantedTapInAListedFileFailsTheAudit() throws {
-    let path = "Sources/AgentViewKit/Items/ReasoningView.swift"
+    let path = "Sources/AgentViewKit/StatusLine/StatusBarItems.swift"
     let text = try String(contentsOf: AgentViewKitKeyAudit.packageRoot().appending(path: path), encoding: .utf8)
     let file = KeyEntryPointAudit.SourceFile(path: path, text: text + "\n  .onTapGesture { open() }\n")
     #expect(
@@ -191,30 +191,6 @@ enum AgentViewKitKeyAudit {
   /// Each entry point of the sources, with its kind and its reason.
   ///
   static let allowList: [KeyEntryPointAudit.AllowEntry] = [
-    // The clicks of the pointer that do not run a command yet. Card
-    // ^rxve0vn moves each one to a command with EditorKit's
-    // `.runsDefaultActionOnClick()` (EditorKit card ^zjkgxc4).
-    KeyEntryPointAudit.AllowEntry(
-      file: "Sources/AgentViewKit/Lists/AgentRowList.swift", pattern: "onTapGesture", count: 2, kind: .pointer,
-      reason:
-        "a double click opens a row; in a list that opens on a click, a click opens the row, or selects a "
-        + "row that does not open; the row holds buttons of its own; the keys open it through "
-        + "`agentRowList.open` and select it through the `nav.*` commands; card ^rxve0vn moves the clicks "
-        + "to commands"),
-    KeyEntryPointAudit.AllowEntry(
-      file: "Sources/AgentViewKit/Items/ReasoningView.swift", pattern: "onTapGesture", kind: .pointer,
-      reason:
-        "a click on the header opens or closes the block, as its chevron button does through "
-        + "`agent.toggleReasoning`; the header holds that button; card ^rxve0vn moves the click to "
-        + "`agent.toggleReasoning`"),
-    KeyEntryPointAudit.AllowEntry(
-      file: "Sources/AgentViewKit/Attachments/AttachmentView.swift", pattern: "TapGesture", count: 2,
-      kind: .pointer,
-      reason:
-        "a click selects the attachment, and a click with Shift or Command and another key extends or "
-        + "toggles the selection; a `PressButton` takes each click as its press, also a click with modifier "
-        + "keys; a Shift-click and a Command-click already run `agent.extendFileSelection` and "
-        + "`agent.addFileToSelection` through `.commandClick`; card ^rxve0vn moves the other clicks to commands"),
     // The click of the pointer that runs a named command, which the keymap
     // also runs.
     KeyEntryPointAudit.AllowEntry(

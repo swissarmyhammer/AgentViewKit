@@ -629,7 +629,8 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
       }
     }
     return AgentRowListMount.Values(
-      system: system, path: path, rowSegments: rows.map(\.segment), open: open, proxy: proxy)
+      system: system, path: path, rowSegments: rows.map(\.segment), open: open, opensOnClick: openTrigger == .click,
+      proxy: proxy)
   }
 }
 
@@ -834,12 +835,6 @@ enum AgentRowListLayout {
   /// The radius step of the selectable surface of a row, and of the focus
   /// ring of the list, an area with no surface of its own.
   static let radius = EditorStyle.Radius.small
-
-  /// The number of taps of a double click, which opens a row.
-  static let openTapCount = 2
-
-  /// The click count of the event of a single click.
-  static let firstClickCount = 1
 }
 
 /// One row of an ``AgentRowList``: the content in the command scope of the
@@ -1013,7 +1008,21 @@ struct AgentRowClicks: ViewModifier {
     }
   }
 
-  /// `content` with the clicks of the trigger.
+  /// `content` with the clicks of the trigger, each a click that runs the
+  /// open command of the list (``AgentRowListOpenCommand``), the command that
+  /// Return runs:
+  ///
+  /// - The double click of the keymap (`StandardChords.openClick`), through
+  ///   EditorKit's `.commandClick`, under each trigger. Under
+  ///   ``AgentRowOpenTrigger/click`` the first click of the double click
+  ///   opened the row already, so the bound click runs
+  ///   ``AgentRowListRepeatClickCommand``, which does nothing: the row does
+  ///   not open again, and the second click does not take the focus back from
+  ///   the item that the host opened.
+  /// - Under ``AgentRowOpenTrigger/click``, a plain click on the row, not on a
+  ///   control or a scope in it, focuses the scope of the row and runs its
+  ///   default action, which is the open command. A row that does not open
+  ///   has no available open command, so its click only focuses the row.
   ///
   /// - Parameter content: The row.
   /// - Returns: The row, with its clicks.
@@ -1022,18 +1031,21 @@ struct AgentRowClicks: ViewModifier {
     case .doubleClick:
       content
         .focusable()
-        .onTapGesture(count: AgentRowListLayout.openTapCount) { open?() }
+        .commandClick(command: AgentRowListOpenCommand.commandID, accessibilityAction: .hidden)
     case .click:
       content
         .focusable(interactions: .activate)
-        .onTapGesture(perform: openOnFirstClick)
+        .runsDefaultActionOnClick()
+        .defaultActionCommand(existing: AgentRowListOpenCommand.commandID)
+        .commandClick(command: AgentRowListRepeatClickCommand.commandID, accessibilityAction: .hidden)
     }
   }
 
   /// The row element with the click that selects the row under
   /// ``AgentRowOpenTrigger/doubleClick``: EditorKit's
   /// `.focusesScopeOnClick()` gives the focus to the scope of the row on a
-  /// plain click, beside the double click that opens it and the clicks of
+  /// plain click, beside the double click that opens it (a click of the
+  /// keymap that runs ``AgentRowListOpenCommand``) and the clicks of
   /// the buttons in the row. The modifier stands on the row element, so its
   /// Focus accessibility action is an action of the row, and the elements of
   /// the content keep only their own actions.
@@ -1049,20 +1061,8 @@ struct AgentRowClicks: ViewModifier {
     }
   }
 
-  /// Opens the row on the first click of a run of clicks, or selects it when
-  /// it does not open.
-  ///
-  /// A tap gesture of one tap ends on each click of a double click. The click
-  /// count of the event tells them apart with no wait, so the first click
-  /// opens at once. An action with no event counts as a first click.
-  private func openOnFirstClick() {
-    let clickCount = NSApp?.currentEvent?.clickCount ?? AgentRowListLayout.firstClickCount
-    guard clickCount == AgentRowListLayout.firstClickCount else { return }
-    activate()
-  }
-
-  /// Opens the row, or selects it when it does not open: one click of a list
-  /// that opens on a click, and the accessibility action of the row.
+  /// Opens the row, or selects it when it does not open: the accessibility
+  /// action of the row.
   private func activate() {
     (open ?? select)()
   }

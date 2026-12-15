@@ -185,10 +185,13 @@ struct AttachmentSurfaceCornersKey: PreferenceKey {
 /// accessibility action for each kind, Select, Add to Selection and Extend
 /// Selection, so VoiceOver and a test do what each click does.
 ///
-/// The Command-click and the Shift-click are EditorKit bound clicks
-/// (`.commandClick`, card ^se9sxxe): each runs its ``AgentFileSelectionVerb``
-/// command, which the scope of the file registers with the same `action`
-/// (``SwiftUI/View/agentAttachmentScope(_:focusLook:select:)``).
+/// Each click runs a command of the scope of the file
+/// (``AgentFileSelectionVerb``), which the scope registers with the same
+/// `action` (``SwiftUI/View/agentAttachmentScope(_:focusLook:select:)``). The
+/// plain click runs Select, the default action of the scope
+/// (`.runsDefaultActionOnClick()`), so Return runs it too. The
+/// Command-click and the Shift-click are EditorKit bound clicks
+/// (`.commandClick`, card ^se9sxxe): each runs its verb.
 /// EditorKit takes a bound click in the window before any gesture sees it,
 /// and of two bindings that catch one click the outer one wins, so a host
 /// row around the view that binds the same clicks, as a chat row of
@@ -240,7 +243,8 @@ struct InspectorSelectable: ViewModifier {
     let isInRow = row != nil
     return content
       .selectableSurface(selectForInspector.isSelected(file), corners: corners)
-      .gesture(pressGesture)
+      .runsDefaultActionOnClick()
+      .defaultActionCommand(existing: AgentFileSelectionVerb.selectFile.id)
       .commandClick(command: AgentFileSelectionVerb.addFileToSelection.id, accessibilityAction: .hidden)
       .commandClick(command: AgentFileSelectionVerb.extendFileSelection.id, accessibilityAction: .hidden)
       .blocksCommandClicks()
@@ -255,27 +259,6 @@ struct InspectorSelectable: ViewModifier {
         order?.place(file, row: row, frame: frame, view: viewID)
       }
       .onDisappear { order?.remove(view: viewID) }
-  }
-
-  /// The press on the view: a click selects. A click with Shift and another
-  /// key, such as a Shift-click with Command held, extends, and a click with
-  /// Command and another key toggles. A click with Shift alone or Command
-  /// alone never reaches the gesture: the bound clicks of the view take it
-  /// in the window and run the same change through its command.
-  private var pressGesture: some Gesture {
-    tap(.shift, .extend)
-      .exclusively(before: tap(.command, .toggle))
-      .exclusively(before: TapGesture().onEnded { action(.select) })
-  }
-
-  /// A click with a modifier key.
-  ///
-  /// - Parameters:
-  ///   - modifier: The modifier key of the click.
-  ///   - change: The kind of the press that the click runs.
-  /// - Returns: The tap gesture.
-  private func tap(_ modifier: EventModifiers, _ change: AttachmentSelectionChange) -> some Gesture {
-    TapGesture().modifiers(modifier).onEnded { action(change) }
   }
 
   /// The frame of a view in the transcript order: in its row, or in the

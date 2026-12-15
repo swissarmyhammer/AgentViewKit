@@ -503,6 +503,8 @@ enum AgentAttachmentRegistration {
     for verb in AgentFileSelectionVerb.allCases {
       if selects {
         registry.register(verb.definition(for: target), at: path)
+        AgentCommandRegistration.bindSecondaryKeys(
+          verb.otherClickChords, to: verb.id, group: nil, at: path, into: &registry)
       } else {
         registry.unregister(verb.id, at: path)
       }

@@ -60,11 +60,12 @@ import Testing
       #expect(fixture.registry.perform(verb.id, at: Self.path, clicked: Self.path), "\(verb)")
     }
 
-    #expect(fixture.changes.values == [.toggle, .extend])
+    #expect(fixture.changes.values == [.select, .toggle, .extend])
   }
 
   /// The click chord that each verb binds: Command-click adds, and
-  /// Shift-click extends.
+  /// Shift-click extends. Select binds none: its plain click is the default
+  /// action of the scope.
   static let clickChords: [AgentFileSelectionVerb: KeyChord] = [
     .addFileToSelection: StandardChords.toggleSelectionClick,
     .extendFileSelection: StandardChords.extendSelectionClick,
@@ -79,6 +80,17 @@ import Testing
     }
 
     #expect(unbound.isEmpty)
+  }
+
+  /// A production change that fails this test: a click with Shift and Command
+  /// held does not extend the selection, and it selects the file alone.
+  @Test func theKeymapBindsAShiftCommandClickToExtend() {
+    let fixture = Self.register(selects: true)
+
+    #expect(
+      fixture.registry.bindsClick(
+        KeyChord.click(modifiers: [.shift, .command]), to: AgentFileSelectionVerb.extendFileSelection.id, mode: .cua,
+        at: Self.path))
   }
 
   @Test func aScopeWhoseViewSelectsNoFileRegistersNoSelectionVerb() {

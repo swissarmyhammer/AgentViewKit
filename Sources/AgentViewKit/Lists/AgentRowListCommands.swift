@@ -29,6 +29,11 @@ final class AgentRowListTarget: NavScroller {
   /// whose rows do not open.
   var open: ((FocusSegment) -> Void)?
 
+  /// Whether a click opens a row (``AgentRowOpenTrigger/click``), so the
+  /// double click of the keymap runs ``AgentRowListRepeatClickCommand`` and not
+  /// the open command.
+  var opensOnClick = false
+
   /// The proxy of the scroll view of the list, or `nil` before the list
   /// shows.
   var proxy: ScrollViewProxy?
@@ -179,6 +184,37 @@ nonisolated struct AgentRowListOpenCommand: EditorCommands.Command {
   }
 }
 
+// MARK: - Repeat click command
+
+/// The command that the second click of a double click runs in a list that
+/// opens its rows on a click (``AgentRowOpenTrigger/click``).
+///
+/// The first click of the double click opened the row already, and the host
+/// moved the focus to the opened item. The command does nothing and takes the
+/// click, so the second click neither opens the row again nor moves the focus
+/// back to the row. It stands in no menu and no palette.
+nonisolated struct AgentRowListRepeatClickCommand: EditorCommands.Command {
+  /// The id of the command.
+  static let commandID: CommandID = "agentRowList.repeatClick"
+
+  var id: CommandID { Self.commandID }
+
+  var title: String { String(localized: "Open", bundle: .module) }
+
+  func availability(in context: CommandContext) -> Availability { .available }
+
+  func run(in context: CommandContext) -> Bool { true }
+
+  /// The EditorKit definition of the command, bound to the double click
+  /// (`StandardChords.openClick`) in each keymap mode, and in no surface.
+  static let definition = CommandDefinition(
+    id: commandID,
+    title: .static(String(localized: "Open", bundle: .module)),
+    keys: [.cua: StandardChords.openClick],
+    isVisible: { _ in false },
+    make: { _ in AgentRowListRepeatClickCommand() })
+}
+
 // MARK: - Registration
 
 /// Registers and removes the commands of one ``AgentRowList`` at the path of
@@ -215,7 +251,28 @@ enum AgentRowListRegistration {
     AgentCommandRegistration.bindSecondaryKeys(
       AgentRowListOpenCommand.secondaryKeys, to: AgentRowListOpenCommand.commandID, group: nil, at: path,
       into: &registry)
+    bindDoubleClick(of: target, at: path, into: &registry)
     registerNavCommands(controller: nav, layer: path, into: &registry)
+  }
+
+  /// Binds the double click: to the open command, so a row of
+  /// ``AgentRowOpenTrigger/doubleClick`` opens on it, or, in a list that opens
+  /// on a click, to ``AgentRowListRepeatClickCommand``.
+  ///
+  /// - Parameters:
+  ///   - target: The target of the list.
+  ///   - path: The path of the scope of the list.
+  ///   - registry: The registry to bind into.
+  private static func bindDoubleClick(
+    of target: AgentRowListTarget, at path: FocusPath, into registry: inout CommandRegistry
+  ) {
+    if target.opensOnClick {
+      registry.register(AgentRowListRepeatClickCommand.definition, at: path)
+    } else {
+      registry.unregister(AgentRowListRepeatClickCommand.commandID, at: path)
+      AgentCommandRegistration.bindSecondaryKeys(
+        [StandardChords.openClick], to: AgentRowListOpenCommand.commandID, group: nil, at: path, into: &registry)
+    }
   }
 
   /// Removes the open command, the `nav.*` commands and the `.host` part of
@@ -230,6 +287,7 @@ enum AgentRowListRegistration {
   ///   - registry: The registry to remove the commands from.
   static func deregister(nav: NavModeController, at path: FocusPath, from registry: inout CommandRegistry) {
     registry.unregister(AgentRowListOpenCommand.commandID, at: path)
+    registry.unregister(AgentRowListRepeatClickCommand.commandID, at: path)
     for definition in makeNavCommands(controller: nav, layer: path) {
       registry.unregister(definition.id, at: path)
     }
@@ -258,6 +316,8 @@ struct AgentRowListMount: NSViewRepresentable {
     let rowSegments: [FocusSegment]
     /// The action that opens the row with a focus segment, or `nil`.
     let open: ((FocusSegment) -> Void)?
+    /// Whether a click opens a row (``AgentRowOpenTrigger/click``).
+    let opensOnClick: Bool
     /// The proxy of the scroll view of the list.
     let proxy: ScrollViewProxy
   }
@@ -343,6 +403,7 @@ struct AgentRowListMount: NSViewRepresentable {
     target.listPath = values.path
     target.rowSegments = values.rowSegments
     target.open = values.open
+    target.opensOnClick = values.opensOnClick
     target.proxy = values.proxy
     let nav = coordinator.nav(for: values.system, target: target)
     coordinator.scopeMount.mount(at: values.path, in: values.system) { [target, path = values.path] registry in

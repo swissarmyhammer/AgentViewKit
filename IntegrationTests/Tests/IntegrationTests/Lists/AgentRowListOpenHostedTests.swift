@@ -37,6 +37,9 @@ import Testing
   /// The id of each open, in order.
   let opened: ReportRecorder<String>
 
+  /// The id of each row whose button a test pressed, in order.
+  let pressed: ReportRecorder<String>
+
   /// The harness that shows the window.
   let harness: HostedViewHarness<AnyView>
 
@@ -50,9 +53,12 @@ import Testing
   init(trigger: AgentRowOpenTrigger, opens: Bool = true, movesFocusOnOpen: Bool = true) async throws {
     let system = CommandSystem()
     let opened = ReportRecorder<String>()
+    let pressed = ReportRecorder<String>()
     let report = opened.report
+    let press = pressed.report
     self.system = system
     self.opened = opened
+    self.pressed = pressed
     let open = { (id: String) in
       report(id)
       if movesFocusOnOpen { _ = system.geometry.requestFocus(at: Self.tabPath) }
@@ -60,11 +66,22 @@ import Testing
     harness = try await CommandWindow(system: system, beacons: [Self.tabPath, Self.rowPath(0), Self.rowPath(1)]) {
       HStack {
         AgentRowList(Self.ids, id: \.self, scope: Self.scope, openOn: trigger, onOpen: opens ? open : nil) { id in
-          Text(id).accessibilityIdentifier(id)
+          HStack {
+            Text(id).accessibilityIdentifier(id)
+            Button("Press") { press(id) }.accessibilityIdentifier(Self.buttonIdentifier(id))
+          }
         }
         Color.clear.commandScope(segment: Self.tabPath.segments[0])
       }
     }.harness
+  }
+
+  /// The accessibility identifier of the button in the row of `id`.
+  ///
+  /// - Parameter id: The id of the row.
+  /// - Returns: The identifier.
+  static func buttonIdentifier(_ id: String) -> String {
+    "button-\(id)"
   }
 
   /// The path of the scope of the row at `index`.
@@ -262,6 +279,19 @@ import Testing
     #expect(bed.opened.values == [OpenBed.ids[0]])
   }
 
+  /// A production change that fails this test: the click on a button in the
+  /// row also opens the row, so the default action of the row runs under the
+  /// button.
+  @Test func aClickOnAButtonInTheRowPressesOnlyTheButton() async throws {
+    let bed = try await OpenBed(trigger: .click)
+    defer { bed.harness.close() }
+
+    try await bed.harness.sendClick(identifier: OpenBed.buttonIdentifier(OpenBed.ids[0]))
+
+    #expect(bed.pressed.values == [OpenBed.ids[0]])
+    #expect(bed.opened.values.isEmpty)
+  }
+
   @Test func theFocusStaysOnTheOpenedItemAfterAClick() async throws {
     let bed = try await OpenBed(trigger: .click)
     defer { bed.harness.close() }
@@ -282,13 +312,16 @@ import Testing
     #expect(bed.focusedScope() == OpenBed.tabPath)
   }
 
-  @Test func aClickDoesNotSelectTheRowWhenTheHostMovesNoFocus() async throws {
+  /// A click focuses the scope of the row before it runs the default action
+  /// (EditorKit `.runsDefaultActionOnClick()`), so a host that moves no focus
+  /// on an open leaves the row selected.
+  @Test func aClickSelectsTheRowWhenTheHostMovesNoFocus() async throws {
     let bed = try await OpenBed(trigger: .click, movesFocusOnOpen: false)
     defer { bed.harness.close() }
 
     try await bed.harness.sendClick(atWindowPoint: bed.textCenter(ofRow: 0))
 
-    #expect(bed.focusedScope() != OpenBed.rowPath(0))
+    #expect(bed.focusedScope() == OpenBed.rowPath(0))
   }
 
   /// The default stays: one click selects the row and opens nothing.
