@@ -89,13 +89,13 @@ final class ACPTabEndToEndTests: XCTestCase {
     let editor = app.element(DemoTestValues.promptEditor)
     // The hit test of the window over a bar control answers the control, not
     // the transcript row under the bar, so XCUI clicks the control itself.
-    XCTAssertTrue(editor.isHittable, "The composer editor is not hittable.")
+    XCTAssertTrue(editor.becomesHittable(), "The composer editor is not hittable.")
 
     editor.click()
     editor.typeText("hello")
     let submit = app.element(DemoTestValues.promptSubmit)
     XCTAssertTrue(submit.appears())
-    XCTAssertTrue(submit.isHittable, "The Send button is not hittable.")
+    XCTAssertTrue(submit.becomesHittable(), "The Send button is not hittable.")
     submit.click()
 
     XCTAssertTrue(waitForElement(Self.firstReplyRow), "The transcript shows no reply.")

@@ -149,6 +149,19 @@ extension XCUIElement {
     exists || waitForExistence(timeout: DemoTestValues.elementTimeout)
   }
 
+  /// Whether the element can take a click: true at once when it already can,
+  /// and otherwise after the wait of `DemoTestValues.elementTimeout`. An
+  /// element exists as soon as the accessibility tree lists it, a little
+  /// before the window has laid it out under the pointer, so a click waits for
+  /// this and not for `exists`.
+  ///
+  /// - Returns: Whether the element is hittable before the time limit.
+  func becomesHittable() -> Bool {
+    if isHittable { return true }
+    let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)
+    return XCTWaiter().wait(for: [hittable], timeout: DemoTestValues.elementTimeout) == .completed
+  }
+
   /// The first element of any type with `identifier` under this element.
   ///
   /// - Parameter identifier: The accessibility identifier.
