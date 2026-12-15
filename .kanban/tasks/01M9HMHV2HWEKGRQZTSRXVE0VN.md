@@ -36,8 +36,17 @@ comments:
     ### implement — stuck (not started on code)
     EditorKit `.runsDefaultActionOnClick()` runs the scope's `std.defaultAction`, and a view binds that only with `.defaultActionCommand(id,title,isActive){…}` or `registry.bindDefaultAction(definition, at:)` in the scope's mount. The three sites have their commands as contributions of their own scope (`OwnScopeCommandView` for `agent.toggleReasoning`; the row's `agentRowList.open` and the attachment select verb in their mounts), and `defaultActionCommand` registers a definition under the same id, which clashes with the contributed one (EditorKit gives a contribution clash). Needs a decision on the EditorKit side: a way to bind an already registered command as the default action from a view (for example `.defaultActionCommand(existing: id)`), or this card turns each row mount's registration into `bindDefaultAction` calls. The attachment plain click also needs a select command (`agent.selectFile`) that does not exist yet. Asked of the coordinator; nothing changed in the code.
   timestamp: 2026-12-15T05:24:31.068453+00:00
-position_column: todo
-position_ordinal: ab80
+- actor: claude-code
+  id: 01m9w458xwaj3mc616ysd122nn
+  text: |-
+    ### implement — changed
+    - Pinned EditorKit 208aea89 (c4bce7b1). Used `.runsDefaultActionOnClick()` + `.defaultActionCommand(existing:)` at the row (`agentRowList.open`, `.click` lists), the reasoning header (`agent.toggleReasoning`, own thought scope only, via `clickRuns(_:inScopeOf:)`) and the attachment (new `agent.selectFile`, Select). Double click: `.commandClick` of `StandardChords.openClick` (open command in `.doubleClick` lists; new hidden `agentRowList.repeatClick` no-op in `.click` lists so the second click neither reopens the row nor takes the focus back from the opened item). Shift-Command-click now bound to `agent.extendFileSelection` as well (the old `TapGesture.modifiers(.shift)` took it). Removed the 3 onTapGesture + 2 TapGesture exceptions.
+    - Behavior consequences: Return on a focused attachment now runs Select (default action); a click on a row of a `.click` list focuses the row before it opens (EditorKit rule), so a host that moves no focus leaves the row selected (test renamed); outside a command system / the static-row picture the header click toggles nothing (the chevron button still does).
+    - Dead end: sniffing `NSApp.currentEvent.clickCount` to skip the second open flaked (stale mouse event in key tests); replaced by the repeat-click command.
+    - Tests: unit (AgentRowListKeys, AgentFileSelectionCommands, KeyEntryPointAudit, Attachment commands) green; hosted 175 tests green (row open/pointer, attachment click/Shift-Command, reasoning header click, nested button click).
+  timestamp: 2026-12-15T05:52:42.940504+00:00
+position_column: done
+position_ordinal: ffffffffffce80
 title: 'Row, reasoning header and attachment: a plain click runs a command through EditorKit (remove 3 onTapGesture and 2 TapGesture audit exceptions)'
 ---
 ## Why
