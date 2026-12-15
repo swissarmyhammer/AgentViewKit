@@ -128,6 +128,19 @@ import Testing
     #expect(bed.closes.values.isEmpty)
   }
 
+  /// A production change that fails this test: Esc in the filter field
+  /// keeps the typed text, so the person cannot put the field back to its
+  /// text before the edit.
+  @Test func escapeInTheFilterFieldPutsBackTheTextBeforeTheEdit() async throws {
+    let bed = try await JumpListBed()
+    defer { bed.close() }
+
+    let textView = try SingleLineFieldChecks.type(
+      Self.query, intoFieldWith: SessionJumpList.fieldIdentifier, in: bed.harness, thenPress: .escape)
+
+    #expect(textView.string.isEmpty)
+  }
+
   /// A production change that fails this test: Esc after the edit of the
   /// field ends does not run Close Jump List, or runs a session.
   @Test func escapeAfterTheEditEndsRunsCloseJumpList() async throws {

@@ -12,16 +12,16 @@ import SwiftUI
 // `agentElicitationChoices:<field name>`. A landing on it, such as a jump or a
 // nav move, focuses the group. The commands of the group:
 //
-// - Select Next Choice (`agent.selectNextChoice`) selects the option after
+// - Select Next Option (`agent.selectNextChoice`) selects the option after
 //   the selected option, or the first option when no option is selected. At
 //   the last option it is not available, so the key goes on to the next
 //   binding, such as a nav move out of the group.
-// - Select Previous Choice (`agent.selectPreviousChoice`) selects the option
+// - Select Previous Option (`agent.selectPreviousChoice`) selects the option
 //   before the selected option, or the last option when no option is
 //   selected. At the first option it is not available.
 //
-// The keymap binds Down Arrow to Select Next Choice and Up Arrow to Select
-// Previous Choice (`StandardChords.nextKeys` and `previousKeys`: also `j` and
+// The keymap binds Down Arrow to Select Next Option and Up Arrow to Select
+// Previous Option (`StandardChords.nextKeys` and `previousKeys`: also `j` and
 // `k` in Vim, and Control-N and Control-P in Emacs). A click on an option
 // selects it.
 //
@@ -32,11 +32,11 @@ import SwiftUI
 // first press of an AppKit radio group does.
 
 extension CommandID {
-  /// `agent.selectNextChoice`: Select Next Choice. Selects the option after
+  /// `agent.selectNextChoice`: Select Next Option. Selects the option after
   /// the selected option of the radio group that has the focus.
   static let selectNextChoice = CommandID(AgentCommandVerb.idPrefix + "selectNextChoice")
 
-  /// `agent.selectPreviousChoice`: Select Previous Choice. Selects the option
+  /// `agent.selectPreviousChoice`: Select Previous Option. Selects the option
   /// before the selected option of the radio group that has the focus.
   static let selectPreviousChoice = CommandID(AgentCommandVerb.idPrefix + "selectPreviousChoice")
 }
@@ -107,16 +107,16 @@ final class ElicitationChoiceTarget {
   }
 }
 
-/// Select Next Choice or Select Previous Choice of one radio group.
+/// Select Next Option or Select Previous Option of one radio group.
 ///
 /// `Command.run(in:)` is a `nonisolated` requirement, so the run goes to the
 /// main actor through `MainActor.assumeIsolated`.
 nonisolated private struct ElicitationChoiceStepCommand: EditorCommands.Command {
-  /// The title of Select Next Choice.
-  static var nextTitle: String { String(localized: "Select Next Choice", bundle: .module) }
+  /// The title of Select Next Option.
+  static var nextTitle: String { String(localized: "Select Next Option", bundle: .module) }
 
-  /// The title of Select Previous Choice.
-  static var previousTitle: String { String(localized: "Select Previous Choice", bundle: .module) }
+  /// The title of Select Previous Option.
+  static var previousTitle: String { String(localized: "Select Previous Option", bundle: .module) }
 
   /// The command id.
   let id: CommandID
@@ -169,12 +169,12 @@ nonisolated private struct ElicitationChoiceStepCommand: EditorCommands.Command 
 }
 
 nonisolated extension Availability {
-  /// The availability of Select Next Choice at the last option.
+  /// The availability of Select Next Option at the last option.
   static var noNextChoice: Availability {
     .unavailable(reason: String(localized: "The last option is selected.", bundle: .module))
   }
 
-  /// The availability of Select Previous Choice at the first option.
+  /// The availability of Select Previous Option at the first option.
   static var noPreviousChoice: Availability {
     .unavailable(reason: String(localized: "The first option is selected.", bundle: .module))
   }
@@ -186,7 +186,7 @@ enum ElicitationChoiceRegistration {
   /// The ids of the commands of a radio group.
   static let commandIDs: [CommandID] = [.selectNextChoice, .selectPreviousChoice, .press]
 
-  /// Registers Select Next Choice, Select Previous Choice and Press at
+  /// Registers Select Next Option, Select Previous Option and Press at
   /// `path`.
   ///
   /// - Parameters:
@@ -273,7 +273,7 @@ private struct ElicitationChoiceScope: ViewModifier {
 
 extension View {
   /// Puts the radio group of a single-choice field in a command scope of
-  /// its own, with Select Next Choice (Down Arrow) and Select Previous
+  /// its own, with Select Next Option (Down Arrow) and Select Previous
   /// Choice (Up Arrow), and Press (Space).
   ///
   /// - Parameters:

@@ -381,47 +381,6 @@ extension View {
   func elicitationCommands(card: FocusSegment, _ blocks: ElicitationCommandBlocks) -> some View {
     modifier(ElicitationCommandsModifier(card: card, blocks: blocks))
   }
-
-  /// Binds Cancel (`edit.cancel`, Esc) with `.cancelCommand(isActive:_:)` at
-  /// the scope of a request card, while this view is on screen.
-  ///
-  /// The binding is a view in the background of the card, so the card keeps
-  /// its identity and its state. It binds Cancel only when the nearest
-  /// enclosing `.commandScope` is the scope of the card: its path ends with
-  /// `card`. Otherwise it binds nothing.
-  ///
-  /// - Parameters:
-  ///   - card: The segment of the scope of the card, such as
-  ///     `agentRequest:<id>`.
-  ///   - action: Cancels the request.
-  /// - Returns: The card, with the binding in its background.
-  func requestCardCancelCommand(card: FocusSegment, _ action: @escaping @MainActor () -> Void) -> some View {
-    background { RequestCardCancelBinding(card: card, action: action) }
-  }
-}
-
-/// The view of `requestCardCancelCommand(card:_:)`: a view with no size that
-/// binds Cancel with `.cancelCommand(isActive:_:)` when the nearest enclosing
-/// scope is the scope of the card.
-private struct RequestCardCancelBinding: View {
-  /// The segment of the scope of the card.
-  let card: FocusSegment
-
-  /// Cancels the request.
-  let action: @MainActor () -> Void
-
-  /// The path of the nearest enclosing scope, or `nil` above each scope.
-  @Environment(\.commandScopePath) private var path
-
-  var body: some View {
-    if RequestCardScope.isOwn(path, card: card) {
-      Color.clear
-        .frame(width: 0, height: 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .cancelCommand(action)
-    }
-  }
 }
 
 /// The modifier of `elicitationCommands(card:_:)`: it keeps one

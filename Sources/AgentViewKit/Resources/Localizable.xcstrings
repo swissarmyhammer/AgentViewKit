@@ -1037,11 +1037,24 @@
       }
     },
     "Enter at least %lld characters." : {
+      "comment" : "The message for a text that is shorter than the minimum length of its field. The catalog holds a form for each plural category.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter at least %lld characters."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter at least %lld character."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter at least %lld characters."
+                }
+              }
+            }
           }
         }
       }
@@ -1067,11 +1080,24 @@
       }
     },
     "Enter up to %lld characters." : {
+      "comment" : "The message for a text that is longer than the maximum length of its field. The catalog holds a form for each plural category.",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter up to %lld characters."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter up to %lld character."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enter up to %lld characters."
+                }
+              }
+            }
           }
         }
       }
@@ -2670,22 +2696,22 @@
         }
       }
     },
-    "Select Next Choice" : {
+    "Select Next Option" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select Next Choice"
+            "value" : "Select Next Option"
           }
         }
       }
     },
-    "Select Previous Choice" : {
+    "Select Previous Option" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select Previous Choice"
+            "value" : "Select Previous Option"
           }
         }
       }

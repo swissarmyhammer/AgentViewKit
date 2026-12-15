@@ -5,7 +5,7 @@ import Testing
 
 @testable import AgentViewKit
 
-/// Tests of Select Next Choice (`agent.selectNextChoice`), Select Previous
+/// Tests of Select Next Option (`agent.selectNextChoice`), Select Previous
 /// Choice (`agent.selectPreviousChoice`) and Press (`control.press`) of the
 /// radio group of a single-choice field. Each test runs a command with no key: a perform of
 /// the registry at the path of the group.
@@ -50,7 +50,7 @@ import Testing
     }
   }
 
-  /// A production change that fails this test: Select Next Choice does not
+  /// A production change that fails this test: Select Next Option does not
   /// select the option after the selected option.
   @Test func selectNextChoiceSelectsTheNextOption() {
     let bed = Bed(answer: "red")
@@ -60,7 +60,7 @@ import Testing
     #expect(bed.answer == "green")
   }
 
-  /// A production change that fails this test: Select Previous Choice does
+  /// A production change that fails this test: Select Previous Option does
   /// not select the option before the selected option.
   @Test func selectPreviousChoiceSelectsThePreviousOption() {
     let bed = Bed(answer: "blue")
@@ -71,7 +71,7 @@ import Testing
   }
 
   /// A production change that fails this test: with no selected option,
-  /// Select Next Choice does not select the first option.
+  /// Select Next Option does not select the first option.
   @Test func selectNextChoiceWithNoAnswerSelectsTheFirstOption() {
     let bed = Bed(answer: nil)
 
@@ -81,7 +81,7 @@ import Testing
   }
 
   /// A production change that fails this test: with no selected option,
-  /// Select Previous Choice does not select the last option.
+  /// Select Previous Option does not select the last option.
   @Test func selectPreviousChoiceWithNoAnswerSelectsTheLastOption() {
     let bed = Bed(answer: nil)
 
@@ -90,7 +90,7 @@ import Testing
     #expect(bed.answer == "blue")
   }
 
-  /// A production change that fails this test: Select Next Choice wraps to
+  /// A production change that fails this test: Select Next Option wraps to
   /// the first option at the last option, or is available there, so the
   /// Down Arrow does not go on to the next binding.
   @Test func selectNextChoiceAtTheLastOptionIsUnavailable() {
@@ -99,7 +99,7 @@ import Testing
     #expect(bed.system.registry.availability(of: .selectNextChoice, at: bed.path) == .noNextChoice)
   }
 
-  /// A production change that fails this test: Select Previous Choice is
+  /// A production change that fails this test: Select Previous Option is
   /// available at the first option.
   @Test func selectPreviousChoiceAtTheFirstOptionIsUnavailable() {
     let bed = Bed(answer: "red")
@@ -108,7 +108,7 @@ import Testing
   }
 
   /// A production change that fails this test: the Down Arrow is not a key
-  /// of Select Next Choice.
+  /// of Select Next Option.
   @Test func theDownArrowRunsSelectNextChoice() {
     let bed = Bed(answer: "red")
 
@@ -118,7 +118,7 @@ import Testing
   }
 
   /// A production change that fails this test: the Up Arrow is not a key of
-  /// Select Previous Choice.
+  /// Select Previous Option.
   @Test func theUpArrowRunsSelectPreviousChoice() {
     let bed = Bed(answer: "green")
 

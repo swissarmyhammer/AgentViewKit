@@ -64,14 +64,7 @@ import Testing
     ///   not hold the two entries.
     static func openTurn() async throws -> SessionTurn {
       let session = try await ScriptedSession.open()
-      try await session.sendUpdate(
-        WireBlockJSON.makeChunk(
-          "user_message_chunk", messageID: "actions-u", block: WireBlockJSON.makeText(question)))
-      for chunk in answerChunks {
-        try await session.sendUpdate(
-          WireBlockJSON.makeChunk(
-            "agent_message_chunk", messageID: "actions-m", block: WireBlockJSON.makeText(chunk)))
-      }
+      try await sendExchange(of: question, named: "actions", on: session)
       let model = session.model
       await ObservationWait.until(within: BoundedWait.defaultBound) {
         model.transcript.count == turnEntryCount
@@ -80,6 +73,61 @@ import Testing
       return SessionTurn(
         session: session, user: try #require(userEntries(in: model).first),
         agent: try #require(agentEntry(in: model)))
+    }
+
+    /// The text of the second user message of ``openConversation()``.
+    static let followUp = "Now run the tests."
+
+    /// Opens a session, and sends two exchanges from the agent: the user
+    /// message ``question`` and its answer, then the user message
+    /// ``followUp`` and its answer. Each answer has two text chunks.
+    ///
+    /// - Returns: The first and the second exchange, which share one session.
+    /// - Throws: The error of the transport, or an issue when the model does
+    ///   not hold the four entries.
+    static func openConversation() async throws -> (first: SessionTurn, second: SessionTurn) {
+      let session = try await ScriptedSession.open()
+      try await sendExchange(of: question, named: "first", on: session)
+      try await sendExchange(of: followUp, named: "second", on: session)
+      let model = session.model
+      await ObservationWait.until(within: BoundedWait.defaultBound) {
+        model.transcript.count == 2 * turnEntryCount
+          && agentEntries(in: model).allSatisfy { $0.content.count == answerChunks.count }
+      }
+      let users = userEntries(in: model)
+      let agents = agentEntries(in: model)
+      try #require(users.count == 2 && agents.count == 2)
+      return (
+        SessionTurn(session: session, user: users[0], agent: agents[0]),
+        SessionTurn(session: session, user: users[1], agent: agents[1])
+      )
+    }
+
+    /// Sends one user message and one agent message of ``answerChunks`` from
+    /// the agent.
+    ///
+    /// - Parameters:
+    ///   - text: The text of the user message.
+    ///   - name: The start of the two message IDs.
+    ///   - session: The session that receives the updates.
+    /// - Throws: The error of the transport.
+    private static func sendExchange(of text: String, named name: String, on session: ScriptedSession) async throws {
+      try await session.sendUpdate(
+        WireBlockJSON.makeChunk(
+          "user_message_chunk", messageID: "\(name)-u", block: WireBlockJSON.makeText(text)))
+      for chunk in answerChunks {
+        try await session.sendUpdate(
+          WireBlockJSON.makeChunk(
+            "agent_message_chunk", messageID: "\(name)-m", block: WireBlockJSON.makeText(chunk)))
+      }
+    }
+
+    /// The agent message entries of a session model, in transcript order.
+    ///
+    /// - Parameter model: The session model.
+    /// - Returns: The entries.
+    static func agentEntries(in model: SessionModel) -> [AgentMessageEntry] {
+      model.transcript.compactMap(AgentMessageLookup.agentMessage(of:))
     }
 
     /// The user message entries of a session model, in transcript order.
@@ -149,6 +197,52 @@ import Testing
       #expect(users.count == Self.userEntryCountAfterRetry)
       #expect(users.last?.content == turn.user.content)
       #expect(users.last?.origin == .local)
+    }
+
+    /// A production change that fails this test: Retry sends the first user
+    /// message, or the last of the transcript, in place of the last user
+    /// message before its own agent message.
+    @Test(arguments: [0, 1])
+    func retryInAConversationSendsTheUserMessageBeforeItsOwnAnswer(exchange: Int) async throws {
+      let conversation = try await Self.openConversation()
+      defer { conversation.first.session.close() }
+      let turn = exchange == 0 ? conversation.first : conversation.second
+      let expected = exchange == 0 ? Self.question : Self.followUp
+      let starts = ReportRecorder<String>()
+      let harness = Self.mount(turn, requestStartReport: starts.report) {
+        MessageActions(entry: turn.agent)
+      }
+      defer { harness.close() }
+
+      try harness.perform(.press, on: MessageActions.Action.retry.identifier)
+      try #require(starts.values == [ScriptedSession.promptMethod])
+      await ObservationWait.until(within: BoundedWait.defaultBound) {
+        !turn.session.agent.messages(method: ScriptedSession.promptMethod).isEmpty
+      }
+
+      let prompts = turn.session.agent.messages(method: ScriptedSession.promptMethod)
+      #expect(prompts.map(ScriptedWireAgent.promptText(of:)) == [expected])
+    }
+
+    /// A production change that fails this test: Edit puts the text of the
+    /// first user message, or of the last, in place of the text of its own
+    /// message.
+    @Test(arguments: [0, 1])
+    func editInAConversationSetsTheDraftToItsOwnMessage(exchange: Int) async throws {
+      let conversation = try await Self.openConversation()
+      defer { conversation.first.session.close() }
+      let turn = exchange == 0 ? conversation.first : conversation.second
+      let expected = exchange == 0 ? Self.question : Self.followUp
+      let model = PromptInputHostedTestModel()
+      let text = Binding(get: { model.text }, set: { model.text = $0 })
+      let harness = Self.mount(turn) {
+        MessageActions(entry: turn.user).environment(\.promptText, text)
+      }
+      defer { harness.close() }
+
+      try harness.perform(.press, on: MessageActions.Action.edit.identifier)
+
+      #expect(model.plainText == expected)
     }
 
     @Test func retryFindsNoUserEntryBeforeTheFirstEntry() async throws {

@@ -11,7 +11,7 @@ import Testing
 
 /// Hosted tests of the keys of the radio group of a single-choice field,
 /// through the key router of the window (`.commandKeyRouting()`): Down Arrow
-/// is Select Next Choice and Up Arrow is Select Previous Choice, at the scope
+/// is Select Next Option and Up Arrow is Select Previous Option, at the scope
 /// of the group in the scope of the card.
 ///
 /// The form is a sign-in card of a connection
@@ -57,7 +57,7 @@ import Testing
   }
 
   /// A production change that fails this test: the Down Arrow in the group
-  /// is no key of Select Next Choice, or the group has no scope of its own.
+  /// is no key of Select Next Option, or the group has no scope of its own.
   @Test func theDownArrowSelectsTheNextOption() async throws {
     let (signIn, harness) = try await Self.showFocusedGroup()
     defer { signIn.session.close() }
@@ -70,7 +70,7 @@ import Testing
   }
 
   /// A production change that fails this test: the Up Arrow in the group is
-  /// no key of Select Previous Choice.
+  /// no key of Select Previous Option.
   @Test func theUpArrowSelectsThePreviousOption() async throws {
     let (signIn, harness) = try await Self.showFocusedGroup()
     defer { signIn.session.close() }

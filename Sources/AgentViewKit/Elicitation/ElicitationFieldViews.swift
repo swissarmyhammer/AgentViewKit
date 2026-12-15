@@ -1041,7 +1041,7 @@ public struct ElicitationSingleChoiceField: View {
   ///
   /// The group is a command scope of its own
   /// (`elicitationChoiceCommands(name:title:values:answer:)`): Down Arrow is
-  /// Select Next Choice, Up Arrow is Select Previous Choice, and Space is
+  /// Select Next Option, Up Arrow is Select Previous Option, and Space is
   /// Press (`control.press`). The group has
   /// no item of no selection, so a selected choice stays selected.
   ///

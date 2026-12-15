@@ -84,7 +84,7 @@ import Testing
     let state = ElicitationValidator.validate(
       .string("e\u{301}"), against: Fields.field(Fields.text(maxLength: 1)))
 
-    #expect(state.errors == ["Enter up to 1 characters."])
+    #expect(state.errors == ["Enter up to 1 character."])
   }
 
   @Test func anEmojiIsOneCodePoint() {
@@ -99,7 +99,7 @@ import Testing
     #expect(passes(flag, Fields.field(Fields.text(minLength: 2))))
     #expect(
       ElicitationValidator.validate(flag, against: Fields.field(Fields.text(maxLength: 1))).errors
-        == ["Enter up to 1 characters."])
+        == ["Enter up to 1 character."])
   }
 
   @Test func aPatternIsASearchInTheText() {
