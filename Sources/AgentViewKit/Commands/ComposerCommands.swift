@@ -14,7 +14,7 @@ import EditorCommandsUI
 /// | Shift-Return | Insert New Line of the editor (EditorKit) |
 /// | Command-Period | Stop (``AgentCommandVerb/cancel``) |
 /// | Escape | Leave Composer (``AgentCommandVerb/leaveComposer``): the editor loses the focus, and the draft stays |
-/// | Command-V | Paste as Attachment (`agent.pasteAttachment`) while the pasteboard holds a file or an image, else the paste of the editor |
+/// | Command-V | Paste as Attachment (`agent.pasteAttachment`) while the pasteboard holds a file or an image, else the paste of the editor; the command is bound to the Paste role (`std.paste`) with `takesRoleFromInnerBindings`, so it comes before the editor's own paste and Edit > Paste follows the same rule |
 ///
 /// Send Message is the default action of the scope, with
 /// `takesReturnInFields` (EditorKit `bindDefaultAction`). While Send Message
@@ -95,6 +95,7 @@ enum ComposerCommandRegistration {
     if isBound(.send) {
       for definition in attachments.map(ComposerAttachmentCommands.definitions(for:)) ?? [] {
         registry.register(definition, at: path)
+        if definition.id == .pasteAttachment { bindPasteRole(to: definition, at: path, into: &registry) }
       }
       registry.bindDefaultAction(
         AgentCommand.definition(of: .send, for: target, key: nil), at: path, takesReturnInFields: true)
@@ -116,6 +117,27 @@ enum ComposerCommandRegistration {
     registry.unregister(AgentCommandVerb.leaveComposer.id, at: path)
     registry.unregister(.attachFiles, at: path)
     registry.unregister(.pasteAttachment, at: path)
+    registry.unbind(.paste, at: path)
+  }
+
+  /// Binds the Paste role (`std.paste`, Command-V and Edit > Paste) at `path`
+  /// to Paste as Attachment. While a file or an image is on the pasteboard,
+  /// the command takes the role before the paste of the editor, as Mail does;
+  /// while it is not, the command is unavailable and the editor pastes its
+  /// text (`takesRoleFromInnerBindings`: the editor claims Paste at its own
+  /// scope, and a claim that is unavailable would stop the walk).
+  ///
+  /// - Parameters:
+  ///   - definition: The definition of Paste as Attachment.
+  ///   - path: The path of the scope of the editor of the composer.
+  ///   - registry: The registry to bind in.
+  private static func bindPasteRole(
+    to definition: CommandDefinition, at path: FocusPath, into registry: inout CommandRegistry
+  ) {
+    registry.bind(
+      .paste,
+      to: RoleBinding(policy: .offers, takesRoleFromInnerBindings: true, make: definition.make),
+      at: path)
   }
 
   /// Registers Send Now at `path`, with Command-Return in each keymap mode

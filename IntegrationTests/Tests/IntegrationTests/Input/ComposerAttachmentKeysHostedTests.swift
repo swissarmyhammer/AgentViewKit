@@ -79,6 +79,29 @@ private struct AttachmentThreadHost: View {
     #expect(model.attachments.map(\.url) == [Self.file])
   }
 
+  /// Edit > Paste at the editor follows the rule of Command-V: the role walk
+  /// from the editor gives Paste to Paste as Attachment of the composer
+  /// while a file is on the pasteboard.
+  ///
+  /// A production change that fails this test: the composer binds no Paste
+  /// role, or without `takesRoleFromInnerBindings`, so the row of the Edit
+  /// menu pastes the file name as text.
+  @Test func editPasteInTheEditorAttachesAFileOfThePasteboard() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let model = AttachmentChipsTestModel(attachments: [])
+    let pasteboard = NSPasteboard.withUniqueName()
+    pasteboard.writeObjects([Self.file as NSURL])
+    let thread = try Self.mount(session, model: model, pasteboard: pasteboard)
+    defer { thread.harness.close() }
+    let editor = thread.path.appending(AgentScopeKind.control(EditorKitPromptEditor.identifier))
+
+    let outcome = thread.system.registry.resolveRole(.paste, from: editor)
+
+    #expect(outcome == .ran(handlingScope: editor))
+    #expect(model.attachments.map(\.url) == [Self.file])
+  }
+
   /// Attach Files… has no default key (D137 (b)), so the test runs it by id
   /// at the scope of the editor, as its File menu row does.
   ///
