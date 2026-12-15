@@ -44,6 +44,33 @@ import Testing
     return (signIn, harness)
   }
 
+  /// Shows the form, and lands the focus on the radio group of ``field`` as a
+  /// person does: with a click on its first radio button, which is the
+  /// option `red`. The click selects `red`.
+  ///
+  /// - Returns: The sign-in card and the harness that shows the deck.
+  /// - Throws: An issue when no card shows, or the click does not land the
+  ///   focus in the scope of the group.
+  static func showClickedGroup() async throws -> (
+    RequestCardFieldKeysHostedTests.SignIn, HostedViewHarness<some View>
+  ) {
+    let (signIn, harness) = try await RequestCardFieldKeysHostedTests.showSignIn(schema: schema)
+    let group = ConnectionCommandScopeHostedTests.cardPath(of: signIn.pending)
+      .appending(AgentScopeKind.elicitationChoices(field))
+    let identifier = ElicitationSingleChoiceField.radioGroupIdentifier(for: field)
+    try await harness.sendClick(resolvingWindowPoint: {
+      let frame = try #require(harness.frame(identifier: identifier))
+      return harness.window.convertPoint(
+        fromScreen: NSPoint(x: frame.minX + firstRadioInset, y: frame.maxY - firstRadioInset))
+    })
+    try #require(signIn.system.geometry.focusedPath(in: harness.window) == group)
+    return (signIn, harness)
+  }
+
+  /// The distance of the click from the top and the leading edge of the
+  /// group, in points: inside the radio button of the first option.
+  static let firstRadioInset: CGFloat = 9
+
   /// Sends the form with Send Answer, and gives the answer of ``field``
   /// that the agent got.
   ///
@@ -78,6 +105,20 @@ import Testing
 
     try harness.sendKey(.upArrow)
     try harness.sendKey(.upArrow)
+
+    #expect(try await Self.sentAnswer(of: signIn) == .string("green"))
+  }
+
+  /// A production change that fails this test: a click on a radio button does
+  /// not put the focus in the scope of the group, so the Down Arrow does not
+  /// run Select Next Option. The click selects `red`, the Down Arrow selects
+  /// `green`.
+  @Test func theDownArrowAfterAClickOnTheGroupSelectsTheNextOption() async throws {
+    let (signIn, harness) = try await Self.showClickedGroup()
+    defer { signIn.session.close() }
+    defer { harness.close() }
+
+    try harness.sendKey(.downArrow)
 
     #expect(try await Self.sentAnswer(of: signIn) == .string("green"))
   }
