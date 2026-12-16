@@ -54,12 +54,15 @@
       }
       let chips = holders.filter { $0.value == subject.path }
       guard let element = chips.first, let frame = harness.frame(identifier: subject.identifier) else { return nil }
-      return Measure(element: element, frame: frame, freeText: holders.filter { $0.value != subject.path && $0.label?.hasPrefix("agentAttachment") != true })
+      return Measure(element: element, frame: frame, freeText: holders.filter {
+        $0.value != subject.path && $0.label?.hasPrefix("agentAttachment") != true
+          && !place.spokenIdentifiers.contains($0.identifier ?? "")
+      })
     }
 
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() {
       for place in PathPlace.all {
-        for isFolder in place.showsFolders ? [false, true] : [false] {
+        for isFolder in place.kinds {
           let subject = place.subject(isFolder ? PathPlace.longFolder : PathPlace.longFile, isFolder)
           let label = "\(place.name) \(isFolder ? "folder" : "file")"
           guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth),

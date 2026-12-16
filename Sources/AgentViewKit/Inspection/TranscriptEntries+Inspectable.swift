@@ -31,10 +31,10 @@ import FoundationModelsACPClient
 // rows use the kinds of EditorKit's inspector only; no AgentViewKit view
 // goes inside an inspector. A status is EditorKit's status token
 // (`EditorStatus`), which the inspector shows as a read-only `.status` row.
-// The working directory of a terminal is EditorKit's path kind, and the
-// locations of a tool call and the attachments of a user message are its
-// paths kind, a path chip for each file (``InspectionPath``). A press on a
-// chip opens its file or its folder.
+// The working directory of a terminal, the locations of a tool call and the
+// attachments of a user message are EditorKit's paths kind, a path chip for
+// each path (``InspectionPath``): the chip alone, with no path text beside
+// it. A press on a chip opens its file or its folder.
 
 extension ObservableTranscriptEntry where Self: InspectableClientModel {
   /// The group of the start and end times of the entry, as the client saw

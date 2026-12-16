@@ -32,12 +32,12 @@ import Testing
     inspection.groups.first { $0.key == group }?.fields.first { $0.key == key }?.kind
   }
 
-  @Test func theWorkingDirectoryOfATerminalIsAPathRow() {
-    #expect(Self.kind(of: "working-directory", in: "terminal", of: TerminalEntry.inspection) == .path)
+  @Test func theWorkingDirectoryOfATerminalIsAPathsRowOfOneFolder() {
+    #expect(Self.kind(of: "working-directory", in: "terminal", of: TerminalEntry.inspection) == .paths)
   }
 
-  @Test func theWorkingDirectoryOfASessionIsAPathRow() {
-    #expect(Self.kind(of: "working-directory", in: "session", of: SessionModel.inspection) == .path)
+  @Test func theWorkingDirectoryOfASessionIsAPathsRowOfOneFolder() {
+    #expect(Self.kind(of: "working-directory", in: "session", of: SessionModel.inspection) == .paths)
   }
 
   @Test func theLocationsOfAToolCallAreAPathsRow() {

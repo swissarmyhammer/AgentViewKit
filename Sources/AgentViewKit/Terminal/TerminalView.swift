@@ -225,7 +225,9 @@ public struct TerminalView: View {
   }
 
   /// The header line (``RowHeader``): the symbol of a command, the command,
-  /// the working directory and the exit code of a failure, and the status.
+  /// the working directory as the folder ``AgentPathChip``, the exit code of
+  /// a failure, and the status. The command keeps its room first: with less
+  /// room the chip drops its folder, then its name, and keeps its symbol.
   private var header: some View {
     let command = entry.command
     return RowHeader {
@@ -234,12 +236,10 @@ public struct TerminalView: View {
       RowTitle(command ?? Self.untitledCommand, look: command == nil ? .secondary : .primary)
         .help(command ?? "")
         .accessibilityIdentifier(Self.commandIdentifier)
+        .layoutPriority(1)
     } detail: {
       if let cwd = entry.cwd?.rawValue {
-        RowDetail(Text(verbatim: cwd))
-          .accessibilityLabel(String(localized: "Working directory \(cwd)", bundle: .module))
-          .help(cwd)
-          .accessibilityIdentifier(Self.cwdIdentifier)
+        AgentPathChip(path: cwd, isFolder: true, identifier: Self.cwdIdentifier)
       }
       if let exitSummary {
         OutputExitCode(summary: exitSummary, identifier: Self.exitCodeIdentifier)

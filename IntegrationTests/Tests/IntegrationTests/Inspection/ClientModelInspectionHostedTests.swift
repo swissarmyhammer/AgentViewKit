@@ -235,8 +235,91 @@ import Testing
     defer { harness.close() }
 
     #expect(
-      harness.rowValue(Self.row(of: entry, group: "terminal", field: "working-directory"))
-        == InspectionPath.folder(entry.cwd).path(percentEncoded: false))
+      Self.chipPaths(in: Self.row(of: entry, group: "terminal", field: "working-directory"), of: harness)
+        == [InspectionPath.folder(entry.cwd).path(percentEncoded: false)])
+  }
+
+  /// The width of the narrow inspector of the working directory tests, in
+  /// points: the panel of the inspector gallery.
+  static let narrowWidth: CGFloat = 240
+
+  /// The width of the wide inspector of the working directory tests, in points.
+  static let wideWidth: CGFloat = 640
+
+  /// The width at which the short folder of a scripted session has no room
+  /// for its name beside the label of the row, in points.
+  static let narrowSessionWidth: CGFloat = 130
+
+  /// A folder with a long name, which no chip of a narrow panel holds.
+  static let longFolder = "/Users/preview/Developer/A Folder With A Very Long Name That No Narrow Panel Of An Inspector Holds"
+
+  /// Checks that the Working Directory row of `object` is the one path chip of
+  /// `folder`, with no text of the path beside it, at `width`.
+  ///
+  /// - Parameters:
+  ///   - object: The inspected model.
+  ///   - group: The group part of the row.
+  ///   - folder: The whole path of the folder.
+  ///   - width: The width of the inspector.
+  ///   - wide: Whether the chip shows its name and its folder.
+  static func expectWorkingDirectoryIsTheChip<Model: InspectableClientModel>(
+    of object: Model, group: String, folder: String, width: CGFloat, wide: Bool
+  ) {
+    let harness = HostedViewHarness(size: CGSize(width: width, height: height)) {
+      InspectorView(InspectedClientModel(object))
+        .inspectorFieldLabels(.visible)
+    }
+    defer { harness.close() }
+    harness.render()
+    let row = Self.row(of: object, group: group, field: "working-directory")
+    let shown = InspectionPath.folder(AbsolutePath(rawValue: folder)).path(percentEncoded: false)
+    let name = PathChip.Parts(path: folder, line: nil).name
+    let wideOrNarrow = wide ? "wide" : "narrow"
+
+    #expect(Self.chipPaths(in: row, of: harness) == [shown], "\(wideOrNarrow): one chip holds the whole path")
+    let freeText = harness.accessibilityElements().filter { element in
+      element.value != shown && element.label?.hasPrefix("agentAttachment") != true
+        && [element.label, element.value].contains { $0?.contains(folder) == true }
+    }
+    #expect(freeText.isEmpty, "\(wideOrNarrow): the path is no text beside the chip")
+    let frame = harness.frame(identifier: InspectorScheme.pathIdentifier(at: 0, inRow: row))
+    #expect(frame != nil, "\(wideOrNarrow): the chip has a frame")
+    if let frame {
+      if wide {
+        #expect(frame.width > frame.height, "wide: the chip shows its name")
+      } else {
+        #expect(frame.width <= frame.height + 1, "narrow: the chip is the symbol alone: \(frame)")
+      }
+    }
+    #expect(Self.chipNames(in: row, of: harness) == [name])
+  }
+
+  @Test func theWorkingDirectoryOfATerminalIsOneChipAtANarrowAndAWideWidth() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    try await session.sendUpdate(
+      #"""
+      {"sessionUpdate": "terminal_update", "terminalId": "\#(Self.terminalID)", "command": "ls",
+       "cwd": "\#(Self.longFolder)"}
+      """#)
+    let entry = try await Self.entry(TerminalEntry.self, in: session)
+
+    Self.expectWorkingDirectoryIsTheChip(
+      of: entry, group: "terminal", folder: Self.longFolder, width: Self.narrowWidth, wide: false)
+    Self.expectWorkingDirectoryIsTheChip(
+      of: entry, group: "terminal", folder: Self.longFolder, width: Self.wideWidth, wide: true)
+  }
+
+  @Test func theWorkingDirectoryOfASessionIsOneChipAtANarrowAndAWideWidth() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let model = session.model
+    let folder = try #require(model.cwd).rawValue
+
+    Self.expectWorkingDirectoryIsTheChip(
+      of: model, group: "session", folder: folder, width: Self.narrowSessionWidth, wide: false)
+    Self.expectWorkingDirectoryIsTheChip(
+      of: model, group: "session", folder: folder, width: Self.wideWidth, wide: true)
   }
 
   @Test func theWorkingDirectoryRowOfASessionShowsItsFolder() async throws {
@@ -248,8 +331,8 @@ import Testing
     defer { harness.close() }
 
     #expect(
-      harness.rowValue(Self.row(of: model, group: "session", field: "working-directory"))
-        == InspectionPath.folder(cwd).path(percentEncoded: false))
+      Self.chipPaths(in: Self.row(of: model, group: "session", field: "working-directory"), of: harness)
+        == [InspectionPath.folder(cwd).path(percentEncoded: false)])
   }
 
   /// The `tool_call_update` of the tool call of the tests with a location
@@ -395,8 +478,8 @@ import Testing
     let harness = Self.mount(entry, opening: service)
     defer { harness.close() }
 
-    try harness.inspectorDriver.open(
-      Self.row(of: entry, group: "terminal", field: "working-directory"))
+    try harness.inspectorDriver.openPath(
+      at: 0, in: Self.row(of: entry, group: "terminal", field: "working-directory"))
 
     #expect(service.calls == [Self.openCall(of: InspectionPath.folder(entry.cwd))])
   }
@@ -409,8 +492,8 @@ import Testing
     let harness = Self.mount(model, opening: service)
     defer { harness.close() }
 
-    try harness.inspectorDriver.open(
-      Self.row(of: model, group: "session", field: "working-directory"))
+    try harness.inspectorDriver.openPath(
+      at: 0, in: Self.row(of: model, group: "session", field: "working-directory"))
 
     #expect(service.calls == [Self.openCall(of: InspectionPath.folder(model.cwd))])
   }

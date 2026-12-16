@@ -39,10 +39,15 @@ import Testing
   /// The command subject with a terminal.
   nonisolated static let commandSubject = #"{"type": "command", "command": "ls -la", "cwd": "/tmp", "terminalId": "terminal-1"}"#
 
+  /// The command subject with a terminal and a long folder, which the folder
+  /// chip of the card holds as its symbol alone.
+  nonisolated static let longFolderSubject =
+    #"{"type": "command", "command": "ls -la", "cwd": "/Users/sample/Projects/AgentViewKit/Sources/A Folder With A Very Long Name", "terminalId": "terminal-1"}"#
+
   /// A production change that fails this test: the card gives its height at
   /// a zero size as its minimum height, so a squeezed button row with a wide
   /// symbol makes the card higher than at the width of the window.
-  @Test(arguments: [nil, Self.commandSubject])
+  @Test(arguments: [nil, Self.commandSubject, Self.longFolderSubject])
   func theMinimumHeightOfTheCardAloneIsNotMoreThanItsHeightAtTheWindowWidth(subject: String?) async throws {
     let session = try await ScriptedSession.open()
     defer { session.close() }

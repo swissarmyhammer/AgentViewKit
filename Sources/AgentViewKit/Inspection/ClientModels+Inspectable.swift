@@ -23,9 +23,10 @@ import FoundationModelsACPClient
 // ``ConfigOptionsView`` in its form style shows them. The state of a
 // connection and the status of an MCP server are EditorKit's status token
 // (`EditorStatus`), which the inspector shows as a read-only `.status` row.
-// The working directory of a session is EditorKit's path kind, and its
-// additional directories are its paths kind, a path chip for each folder
-// (``InspectionPath``). A press on a chip opens its folder.
+// The working directory and the additional directories of a session are
+// EditorKit's paths kind, a path chip for each folder (``InspectionPath``):
+// the chip alone, with no path text beside it. A press on a chip opens its
+// folder.
 
 extension SessionModel: InspectableClientModel {
   /// The object id of the session: its raw session id, such as `sess_1`.

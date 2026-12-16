@@ -81,9 +81,40 @@
       #expect(
         harness.element(identifier: TerminalView.identifier)?.label == "Terminal, \(Self.command)")
       #expect(harness.element(identifier: TerminalView.commandIdentifier)?.label == Self.command)
-      #expect(
-        harness.element(identifier: TerminalView.cwdIdentifier)?.label
-          == "Working directory \(Self.cwd)")
+      let chip = harness.element(identifier: TerminalView.cwdIdentifier)
+      #expect(chip?.value == Self.cwd)
+      #expect(chip?.label?.hasPrefix("project") == true)
+    }
+
+    @Test func theWorkingDirectoryIsTheFolderChipAtAnyWidthAndTheHeaderKeepsOneHeight() async throws {
+      let (session, terminal) = try await Self.openTerminal(Self.headerFields)
+      defer { session.close() }
+      let (bare, bareTerminal) = try await Self.openTerminal(Self.outputField("ok"))
+      defer { bare.close() }
+
+      func header(of entry: TerminalEntry, width: CGFloat) -> (chip: CGRect?, header: CGRect?, text: [String]) {
+        let harness = HostedViewHarness(size: CGSize(width: width, height: 300)) { TerminalView(entry: entry) }
+        defer { harness.close() }
+        harness.render()
+        let text = harness.accessibilityElements().filter {
+          $0.identifier != TerminalView.cwdIdentifier && $0.value != Self.cwd
+            && $0.label?.hasPrefix("agentAttachment") != true && $0.label?.contains(Self.cwd) == true
+        }.compactMap(\.label)
+        return (
+          harness.frame(identifier: TerminalView.cwdIdentifier), harness.frame(identifier: TerminalView.commandIdentifier),
+          text
+        )
+      }
+
+      let wide = header(of: terminal, width: 640)
+      let narrow = header(of: terminal, width: 110)
+      let without = header(of: bareTerminal, width: 640)
+      let chipWide = try #require(wide.chip)
+      let chipNarrow = try #require(narrow.chip)
+      #expect(chipWide.width > chipWide.height, "wide: the chip shows its name")
+      #expect(chipNarrow.width <= chipNarrow.height + 1, "narrow: the chip is the symbol alone")
+      #expect(wide.text.isEmpty && narrow.text.isEmpty, "no text of the path beside the chip")
+      #expect(abs((wide.header?.height ?? 0) - (without.header?.height ?? 1)) <= 1, "the command line has one height")
     }
 
     @Test func aTerminalWithNoCommandShowsAPlaceholderAndNoWorkingDirectory() async throws {

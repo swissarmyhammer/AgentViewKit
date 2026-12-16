@@ -102,6 +102,8 @@ public struct PermissionView: View {
   public static let titleIdentifier = "permission-title"
   /// The accessibility identifier of the subject.
   public static let subjectIdentifier = "permission-subject"
+  /// The accessibility identifier of the folder chip of a command subject.
+  public static let commandFolderIdentifier = "permission-command-folder"
   /// The start of the accessibility identifier of each option button.
   public static let optionIdentifierPrefix = "permission-option-"
   /// The accessibility identifier of the text view of the comment field.
@@ -123,8 +125,6 @@ public struct PermissionView: View {
   static let toolCallSymbol = EditorSymbol.tool(.other).systemImage
   /// The symbol of a command subject.
   static let commandSymbol = EditorSymbol.tool(.execute).systemImage
-  /// The symbol of the working directory.
-  static let directorySymbol = AgentSymbol.folder
   /// The symbol of the button that shows or hides the terminal.
   static let terminalLinkSymbol = EditorSymbol.tool(.execute).systemImage
   /// The symbol of Reject with Comment… and of Reject with Comment: a
@@ -281,8 +281,6 @@ public struct PermissionView: View {
     switch subject {
     case .toolCall(let toolCall):
       toolCallSummary(id: toolCall.toolCall.toolCallId)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(Self.subjectIdentifier)
     case .command(let command):
       commandSummary(of: command)
     case .unknown:
@@ -290,7 +288,13 @@ public struct PermissionView: View {
     }
   }
 
-  /// The title and the kind of the tool call with `id`.
+  /// The title and the kind of the tool call with `id`, and the files of the
+  /// call as the path chips of its tool call row.
+  ///
+  /// The file is what the person approves, and the title is the words of the
+  /// agent, so the chips of the locations of the call show under the title,
+  /// with the identifiers of the chips of the tool call row
+  /// (``ToolCallView/locationIdentifier(for:index:)``).
   ///
   /// - Parameter id: The id of the tool call.
   /// - Returns: The summary from the `ToolCallEntry` of the session model:
@@ -301,12 +305,22 @@ public struct PermissionView: View {
   ///   the inspector shows it.
   private func toolCallSummary(id: ToolCallId) -> some View {
     let entry = session.transcript.entry(withID: .wire(.toolCall(id)))?.toolCall
-    return HStack(spacing: editorStyle.spacing.s) {
-      Label(Self.toolCallTitle(entry?.title), columnSymbol: Self.toolCallSymbol)
-      if let kind = entry?.kind.flatMap(Self.kindName) {
-        Text(kind)
-          .font(editorTheme.font(for: .ui, style: .caption))
-          .foregroundStyle(placedSecondary)
+    let locations = entry.map {
+      ToolCallBody.chipLocations($0.locations, notShownBy: [], id: TranscriptEntry.ID.wire(.toolCall(id)).rowKey)
+    } ?? []
+    return VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
+      HStack(spacing: editorStyle.spacing.s) {
+        Label(Self.toolCallTitle(entry?.title), columnSymbol: Self.toolCallSymbol)
+        if let kind = entry?.kind.flatMap(Self.kindName) {
+          Text(kind)
+            .font(editorTheme.font(for: .ui, style: .caption))
+            .foregroundStyle(placedSecondary)
+        }
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityIdentifier(Self.subjectIdentifier)
+      if !locations.isEmpty {
+        ToolCallLocationChips(locations: locations)
       }
     }
   }
@@ -333,6 +347,12 @@ public struct PermissionView: View {
 
   /// The command, its working directory, and the link to its terminal.
   ///
+  /// The folder is the ``AgentPathChip`` of the folder on its own line, under
+  /// the command, with the whole width of the card: with less room it drops
+  /// its parent folder, then its name, and keeps its symbol. The subject
+  /// keeps its spoken text, "Command <command>, in <folder>", because a
+  /// person who approves a command must hear where it runs.
+  ///
   /// - Parameter command: The ACP command subject.
   /// - Returns: The summary, with the terminal link when the session model
   ///   has the `TerminalEntry` of the command.
@@ -344,15 +364,14 @@ public struct PermissionView: View {
         } icon: {
           SymbolColumnImage(name: Self.commandSymbol)
         }
-        Label(command.cwd.rawValue, columnSymbol: Self.directorySymbol)
-          .foregroundStyle(placedSecondary)
+        .font(editorTheme.codeFont)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+          String(localized: "Command \(command.command), in \(command.cwd.rawValue)", bundle: .module)
+        )
+        .accessibilityIdentifier(Self.subjectIdentifier)
+        AgentPathChip(path: command.cwd.rawValue, isFolder: true, identifier: Self.commandFolderIdentifier)
       }
-      .font(editorTheme.codeFont)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        String(localized: "Command \(command.command), in \(command.cwd.rawValue)", bundle: .module)
-      )
-      .accessibilityIdentifier(Self.subjectIdentifier)
       if let terminalId = command.terminalId,
         let entry = session.transcript.entry(withID: .wire(.terminal(terminalId)))?.terminal
       {

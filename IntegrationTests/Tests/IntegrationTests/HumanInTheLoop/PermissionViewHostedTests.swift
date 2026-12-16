@@ -542,6 +542,77 @@ import Testing
     #expect(params?["value"] == .string(PermissionPresentation.autoModeID))
   }
 
+  // MARK: - Paths
+
+  /// A long folder, which the chip of a narrow card holds as its symbol alone.
+  static let longFolder = "/Users/sample/Projects/AgentViewKit/Sources/A Folder With A Very Long Name/Parser"
+
+  @Test func theFolderOfACommandIsOnePathChipAndNoTextOfThePath() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let subject = #"{"type": "command", "command": "\#(Self.command)", "cwd": "\#(Self.longFolder)"}"#
+    let harness = try await Self.mountCard(in: session, params: Self.makeParams(subject: subject))
+    defer { harness.close() }
+
+    let chip = harness.element(identifier: PermissionView.commandFolderIdentifier)
+    #expect(chip?.value == Self.longFolder)
+    let text = harness.accessibilityElements().filter {
+      $0.identifier != PermissionView.commandFolderIdentifier && $0.value != Self.longFolder
+        && $0.label?.hasPrefix("agentAttachment") != true && $0.label?.contains(Self.longFolder) == true
+    }
+    #expect(text.map(\.label) == ["Command \(Self.command), in \(Self.longFolder)"], "only the spoken subject has the path")
+  }
+
+  @Test func theFolderChipOfAShortFolderIsOneChipHighAtTheSmallestCardWidth() async throws {
+    try await Self.expectFolderChipIsOneChipHigh(Self.workingDirectory)
+  }
+
+  @Test func theFolderChipOfALongFolderIsOneChipHighAtTheSmallestCardWidth() async throws {
+    try await Self.expectFolderChipIsOneChipHigh(Self.longFolder)
+  }
+
+  /// Checks that the folder chip of a card of a command in `folder` is one
+  /// chip high at a narrow card width, so the card never wraps a path.
+  ///
+  /// - Parameter folder: The working directory of the command.
+  static func expectFolderChipIsOneChipHigh(_ folder: String) async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    let subject = #"{"type": "command", "command": "\#(Self.command)", "cwd": "\#(folder)"}"#
+    let pending = try await session.receivePermissionRequest(
+      id: Self.agentRequestID, params: Self.makeParams(subject: subject))
+    let harness = HostedViewHarness(size: CGSize(width: 220, height: 480)) {
+      PermissionView(request: pending, session: session.model)
+    }
+    defer { harness.close() }
+    harness.render()
+
+    let frame = try #require(harness.frame(identifier: PermissionView.commandFolderIdentifier))
+    #expect(frame.height < 40, "the folder is one chip high, not a wrapped path: \(frame)")
+  }
+
+  @Test func aToolCallWithTwoLocationsShowsTheirChips() async throws {
+    let session = try await ScriptedSession.open()
+    defer { session.close() }
+    try await session.sendUpdate(
+      #"""
+      {"sessionUpdate": "tool_call_update", "toolCallId": "\#(Self.toolCallID)",
+       "title": "\#(Self.toolCallTitle)", "kind": "edit", "status": "pending",
+       "locations": [{"path": "/project/Lexer.swift", "line": 3}, {"path": "/project/Parser.swift"}]}
+      """#)
+    let harness = try await Self.mountCard(
+      in: session, params: Self.makeParams(subject: Self.toolCallSubject))
+    defer { harness.close() }
+
+    let key = TranscriptEntry.ID.wire(.toolCall(ToolCallId(rawValue: Self.toolCallID))).rowKey
+    for (index, path) in ["/project/Lexer.swift", "/project/Parser.swift"].enumerated() {
+      let chip = harness.element(identifier: ToolCallView.locationIdentifier(for: key, index: index))
+      #expect(chip?.value == path)
+    }
+    #expect(
+      harness.element(identifier: PermissionView.subjectIdentifier)?.label?.contains(Self.toolCallTitle) == true)
+  }
+
   // MARK: - Terminal
 
   @Test func theTerminalLinkShowsTheTerminalEntryOfTheSessionModel() async throws {

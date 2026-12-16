@@ -88,12 +88,18 @@ enum InspectionPath {
   /// shown only while the model knows the folder. A press on the chip opens
   /// the folder (``InspectedClientModel/openPath(_:)``).
   ///
+  /// The row is a paths row of one folder, not a `URL` row. A `URL` row of
+  /// EditorKit shows, when the whole chip does not fit, the chip and the
+  /// whole path beside it as text that wraps; a paths row is the chip alone,
+  /// which drops its folder, then its name, and keeps its symbol, as every
+  /// path of the kit does (`Docs/decisions/path-chip.md`).
+  ///
   /// - Parameter directory: The working directory of a model, or `nil`.
-  /// - Returns: The read-only path field.
+  /// - Returns: The read-only paths field.
   static func workingDirectory<Model: InspectableClientModel>(
     _ directory: @escaping @MainActor (InspectedClientModel<Model>) -> AbsolutePath?
-  ) -> Field<InspectedClientModel<Model>, URL> {
-    Field(InspectionLabel.workingDirectory) { folder(directory($0)) }
+  ) -> Field<InspectedClientModel<Model>, [URL]> {
+    Field(InspectionLabel.workingDirectory) { [folder(directory($0))] }
       .visible { directory($0) != nil }
       .opening { $0.openPath($1) }
   }

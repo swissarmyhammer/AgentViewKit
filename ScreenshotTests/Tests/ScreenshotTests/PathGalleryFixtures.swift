@@ -42,7 +42,9 @@ enum PathGalleryFixtures {
           if place.showsFolders {
             row(place, place.subject(PathPlace.longFolder, true), width: width)
           }
-          row(place, place.subject(PathPlace.longFile, false), width: width)
+          if place.showsFiles {
+            row(place, place.subject(PathPlace.longFile, false), width: width)
+          }
         }
       }
     }

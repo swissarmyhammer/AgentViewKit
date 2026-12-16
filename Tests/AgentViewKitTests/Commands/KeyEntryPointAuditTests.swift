@@ -219,7 +219,7 @@ enum AgentViewKitKeyAudit {
     tooltipEntry(in: "Sources/AgentViewKit/Status/UsageRingView.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/StatusLine/StatusBarItems.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/StatusLine/StatusLineView.swift"),
-    tooltipEntry(in: "Sources/AgentViewKit/Terminal/TerminalView.swift", count: 2),
+    tooltipEntry(in: "Sources/AgentViewKit/Terminal/TerminalView.swift", count: 1),
     tooltipEntry(in: "Sources/AgentViewKitStyle/Status/StatusBar.swift"),
   ]
 
