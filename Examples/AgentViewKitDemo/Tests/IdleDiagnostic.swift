@@ -116,7 +116,7 @@ enum IdleDiagnostic {
   /// The first lines of the call graph of the main thread of a sample.
   private static func mainThreadFrames(in sample: String) -> [String] {
     let lines = sample.split(separator: "\n", omittingEmptySubsequences: false)
-    guard let start = lines.firstIndex(where: { $0.contains("com.apple.main-thread") }) else {
+    guard let start = lines.firstIndex(where: { $0.contains(": Main Thread") || $0.contains("com.apple.main-thread") }) else {
       return ["no main thread in the sample"]
     }
     return lines[start...].prefix(frameLimit).map(String.init)
