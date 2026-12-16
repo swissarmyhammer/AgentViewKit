@@ -50,9 +50,12 @@ import Testing
     }
   }
 
-  @Test func onlyPendingAndRunningCallsAreLive() {
+  /// A pending call waits, often for a permission request that no one answers
+  /// for hours, and the live effect of a symbol never ends. Only a running call
+  /// moves.
+  @Test func onlyRunningCallsAreLive() {
     let live = Self.statuses.filter { EditorStatus($0).isLive }
-    #expect(live == [.pending, .inProgress])
+    #expect(live == [.inProgress])
   }
 
   // MARK: - Row text

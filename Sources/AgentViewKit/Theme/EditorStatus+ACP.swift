@@ -20,8 +20,10 @@ import FoundationModelsACPClient
 nonisolated extension EditorStatus {
   /// The status of a tool call with the ACP status `status`.
   ///
-  /// A pending call is live too, as a running call is: it waits to run, so
-  /// its symbol shows the live effect.
+  /// Only a running call is live. A pending call waits to run, often for the
+  /// answer of a person to a permission request, so its symbol stays still:
+  /// the live effect never ends, so it would keep the app awake for as long
+  /// as a request waits, and it tells nothing that runs.
   ///
   /// - Parameter status: The ACP progress of the call. The custom status
   ///   ``ToolStatusSymbol/lostWireValue`` gives the lost status, and each
@@ -29,7 +31,7 @@ nonisolated extension EditorStatus {
   init(_ status: FoundationModelsACP.ToolCallStatus) {
     let work = EditorSymbol.Status(status)
     let base = EditorStatus(work, detail: work == .unknown ? status.wireValue : nil)
-    self = base.live(work == .pending || work == .inProgress)
+    self = base.live(work == .inProgress)
   }
 
   /// The status of a plan entry with the ACP status `status`.
