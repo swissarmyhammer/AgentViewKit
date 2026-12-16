@@ -340,6 +340,15 @@ import Testing
       fixtures.gallery, named: "file-icons", size: FileIconGalleryFixtures.size)
   }
 
+  /// Each place of the kit that shows a path, at a wide and at a narrow
+  /// column (``PathGalleryFixtures``): the chip of each place is the same
+  /// chip, and the narrow chip is the symbol alone.
+  @Test(arguments: PathGalleryFixtures.columns)
+  func thePathsOfEachPlace(in column: PathGalleryFixtures.Column) async throws {
+    try await Self.generate(
+      PathGalleryFixtures.gallery(width: column.width), named: column.name, size: column.size)
+  }
+
   /// The normal, the selected and the focused state of each view of the
   /// kit that has a selection look or a focus look (^crz4q29, EditorKit
   /// `style.md`, "Selection and focus"): one image for each view, with the

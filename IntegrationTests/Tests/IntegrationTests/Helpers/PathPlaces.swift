@@ -1,0 +1,91 @@
+@testable import AgentViewKit
+import SwiftUI
+
+/// Each place of the kit that shows a path, as a table of the place and the
+/// view that shows a path in it (^v7fsmy7).
+///
+/// The hosted test `PathPlacesHostedTests` walks the table, and the review
+/// gallery shows each row in its "Paths" section. A place that shows a path
+/// joins the table, so the rule of ``AgentPathChip`` holds for new views:
+/// the path is the one chip, never free text; at a width that holds no name
+/// the place shows the symbol alone, and the whole path is the accessibility
+/// value and the tooltip. `ScreenshotTests/Tests/ScreenshotTests` holds a
+/// symlink to this file, so that the two packages keep one copy.
+@MainActor
+struct PathPlace: Identifiable {
+  /// A path that a place shows.
+  struct Subject: Sendable {
+    /// The accessibility identifier of the path in the place.
+    let identifier: String
+
+    /// The whole path, as the chip of the place has it as its value.
+    let path: String
+
+    /// The name of the last part of the path.
+    var name: String { path.split(separator: "/").last.map(String.init) ?? path }
+  }
+
+  /// The name of the place, such as `tool-call-location`.
+  let name: String
+
+  /// Whether the place can show a folder as well as a file.
+  let showsFolders: Bool
+
+  /// The view of the place that shows the path of `subject`.
+  let view: @MainActor (Subject) -> AnyView
+
+  /// How the place names the path of a file or a folder, for a long path.
+  let subject: @MainActor (_ path: String, _ isFolder: Bool) -> Subject
+
+  var id: String { name }
+}
+
+extension PathPlace {
+  /// The width of a column in which no name of ``longFile`` fits, in points.
+  nonisolated static let narrowWidth: CGFloat = 72
+
+  /// The width of a column that holds the whole chip.
+  nonisolated static let wideWidth: CGFloat = 720
+
+  /// The file of the fixtures, with a long name.
+  nonisolated static let longFile = "/Users/sample/Projects/AgentViewKit/Sources/Paths/TheLongNamedFileOfThePlaces.swift"
+
+  /// The folder of the fixtures, under a long path.
+  nonisolated static let longFolder = "/Users/sample/Projects/AgentViewKit/Sources/Paths/A Folder With A Space"
+
+  /// The place of the chip on its own, and the places that exist in the kit
+  /// now. The other places join this list with their own fix.
+  static let all: [PathPlace] = [
+    PathPlace(
+      name: "path-chip", showsFolders: true,
+      view: { AnyView(AgentPathChip(path: $0.path, identifier: $0.identifier)) },
+      subject: { path, isFolder in Subject(identifier: "place-path-chip-\(isFolder)", path: path) }),
+    PathPlace(
+      name: "tool-call-location", showsFolders: false,
+      view: { subject in
+        AnyView(
+          ToolCallLocationChips(locations: [
+            ToolCallLocationChips.Location(path: subject.path, line: nil, identifier: subject.identifier)
+          ]))
+      },
+      subject: { path, _ in Subject(identifier: "place-tool-call-location", path: path) }),
+    PathPlace(
+      name: "diff-file", showsFolders: false,
+      view: { subject in
+        let path = subject.path
+        let patch = """
+          --- a/\(path)
+          +++ b/\(path)
+          @@ -1 +1,2 @@
+           // \(subject.name)
+          +// A line.
+
+          """
+        return AnyView(DiffView(patch: patch))
+      },
+      subject: { path, _ in
+        let relative = String(path.drop { $0 == "/" })
+        return Subject(identifier: DiffView.fileChipIdentifier(for: relative), path: relative)
+      }),
+  ]
+}

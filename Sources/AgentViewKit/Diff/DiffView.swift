@@ -232,7 +232,7 @@ public struct DiffView: View {
     }
   }
 
-  /// The chip of one file: the EditorKit `PathChip` of the file, with the
+  /// The chip of one file: the kit's ``AgentPathChip`` of the file, with the
   /// symbol of its change, and its line counts when the diff has patch text.
   /// A press selects the file, and the chip of the file that the renderer
   /// shows sits on the shared selection surface, in the corners of the chip.
@@ -246,12 +246,13 @@ public struct DiffView: View {
   /// - Returns: The chip.
   private func fileChip(_ file: DiffSummary.FileSummary, isSelected: Bool) -> some View {
     let counts = patch == nil ? nil : PathChip.LineCounts(added: file.added, removed: file.removed)
-    return PathChip(file.path, kind: EditorSymbol.FileKind(diffOperation: file.operation), counts: counts) {
+    return AgentPathChip(
+      path: file.path, kind: EditorSymbol.FileKind(diffOperation: file.operation), counts: counts,
+      identifier: Self.fileChipIdentifier(for: file.path)
+    ) {
       selectedPath = file.path
     }
     .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .accessibilityIdentifier(Self.fileChipIdentifier(for: file.path))
-    .withoutSystemFocusEffect()
     .selectionSurface(isSelected, corners: .step(.medium))
   }
 

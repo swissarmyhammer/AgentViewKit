@@ -1,0 +1,32 @@
+# The path chip
+
+2026-12-16. The user: "when we show a path -- it's inconsistent ... let's DO use a path chip, and if the path does
+not have enough room and needs to wrap, just show the file type icon part and have the path appear in a tooltip."
+
+Every path that a person sees in the kit is the `AgentPathChip` (`Sources/AgentViewKit/Paths/AgentPathChip.swift`),
+around EditorKit's `PathChip`. The rule:
+
+- A path is never drawn as free text beside the chip or in place of it. It never wraps and is never cut with an
+  ellipsis.
+- With less room the chip drops the folder, then the counts, then the name, and keeps the symbol alone, in a circle.
+- At each size the whole path is the tooltip and the accessibility value of the chip; the name is its label.
+- A chip in a row of chips (`EditorChipRows`) may move whole to the next line. "Wrap" is about the text of one path.
+- One icon for each file type (card ^c6v56hp, the Finder icon of the type). `PathChip` has no icon slot yet, so
+  the chip shows the one document symbol until EditorKit takes one (see the EditorKit requests of the card).
+
+## What a press does
+
+The same in each place: it changes the files of the inspector of the environment, as a press on an
+`AttachmentView` does (click selects, Command-click adds or takes out, Shift-click extends). A place whose primary
+action is another one passes `action:`; the chip keeps its scope, its drag and its context menu. The diff file
+chip does so, because its press chooses the file the renderer shows.
+
+Each chip with an absolute path is the `agentAttachment` scope of its file: a drag source, and the context menu
+and the commands of `AgentAttachmentVerb` (Open, Reveal in Finder, Copy, Quick Look). A relative path, such as the
+path of a patch, has no file, so its chip has neither.
+
+## The test of the rule
+
+`PathPlace.all` (`IntegrationTests/.../Helpers/PathPlaces.swift`, symlinked into `ScreenshotTests`) lists each
+place that shows a path. `PathPlacesHostedTests` walks it at a narrow and a wide width, and the "Paths" section of
+the review gallery shows each row. A new place that shows a path joins the list.

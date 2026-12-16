@@ -58,24 +58,14 @@ struct ToolCallLocationChips: View {
   }
 }
 
-/// The chip of one location, with the inspector and the scope of its file.
-/// The chip reads the inspector action of the environment, so it is a view.
+/// The chip of one location: the ``AgentPathChip`` of its path and line,
+/// with the identifier of the location as its accessibility identifier.
 private struct LocationChip: View {
   /// The location of the chip.
   let location: ToolCallLocationChips.Location
 
-  @Environment(\.attachmentSelect) private var selectForInspector
-
-  /// The EditorKit `PathChip` of the path and the line, with the identifier
-  /// of the location as its accessibility identifier.
   var body: some View {
-    let file = Attachment(url: URL(filePath: location.path))
-    let select = { (change: AttachmentSelectionChange) in selectForInspector(file, change: change) }
-    PathChip(location.path, line: location.line)
-      .accessibilityIdentifier(location.identifier)
-      .modifier(InspectorSelectable(file: file, corners: .step(.medium), action: select))
-      .attachmentDragSource(file)
-      .agentAttachmentScope(file, focusLook: .contentSurface, select: select)
+    AgentPathChip(path: location.path, isFolder: false, line: location.line, identifier: location.identifier)
   }
 }
 

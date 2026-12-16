@@ -42,6 +42,9 @@ nonisolated enum ReviewGallerySection: Int, CaseIterable, Sendable {
   /// The inspectors.
   case inspectors
 
+  /// Each place of the kit that shows a path, at a wide and a narrow width.
+  case paths
+
   /// The error of an image whose name has no section.
   struct MissingSectionError: Error, CustomStringConvertible {
     /// The name of the image.
@@ -66,6 +69,7 @@ nonisolated enum ReviewGallerySection: Int, CaseIterable, Sendable {
     case .buttonsAndControls: "Buttons and controls"
     case .states: "States"
     case .inspectors: "Inspectors"
+    case .paths: "Paths"
     }
   }
 
@@ -132,6 +136,7 @@ nonisolated enum ReviewGallerySection: Int, CaseIterable, Sendable {
         "attachment-inspector", "inspector-attachment-builtin-one", "inspector-attachment-builtin-two",
         "inspector-attachment-builtin-narrow-one",
       ] + Self.inspectorPanelNames
+    case .paths: ["paths-wide", "paths-narrow"]
     }
   }
 
