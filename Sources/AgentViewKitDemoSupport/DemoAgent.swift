@@ -266,12 +266,15 @@ public final class DemoAgent {
   ///     default is ``InMemoryDemoAgent/sessionCwd``, the working directory
   ///     of the sessions that the agent lists.
   /// - Returns: The agent, with a connected and initialized model.
-  /// - Throws: The error of `initialize`.
+  /// - Throws: The error of the creation of
+  ///   ``InMemoryDemoAgent/sessionCwd``, or of `initialize`.
   public static func makeInProcess(
     script: InMemoryDemoScript = .standard,
     workingDirectory: AbsolutePath = AbsolutePath(rawValue: InMemoryDemoAgent.sessionCwd)
   ) async throws -> DemoAgent {
-    try await makeInProcess(
+    try FileManager.default.createDirectory(
+      atPath: InMemoryDemoAgent.sessionCwd, withIntermediateDirectories: true)
+    return try await makeInProcess(
       serving: { InMemoryDemoACPAgent(connection: $0, script: script) },
       workingDirectory: workingDirectory
     )

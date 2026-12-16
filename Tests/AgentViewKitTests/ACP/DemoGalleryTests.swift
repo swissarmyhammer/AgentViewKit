@@ -1,3 +1,4 @@
+import Foundation
 import AgentViewKit
 import AgentViewKitTestSupport
 import EditorTestSupport
@@ -43,6 +44,18 @@ import Testing
     let agent = try await Self.makeGalleryAgent()
 
     #expect(agent.workingDirectory.rawValue == InMemoryDemoAgent.sessionCwd)
+    await agent.stop()
+  }
+
+  /// A production change that fails this test: the sessions of the demo run
+  /// in a folder that other processes write into all the time, such as `/`
+  /// or the home folder, which the status line then watches.
+  @Test func theSessionsOfTheInMemoryAgentRunInAnEmptyFolderOfTheDemo() async throws {
+    let agent = try await Self.makeGalleryAgent()
+
+    let contents = try FileManager.default.contentsOfDirectory(atPath: agent.workingDirectory.rawValue)
+
+    #expect(contents.isEmpty, "\(agent.workingDirectory.rawValue) holds \(contents.count) items")
     await agent.stop()
   }
 

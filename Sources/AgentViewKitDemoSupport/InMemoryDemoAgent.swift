@@ -36,8 +36,16 @@ public enum InMemoryDemoAgent {
   /// The title of the session that `session/list` gives.
   public static let sessionTitle = "Demo session"
 
-  /// The working directory of the session that `session/list` gives.
-  public static let sessionCwd = "/"
+  /// The working directory of the session that `session/list` gives: an
+  /// empty folder of the demo in the temporary directory.
+  ///
+  /// The status line of a thread watches the working directory of its
+  /// session with all that is below it. A large folder, such as `/` or the
+  /// home folder, sends file events with no end on a busy Mac, and the app
+  /// then never comes to rest.
+  public static let sessionCwd = FileManager.default.temporaryDirectory
+    .appending(path: "AgentViewKitDemo-session", directoryHint: .isDirectory)
+    .path(percentEncoded: false)
 
   /// The id of the authentication method that `initialize` gives.
   public static let authMethodID = "demo-sign-in"
