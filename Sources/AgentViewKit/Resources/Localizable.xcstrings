@@ -241,16 +241,6 @@
         }
       }
     },
-    "Add to Selection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Selection"
-          }
-        }
-      }
-    },
     "Additional Directories" : {
       "localizations" : {
         "en" : {
@@ -4524,6 +4514,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To Session"
+          }
+        }
+      }
+    },
+    "Toggle Selection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Selection"
           }
         }
       }

@@ -56,7 +56,7 @@ struct HostInspectorWithAttachmentActions: View {
   static let viewSize = CGSize(width: 600, height: 400)
 
   /// The ids of the commands at the scope of a file view that selects its
-  /// file: the five attachment verbs, and Add to Selection and Extend
+  /// file: the five attachment verbs, and Toggle Selection and Extend
   /// Selection, which its bound clicks run (card ^se9sxxe).
   static var fileViewCommandIDs: Set<CommandID> {
     Set(AttachmentFixtures.verbIDs + AgentFileSelectionVerb.allCases.map(\.id))

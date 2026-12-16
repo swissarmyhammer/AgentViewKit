@@ -27,7 +27,7 @@ struct SelectionHostInspector: View {
 /// The composer slot of the thread view shows the location chips of three
 /// files in one row, so the transcript order of the files is the order of
 /// the chips. Each test drives a chip through its named accessibility
-/// actions, Select, Add to Selection and Extend Selection, which do what a
+/// actions, Select, Toggle Selection and Extend Selection, which do what a
 /// click, a Command-click and a Shift-click do. The window is never ordered
 /// in and never key, and no test clicks.
 @Suite(.serialized, .hostedSerially) @MainActor struct AttachmentMultiSelectHostedTests {

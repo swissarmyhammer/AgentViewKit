@@ -4,7 +4,7 @@ import SwiftUI
 @testable import AgentViewKit
 
 // The one way the AVK hosted suites change the file selection: the named
-// accessibility action of a file view, Select, Add to Selection or Extend
+// accessibility action of a file view, Select, Toggle Selection or Extend
 // Selection, which does what a click, a Command-click and a Shift-click do.
 extension HostedViewHarness {
   /// Runs the named accessibility action of `change` on the file view of

@@ -3,7 +3,7 @@ import EditorCommands
 import Foundation
 import Testing
 
-/// Tests for the file selection commands of an attachment scope, Add to
+/// Tests for the file selection commands of an attachment scope, Toggle
 /// Selection and Extend Selection, with no window (card ^se9sxxe).
 ///
 /// Each test registers the commands with ``AgentAttachmentRegistration``, as

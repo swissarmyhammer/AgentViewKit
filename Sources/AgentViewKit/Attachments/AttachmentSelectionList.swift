@@ -12,7 +12,7 @@ nonisolated enum AttachmentSelectionChange: Sendable, Hashable, CaseIterable {
   /// A click: the file is the whole selection.
   case select
 
-  /// A Command-click, or the action Add to Selection: a file out of the
+  /// A Command-click, or the action Toggle Selection: a file out of the
   /// selection joins its end, and a selected file leaves it.
   case toggle
 
@@ -22,11 +22,11 @@ nonisolated enum AttachmentSelectionChange: Sendable, Hashable, CaseIterable {
   case extend
 
   /// The name of the accessibility action of the change on a file view:
-  /// Select, Add to Selection or Extend Selection.
+  /// Select, Toggle Selection or Extend Selection.
   var actionName: String {
     switch self {
     case .select: String(localized: "Select", bundle: .module)
-    case .toggle: String(localized: "Add to Selection", bundle: .module)
+    case .toggle: String(localized: "Toggle Selection", bundle: .module)
     case .extend: String(localized: "Extend Selection", bundle: .module)
     }
   }

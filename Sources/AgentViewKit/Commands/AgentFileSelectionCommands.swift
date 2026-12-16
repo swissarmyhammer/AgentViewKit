@@ -2,7 +2,7 @@ import EditorCommands
 import EditorCommandsUI
 import Foundation
 
-/// The selection commands of a file view, Select, Add to Selection and Extend
+/// The selection commands of a file view, Select, Toggle Selection and Extend
 /// Selection, as EditorKit commands (card ^se9sxxe).
 ///
 /// Select is the default action of the scope of the file

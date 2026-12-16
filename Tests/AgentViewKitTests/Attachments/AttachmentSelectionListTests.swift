@@ -6,7 +6,7 @@ import Testing
 /// Tests for the ordered selection of files of an inspector
 /// (``AttachmentSelectionList``, card ^4138tmp).
 ///
-/// A plain select replaces the selection, a toggle (Command-click, Add to
+/// A plain select replaces the selection, a toggle (Command-click, Toggle
 /// Selection) adds a file or takes it out, and an extend (Shift-click,
 /// Extend Selection) adds each file from the anchor to the file, in
 /// transcript order.

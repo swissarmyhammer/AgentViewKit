@@ -15,7 +15,7 @@ import Testing
 /// The composer slot of the thread view shows the location chips of three
 /// files in one row, so the transcript order of the files is the order of
 /// the chips. Each test selects files through the named accessibility
-/// actions of the chips, Select, Add to Selection and Extend Selection, then
+/// actions of the chips, Select, Toggle Selection and Extend Selection, then
 /// runs a command on one chip, as a row of its context menu or a key runs
 /// it. A row of the context menu runs its command at the path of the chip
 /// with that path as the clicked path, and a key runs its command at the

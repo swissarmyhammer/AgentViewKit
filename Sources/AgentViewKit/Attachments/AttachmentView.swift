@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 /// of the environment. Then the inspector shows the file. A Command-click
 /// adds the attachment to the selection or takes it out, and a Shift-click
 /// adds each file from the anchor to it, in transcript order; the actions
-/// Add to Selection and Extend Selection do the same. In an
+/// Toggle Selection and Extend Selection do the same. In an
 /// ``AgentThreadView`` in the host mode
 /// (``SwiftUI/View/agentAttachmentInspector(_:)``), a press changes the list
 /// of ``AgentAttachmentSelection`` values of the binding of the host.
@@ -182,7 +182,7 @@ struct AttachmentSurfaceCornersKey: PreferenceKey {
 /// action select, a Command-click adds or takes out
 /// (``AttachmentSelectionChange/toggle``), and a Shift-click extends
 /// (``AttachmentSelectionChange/extend``). The view has a named
-/// accessibility action for each kind, Select, Add to Selection and Extend
+/// accessibility action for each kind, Select, Toggle Selection and Extend
 /// Selection, so VoiceOver and a test do what each click does.
 ///
 /// Each click runs a command of the scope of the file

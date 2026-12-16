@@ -7,7 +7,7 @@ import EditorTestSupport
 import SwiftUI
 import Testing
 
-/// A command of a host row that records each run, as the Add to Selection and
+/// A command of a host row that records each run, as the Toggle Selection and
 /// Extend Selection commands of a host's chat row run on a bound click.
 nonisolated struct RowClickRecorder: Command {
   let id: CommandID

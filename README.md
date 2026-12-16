@@ -474,7 +474,7 @@ A click on an attachment or an image in `AgentThreadView` shows the file in an
 inspector. The thread selects files as an EditorKit list does: a click selects
 one file, a Command-click adds a file or takes it out, and a Shift-click adds
 each file from the anchor to the clicked one, in transcript order. Each file
-view has the accessibility actions Select, Add to Selection and Extend
+view has the accessibility actions Select, Toggle Selection and Extend
 Selection, which do the same. By default (`.builtIn`), the thread view shows the
 files in its own trailing `.inspector`. Do not use the default in a window that has its own
 inspector, such as a `NavigationSplitView` with an inspector: two inspectors in
