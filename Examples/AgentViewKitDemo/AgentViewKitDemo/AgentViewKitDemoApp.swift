@@ -1,5 +1,4 @@
 import AgentViewKit
-import AgentViewKitDemoSupport
 import EditorCommands
 import EditorCommandsUI
 import EditorSwiftUI
