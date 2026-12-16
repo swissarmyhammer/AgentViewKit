@@ -96,11 +96,13 @@ import Testing
   ///     the session around the list (``SwiftUI/View/agentCommandScope(session:)``),
   ///     and records its target in ``commandTargets``. The default is
   ///     `false`.
+  ///   - showsTiming: Whether each row shows the time line of its entry
+  ///     (``SwiftUI/View/transcriptTiming(_:)``). The default is `false`.
   init(
     session: SessionModel, frames: any TranscriptFrameSource, expandedBlocks: ExpandedBlocksStore? = nil,
     messageFooter: MessageFooter? = nil, barHeight: CGFloat = .zero,
     pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, laysOutBeforeWindow: Bool = true,
-    hidden: Set<TranscriptEntryKind> = [], isInCommandScope: Bool = false
+    hidden: Set<TranscriptEntryKind> = [], isInCommandScope: Bool = false, showsTiming: Bool = false
   ) throws {
     self.session = session
     let heights = TranscriptStaticRowHeights(pictureByteLimit: pictureByteLimit)
@@ -113,6 +115,7 @@ import Testing
     let bars = HiddenEntriesHost(hidden: hiddenEntries, content: scoped)
       .environment(\.expandedBlocksStore, expandedBlocks)
       .environment(\.messageFooter, messageFooter)
+      .environment(\.showsTranscriptTiming, showsTiming)
       .safeAreaBar(edge: .top) { Self.bar(height: barHeight) }
       .safeAreaBar(edge: .bottom) { Self.bar(height: barHeight) }
     let list = ThreadWidthHost(width: width, content: bars)
@@ -182,15 +185,20 @@ import Testing
   ///     default is a store from the host, as an ``AgentThreadView`` gives.
   ///   - isInCommandScope: Whether the host puts the agent command scope of
   ///     the session around the list. The default is `false`.
+  ///   - showsTiming: Whether each row shows the time line of its entry
+  ///     (``SwiftUI/View/transcriptTiming(_:)``). The cache knows its
+  ///     height. The default is `false`.
   /// - Returns: The list, at rest.
   static func makeCached(
     session: SessionModel, frames: any TranscriptFrameSource, messageFooter: MessageFooter? = nil,
     pictureByteLimit: Int = TranscriptRowHeights.defaultPictureByteLimit, hidden: Set<TranscriptEntryKind> = [],
-    expandedBlocks: ExpandedBlocksStore? = ExpandedBlocksStore(), isInCommandScope: Bool = false
+    expandedBlocks: ExpandedBlocksStore? = ExpandedBlocksStore(), isInCommandScope: Bool = false,
+    showsTiming: Bool = false
   ) async throws -> MovingThread {
     let thread = try MovingThread(
       session: session, frames: frames, expandedBlocks: expandedBlocks, messageFooter: messageFooter,
-      pictureByteLimit: pictureByteLimit, hidden: hidden, isInCommandScope: isInCommandScope)
+      pictureByteLimit: pictureByteLimit, hidden: hidden, isInCommandScope: isInCommandScope,
+      showsTiming: showsTiming)
     thread.settle()
     let cache = try #require(thread.heights.cache, "the list has no height cache")
     let shown = session.transcript.hiding(hidden)

@@ -139,7 +139,7 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
   /// - Throws: An issue when the response model of the row has no syntax.
   static func mount(
     _ entry: TranscriptEntry, width: CGFloat, store: ExpandedBlocksStore, messageFooter: MessageFooter? = nil,
-    toolCallOutputHidden: Bool = false, decoration: TranscriptItemDecoration? = nil
+    toolCallOutputHidden: Bool = false, decoration: TranscriptItemDecoration? = nil, showsTiming: Bool = false
   ) async throws -> MountedRow {
     let models = CodeBlockModelCache(limit: CodeBlockModelCache.threadLimit)
     let (hosting, window) = UnorderedWindow.mount(
@@ -149,6 +149,7 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
         .environment(\.codeBlockModelCache, models)
         .environment(\.messageFooter, messageFooter)
         .environment(\.transcriptItemDecoration, decoration)
+        .environment(\.showsTranscriptTiming, showsTiming)
         .toolCallOutputHidden(toolCallOutputHidden),
       size: CGSize(width: width, height: windowHeight))
     defer { UnorderedWindow.close(window) }
@@ -241,20 +242,23 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
   ///   - decoration: The decoration of the mounted row
   ///     (``SwiftUI/View/transcriptItemDecoration(_:)``), which the cache
   ///     does not know, or `nil` (the default) for no decoration.
+  ///   - showsTiming: Whether the mounted row and the cache show the time
+  ///     line of the entry. The default is `false`.
   ///   - sourceLocation: The location of the caller.
   static func expectCachedHeightMatchesTheMountedRow(
     _ entry: TranscriptEntry, width: CGFloat, expanded: Bool = false, measure: (any TranscriptTextMeasure)? = nil,
     tolerance: CGFloat = tolerance, widthBefore: CGFloat? = nil, messageFooter: MessageFooter? = nil,
-    toolCallOutputHidden: Bool = false, decoration: TranscriptItemDecoration? = nil,
+    toolCallOutputHidden: Bool = false, decoration: TranscriptItemDecoration? = nil, showsTiming: Bool = false,
     sourceLocation: SourceLocation = #_sourceLocation
   ) async throws {
     let store = ExpandedBlocksStore { _ in expanded }
     let mounted = try await mount(
       entry, width: width, store: store, messageFooter: messageFooter, toolCallOutputHidden: toolCallOutputHidden,
-      decoration: decoration)
+      decoration: decoration, showsTiming: showsTiming)
     let metrics = TranscriptRowMetrics.probe()
     let content = TranscriptRowContent(
       entry: entry, isExpanded: expanded, footer: messageFooter?.kind, toolCallOutputHidden: toolCallOutputHidden)
+      .showing(timeLine: showsTiming)
     let parts = parts(of: content, width: width, metrics: metrics)
     try #require(parts.count == mounted.textHeights.count, sourceLocation: sourceLocation)
     let mountedMeasure = MountedTextMeasure(
@@ -262,6 +266,7 @@ nonisolated struct MountedTextMeasure: TranscriptTextMeasure {
     let heights = TranscriptRowHeights(
       measure: measure ?? mountedMeasure, metrics: metrics, expandedBlocks: store, messageFooter: messageFooter?.kind,
       toolCallOutputHidden: toolCallOutputHidden)
+    heights.noteTiming(showsTiming)
     if let widthBefore {
       _ = try await cachedHeight(of: entry, in: heights, width: widthBefore, sourceLocation: sourceLocation)
     }

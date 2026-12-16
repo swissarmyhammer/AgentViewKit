@@ -32,6 +32,10 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
 
     /// The file chip of a diff.
     case pathChip
+
+    /// The time line below a row (``EntryTimingLine``): the height is the
+    /// same in each row at a text size.
+    case timeLine
   }
 
   /// The extra-small spacing token.
@@ -183,6 +187,7 @@ nonisolated public struct TranscriptRowMetrics: Hashable, Sendable {
       .rowHeader: size(of: header),
       .buttonRowHeader: size(of: EditorPlainButton(Self.buttonTitle, action: {}) { header }),
       .pathChip: size(of: PathChip(Self.sample, counts: PathChip.LineCounts(added: 1, removed: 1)) {}),
+      .timeLine: size(of: EntryTimingLine(startedAt: Date(timeIntervalSince1970: 0), duration: nil, identifier: "")),
     ]
   }
 

@@ -32,6 +32,19 @@ nonisolated public enum TranscriptRowChrome {
     withoutActuallyEscaping(measure) { measure in
       layout(of: content, metrics: metrics)?.height(width: width, measure: measure)
     }
+    .map { $0 + timeLineHeight(of: content, metrics: metrics) }
+  }
+
+  /// The height that the time line below a row adds: the space of the
+  /// stack of the row and the line. A row that draws no row has none.
+  ///
+  /// - Parameters:
+  ///   - content: The content of the row.
+  ///   - metrics: The theme metrics.
+  /// - Returns: The height, or zero when the row shows no time line.
+  static func timeLineHeight(of content: TranscriptRowContent, metrics: TranscriptRowMetrics) -> CGFloat {
+    guard content.showsTimeLine, content.kind != .blank, let line = metrics.height(.timeLine) else { return .zero }
+    return metrics.spacingXS + line
   }
 
   /// The layout tree of a row.

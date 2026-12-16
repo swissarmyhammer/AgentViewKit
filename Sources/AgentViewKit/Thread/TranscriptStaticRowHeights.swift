@@ -64,6 +64,10 @@ import SwiftUI
   /// entries.
   @ObservationIgnored private var hiddenEntries: Set<TranscriptEntryKind> = []
 
+  /// Whether the rows show the time of their entries
+  /// (``noteTiming(_:)``).
+  @ObservationIgnored private var showsTiming = false
+
   /// Whether a change of the transcript of the session feeds the cache.
   @ObservationIgnored private var tracksTranscript = false
 
@@ -96,10 +100,22 @@ import SwiftUI
     self.session = session
     generation += 1
     tracksTranscript = false
+    cache?.noteTiming(showsTiming)
     if let appearance {
       cache?.noteAppearance(appearance)
     }
     feed()
+  }
+
+  /// Records whether the rows show the time of their entries. The cache
+  /// stays on: it computes each row again with the line counted. A cache
+  /// that ``attach(cache:session:)`` gives later has the value from its
+  /// start, so it computes each row one time.
+  ///
+  /// - Parameter isShown: Whether each row shows the time.
+  func noteTiming(_ isShown: Bool) {
+    showsTiming = isShown
+    cache?.noteTiming(isShown)
   }
 
   /// Records the width of the rows. A new width feeds the cache, which then
@@ -340,6 +356,7 @@ struct TranscriptRowHeightsFeed: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.displayScale) private var displayScale
   @Environment(\.hiddenTranscriptEntries) private var hiddenEntries
+  @Environment(\.showsTranscriptTiming) private var showsTiming
 
   func body(content: Content) -> some View {
     content
@@ -356,8 +373,10 @@ struct TranscriptRowHeightsFeed: ViewModifier {
           theme: theme, expandedBlocks: expandedBlocks, hasDefaultLook: hasDefaultLook,
           messageFooter: setup.messageFooter, imageFolder: setup.imageFolder,
           toolCallOutputHidden: setup.toolCallOutputHidden, pictureByteLimit: heights.pictureByteLimit)
+        heights.noteTiming(showsTiming)
         heights.attach(cache: cache, session: session)
       }
+      .onChange(of: showsTiming) { heights.noteTiming(showsTiming) }
   }
 
   /// The values of the environment that set the cache.
@@ -371,8 +390,9 @@ struct TranscriptRowHeightsFeed: ViewModifier {
 
 extension EnvironmentValues {
   /// Whether the rows of a thread show their default look: no item view
-  /// override, no registered view of a content block or a tool call, and
-  /// no time of the entries.
+  /// override and no registered view of a content block or a tool call. The
+  /// time of the entries is not part of it: the cache counts the time line
+  /// (``TranscriptRowHeights/noteTiming(_:)``).
   ///
   /// The chrome rules of the height cache (``TranscriptRowChrome``) follow
   /// the default views of the rows. A row with another view can have
@@ -383,7 +403,6 @@ extension EnvironmentValues {
   /// the default look: a decoration must not change the size of a row.
   var transcriptRowsHaveDefaultLook: Bool {
     !hasItemViewOverride && contentBlockRegistry.keys.isEmpty && toolCallRegistry.keys.isEmpty
-      && !showsTranscriptTiming
   }
 }
 

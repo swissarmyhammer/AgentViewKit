@@ -80,6 +80,17 @@ public struct EntryTimingView: View, PrefixedAccessibilityIdentifier {
     return duration
   }
 
+  /// Whether the line of a time shows any text.
+  ///
+  /// - Parameters:
+  ///   - startedAt: The start time of the entry, or `nil`.
+  ///   - duration: The duration of the entry, in seconds, or `nil`.
+  /// - Returns: `true` when the entry has a start time or a
+  ///   ``shownDuration(_:)``.
+  static func showsLine(startedAt: Date?, duration: TimeInterval?) -> Bool {
+    startedAt != nil || shownDuration(duration) != nil
+  }
+
   /// The format of a start time, which the line shows, the label tells and
   /// the Started and Ended rows of an inspector show: the short time of the
   /// day, with no date, such as "6:13 AM".

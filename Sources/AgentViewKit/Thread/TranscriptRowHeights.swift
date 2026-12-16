@@ -188,6 +188,10 @@ import os
   /// The theme metrics of the rows.
   @ObservationIgnored private let metrics: TranscriptRowMetrics
 
+  /// Whether each row shows the time line of its entry
+  /// (``SwiftUI/View/transcriptTiming(_:)``), so its height counts the line.
+  @ObservationIgnored private var showsTiming = false
+
   /// The layout tree of a row from the chrome rule of its last copy
   /// (``TranscriptRowChrome/layout(of:metrics:)``), for the flat form of
   /// its static row (card ^9ync5h3).
@@ -355,6 +359,35 @@ import os
     compute(Array(contents.keys))
   }
 
+  /// Tells the cache whether the rows show the time line of their entries.
+  ///
+  /// The cache stays on. A new value computes each known row again, once:
+  /// the height of a row has the height of the line (a constant of the text
+  /// size) when the entry has a time, and the worker keeps the prepared text
+  /// parts, so the measure is only the chrome.
+  ///
+  /// - Parameter isShown: Whether each row shows the time of its entry.
+  public func noteTiming(_ isShown: Bool) {
+    guard isShown != showsTiming else { return }
+    showsTiming = isShown
+    compute(Array(contents.keys))
+  }
+
+  /// The job of one known row, with the time line counted as the thread
+  /// shows it.
+  ///
+  /// - Parameters:
+  ///   - rowKey: The row key of the entry.
+  ///   - keepsPrepared: Whether the worker keeps the prepared parts.
+  /// - Returns: The job, or `nil` when the cache did not copy the row.
+  private func job(of rowKey: String, keepsPrepared: Bool) -> TranscriptRowHeightWorker.Job? {
+    contents[rowKey].map {
+      TranscriptRowHeightWorker.Job(
+        content: $0.showing(timeLine: showsTiming), revision: revisions[rowKey, default: .zero],
+        keepsPrepared: keepsPrepared)
+    }
+  }
+
   /// The published picture of a text part of a row, at the width of the
   /// last update.
   ///
@@ -403,6 +436,14 @@ import os
   /// - Returns: The count of prepares since the cache was made.
   func prepareCount() async -> Int {
     await worker.prepareCount
+  }
+
+  /// The count of rows that the worker measured since the cache was made.
+  ///
+  /// - Returns: The count. A row whose height the worker keeps for its
+  ///   content and width does not count.
+  func measureCount() async -> Int {
+    await worker.measureCount
   }
 
   /// Copies the data of an entry, and observes the values that the copy
@@ -506,10 +547,7 @@ import os
       deferredRows.removeAll()
     }
     let jobs = queue.next(limit: Self.batchSize).compactMap { pick in
-      contents[pick.rowKey].map {
-        TranscriptRowHeightWorker.Job(
-          content: $0, revision: revisions[pick.rowKey, default: .zero], keepsPrepared: pick.rank < Self.preparedRank)
-      }
+      job(of: pick.rowKey, keepsPrepared: pick.rank < Self.preparedRank)
     }
     return jobs.isEmpty ? nil : Batch(jobs: jobs, pass: currentPass)
   }
@@ -539,11 +577,7 @@ import os
   ///
   /// - Parameter rowKeys: The row keys.
   func computeHeights(of rowKeys: [String]) async {
-    let jobs = rowKeys.compactMap { key in
-      contents[key].map {
-        TranscriptRowHeightWorker.Job(content: $0, revision: revisions[key, default: .zero], keepsPrepared: true)
-      }
-    }
+    let jobs = rowKeys.compactMap { job(of: $0, keepsPrepared: true) }
     guard !jobs.isEmpty else { return }
     let pass = currentPass
     publish(await worker.heights(of: jobs, width: pass.width, appearance: pass.appearance), pass: pass)
@@ -867,6 +901,10 @@ actor TranscriptRowHeightWorker {
   /// The count of text parts that the worker prepared for a measure.
   private(set) var prepareCount = 0
 
+  /// The count of rows that the worker measured: a row at a width whose
+  /// kept height was not for its content.
+  private(set) var measureCount = 0
+
   /// The bytes in one mebibyte.
   static let bytesPerMebibyte = 1 << 20
 
@@ -1000,6 +1038,7 @@ actor TranscriptRowHeightWorker {
     if let hit = versions.first(where: { $0.width == width && $0.digest == digest }) {
       return hit
     }
+    measureCount += 1
     var isExact = true
     var parts: [MeasuredPart] = []
     let height = withPreparedParts(of: key, keeps: keepsPrepared) { measurement in

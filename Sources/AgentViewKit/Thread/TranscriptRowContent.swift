@@ -23,6 +23,17 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   /// The data of the row kind.
   let kind: Kind
 
+  /// Whether the entry has a time line to show (``EntryTimingView``): it has
+  /// a start time or a shown duration. The time of an entry is written once,
+  /// and the copy observes it.
+  let hasTimeLine: Bool
+
+  /// Whether the height of the row counts the time line below it. The cache
+  /// sets it from the thread (``SwiftUI/View/transcriptTiming(_:)``) with
+  /// ``showing(timeLine:)``, so it is part of the key of the kept heights: a
+  /// switch of the times measures each row again one time.
+  private(set) var showsTimeLine = false
+
   /// The data of each row kind.
   enum Kind: Hashable, Sendable {
     /// A user or an agent message: its sender, its text blocks, the send
@@ -153,8 +164,21 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
     entry: TranscriptEntry, isExpanded: Bool, footer: MessageFooterKind? = nil, toolCallOutputHidden: Bool = false
   ) {
     rowKey = entry.rowKey
+    let timing = entry.timing
+    hasTimeLine = EntryTimingView.showsLine(startedAt: timing.startedAt, duration: timing.duration)
     kind = Self.kind(
       of: entry, isExpanded: isExpanded, footer: footer, toolCallOutputHidden: toolCallOutputHidden)
+  }
+
+  /// The copy with the time line counted or not.
+  ///
+  /// - Parameter isShown: Whether the thread shows the time of each row.
+  /// - Returns: The copy, whose height counts the time line when the entry
+  ///   has one and the row draws.
+  func showing(timeLine isShown: Bool) -> TranscriptRowContent {
+    var copy = self
+    copy.showsTimeLine = isShown && hasTimeLine
+    return copy
   }
 
   /// The data of the row kind of `entry`.

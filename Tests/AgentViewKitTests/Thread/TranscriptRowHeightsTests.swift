@@ -538,11 +538,11 @@ nonisolated final class RecordingTextMeasure: TranscriptTextMeasure {
     #expect(!environment.transcriptRowsHaveDefaultLook)
   }
 
-  @Test func theTimeOfTheEntriesEndsTheDefaultLook() {
+  @Test func theTimeOfTheEntriesKeepsTheDefaultLook() {
     var environment = EnvironmentValues()
     environment.showsTranscriptTiming = true
 
-    #expect(!environment.transcriptRowsHaveDefaultLook)
+    #expect(environment.transcriptRowsHaveDefaultLook)
   }
 
   @Test func aRegisteredToolCallViewEndsTheDefaultLook() {
