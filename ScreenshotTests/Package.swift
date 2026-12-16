@@ -21,8 +21,9 @@ let mainActorIsolated: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
 /// snapshot view in a real window, captures it from the window server and
 /// writes `~/Library/Caches/AgentViewKit/screenshot-check/index.html` for a
 /// person to look at. No test reads the pixels of a capture. A run needs a
-/// logged-in session with Screen Recording access, so this package runs locally
-/// and never in CI: no workflow names it.
+/// logged-in session with a window server, so this package runs locally and
+/// never in CI: no workflow names it. The pictures draw in the process and ask
+/// for no permission of the machine.
 let package = Package(
   name: "ScreenshotTests",
   // The same floor as the root package.
