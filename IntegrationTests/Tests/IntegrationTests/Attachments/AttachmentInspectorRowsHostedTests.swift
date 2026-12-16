@@ -66,7 +66,7 @@ import Testing
     let harness = Self.mount(AttachmentInspector(attachment))
     defer { harness.close() }
 
-    #expect(harness.rowValue(AttachmentInspector.nameIdentifier(of: attachment)) == "blob.bin")
+    #expect(harness.rowName(AttachmentInspector.nameIdentifier(of: attachment)) == "blob.bin")
   }
 
   @Test func theBlockOfEachOfSeveralFilesShowsThePreviewOfItsFile() throws {

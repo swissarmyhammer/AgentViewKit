@@ -17,6 +17,16 @@ extension HostedViewHarness {
     inspectorDriver.value(of: identifier)
   }
 
+  /// The name that the path chip of the inspector row `identifier` shows: the
+  /// label of the chip, which starts with the name of the file. The value of
+  /// the chip is the whole path, so the name is read from the label.
+  ///
+  /// - Parameter identifier: The scheme id of the row.
+  /// - Returns: The label, or `nil` when no element has the id.
+  func rowName(_ identifier: String) -> String? {
+    element(identifier: identifier)?.label
+  }
+
   /// Whether the harness shows the inspector row of `identifier`.
   ///
   /// - Parameter identifier: The scheme id of the row.

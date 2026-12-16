@@ -1,5 +1,6 @@
 import EditorCore
 import EditorDecorations
+import EditorStyle
 import EditorSwiftUI
 import Foundation
 import SwiftUI
@@ -53,8 +54,18 @@ struct FileReferenceTagChip: View {
   /// The accessibility identifier of the chip, or `nil`.
   var identifier: String?
 
+  /// The row of text that the token stands in, which the editor gives.
+  @Environment(\.editorLineHeight) private var rowHeight
+
+  /// The style that gives the margin of the row around a chip.
+  @Environment(\.editorStyle) private var editorStyle
+
   var body: some View {
+    // An inline token is single-row: the chip draws its name at the largest
+    // size that fits the row less its margin, as each chip of the editor does.
+    let limit = (rowHeight * (1 - editorStyle.chip.inlineRowMarginRatio)).rounded(.down)
     let chip = PathChip(path, kind: AgentPathChip.kind(ofPath: path, isFolder: nil))
+      .environment(\.chipHeightLimit, limit)
     if let identifier {
       chip.accessibilityIdentifier(identifier)
     } else {

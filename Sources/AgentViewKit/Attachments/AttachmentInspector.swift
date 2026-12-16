@@ -413,7 +413,11 @@ public struct AttachmentInspector: View {
         BlockHeader {
           AgentPathChip(
             path: file.attachment.url.path(percentEncoded: false), isFolder: false,
-            identifier: Self.nameIdentifier(of: file.attachment))
+            identifier: Self.nameIdentifier(of: file.attachment)
+          )
+          // The name of an inspected file is not a file of the transcript: it
+          // takes no place in the order that an extend of the selection reads.
+          .environment(\.transcriptFileOrder, nil)
         } actions: {
           AttachmentActions(identifierPrefix: Self.identifierPrefix)
         }

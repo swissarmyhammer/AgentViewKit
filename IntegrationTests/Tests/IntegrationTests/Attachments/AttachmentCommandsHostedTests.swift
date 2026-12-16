@@ -231,14 +231,16 @@ struct HostInspectorWithAttachmentActions: View {
     #expect(ids.contextMenu == AttachmentFixtures.verbIDs)
   }
 
-  @Test func aChipOfTheComposerRegistersTheFiveCommandsAtItsScope() throws {
+  /// The chip of the composer is the one path chip, which a press selects in
+  /// the inspector, so it registers the selection commands as a file view does.
+  @Test func aChipOfTheComposerRegistersTheFiveCommandsAndTheSelectionCommandsAtItsScope() throws {
     let directory = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
     defer { directory.remove() }
     let attachment = try AttachmentFixtures.attachment(named: "blob.bin", in: directory)
 
     let ids = try Self.commandIDs(of: AttachmentChip(attachment), at: attachment.id)
 
-    #expect(ids.definitions == Set(AttachmentFixtures.verbIDs))
+    #expect(ids.definitions == Self.fileViewCommandIDs)
   }
 
   @Test func theInspectorRegistersTheFiveCommandsAtItsScope() throws {

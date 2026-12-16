@@ -139,7 +139,7 @@ public struct AttachmentView: View {
       let renderer = Self.renderer(for: attachment.type)
       AttachmentPreview(attachment: attachment, renderer: renderer)
         .modifier(InspectorSelectable(file: attachment, corners: surfaceCorners, action: select))
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: renderer == .chip ? .combine : .contain)
         .accessibilityIdentifier(Self.identifier(for: renderer))
     }
   }

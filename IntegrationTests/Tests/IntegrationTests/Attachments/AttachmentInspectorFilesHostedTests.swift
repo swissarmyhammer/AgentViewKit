@@ -88,7 +88,7 @@ import Testing
     let harness = mount()
     defer { harness.close() }
 
-    let names = selection.map { harness.rowValue(AttachmentInspector.nameIdentifier(of: $0)) }
+    let names = selection.map { harness.rowName(AttachmentInspector.nameIdentifier(of: $0)) }
 
     #expect(names == selection.map(\.name))
   }

@@ -167,6 +167,6 @@ struct SelectionHostInspector: View {
     harness.render()
 
     let selected = [files[0], files[2]]
-    #expect(selected.map { harness.rowValue(AttachmentInspector.nameIdentifier(of: $0)) } == selected.map(\.name))
+    #expect(selected.map { harness.rowName(AttachmentInspector.nameIdentifier(of: $0)) } == selected.map(\.name))
   }
 }
