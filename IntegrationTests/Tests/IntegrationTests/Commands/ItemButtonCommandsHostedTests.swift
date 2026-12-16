@@ -1,4 +1,5 @@
 import AgentViewKitTestSupport
+import AppKit
 import EditorCommands
 import EditorCommandsUI
 import EditorTestSupport
@@ -116,9 +117,27 @@ import Testing
     let bed = try HeaderBed()
     defer { bed.harness.close() }
 
-    try await bed.harness.sendClick(identifier: ReasoningView.titleIdentifier(for: bed.entry.id.rowKey))
+    let title = ReasoningView.titleIdentifier(for: bed.entry.id.rowKey)
+    let frame = bed.harness.frame(identifier: title)
+    let started = ContinuousClock.now
+    try await bed.harness.sendClick(identifier: title)
+    let waited = ContinuousClock.now - started
 
-    #expect(bed.store.isExpanded(entry: .thought(bed.entry)))
+    // The click point is the center of the frame of the title. When the click
+    // has no effect, the failure tells where it went: the frame, the point and
+    // every element whose identifier is on the row, so a click that landed on
+    // another element, or on a title that moved, shows in the log of a run on a
+    // Mac that nobody can look at.
+    let expanded = bed.store.isExpanded(entry: .thought(bed.entry))
+    #expect(
+      expanded,
+      """
+      The click on \(title) did not expand the block. frame \(String(describing: frame)), \
+      point \(String(describing: frame.map { CGPoint(x: $0.midX, y: $0.midY) })), \
+      window \(ItemButtonCommandsHostedTests.size), the click took \(waited) to deliver, \
+      frontmost application \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "none"), \
+      key window \(NSApp.keyWindow?.title ?? "none"), elements \(bed.harness.accessibilityElements().compactMap(\.identifier))
+      """)
   }
 
   /// A production change that fails this test: a click on the chevron button
