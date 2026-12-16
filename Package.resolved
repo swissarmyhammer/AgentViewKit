@@ -7,7 +7,7 @@
       "location" : "git@github.com:swissarmyhammer/EditorKit.git",
       "state" : {
         "branch" : "main",
-        "revision" : "5fc64097ac97d98efda3a76d5c18f93cfbe9c2ac"
+        "revision" : "953f9aa4b3ea69104fed91f4c998bee3f31203e8"
       }
     },
     {
@@ -25,7 +25,7 @@
       "location" : "git@github.com:swissarmyhammer/FolderWatch.git",
       "state" : {
         "branch" : "main",
-        "revision" : "b9f32a94b238342b1b5ae8fb2487fb2786976ea6"
+        "revision" : "aa32bdc526de2b7ee39ff98e068268bba83cc7b2"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsACP.git",
       "state" : {
         "branch" : "main",
-        "revision" : "e50b3c7fbf3efb7d273a807f4f633b069d3aecef"
+        "revision" : "c7743bceeea1fa8f87ea1ccc7a9c5ff333cf13c5"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsACPAgent.git",
       "state" : {
         "branch" : "main",
-        "revision" : "d0685016c7499d9e5eb6c1c44747b0cb79fc285d"
+        "revision" : "77bb17177328a2a3ee11ba0f91f1bdb8b21ec5ee"
       }
     },
     {
@@ -88,7 +88,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsDecision.git",
       "state" : {
         "branch" : "main",
-        "revision" : "cf9add9c4459cd0ba44444a7746087b2775dbf4c"
+        "revision" : "272712882f6049f0f9bb05a40e14ac8f611f2328"
       }
     },
     {
@@ -151,7 +151,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsMultitool.git",
       "state" : {
         "branch" : "main",
-        "revision" : "5bd34eb3ad985af803941d892c1b9d3e32e6cc5d"
+        "revision" : "e91ec8ca4c6017907ffec9e05b7d3236a462e608"
       }
     },
     {
@@ -169,7 +169,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsRouter.git",
       "state" : {
         "branch" : "main",
-        "revision" : "2d7eeed0ab512aefdc09ace220ca7b6b2b5992fc"
+        "revision" : "2bd23041dd9dea122101a776be437795a0edb96a"
       }
     },
     {

@@ -71,16 +71,15 @@ final class MainMenuEndToEndTests: XCTestCase {
     return menuBarItem.menus.firstMatch.menuItems
   }
 
-  /// The position of the row titled `title` among `rows`.
+  /// The position of the row titled `title` among the rows of a menu.
   ///
   /// - Parameters:
   ///   - title: The title of the row.
-  ///   - rows: The rows of an open menu.
+  ///   - titles: The titles of the rows of an open menu.
   /// - Returns: The index of the first row with that title.
   /// - Throws: An `XCTUnwrap` failure when no row has the title.
-  private func position(of title: String, in rows: XCUIElementQuery) throws -> Int {
-    let titles = rows.allElementsBoundByIndex.map(\.title)
-    return try XCTUnwrap(titles.firstIndex(of: title), "The menu has no \(title) row. Its rows: \(titles)")
+  private func position(of title: String, in titles: [String]) throws -> Int {
+    try XCTUnwrap(titles.firstIndex(of: title), "The menu has no \(title) row. Its rows: \(titles)")
   }
 
   func testTheEditMenuShowsCopyMessageEnabledAfterCopyForTheFocusedMessage() throws {
@@ -94,8 +93,10 @@ final class MainMenuEndToEndTests: XCTestCase {
     let copyMessage = rows[Self.copyMessageRow]
     XCTAssertTrue(copyMessage.exists, "The Edit menu has no Copy Message row.")
     XCTAssertTrue(copyMessage.isEnabled, "Copy Message is disabled while a message has the focus.")
+    // One read of the rows: each read asks the app for every row of the menu.
+    let titles = rows.allElementsBoundByIndex.map(\.title)
     XCTAssertGreaterThan(
-      try position(of: Self.copyMessageRow, in: rows), try position(of: Self.copyRow, in: rows),
+      try position(of: Self.copyMessageRow, in: titles), try position(of: Self.copyRow, in: titles),
       "Copy Message is not below Copy.")
   }
 

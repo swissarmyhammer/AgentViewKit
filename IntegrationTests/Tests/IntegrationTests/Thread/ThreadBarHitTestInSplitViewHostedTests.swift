@@ -3,7 +3,7 @@
   import AgentViewKitTestSupport
   import AppKit
   import EditorCommands
-  @testable import EditorCommandsUI
+  import EditorCommandsUI
   import EditorTestSupport
   import FoundationModelsACPClient
   import SwiftUI
