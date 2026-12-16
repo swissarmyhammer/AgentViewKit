@@ -48,4 +48,32 @@ import Testing
 
     #expect(shown.width == wholeWidth)
   }
+
+  /// A production change that fails this test: with no room for the last
+  /// folder, the module shows a cut name, not the folder symbol alone as the
+  /// path chip of the kit does (^wjspssv).
+  @Test func belowTheNarrowestFormTheModuleIsTheFolderSymbolAlone() throws {
+    let piece = try Self.directoryPiece()
+    let narrowest = try #require(Self.formWidths(of: piece).last)
+
+    let shown = StyleViewHost.size(of: StatusLinePieceText(piece: piece), proposedWidth: narrowest - 1)
+
+    #expect(shown.width < narrowest, "\(shown.width) is not the symbol alone, narrower than \(narrowest)")
+  }
+
+  /// The tooltip of the module writes the folder as the path chip of the kit
+  /// does, with `~` for the home folder, and its accessibility value is the
+  /// whole absolute path.
+  @Test func theTooltipHasTheHomeFolderAsATildeAndTheValueIsTheWholePath() throws {
+    let piece = try Self.directoryPiece()
+
+    #expect(piece.tooltip == "~/Engineering/Applications/Sources/App")
+    #expect(piece.help == Self.cwd)
+  }
+
+  @Test func aFolderOutsideTheHomeFolderKeepsItsPathInTheTooltip() {
+    #expect(StatusLineDirectory.tooltip(of: "/opt/work", homeFolder: "/Users/me") == "/opt/work")
+    #expect(StatusLineDirectory.tooltip(of: "/Users/me", homeFolder: "/Users/me") == "~")
+    #expect(StatusLineDirectory.tooltip(of: "/Users/mentor/x", homeFolder: "/Users/me") == "/Users/mentor/x")
+  }
 }

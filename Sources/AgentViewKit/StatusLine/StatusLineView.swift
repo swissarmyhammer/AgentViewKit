@@ -1,6 +1,7 @@
 import AppKit
 import EditorCommandsUI
 import EditorStyle
+import EditorSwiftUI
 import EditorTheme
 import FoundationModelsACP
 import FoundationModelsACPClient
@@ -259,10 +260,13 @@ package struct StatusLineContent: View {
       } label: {
         StatusLinePieceText(piece: piece)
           .contentShape(Rectangle())
+          // The scope of the folder is in the label, so the scope path of
+          // the button stays the same when the folder changes.
+          .statusLineFolderScope(module == .directory ? piece.help : nil)
       }
       .buttonStyle(.plain)
       .withoutSystemFocusEffect()
-      .statusLineHelp(piece.help)
+      .statusLineHelp(piece.tooltip ?? piece.help, value: piece.help)
       .accessibilityIdentifier(StatusLineView.identifier(for: module))
     } else {
       StatusLineText(spans: piece.spans)
@@ -298,11 +302,13 @@ extension View {
   /// Shows a text as the tooltip and as the accessibility value of a
   /// module.
   ///
-  /// - Parameter text: The help text of the module, or `nil` for none.
+  /// - Parameters:
+  ///   - text: The help text of the module, or `nil` for none.
+  ///   - value: The accessibility value when it is not `text`, or `nil`.
   /// - Returns: The view with the tooltip and the value.
-  @ViewBuilder fileprivate func statusLineHelp(_ text: String?) -> some View {
+  @ViewBuilder fileprivate func statusLineHelp(_ text: String?, value: String? = nil) -> some View {
     if let text {
-      help(Text(verbatim: text)).statusLineAccessibilityValue(text)
+      help(Text(verbatim: text)).statusLineAccessibilityValue(value ?? text)
     } else {
       self
     }
@@ -351,6 +357,14 @@ package struct StatusLinePieceText: View {
     [piece.spans] + piece.narrowerSpans
   }
 
+  /// Whether the part ends with the folder symbol alone: the `directory`
+  /// module, when not even its last folder fits (card ^wjspssv). The path
+  /// chip of the kit does the same: with no room for the name, the symbol
+  /// stays, and the whole path is the tooltip and the accessibility value.
+  private var endsWithFolderSymbol: Bool {
+    piece.module == .directory
+  }
+
   /// Makes the view of a part.
   ///
   /// - Parameter piece: The part of the line.
@@ -360,20 +374,37 @@ package struct StatusLinePieceText: View {
 
   package var body: some View {
     let forms = forms
-    if forms.count == 1 {
+    let count = forms.count + (endsWithFolderSymbol ? 1 : 0)
+    if count == 1 {
       StatusLineText(spans: piece.spans)
     } else {
       let shown = StatusLineFormLayout.indexOfWidestForm(
-        fitting: width, in: forms.indices.map { formWidths[$0] ?? .infinity })
+        fitting: width, in: (0..<count).map { formWidths[$0] ?? .infinity })
       StatusLineFormLayout {
-        ForEach(forms.indices, id: \.self) { index in
-          StatusLineText(spans: forms[index])
+        ForEach(0..<count, id: \.self) { index in
+          form(at: index, of: forms)
             .opacity(index == shown ? 1 : 0)
             .accessibilityHidden(index != shown)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { formWidths[index] = $0 }
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+  }
+
+  /// One form of the part: the runs of a text form, or the folder symbol
+  /// after the last of them.
+  ///
+  /// - Parameters:
+  ///   - index: The index of the form.
+  ///   - forms: The forms of the runs.
+  /// - Returns: The view of the form.
+  @ViewBuilder
+  private func form(at index: Int, of forms: [[StatusLineSpan]]) -> some View {
+    if index < forms.count {
+      StatusLineText(spans: forms[index])
+    } else {
+      EditorSymbolImage(.file(.folder))
     }
   }
 }
@@ -909,5 +940,24 @@ struct StatusLineGauge: View {
   private var arc: Gradient {
     let stops = Self.arcStops(of: color.resolve(in: environment), scheme: environment.colorScheme)
     return Gradient(stops: stops.map { .init(color: Color($0.color), location: $0.location) })
+  }
+}
+
+extension View {
+  /// Puts the `directory` module in the scope of its folder: the context menu
+  /// and the commands of the folder, Open, Reveal in Finder and Copy Path, as
+  /// a path chip of the kit has them (card ^wjspssv). The module keeps its
+  /// own press and its own focus ring, so the scope draws none of its own.
+  ///
+  /// - Parameter folder: The absolute path of the folder, or `nil` for a
+  ///   module that is not the directory.
+  /// - Returns: The view in the scope of the folder, or this view.
+  @ViewBuilder fileprivate func statusLineFolderScope(_ folder: String?) -> some View {
+    if let folder {
+      agentAttachmentScope(
+        Attachment(url: URL(filePath: folder, directoryHint: .isDirectory)), focusLook: .contentSurface)
+    } else {
+      self
+    }
   }
 }

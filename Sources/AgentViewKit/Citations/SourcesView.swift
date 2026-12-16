@@ -47,6 +47,10 @@ public struct SourcesView: View {
   /// The start of the accessibility identifier of the link card of each row.
   public static let cardIdentifierPrefix = "sources-card-"
 
+  /// The start of the accessibility identifier of the path chip of each row
+  /// whose source is a local file.
+  public static let pathIdentifierPrefix = "sources-path-"
+
   /// The accessibility value of the number of the current source.
   public static let highlightedValue = "Highlighted"
 
@@ -104,6 +108,15 @@ public struct SourcesView: View {
   /// - Returns: `sources-card-<index>`.
   public static func cardIdentifier(index: Int) -> String {
     AccessibilityIdentifier.make(prefix: cardIdentifierPrefix, value: String(index))
+  }
+
+  /// The accessibility identifier of the path chip in the row of a source
+  /// that is a local file, in place of the card.
+  ///
+  /// - Parameter index: The one-based number of the source.
+  /// - Returns: `sources-path-<index>`.
+  public static func pathIdentifier(index: Int) -> String {
+    AccessibilityIdentifier.make(prefix: pathIdentifierPrefix, value: String(index))
   }
 
   /// The title of the footer: the count of the sources.
@@ -198,7 +211,8 @@ private struct SourceRow: View {
 }
 
 /// The link of one source: the link mark, then a ``LinkView`` card that opens
-/// the source in the browser.
+/// the source in the browser. A source that is a local file shows the
+/// ``AgentPathChip`` of the file instead.
 ///
 /// A link does not use the accent as its text color: the accent is only for
 /// the selection and the focus (card ^y2mrfxt). The link mark marks the link
@@ -217,12 +231,18 @@ private struct SourceLink: View {
   @Environment(\.editorStyle) private var editorStyle
 
   var body: some View {
-    HStack(spacing: editorStyle.spacing.xs) {
-      EditorSymbolImage(.action(.link), label: String(localized: "Link", bundle: .module))
-        .symbolColumn()
-        .accessibilityIdentifier(SourcesView.linkMarkIdentifier(index: index))
-      LinkView(link: link)
-        .accessibilityIdentifier(SourcesView.cardIdentifier(index: index))
+    if source.url.isFileURL {
+      // A local file is a file, as it is in a message: the path chip, with
+      // the scope of its file, in place of the link mark and the card.
+      AgentPathChip(source.url, identifier: SourcesView.pathIdentifier(index: index))
+    } else {
+      HStack(spacing: editorStyle.spacing.xs) {
+        EditorSymbolImage(.action(.link), label: String(localized: "Link", bundle: .module))
+          .symbolColumn()
+          .accessibilityIdentifier(SourcesView.linkMarkIdentifier(index: index))
+        LinkView(link: link)
+          .accessibilityIdentifier(SourcesView.cardIdentifier(index: index))
+      }
     }
   }
 

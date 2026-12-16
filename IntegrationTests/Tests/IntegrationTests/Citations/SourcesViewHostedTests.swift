@@ -36,12 +36,12 @@ private struct OpenURLButton: View {
 
   /// The first source.
   static let alpha = CitationSource(
-    id: "alpha", title: "Alpha Guide", url: URL(filePath: "/docs/alpha.html"),
+    id: "alpha", title: "Alpha Guide", url: URL(string: "https://example.com/docs/alpha.html")!,
     snippet: "About alpha.")
 
   /// The second source.
   static let beta = CitationSource(
-    id: "beta", title: "Beta Notes", url: URL(filePath: "/docs/beta.html"), snippet: "")
+    id: "beta", title: "Beta Notes", url: URL(string: "https://example.com/docs/beta.html")!, snippet: "")
 
   /// A payload with two sources. Each paragraph cites one source at its end.
   static let payload = CitationPayload(
@@ -269,6 +269,43 @@ private struct OpenURLButton: View {
 
     #expect(harness.element(identifier: SourcesView.linkMarkIdentifier(index: 1))?.label == "Link")
     #expect(harness.element(identifier: SourcesView.linkMarkIdentifier(index: 2))?.label == "Link")
+  }
+
+  // MARK: - Local files
+
+  /// A production change that fails this test: a source with a `file:` URL
+  /// shows as a web link card, not as the path chip of the file (^vh7p0fm).
+  @Test func aFileSourceShowsThePathChipAndAWebSourceKeepsTheCard() throws {
+    let file = CitationSource(
+      id: "file", title: "Notes", url: URL(filePath: "/Users/sample/Notes/plan.md"), snippet: "")
+    let payload = CitationPayload(sources: [file, Self.beta], markers: [])
+    let harness = HostedViewHarness(SourcesView(payload: payload), size: Self.hostSize)
+    defer { harness.close() }
+    harness.render()
+
+    let chip = try #require(harness.element(identifier: SourcesView.pathIdentifier(index: 1)))
+    #expect(chip.value == "/Users/sample/Notes/plan.md")
+    #expect(harness.element(identifier: SourcesView.cardIdentifier(index: 1)) == nil)
+    #expect(harness.element(identifier: SourcesView.linkMarkIdentifier(index: 1)) == nil)
+    #expect(harness.element(identifier: SourcesView.cardIdentifier(index: 2)) != nil)
+    #expect(harness.element(identifier: SourcesView.pathIdentifier(index: 2)) == nil)
+  }
+
+  /// A press on the chip of a file source selects the file for the inspector.
+  @Test func aPressOnTheChipOfAFileSourceSelectsTheFile() throws {
+    let url = URL(filePath: "/Users/sample/Notes/plan.md")
+    let file = CitationSource(id: "file", title: "Notes", url: url, snippet: "")
+    let selection = InspectorSelection()
+    let harness = HostedViewHarness(
+      SourcesView(payload: CitationPayload(sources: [file], markers: []))
+        .environment(\.inspectorSelection, selection),
+      size: Self.hostSize)
+    defer { harness.close() }
+    harness.render()
+
+    try harness.perform(.press, on: SourcesView.pathIdentifier(index: 1))
+
+    #expect(selection.attachments.map(\.url) == [url])
   }
 
   // MARK: - Links

@@ -97,6 +97,7 @@ public struct DiffView: View {
 
   @Environment(\.diffRenderer) private var renderer
   @Environment(\.diffActions) private var environmentActions
+  @Environment(\.diffFileLocations) private var fileLocations
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.themeSecondary) private var themeSecondary
@@ -234,6 +235,10 @@ public struct DiffView: View {
 
   /// The chip of one file: the kit's ``AgentPathChip`` of the file, with the
   /// symbol of its change, and its line counts when the diff has patch text.
+  /// A file that its tool call also gives as a location (``DiffFileLocation``)
+  /// has the absolute path and the line of the location, so it is the chip of
+  /// a location with the file scope. A renamed or copied file tells its old
+  /// path.
   /// A press selects the file, and the chip of the file that the renderer
   /// shows sits on the shared selection surface, in the corners of the chip.
   /// The chip has no command scope of its own, so it shows the selection
@@ -246,8 +251,10 @@ public struct DiffView: View {
   /// - Returns: The chip.
   private func fileChip(_ file: DiffSummary.FileSummary, isSelected: Bool) -> some View {
     let counts = patch == nil ? nil : PathChip.LineCounts(added: file.added, removed: file.removed)
+    let location = file.location(in: fileLocations)
     return AgentPathChip(
-      path: file.path, kind: EditorSymbol.FileKind(diffOperation: file.operation), counts: counts,
+      path: location?.path ?? file.path, kind: EditorSymbol.FileKind(diffOperation: file.operation),
+      line: location?.line, counts: counts, origin: location?.origin(of: file) ?? file.origin,
       identifier: Self.fileChipIdentifier(for: file.path)
     ) {
       selectedPath = file.path

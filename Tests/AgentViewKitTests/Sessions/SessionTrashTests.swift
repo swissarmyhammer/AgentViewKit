@@ -180,7 +180,9 @@ import Testing
 
     #expect(target.orderedItems.map(\.id) == [Self.movedID, Self.olderID])
     #expect(target.orderedItems.map(\.title) == [Self.movedTitle, "Old"])
-    #expect(target.orderedItems.first?.detail == ScriptedSession.workingDirectory)
+    #expect(target.orderedItems.first?.folder == ScriptedSession.workingDirectory)
+    // A path is never text: the item has no detail line with the folder.
+    #expect(target.orderedItems.allSatisfy { $0.detail.isEmpty })
   }
 
   /// The Back of the Trash list calls the `onBack` of the view. With no

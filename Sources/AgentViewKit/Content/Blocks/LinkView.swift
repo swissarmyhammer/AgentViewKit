@@ -22,6 +22,9 @@ public struct LinkView: View {
   /// The accessibility identifier of the card.
   public static let cardIdentifier = "link-card"
 
+  /// The accessibility identifier of the path chip, for a link to a file.
+  public static let pathIdentifier = "link-path"
+
   /// The largest width of the card, in points at the default theme font. The
   /// system draws the text of the card, but the card stands among the text of
   /// the transcript, so its measure scales with that text.
@@ -49,7 +52,9 @@ public struct LinkView: View {
     let name = link.name
     let uri = link.uri
     let iconSource = link.icons?.first?.src
-    if let url = URL(string: uri) {
+    if let path = link.localPath {
+      AgentPathChip(path: path, identifier: Self.pathIdentifier)
+    } else if let url = URL(string: uri) {
       EditorLink(name, destination: url) {
         LinkCard(name: name, url: url, icon: icon)
           .allowsHitTesting(false)
@@ -82,6 +87,18 @@ public struct LinkView: View {
       let (data, _) = try? await URLSession.shared.data(from: source)
     else { return nil }
     return NSImage(data: data)
+  }
+}
+
+nonisolated extension FoundationModelsACP.ResourceLink {
+  /// The absolute path of the file that the URI names, or `nil` for a URI
+  /// that is neither a `file:` URL nor an absolute path.
+  ///
+  /// A file is a path chip of the kit, not a web card (``AgentPathChip``).
+  var localPath: String? {
+    if uri.hasPrefix("/") { return uri }
+    guard let url = URL(string: uri), url.isFileURL else { return nil }
+    return url.path(percentEncoded: false)
   }
 }
 

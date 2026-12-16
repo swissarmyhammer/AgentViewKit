@@ -159,9 +159,13 @@ nonisolated public struct StatusLinePiece: Hashable, Sendable {
   /// line shows the widest form that fits its width. The `directory` module
   /// gives its path with fewer names of the middle.
   public var narrowerSpans: [[StatusLineSpan]]
-  /// The tooltip and the accessibility value of the part, or `nil`. The
-  /// `directory` module gives the full POSIX path of the folder.
+  /// The accessibility value of the part, or `nil`. The `directory` module
+  /// gives the full POSIX path of the folder.
   public var help: String?
+  /// The tooltip of the part when it is not ``help``, or `nil` for ``help``.
+  /// The `directory` module gives the path as the path chip of the kit writes
+  /// it: the whole path, with `~` for the home folder (card ^wjspssv).
+  public var tooltip: String?
 
   /// Makes a part.
   ///
@@ -169,14 +173,18 @@ nonisolated public struct StatusLinePiece: Hashable, Sendable {
   ///   - module: The module, or `nil` for literal text.
   ///   - spans: The runs.
   ///   - narrowerSpans: The narrower forms of the runs, from the widest.
-  ///   - help: The tooltip and the accessibility value, or `nil`.
+  ///   - help: The accessibility value, and the tooltip when there is no
+  ///     `tooltip`, or `nil`.
+  ///   - tooltip: The tooltip when it is not `help`, or `nil`.
   public init(
-    module: StatusLineModuleID?, spans: [StatusLineSpan], narrowerSpans: [[StatusLineSpan]] = [], help: String? = nil
+    module: StatusLineModuleID?, spans: [StatusLineSpan], narrowerSpans: [[StatusLineSpan]] = [], help: String? = nil,
+    tooltip: String? = nil
   ) {
     self.module = module
     self.spans = spans
     self.narrowerSpans = narrowerSpans
     self.help = help
+    self.tooltip = tooltip
   }
 
   /// The plain text of the part.
@@ -297,7 +305,8 @@ nonisolated public enum StatusLineRenderer {
         let forms = moduleForms(id, definition: definition, input: input), let spans = forms.first, !spans.isEmpty
       else { return nil }
       return StatusLinePiece(
-        module: id, spans: spans, narrowerSpans: Array(forms.dropFirst()), help: id == .directory ? input.cwd : nil)
+        module: id, spans: spans, narrowerSpans: Array(forms.dropFirst()), help: id == .directory ? input.cwd : nil,
+        tooltip: id == .directory ? input.cwd.map { StatusLineDirectory.tooltip(of: $0, homeFolder: input.homeFolder) } : nil)
     }
     let pieces = StatusLineFormat.normalized(output).map { part -> StatusLinePiece in
       switch part {

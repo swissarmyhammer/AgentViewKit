@@ -910,6 +910,22 @@ struct ToolCallBody: View, Equatable {
       }
   }
 
+  /// The locations of the call for its diffs (``DiffFileLocation``).
+  ///
+  /// - Parameters:
+  ///   - locations: The locations of the entry.
+  ///   - id: The row key of the entry.
+  /// - Returns: A location for each location of the entry.
+  static func diffLocations(
+    _ locations: [FoundationModelsACP.ToolCallLocation], id: String
+  ) -> [ToolCallLocationChips.Location] {
+    locations.enumerated().map { index, location in
+      ToolCallLocationChips.Location(
+        path: location.path.rawValue, line: location.line.map { Int($0.rawValue) },
+        identifier: ToolCallView.locationIdentifier(for: id, index: index))
+    }
+  }
+
   /// A JSON value as a code block in a nested code block scope. The header
   /// shows the title.
   ///
@@ -957,6 +973,7 @@ struct ToolCallBody: View, Equatable {
       }
     case .diff(let diff):
       DiffView(diff: diff)
+        .environment(\.diffFileLocations, Self.diffLocations(entry.locations, id: entry.id.rowKey))
     case .terminal(let terminalID):
       ToolCallTerminalLabel(terminalID: terminalID)
     case .unknown(let kind, let raw):

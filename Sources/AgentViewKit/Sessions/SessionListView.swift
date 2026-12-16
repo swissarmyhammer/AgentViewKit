@@ -166,6 +166,18 @@ public struct SessionListView: View {
     AccessibilityIdentifier.make(prefix: moveToTrashIdentifierPrefix, value: id.rawValue)
   }
 
+  /// The start of the accessibility identifier of the folder chip of each
+  /// row, in a list that is not for one folder.
+  public static let folderIdentifierPrefix = "session-folder-"
+
+  /// The accessibility identifier of the folder chip of a session.
+  ///
+  /// - Parameter id: The identifier of the session.
+  /// - Returns: The identifier, such as `session-folder-s1`.
+  public static func folderIdentifier(for id: SessionId) -> String {
+    AccessibilityIdentifier.make(prefix: folderIdentifierPrefix, value: id.rawValue)
+  }
+
   /// The connection model whose session list the view shows.
   let connection: ConnectionModel
 
@@ -387,6 +399,7 @@ public struct SessionListView: View {
     let openQuestions = Self.openQuestionsLabel(of: otherSession)
     return ControlStack(.horizontal) {
       summary(of: info)
+        .layoutPriority(1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel { label in
           label
@@ -396,6 +409,14 @@ public struct SessionListView: View {
         }
         .modifier(SessionRowOpenAction(open: connection.canResumeSessions ? { open(info) } : nil))
         .accessibilityIdentifier(Self.rowIdentifier(for: info.sessionId))
+      if cwd == nil {
+        // The list is not for one folder, so each row tells its folder: the
+        // path chip of the kit, which is the symbol alone when the row is
+        // narrow. The search field matches the folder, so a person sees why
+        // a row matches.
+        AgentPathChip(
+          path: info.cwd.rawValue, isFolder: true, identifier: Self.folderIdentifier(for: info.sessionId))
+      }
       if let otherSession {
         PendingRequestCountBadge(session: otherSession)
       }

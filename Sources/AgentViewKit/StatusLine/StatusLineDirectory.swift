@@ -159,6 +159,21 @@ nonisolated public enum StatusLineDirectory {
     }
   }
 
+  /// The tooltip of the module: the whole path of the folder, written as the
+  /// path chip of the kit writes a folder, with `~` in place of the home
+  /// folder (card ^wjspssv).
+  ///
+  /// - Parameters:
+  ///   - cwd: The absolute path of the folder.
+  ///   - homeFolder: The home folder of the user.
+  /// - Returns: `cwd`, with `~` in place of `homeFolder` at its start.
+  public static func tooltip(of cwd: String, homeFolder: String) -> String {
+    let home = trimmed(homeFolder)
+    let folder = trimmed(cwd)
+    guard !home.isEmpty, home != "/", let rest = relative(folder, to: home) else { return cwd }
+    return (["~"] + rest).joined(separator: "/")
+  }
+
   /// The display name of a folder, as Finder shows it.
   ///
   /// - Parameter path: The path of the folder.

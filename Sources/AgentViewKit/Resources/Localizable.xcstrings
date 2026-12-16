@@ -746,6 +746,16 @@
         }
       }
     },
+    "Copied from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied from %@"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "en" : {
@@ -2519,6 +2529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove Attachment"
+          }
+        }
+      }
+    },
+    "Renamed from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renamed from %@"
           }
         }
       }
@@ -5002,6 +5022,16 @@
         }
       }
     },
+    "copied from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "copied from %@"
+          }
+        }
+      }
+    },
     "copy-text.role-line" : {
       "comment" : "The first line of a message in the copied text of a thread: the name of its sender.",
       "localizations" : {
@@ -5536,6 +5566,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "plain text code block"
+          }
+        }
+      }
+    },
+    "renamed from %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "renamed from %@"
           }
         }
       }

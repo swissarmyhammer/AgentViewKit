@@ -118,5 +118,43 @@ extension PathPlace {
       name: "composer-file-token", showsFolders: true,
       view: { subject in AnyView(FileReferenceTagChip(path: subject.path, identifier: subject.identifier)) },
       subject: { path, isFolder in Subject(identifier: "place-composer-file-token-\(isFolder)", path: path) }),
+    PathPlace(
+      name: "diff-file-of-a-call", showsFolders: false,
+      view: { subject in
+        // A tool call that gives the location of the file and the git patch
+        // of it: the relative path of the patch is the absolute file of the
+        // location (^w8wdh4e).
+        let relative = relativePatchPath(of: subject.path)
+        let patch = """
+          --- a/\(relative)
+          +++ b/\(relative)
+          @@ -1 +1,2 @@
+           // \(subject.name)
+          +// A line.
+
+          """
+        let location = ToolCallLocationChips.Location(path: subject.path, line: nil, identifier: "place-location")
+        return AnyView(DiffView(patch: patch).environment(\.diffFileLocations, [location]))
+      },
+      subject: { path, _ in
+        Subject(identifier: DiffView.fileChipIdentifier(for: relativePatchPath(of: path)), path: path)
+      }),
+    PathPlace(
+      name: "source-file", showsFolders: false,
+      view: { subject in
+        let source = CitationSource(
+          id: "file", title: subject.name, url: URL(filePath: subject.path), snippet: "")
+        return AnyView(SourcesView(payload: CitationPayload(sources: [source], markers: [])))
+      },
+      subject: { path, _ in Subject(identifier: SourcesView.pathIdentifier(index: 1), path: path) }),
   ]
+
+  /// The path of a file relative to the root of its repository, as a patch
+  /// writes it: the last three parts of the path.
+  ///
+  /// - Parameter path: The absolute path.
+  /// - Returns: The relative path.
+  nonisolated static func relativePatchPath(of path: String) -> String {
+    path.split(separator: "/").suffix(3).joined(separator: "/")
+  }
 }

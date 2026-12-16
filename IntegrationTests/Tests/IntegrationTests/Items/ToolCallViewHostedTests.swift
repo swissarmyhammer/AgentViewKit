@@ -340,6 +340,28 @@
       }
     }
 
+    /// A file of the diff that its call also gives as a location is one chip
+    /// with the whole absolute path as its value and the line of the
+    /// location in its name (card ^w8wdh4e).
+    @Test func aDiffChipOfAFileWithALocationHasItsAbsolutePathAndLine() async throws {
+      let patch = try #require(
+        String(data: JSONEncoder().encode(DiffViewHostedTests.patch), encoding: .utf8))
+      let fields = #"""
+        "title": "Edit", "kind": "edit", "status": "completed",
+        "locations": [{"path": "\#(Self.projectDirectory + DiffViewHostedTests.firstPath)", "line": 12}],
+        "content": [{"type": "diff", "changes": [], "patch": {"format": "git_patch", "text": \#(patch)}}]
+        """#
+      let (session, call) = try await Self.openCall(id: "diff-line-call", fields: fields)
+      defer { session.close() }
+      let harness = Self.mount(call, store: Self.makeExpandedStore(for: call))
+      defer { harness.close() }
+
+      let chip = try #require(
+        harness.element(identifier: DiffView.fileChipIdentifier(for: DiffViewHostedTests.firstPath)))
+      #expect(chip.value == Self.projectDirectory + DiffViewHostedTests.firstPath)
+      #expect(chip.label?.hasPrefix("App.swift:12") == true, "\(chip.label ?? "")")
+    }
+
     /// A diff in a tool call is no tile of its own (card ^tgjr9xg): its file
     /// chips and its detail start on the leading edge of the content of the
     /// other blocks of the expanded body.

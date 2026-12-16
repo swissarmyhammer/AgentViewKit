@@ -213,6 +213,7 @@ enum AgentViewKitKeyAudit {
     tooltipEntry(in: "Sources/AgentViewKit/Items/RowHeader.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/Items/SessionMessageView.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/Items/StatusCaption.swift"),
+    tooltipEntry(in: "Sources/AgentViewKit/Paths/AgentPathChip.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/Status/StateBanner.swift", count: 2),
     tooltipEntry(in: "Sources/AgentViewKit/Status/TaskListView.swift"),
     tooltipEntry(in: "Sources/AgentViewKit/Status/UsageRingView.swift"),

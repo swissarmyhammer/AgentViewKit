@@ -70,5 +70,39 @@
 
       #expect(!file.hasPath("/other" + Self.absolutePath))
     }
+  
+    // MARK: - The file of a chip (^w8wdh4e)
+
+    /// The location of the call that names ``relativePath``.
+    static let location = ToolCallLocationChips.Location(
+      path: "/Users/sample/project/" + relativePath, line: 12, identifier: "location-0")
+
+    @Test func aRelativePatchPathWithALocationGivesTheAbsolutePathAndTheLine() throws {
+      let found = try #require(Self.patchFile.location(in: [Self.location]))
+
+      #expect(found.path == "/Users/sample/project/Sources/App.swift")
+      #expect(found.line == 12)
+      #expect(found.root == "/Users/sample/project")
+    }
+
+    @Test func aRelativePatchPathWithNoLocationHasNoFile() {
+      #expect(Self.patchFile.location(in: []) == nil)
+    }
+
+    @Test func aRenameTellsItsOldPathAsAbsoluteWhenTheRootIsKnown() throws {
+      let file = DiffSummary.FileSummary(
+        path: Self.relativePath, operation: .rename(from: "Sources/Old.swift"), hunks: [])
+      let found = try #require(file.location(in: [Self.location]))
+
+      #expect(found.origin(of: file) == .renamed(from: "/Users/sample/project/Sources/Old.swift"))
+      #expect(file.origin == .renamed(from: "Sources/Old.swift"))
+    }
+
+    @Test func aCopyTellsItsOldPath() {
+      let file = DiffSummary.FileSummary(path: Self.absolutePath, operation: .copy(from: "/a/b.swift"), hunks: [])
+
+      #expect(file.origin == .copied(from: "/a/b.swift"))
+      #expect(Self.patchFile.origin == nil)
+    }
   }
 #endif

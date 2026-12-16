@@ -144,6 +144,23 @@
 
     // MARK: - Slot
 
+    /// A renamed file tells its old path in the label of its chip (card
+    /// ^w8wdh4e): "Lexer.swift, renamed from Scanner.swift".
+    @Test func aRenamedFileTellsItsOldPathInItsLabel() throws {
+      let change = DiffChange(
+        operation: .move(
+          DiffPathPairChange(
+            oldPath: AbsolutePath(rawValue: "/p/Scanner.swift"), path: AbsolutePath(rawValue: "/p/Lexer.swift"))))
+      let harness = HostedViewHarness(
+        DiffView(diff: FoundationModelsACP.Diff(changes: [change])), size: CGSize(width: 600, height: 300))
+      defer { harness.close() }
+      harness.render()
+
+      let chip = try #require(harness.element(identifier: DiffView.fileChipIdentifier(for: "/p/Lexer.swift")))
+      #expect(chip.label == "Lexer.swift, renamed from Scanner.swift", "\(chip.label ?? "")")
+      #expect(chip.value == "/p/Lexer.swift")
+    }
+
     @Test func withNoRendererTheEditorKitRendererShows() {
       let harness = Self.mountDiff(log: CallLog(), installsRenderer: false)
       defer { harness.close() }

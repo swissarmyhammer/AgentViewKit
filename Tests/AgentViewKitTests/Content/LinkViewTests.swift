@@ -32,4 +32,15 @@ import Testing
 
     #expect(role == NSAccessibility.Role.link.rawValue)
   }
+
+  /// A production change that fails this test: a link to a local file reads
+  /// as a web link, so the file has no chip and no file scope (^vh7p0fm).
+  @Test func aFileUrlAndAnAbsolutePathAreLocalPaths() {
+    func path(_ uri: String) -> String? { FoundationModelsACP.ResourceLink(name: "n", uri: uri).localPath }
+
+    #expect(path("file:///Users/sample/My%20Notes/a.md") == "/Users/sample/My Notes/a.md")
+    #expect(path("/Users/sample/a.md") == "/Users/sample/a.md")
+    #expect(path(Self.linkURI) == nil)
+    #expect(path("not a url") == nil)
+  }
 }

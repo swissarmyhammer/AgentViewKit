@@ -28,8 +28,18 @@ nonisolated struct SessionTrashItem: TrashListItem {
   /// The title of the session, or ``SessionListView/untitledTitle``.
   let title: String
 
-  /// The working directory of the session.
-  let detail: String
+  /// The working directory of the session, as the absolute path of a folder.
+  ///
+  /// The row shows it as the folder chip of the kit (``AgentPathChip``), never
+  /// as text (Docs/decisions/path-chip.md). `TrashListItem` of EditorKit has
+  /// only a text detail, so the row shows no folder until EditorKit gives the
+  /// row a path detail or a view slot for its detail line (^0sghcav, the
+  /// EditorKit request in the report of the card).
+  let folder: String
+
+  /// The detail line of the row: none. A path is never text, so the folder
+  /// is ``folder`` and no detail text.
+  var detail: String { "" }
 
   /// The time of the move to the Trash.
   let removedAt: Date
@@ -56,7 +66,7 @@ nonisolated struct SessionTrashItem: TrashListItem {
   init(_ session: TrashedSession) {
     id = session.id.rawValue
     title = SessionListView.title(of: session.info)
-    detail = session.info.cwd.rawValue
+    folder = session.info.cwd.rawValue
     removedAt =
       session.trashedAt ?? session.info.updatedAt.flatMap(ISO8601Time.date(from:)) ?? .distantPast
   }
@@ -67,8 +77,8 @@ nonisolated struct SessionTrashItem: TrashListItem {
 /// model (`ConnectionModel.trashedSessions`).
 ///
 /// The view loads the Trash when it shows, and when `canTrashSessions`
-/// changes. The list shows the sessions newest first, with the title, the
-/// working directory and the time of the move. It has Put Back, Delete
+/// changes. The list shows the sessions newest first, with the title and
+/// the time of the move (the working directory is ``SessionTrashItem/folder``). It has Put Back, Delete
 /// Immediately…, Empty Trash… and Empty Trash Without Asking, with the alerts
 /// of Finder: the list registers those commands, with their keys, at the
 /// command scope of this view. Put Back sends `_sah/session/putBack`. Empty Trash and Delete
