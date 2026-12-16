@@ -2,6 +2,7 @@ import AgentViewKitTestSupport
 import EditorComplete
 import EditorCore
 import EditorExtensions
+import EditorSwiftUI
 import Foundation
 import Synchronization
 import Testing
@@ -75,7 +76,10 @@ nonisolated final class BodyLog: Sendable {
     let rows = await Self.fixture("@", sources: [source]).queryItems()
 
     #expect(rows.map(\.label) == ["src/", "notes.txt", "README.md", "planner"])
-    #expect(rows.map(\.symbol) == [AgentSymbol.folder, AgentSymbol.file, AgentSymbol.file, "bubble.left"])
+    #expect(rows.map(\.symbol) == [
+      EditorSymbol.file(.folder).systemImage, EditorSymbol.file(.document).systemImage,
+      EditorSymbol.file(.document).systemImage, "bubble.left",
+    ])
   }
 
   @Test func aMentionWithNoSymbolHasNoIcon() {

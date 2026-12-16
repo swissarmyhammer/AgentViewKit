@@ -187,7 +187,8 @@ public struct EditorKitPromptEditor: View {
     .editorEditStyle(.draft)
     .editorPlaceholder(context.placeholder)
     .editorInlineDecorations([
-      EditorSwiftUI.SmartTag(.token, detect: FileReferenceDetector(paths: references)),
+      EditorSwiftUI.SmartTag(
+        .token, detect: FileReferenceDetector(paths: references), render: FileReferenceTagRenderer(root: kitFileRoot)),
       EditorSwiftUI.SmartTag(.token, detect: MentionDetector(tokens: Set(mentions.keys))),
       EditorSwiftUI.SmartTag(.mark, detect: MentionMarkDetector(states: mentionStates)),
     ])

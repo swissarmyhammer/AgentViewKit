@@ -203,9 +203,6 @@ nonisolated enum AgentSymbol {
   /// directory.
   static let folder = "folder"
 
-  /// The symbol of a file: a row of the `@file` popup.
-  static let file = "doc"
-
   /// The symbol of a button that saves a file: the Save button of an
   /// attachment and Export as Markdown… of a thread.
   static let save = "square.and.arrow.down"

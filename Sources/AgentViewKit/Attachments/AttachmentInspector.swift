@@ -397,7 +397,7 @@ public struct AttachmentInspector: View {
   }
 
   /// The block of one file: the EditorKit `InspectorView` of the file, with
-  /// a ``BlockHeader`` of the file name and the action row in place of the
+  /// a ``BlockHeader`` of the path chip of the file (^21ja05j) and the action row in place of the
   /// EditorKit name row, in the scope of the file, so each action acts on
   /// that file only.
   ///
@@ -411,8 +411,9 @@ public struct AttachmentInspector: View {
     InspectorView(file, Self.inspection, id: Self.viewIdentifier)
       .actions {
         BlockHeader {
-          Text(file.attachment.name)
-            .accessibilityIdentifier(Self.nameIdentifier(of: file.attachment))
+          AgentPathChip(
+            path: file.attachment.url.path(percentEncoded: false), isFolder: false,
+            identifier: Self.nameIdentifier(of: file.attachment))
         } actions: {
           AttachmentActions(identifierPrefix: Self.identifierPrefix)
         }

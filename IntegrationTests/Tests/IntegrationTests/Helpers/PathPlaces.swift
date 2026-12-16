@@ -87,5 +87,36 @@ extension PathPlace {
         let relative = String(path.drop { $0 == "/" })
         return Subject(identifier: DiffView.fileChipIdentifier(for: relative), path: relative)
       }),
+    PathPlace(
+      name: "attachment-chip", showsFolders: false,
+      view: { subject in
+        AnyView(AttachmentChip(Attachment(url: URL(filePath: subject.path)), identifier: subject.identifier))
+      },
+      subject: { path, _ in Subject(identifier: "place-attachment-chip", path: path) }),
+    PathPlace(
+      name: "attachment-view-chip", showsFolders: false,
+      view: { subject in AnyView(AttachmentView(Attachment(url: URL(filePath: subject.path)))) },
+      subject: { path, _ in
+        // A type with no other renderer shows the chip.
+        let data = path.replacingOccurrences(of: ".swift", with: ".bin")
+        return Subject(identifier: AttachmentView.identifier(for: .chip), path: data)
+      }),
+    PathPlace(
+      name: "attachment-inspector-title", showsFolders: false,
+      view: { subject in AnyView(AttachmentInspector(Attachment(url: URL(filePath: subject.path)))) },
+      subject: { path, _ in
+        let id = Attachment(url: URL(filePath: path))
+        return Subject(identifier: AttachmentInspector.nameIdentifier(of: id), path: path)
+      }),
+    PathPlace(
+      name: "code-block-file", showsFolders: false,
+      view: { subject in
+        AnyView(CodeBlockView(code: "let a = 1", language: "swift", filename: subject.name, file: URL(filePath: subject.path)))
+      },
+      subject: { path, _ in Subject(identifier: CodeBlockView.titleIdentifier, path: path) }),
+    PathPlace(
+      name: "composer-file-token", showsFolders: true,
+      view: { subject in AnyView(FileReferenceTagChip(path: subject.path, identifier: subject.identifier)) },
+      subject: { path, isFolder in Subject(identifier: "place-composer-file-token-\(isFolder)", path: path) }),
   ]
 }

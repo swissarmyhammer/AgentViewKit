@@ -11,12 +11,6 @@ import UniformTypeIdentifiers
   /// The name of the type of the image of a file.
   static let fileIcon = String(describing: FileIcon.self)
 
-  @Test func theChipShowsTheFileIcon() {
-    let chip = AttachmentChip(Attachment(url: URL(filePath: "/tmp/notes.txt")))
-
-    #expect(String(describing: type(of: chip.body)).contains(Self.fileIcon))
-  }
-
   @Test func theArtifactHeaderShowsTheFileIcon() {
     let artifact = ArtifactView(
       artifact: ArtifactPayload(

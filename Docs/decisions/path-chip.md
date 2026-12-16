@@ -30,3 +30,14 @@ path of a patch, has no file, so its chip has neither.
 `PathPlace.all` (`IntegrationTests/.../Helpers/PathPlaces.swift`, symlinked into `ScreenshotTests`) lists each
 place that shows a path. `PathPlacesHostedTests` walks it at a narrow and a wide width, and the "Paths" section of
 the review gallery shows each row. A new place that shows a path joins the list.
+
+## The composer, the attachment and the headers of a file (lane 5)
+
+- A file the person attaches is the same chip: `AttachmentChip` is `AgentPathChip` (scope, drag, press that selects).
+  Inside an `AttachmentView` the face is a bare `PathChip` (`AttachmentFace`), because the view is the scope.
+- An accepted `@file` token is drawn by `FileReferenceTagRenderer` as a `PathChip` with no press, scope or drag
+  (it stands among text). The prompt text and the `link` of the range do not change.
+- A completion row takes its symbol from `EditorSymbol.file(kind)`, the symbol of the chip.
+- The block header of the attachment inspector and the header of a code block that has a file URL show the chip.
+  A code block with no file keeps its text title.
+- The size of a file is no longer on the chip. EditorKit's `PathChip` sets its tooltip to the path alone.

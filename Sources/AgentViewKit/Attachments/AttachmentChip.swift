@@ -1,52 +1,37 @@
 import EditorStyle
 import EditorSwiftUI
-import EditorTheme
 import SwiftUI
 
-/// A compact view of a file: the image of the file as Finder shows it
-/// (``FileIcon``, D196), the name, and the size (plan.md §3.6).
+/// The chip of an attached file: the one path chip of the kit
+/// (``AgentPathChip``, ^n40rcvd).
 ///
-/// ``AttachmentView`` shows the chip for a type that has no other default
-/// view, and for a file that a preview cannot load.
+/// The composer row of attached files and the file of a block that failed to
+/// write show this chip, and no place shows a file in another look. It has the
+/// icon of the file kind, the name and the folder; with less room it drops the
+/// folder, then the name, and keeps the icon alone. The whole path is its
+/// tooltip and its accessibility value. A press selects the file in the
+/// inspector of the environment, and the chip is the scope of its file (a drag
+/// source, the context menu and the commands of ``AgentAttachmentVerb``).
 ///
-/// The chip is the scope of its attachment (`agentAttachment:<id>`, AVK-11),
-/// also in the composer: its context menu and the command palette show the
-/// ``AgentAttachmentVerb`` commands for the file. In an ``AttachmentView``,
-/// the chip uses the scope of the view.
+/// The size of the file is not on the chip: the inspector of the file shows it.
 ///
-/// The chip has a surface of its own, so it shows the focus of its scope as
-/// the stronger accent fill in its own shape, and the scope draws no ring
-/// (EditorKit style.md, "Selection and focus"). That fill, or the fill of the
-/// selection of an ``AttachmentView`` around the chip, replaces the base fill
-/// of the chip.
+/// ``AttachmentView`` shows the face of the chip (``AttachmentFace``) in its
+/// own scope, so the file has one scope there.
 public struct AttachmentChip: View {
-  /// The side of the ``FileIcon``, in points at the default theme font. The image
-  /// stands beside the two lines of text, so it scales with them.
-  private static let iconSide: CGFloat = 28
-
-  /// The radius step of the chip: the medium radius of `\.editorStyle`. The
-  /// base fill of the chip has it.
-  static let radius = EditorStyle.Radius.medium
-
-  /// The corners of the chip, in the step of ``radius``. The fill of its
-  /// selection and its focus has them. The chip reports them
-  /// (``AttachmentSurfaceCornersKey``), so the selectable surface of an
-  /// ``AttachmentView`` that shows the chip has them too.
-  static let corners = EditorStyle.SelectionCorners.step(radius)
-
   /// The attached file.
   let attachment: Attachment
 
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.placedSecondary) private var placedSecondary
-  @ThemeFontScale(.ui) private var fontScale
+  /// The accessibility identifier of the chip, or `nil`.
+  let identifier: String?
 
   /// Makes the chip of a file.
   ///
-  /// - Parameter attachment: The attached file.
-  public init(_ attachment: Attachment) {
+  /// - Parameters:
+  ///   - attachment: The attached file.
+  ///   - identifier: The accessibility identifier of the chip, or `nil`.
+  public init(_ attachment: Attachment, identifier: String? = nil) {
     self.attachment = attachment
+    self.identifier = identifier
   }
 
   /// The size of a file as text, such as `16 bytes`.
@@ -58,44 +43,21 @@ public struct AttachmentChip: View {
   }
 
   public var body: some View {
-    HStack(spacing: editorStyle.spacing.s) {
-      FileIcon(attachment, side: Self.iconSide * fontScale)
-        .trimmingSideMargins()
-      VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
-        Text(attachment.name)
-          .lineLimit(1)
-          .truncationMode(.middle)
-        if let sizeText = Self.sizeText(attachment.size) {
-          Text(sizeText)
-            .font(editorTheme.font(for: .ui, style: .caption))
-            .foregroundStyle(placedSecondary)
-        }
-      }
-    }
-    .padding(.horizontal, editorStyle.spacing.m)
-    .padding(.vertical, editorStyle.spacing.xs)
-    .modifier(AttachmentChipFill())
-    .attachmentDragSource(attachment)
-    .agentAttachmentScope(attachment, focusLook: .fill(Self.corners))
-    .preference(key: AttachmentSurfaceCornersKey.self, value: Self.corners)
+    AgentPathChip(path: attachment.url.path(percentEncoded: false), isFolder: false, identifier: identifier)
   }
 }
 
-/// The base fill of an ``AttachmentChip``: the quaternary fill of the theme
-/// in the corners of the chip, while no fill of the selection or the focus of
-/// the chip shows (`\.isItemStateFillShown`). The state fill replaces the
-/// base fill, so the two fills do not stack.
-private struct AttachmentChipFill: ViewModifier {
-  @Environment(\.editorStyle) private var editorStyle
-  @Environment(\.themeFill) private var themeFill
-  @Environment(\.isItemStateFillShown) private var isStateFillShown
+/// The face of the chip of a file inside an ``AttachmentView``: the path chip
+/// with no scope of its own, because the view is the scope of its file. It
+/// reports the corners of the chip (``AttachmentSurfaceCornersKey``), so the
+/// selectable surface of the view has the shape of the chip.
+struct AttachmentFace: View {
+  /// The attached file.
+  let attachment: Attachment
 
-  func body(content: Content) -> some View {
-    content.background {
-      if !isStateFillShown {
-        SurfaceFill(themeFill.quaternary, radius: editorStyle.radii[AttachmentChip.radius])
-      }
-    }
+  var body: some View {
+    PathChip(attachment.url.path(percentEncoded: false))
+      .preference(key: AttachmentSurfaceCornersKey.self, value: .capsule)
   }
 }
 

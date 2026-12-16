@@ -2,6 +2,7 @@ import EditorComplete
 import EditorCore
 import EditorDecorations
 import EditorExtensions
+import EditorSwiftUI
 import Foundation
 
 /// The EditorKit completion source for `@file` references (plan.md §4.1,
@@ -169,7 +170,7 @@ nonisolated struct FileReference {
       label: label, insert: .text(insert), kind: .path,
       detail: directory.isEmpty ? nil : directory, filterText: tail,
       sortKey: String(format: "%08d", rank),
-      symbol: entry.isDirectory ? AgentSymbol.folder : AgentSymbol.file)
+      symbol: EditorSymbol.file(entry.isDirectory ? .folder : .document).systemImage)
   }
 }
 

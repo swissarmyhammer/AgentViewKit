@@ -49,7 +49,7 @@ struct ResourceBlockView: View {
     AttachmentTextContent(
       text: text,
       type: ContentBlockFile.type(mimeType: mimeType, fallback: .plainText),
-      filename: fileName(uri: uri, mimeType: mimeType))
+      filename: fileName(uri: uri, mimeType: mimeType), file: URL(string: uri))
   }
 
   /// The attachment of the block file of binary contents: the file that

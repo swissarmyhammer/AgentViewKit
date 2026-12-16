@@ -44,6 +44,9 @@ public struct CodeBlockView: View {
   let language: String?
   /// The filename to show in the header, or `nil`.
   let filename: String?
+  /// The file that the block shows, or `nil` for code that is no file. The
+  /// header shows the path chip of the file in place of its name (^21ja05j).
+  let file: URL?
   /// The model that the host gives, or `nil` when the view keeps its own.
   let suppliedModel: EditorModel?
 
@@ -58,8 +61,10 @@ public struct CodeBlockView: View {
   ///   - code: The code to show.
   ///   - language: The language of the code, such as `swift`, or `nil`.
   ///   - filename: The filename to show in the header, or `nil`.
-  public init(code: String, language: String?, filename: String? = nil) {
-    self.init(code: code, language: language, filename: filename, model: nil)
+  ///   - file: The file URL of the code, or `nil` when the code is no file on
+  ///     disk. The header shows the path chip of a file.
+  public init(code: String, language: String?, filename: String? = nil, file: URL? = nil) {
+    self.init(code: code, language: language, filename: filename, file: file, model: nil)
   }
 
   /// Makes a code block that shows `model`.
@@ -73,11 +78,13 @@ public struct CodeBlockView: View {
   ///   - code: The code to show.
   ///   - language: The language of the code, such as `swift`, or `nil`.
   ///   - filename: The filename to show in the header, or `nil`.
+  ///   - file: The file URL of the code, or `nil`.
   ///   - model: The model to show, or `nil` to keep an own model.
-  public init(code: String, language: String?, filename: String? = nil, model: EditorModel?) {
+  public init(code: String, language: String?, filename: String? = nil, file: URL? = nil, model: EditorModel?) {
     self.code = code
     self.language = Self.normalized(language)
     self.filename = Self.normalized(filename)
+    self.file = file?.isFileURL == true ? file : nil
     self.suppliedModel = model
   }
 
@@ -152,7 +159,8 @@ public struct CodeBlockView: View {
   private var header: some View {
     CodeBlockHeader(
       title: Self.title(language: language, filename: filename),
-      iconName: Self.iconName(language: language, filename: filename)
+      iconName: Self.iconName(language: language, filename: filename),
+      file: file
     ) {
       pasteboard.copyText(code)
     }
@@ -309,6 +317,10 @@ struct CodeBlockHeader: View {
   /// symbol.
   let iconName: String?
 
+  /// The file that the block shows, or `nil`. The title is the path chip of
+  /// the file.
+  var file: URL? = nil
+
   /// The action of the Copy button.
   let copy: @MainActor () -> Void
 
@@ -318,8 +330,13 @@ struct CodeBlockHeader: View {
     RowHeader {
       symbol.foregroundStyle(themeSecondary)
     } title: {
-      RowTitle(title, look: .secondary)
-        .accessibilityIdentifier(CodeBlockView.titleIdentifier)
+      if let file {
+        AgentPathChip(
+          path: file.path(percentEncoded: false), isFolder: false, identifier: CodeBlockView.titleIdentifier)
+      } else {
+        RowTitle(title, look: .secondary)
+          .accessibilityIdentifier(CodeBlockView.titleIdentifier)
+      }
     } action: {
       RowToolButton(CodeBlockView.copyTitle, systemImage: AgentSymbol.copy, action: copy)
         .accessibilityIdentifier(CodeBlockView.copyIdentifier)

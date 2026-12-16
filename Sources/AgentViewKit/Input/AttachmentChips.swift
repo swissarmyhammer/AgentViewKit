@@ -194,9 +194,7 @@ public struct AttachmentChips: View {
       HStack(spacing: editorStyle.spacing.s) {
         ForEach(attachments) { attachment in
           HStack(spacing: editorStyle.spacing.xs) {
-            AttachmentChip(attachment)
-              .accessibilityElement(children: .combine)
-              .accessibilityIdentifier(Self.chipIdentifier(for: attachment.id))
+            AttachmentChip(attachment, identifier: Self.chipIdentifier(for: attachment.id))
             if !PromptContent.isAccepted(attachmentAt: attachment.url, by: capabilities) {
               notAcceptedMark(for: attachment)
             }

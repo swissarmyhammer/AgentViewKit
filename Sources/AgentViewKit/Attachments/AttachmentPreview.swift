@@ -47,7 +47,7 @@ struct AttachmentPreview: View {
     case .movie:
       MediaPlayerPreview(url: attachment.url, height: PreviewLayout.moviePlayerHeight)
     case .chip:
-      AttachmentChip(attachment)
+      AttachmentFace(attachment: attachment)
     }
   }
 }
@@ -142,7 +142,7 @@ private struct LoadStateView<Value, Content: View>: View {
     case .loaded(let value):
       content(value)
     case .failed:
-      AttachmentChip(attachment)
+      AttachmentFace(attachment: attachment)
     }
   }
 }
@@ -243,7 +243,7 @@ private struct TextFilePreview: View {
 
   var body: some View {
     LoadStateView(attachment: attachment, state: state) { text in
-      AttachmentTextContent(text: text, type: attachment.type, filename: attachment.name)
+      AttachmentTextContent(text: text, type: attachment.type, filename: attachment.name, file: attachment.url)
     }
     .task(id: attachment.url) {
       state = await loader.text(attachment.url).map { .loaded($0) } ?? .failed
@@ -270,9 +270,12 @@ struct AttachmentTextContent: View {
   /// The file name for the code block header, or `nil`.
   let filename: String?
 
+  /// The file on disk, or `nil`: the code block header shows its path chip.
+  var file: URL?
+
   var body: some View {
     if AttachmentView.renderer(for: type) == .code {
-      CodeBlockView(code: text, language: type.preferredFilenameExtension, filename: filename)
+      CodeBlockView(code: text, language: type.preferredFilenameExtension, filename: filename, file: file)
     } else if type.conforms(to: Self.markdown) {
       RenderedMarkdownView(text)
     } else {
