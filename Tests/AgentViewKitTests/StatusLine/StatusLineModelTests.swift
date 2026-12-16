@@ -103,12 +103,6 @@ import Testing
     #expect(StatusLineRenderer.render(StatusLines.defaultDefinition, input: input).text(of: .directory) == "~ › Notizen")
   }
 
-  @Test func watcherFollowsTheGitFolderOfARootAboveTheFolder() {
-    #expect(StatusLineModel.watchedPaths(folder: "/r/Sources", git: .init(root: "/r")) == ["/r/Sources", "/r/.git"])
-    #expect(StatusLineModel.watchedPaths(folder: "/r", git: .init(root: "/r")) == ["/r"])
-    #expect(StatusLineModel.watchedPaths(folder: "/n", git: nil) == ["/n"])
-  }
-
   // MARK: - View parts
 
   @Test func eachBuiltinLanguageHasABundledIcon() {

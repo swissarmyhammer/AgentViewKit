@@ -44,6 +44,11 @@ nonisolated public struct StatusLineGitSnapshot: Hashable, Sendable {
   /// The folder of the work tree: the repository root.
   public var root: String
 
+  /// The git folder that all the work trees of the repository share, or
+  /// `nil` for the `.git` folder of ``root``. It is not below the root for a
+  /// linked work tree and for a submodule.
+  public var gitFolder: String?
+
   /// The branch, or `nil` when the HEAD is detached.
   public var branch: String?
 
@@ -72,9 +77,10 @@ nonisolated public struct StatusLineGitSnapshot: Hashable, Sendable {
 
   public init(
     root: String, branch: String? = nil, detachedHash: String? = nil, counts: Counts = Counts(), stashed: Int = 0,
-    ahead: Int? = nil, behind: Int? = nil, state: State? = nil, progress: Progress? = nil
+    ahead: Int? = nil, behind: Int? = nil, state: State? = nil, progress: Progress? = nil, gitFolder: String? = nil
   ) {
     self.root = root
+    self.gitFolder = gitFolder
     self.branch = branch
     self.detachedHash = detachedHash
     self.counts = counts
@@ -163,8 +169,12 @@ nonisolated public struct LibGit2StatusLineProbe: StatusLineGitProbing {
   /// The work tree of a repository, with no `/` at the end.
   private static func workTree(of repository: OpaquePointer) -> String? {
     guard let path = git_repository_workdir(repository) else { return nil }
-    let text = String(cString: path)
-    return text.count > 1 && text.hasSuffix("/") ? String(text.dropLast()) : text
+    return withoutEndSlash(String(cString: path))
+  }
+
+  /// A path with no `/` at the end, but for the path `/`.
+  private static func withoutEndSlash(_ path: String) -> String {
+    path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
   }
 
   /// The repository root in the spelling of the folder that the caller
@@ -207,6 +217,7 @@ nonisolated public struct LibGit2StatusLineProbe: StatusLineGitProbing {
   private static func snapshot(of repository: OpaquePointer, ignoreSubmodules: Bool) -> StatusLineGitSnapshot? {
     guard let root = workTree(of: repository) else { return nil }
     var snapshot = StatusLineGitSnapshot(root: root)
+    snapshot.gitFolder = git_repository_commondir(repository).map { withoutEndSlash(String(cString: $0)) }
     readHead(of: repository, into: &snapshot)
     var flags = statusFlags
     if ignoreSubmodules { flags |= GIT_STATUS_OPT_EXCLUDE_SUBMODULES.rawValue }

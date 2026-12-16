@@ -18,37 +18,45 @@ import Testing
 /// `TestGate.waitForArrival()`: the limit cancels the wait, and the gate then
 /// records an issue, so the test fails and does not hang.
 @MainActor @Suite struct StatusLineWatchTests {
-  /// A probe whose answers the test changes, and that records the watched
-  /// folders of the watcher at each read.
+  /// A probe whose answers the test changes, and that counts the reads of
+  /// the git state and of the files.
   nonisolated final class RecordingProbe: StatusLineGitProbing {
     struct State: Sendable {
       var snapshot: StatusLineGitSnapshot?
-      var watchedAtRead: [Int] = []
+      var reads = 0
+      var fileReads = 0
     }
 
     let state: Mutex<State>
-    let watcher: FolderWatcher
 
-    init(snapshot: StatusLineGitSnapshot?, watcher: FolderWatcher) {
+    init(snapshot: StatusLineGitSnapshot?) {
       state = Mutex(State(snapshot: snapshot))
-      self.watcher = watcher
+    }
+
+    /// A probe of a repository whose root is a folder.
+    convenience init(repository folder: TemporaryFolder) {
+      self.init(snapshot: StatusLineGitSnapshot(root: folder.path, branch: "main"))
     }
 
     func set(branch: String) {
       state.withLock { $0.snapshot?.branch = branch }
     }
 
-    var watchedAtRead: [Int] { state.withLock { $0.watchedAtRead } }
+    var reads: Int { state.withLock { $0.reads } }
+
+    var fileReads: Int { state.withLock { $0.fileReads } }
 
     func snapshot(of folder: String, ignoreSubmodules: Bool) async -> StatusLineGitSnapshot? {
-      let watched = watcher.states.count
-      return state.withLock { state in
-        state.watchedAtRead.append(watched)
+      state.withLock { state in
+        state.reads += 1
         return state.snapshot
       }
     }
 
-    func files(in folder: String) async -> [String]? { [] }
+    func files(in folder: String) async -> [String]? {
+      state.withLock { $0.fileReads += 1 }
+      return []
+    }
   }
 
   /// An empty folder in the temporary folder of the user, removed at the
@@ -66,6 +74,25 @@ import Testing
 
     var url: URL { URL(filePath: path, directoryHint: .isDirectory) }
 
+    /// Makes folders below this folder.
+    ///
+    /// - Parameter names: The paths of the folders, relative to this folder.
+    /// - Returns: The paths of the folders.
+    @discardableResult
+    func makeFolders(_ names: String...) throws -> [String] {
+      try names.map { name in
+        let folder = path + "/" + name
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        return folder
+      }
+    }
+
+    /// Makes the folder a git repository with one commit.
+    func makeRepository() throws {
+      try StatusLineWatchTests.git(["init", "-q", "-b", "main"], in: path)
+      try StatusLineWatchTests.git(["commit", "-q", "--allow-empty", "-m", "first"], in: path)
+    }
+
     deinit {
       try? FileManager.default.removeItem(atPath: path)
     }
@@ -76,9 +103,21 @@ import Testing
     FolderWatcher(events: events, clock: clock)
   }
 
-  /// Makes a model with a probe and a watcher.
-  static func makeModel(probe: any StatusLineGitProbing, watcher: FolderWatcher) -> StatusLineModel {
-    StatusLineModel(probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: watcher)
+  /// Makes a model with a probe and a watcher. By default it has no pause
+  /// between two reads of changes, so no test waits for a time.
+  static func makeModel(
+    probe: any StatusLineGitProbing, watcher: FolderWatcher?, homeFolder: String = "/Users/nobody",
+    clock: any Clock<Duration> = ContinuousClock(), pause: Duration = .zero,
+    readState: @escaping @Sendable (WatchedFolder) -> FolderWatchState = { $0.state }
+  ) -> StatusLineModel {
+    StatusLineModel(
+      probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: watcher, homeFolder: homeFolder,
+      clock: clock, pause: pause, readState: readState)
+  }
+
+  /// The watched folders of a watcher, sorted, with no `/` at the end.
+  static func watchedFolders(of watcher: FolderWatcher) -> [String] {
+    watcher.states.keys.map { String($0.path(percentEncoded: false).dropLast()) }.sorted()
   }
 
   /// Waits until a condition on the model is true. Each change of a value
@@ -91,27 +130,89 @@ import Testing
     }
   }
 
-  // MARK: - Gaps of the old watcher
+  // MARK: - What the line watches
 
-  @Test func theWatchStartsBeforeTheFirstRead() async throws {
-    let folder = try TemporaryFolder()
-    let watcher = Self.makeWatcher(GivenFolderEvents())
-    let probe = RecordingProbe(snapshot: StatusLineGitSnapshot(root: folder.path, branch: "main"), watcher: watcher)
-    let model = Self.makeModel(probe: probe, watcher: watcher)
-
-    await model.follow(folder.path, ignoreSubmodules: false)
-
-    #expect(probe.watchedAtRead.first == 1)
-    #expect(model.watchState == .notWatched(markerError: nil))
-  }
-
-  @Test func aChangeBeforeTheProofIsReadAtTheProof() async throws {
+  @Test func aFolderInNoRepositoryStartsNoWatch() async throws {
     let folder = try TemporaryFolder()
     let events = GivenFolderEvents()
     let watcher = Self.makeWatcher(events)
-    let probe = RecordingProbe(snapshot: StatusLineGitSnapshot(root: folder.path, branch: "main"), watcher: watcher)
+    let probe = RecordingProbe(snapshot: nil)
+    let model = Self.makeModel(probe: probe, watcher: watcher)
+
+    await model.follow(folder.path, ignoreSubmodules: false)
+
+    #expect(events.startedPaths.isEmpty)
+    #expect(watcher.states.isEmpty)
+    #expect(model.watchState == .off)
+    #expect(model.files == [])
+    // The read that the view asks for, such as at the end of a turn.
+    await model.refresh()
+    #expect(probe.fileReads == 2)
+    #expect(events.startedPaths.isEmpty)
+  }
+
+  @Test func aFolderBelowTheRootWatchesTheRoot() async throws {
+    let root = try TemporaryFolder()
+    let sources = try root.makeFolders(".git", "Sources")[1]
+    let watcher = Self.makeWatcher(GivenFolderEvents())
+    let model = Self.makeModel(probe: RecordingProbe(repository: root), watcher: watcher)
+
+    await model.follow(sources, ignoreSubmodules: false)
+
+    #expect(Self.watchedFolders(of: watcher) == [root.path])
+  }
+
+  @Test func aRepositoryRootedInTheHomeFolderWatchesOnlyItsGitFolder() async throws {
+    let home = try TemporaryFolder()
+    let folders = try home.makeFolders(".git", "Documents")
+    let events = GivenFolderEvents()
+    let watcher = Self.makeWatcher(events)
+    let model = Self.makeModel(probe: RecordingProbe(repository: home), watcher: watcher, homeFolder: home.path)
+
+    await model.follow(folders[1], ignoreSubmodules: false)
+
+    #expect(Self.watchedFolders(of: watcher) == [folders[0]])
+    #expect(!events.startedPaths.joined().contains { $0 == home.path || $0 == home.path + "/" })
+  }
+
+  @Test func noRepositoryGivesAWatchOfTheRootFolderOrOfTheHomeFolder() {
+    let home = "/Users/nobody"
+    func paths(_ root: String, gitFolder: String? = nil) -> [String] {
+      StatusLineFolderWatches.paths(
+        of: StatusLineGitSnapshot(root: root, gitFolder: gitFolder), homeFolder: home)
+    }
+    #expect(paths("/") == ["/.git"])
+    #expect(paths(home) == [home + "/.git"])
+    #expect(paths("/Users") == ["/Users/.git"])
+    #expect(paths(home + "/code") == [home + "/code"])
+    #expect(paths(home + "/code", gitFolder: home + "/code/.git") == [home + "/code"])
+    // A linked work tree and a submodule keep their git folder elsewhere.
+    #expect(paths("/work", gitFolder: "/main/.git") == ["/work", "/main/.git"])
+    // A git folder that is the home folder itself is not watched.
+    #expect(paths("/work", gitFolder: home) == ["/work"])
+  }
+
+  @Test func aLinkedWorkTreeWatchesTheGitFolderOfItsRepository() async throws {
+    let main = try TemporaryFolder()
+    let other = try TemporaryFolder()
+    try main.makeRepository()
+    let tree = other.path + "/tree"
+    try Self.git(["worktree", "add", "-q", "-b", "side", tree], in: main.path)
+
+    let snapshot = await LibGit2StatusLineProbe().snapshot(of: tree, ignoreSubmodules: false)
+
+    let repository = try #require(snapshot)
+    #expect(StatusLineFolderWatches.paths(of: repository, homeFolder: "/Users/nobody") == [tree, main.path + "/.git"])
+  }
+
+  @Test func theProofOfTheWatchReadsTheGitStateAgain() async throws {
+    let folder = try TemporaryFolder()
+    let events = GivenFolderEvents()
+    let watcher = Self.makeWatcher(events)
+    let probe = RecordingProbe(repository: folder)
     let model = Self.makeModel(probe: probe, watcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
+    #expect(model.watchState == .notWatched(markerError: nil))
     // A change that FSEvents does not give: the stream is not proved yet.
     probe.set(branch: "feature")
     _ = await events.nextMarker()
@@ -119,26 +220,72 @@ import Testing
     events.give(markerOf: folder.url)
 
     await Self.wait(for: model) { $0.git?.branch == "feature" && $0.watchState == .live }
+    // A change reads what the line shows live, not the files.
+    #expect(probe.fileReads == 1)
   }
 
-  @Test func aRootAboveTheFolderAddsAWatchOfItsGitFolderAndItsProofReadsAgain() async throws {
-    let root = try TemporaryFolder()
-    let sources = root.path + "/Sources"
-    let gitFolder = root.path + "/.git"
-    for path in [sources, gitFolder] {
-      try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
-    }
+  // MARK: - A busy writer
+
+  @Test func aBusyWriterCausesOneReadInEachInterval() async throws {
+    let folder = try TemporaryFolder()
     let events = GivenFolderEvents()
-    let watcher = Self.makeWatcher(events)
-    let probe = RecordingProbe(snapshot: StatusLineGitSnapshot(root: root.path, branch: "main"), watcher: watcher)
-    let model = Self.makeModel(probe: probe, watcher: watcher)
+    let probe = RecordingProbe(repository: folder)
+    let clock = GivenClock()
+    let model = Self.makeModel(
+      probe: probe, watcher: Self.makeWatcher(events), clock: clock, pause: StatusLineModel.refreshInterval)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    let before = probe.reads
 
-    await model.follow(sources, ignoreSubmodules: false)
+    for index in 0..<50 {
+      events.give(changeAt: URL(filePath: folder.path + "/file\(index)"))
+    }
 
-    #expect(Set(watcher.states.keys.map { $0.path(percentEncoded: false) }) == [sources + "/", gitFolder + "/"])
-    probe.set(branch: "feature")
-    events.give(markerOf: URL(filePath: gitFolder, directoryHint: .isDirectory))
-    await Self.wait(for: model) { $0.git?.branch == "feature" }
+    // The clock does not end the pause, so no second read can come.
+    #expect(await clock.waitForNextSleep() == .seconds(1))
+    #expect(probe.reads - before == 1)
+  }
+
+  @Test func theLastChangeOfABusyWriterIsRead() async throws {
+    let folder = try TemporaryFolder()
+    let events = GivenFolderEvents()
+    let probe = RecordingProbe(repository: folder)
+    let clock = GivenClock()
+    let model = Self.makeModel(
+      probe: probe, watcher: Self.makeWatcher(events), clock: clock, pause: StatusLineModel.refreshInterval)
+    await model.follow(folder.path, ignoreSubmodules: false)
+    let before = probe.reads
+    probe.set(branch: "first")
+    events.give(changeAt: URL(filePath: folder.path + "/first"))
+    await Self.wait(for: model) { $0.git?.branch == "first" }
+    probe.set(branch: "last")
+    events.give(changeAt: URL(filePath: folder.path + "/last"))
+
+    await clock.endNextSleep()
+
+    await Self.wait(for: model) { $0.git?.branch == "last" }
+    #expect(probe.reads - before == 2)
+  }
+
+  // MARK: - The main actor
+
+  @Test func theStateOfAWatchIsReadOffTheMainActor() async throws {
+    let folder = try TemporaryFolder()
+    let events = GivenFolderEvents()
+    let onMain = Mutex<[Bool]>([])
+    let model = Self.makeModel(
+      probe: RecordingProbe(repository: folder), watcher: Self.makeWatcher(events),
+      readState: { watched in
+        onMain.withLock { $0.append(pthread_main_np() != 0) }
+        return watched.state
+      })
+    await model.follow(folder.path, ignoreSubmodules: false)
+
+    events.give(markerOf: folder.url)
+
+    await Self.wait(for: model) { $0.watchState == .live }
+    let reads = onMain.withLock { $0 }
+    #expect(!reads.isEmpty)
+    #expect(!reads.contains(true))
   }
 
   @Test func aStreamThatCannotStartReachesTheViewAsAState() async throws {
@@ -146,7 +293,7 @@ import Testing
     let events = QuietFolderEvents(refusingStarts: true)
     let watcher = Self.makeWatcher(events)
     let snapshot = StatusLineGitSnapshot(root: folder.path, branch: "main")
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot), watcher: watcher)
 
     await model.follow(folder.path, ignoreSubmodules: false)
 
@@ -243,7 +390,7 @@ import Testing
     let folder = try TemporaryFolder()
     let events = RuledStartEvents(rules: [folder.path: .refuse])
     let watcher = Self.makeWatcher(events)
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
     guard case .failed = model.watchState else {
       Issue.record("state \(model.watchState)")
@@ -262,11 +409,10 @@ import Testing
 
   /// The SwiftUI task that follows a folder is cancelled when its key
   /// changes. A cancelled watch is no fault of the watch, so it does not
-  /// hide the failure of a different path. The git folder of the root is
-  /// the lower path, so its error came first in the state of the line. A
-  /// production change that fails this test: the model keeps
-  /// `FolderWatchError.cancelled` as the failure of the git folder, so the
-  /// state is `.failed(.cancelled)` and the line shows no sign.
+  /// hide the failure of a different path. The git folder outside the root
+  /// is the second watch. A production change that fails this test: the
+  /// model keeps `FolderWatchError.cancelled` as the failure of the git
+  /// folder, so the state can be `.failed(.cancelled)` with no sign.
   ///
   /// The time limit is the second end of the wait at the gate. Its source is
   /// the DocC of `TestGate.waitForArrival()` in FolderWatchTestSupport: a
@@ -278,18 +424,14 @@ import Testing
   @Test(.timeLimit(.minutes(5)))
   func aCancelledWatchDoesNotHideTheFailureOfADifferentPath() async throws {
     let root = try TemporaryFolder()
-    let sources = root.path + "/Sources"
-    let gitFolder = root.path + "/.git"
-    for path in [sources, gitFolder] {
-      try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
-    }
+    let gitFolder = try TemporaryFolder()
     let gate = TestGate()
     defer { gate.release() }
-    let events = RuledStartEvents(rules: [sources: .refuse, gitFolder: .hold(gate.entry)])
+    let events = RuledStartEvents(rules: [root.path: .refuse, gitFolder.path: .hold(gate.entry)])
     let watcher = Self.makeWatcher(events)
-    let snapshot = StatusLineGitSnapshot(root: root.path, branch: "main")
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot, watcher: watcher), watcher: watcher)
-    let follow = Task { await model.follow(sources, ignoreSubmodules: false) }
+    let snapshot = StatusLineGitSnapshot(root: root.path, branch: "main", gitFolder: gitFolder.path)
+    let model = Self.makeModel(probe: RecordingProbe(snapshot: snapshot), watcher: watcher)
+    let follow = Task { await model.follow(root.path, ignoreSubmodules: false) }
 
     // A cancel of the test (its time limit) ends this wait with an issue.
     await gate.waitForArrival()
@@ -303,7 +445,7 @@ import Testing
     }
 
     if case .failed(.streamNotStarted(let path)) = model.watchState {
-      #expect(path.hasPrefix(sources))
+      #expect(path.hasPrefix(root.path))
     } else {
       Issue.record("state \(model.watchState)")
     }
@@ -342,7 +484,7 @@ import Testing
     let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
     let clock = GivenClock()
     let watcher = Self.makeWatcher(events, clock: clock)
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await Self.followRefusedFolder(folder, events: events, model: model)
 
     let otherWatch = try await watcher.watch(other.url)
@@ -380,7 +522,7 @@ import Testing
     let folder = try TemporaryFolder()
     let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
     let watcher = Self.makeWatcher(events)
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await Self.followRefusedFolder(folder, events: events, model: model)
     events.refuseMarkers(with: nil)
 
@@ -398,7 +540,7 @@ import Testing
     let folder = try TemporaryFolder()
     let events = GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM))
     let watcher = Self.makeWatcher(events)
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await Self.followRefusedFolder(folder, events: events, model: model)
 
     await model.follow(nil, ignoreSubmodules: false)
@@ -410,7 +552,7 @@ import Testing
   @Test func aRefusedMarkerGivesItsErrorNumber() async throws {
     let folder = try TemporaryFolder()
     let watcher = Self.makeWatcher(GivenFolderEvents(refusingMarkersWith: FolderMarkerFailure(code: EPERM)))
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
 
     await model.follow(folder.path, ignoreSubmodules: false)
 
@@ -420,7 +562,7 @@ import Testing
   @Test func followOfNoFolderStopsTheWatch() async throws {
     let folder = try TemporaryFolder()
     let watcher = Self.makeWatcher(GivenFolderEvents())
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
     #expect(watcher.states.count == 1)
 
@@ -431,30 +573,24 @@ import Testing
   }
 
   @Test func theStateOfTheLineJoinsTheStatesOfTheWatches() {
-    #expect(StatusLineModel.watchState(of: [], failure: nil) == .off)
-    #expect(StatusLineModel.watchState(of: [.live, .live], failure: nil) == .live)
-    #expect(StatusLineModel.watchState(of: [.live, .notWatched(nil)], failure: nil) == .notWatched(markerError: nil))
+    #expect(StatusLineFolderWatches.watchState(of: [], failure: nil) == .off)
+    #expect(StatusLineFolderWatches.watchState(of: [.live, .live], failure: nil) == .live)
+    #expect(StatusLineFolderWatches.watchState(of: [.live, .notWatched(nil)], failure: nil) == .notWatched(markerError: nil))
     let refused = FolderMarkerFailure(code: EPERM)
-    #expect(StatusLineModel.watchState(of: [.notWatched(refused)], failure: nil) == .notWatched(markerError: EPERM))
+    #expect(StatusLineFolderWatches.watchState(of: [.notWatched(refused)], failure: nil) == .notWatched(markerError: EPERM))
     let failure = FolderWatchError.streamNotStarted(path: "/f")
-    #expect(StatusLineModel.watchState(of: [.live], failure: failure) == .failed(failure))
+    #expect(StatusLineFolderWatches.watchState(of: [.live], failure: failure) == .failed(failure))
     // A folder that does not exist yet is not live.
     #expect(
-      StatusLineModel.watchState(of: [.live, .waitingForFolder(nil)], failure: nil) == .notWatched(markerError: nil))
+      StatusLineFolderWatches.watchState(of: [.live, .waitingForFolder(nil)], failure: nil) == .notWatched(markerError: nil))
     #expect(
-      StatusLineModel.watchState(of: [.waitingForFolder(refused)], failure: nil) == .notWatched(markerError: EPERM))
+      StatusLineFolderWatches.watchState(of: [.waitingForFolder(refused)], failure: nil) == .notWatched(markerError: EPERM))
     // A refused marker shows before a start that waits, in each order.
     let other = FolderMarkerFailure(code: EROFS)
     for states in [[FolderWatchState.notWatched(nil), .notWatched(refused), .notWatched(other)],
                    [.notWatched(other), .notWatched(refused), .notWatched(nil)]] {
-      #expect(StatusLineModel.watchState(of: states, failure: nil) == .notWatched(markerError: min(EPERM, EROFS)))
+      #expect(StatusLineFolderWatches.watchState(of: states, failure: nil) == .notWatched(markerError: min(EPERM, EROFS)))
     }
-  }
-
-  @Test func aFolderNamedLikeTheGitFolderIsNotTheGitFolder() {
-    #expect(StatusLineModel.watchedPaths(folder: "/r/.github", git: .init(root: "/r")) == ["/r/.github", "/r/.git"])
-    #expect(StatusLineModel.watchedPaths(folder: "/r/.git", git: .init(root: "/r")) == ["/r/.git"])
-    #expect(StatusLineModel.watchedPaths(folder: "/r/.git/refs", git: .init(root: "/r")) == ["/r/.git/refs"])
   }
 
   // MARK: - Findings of the review of 81676570
@@ -476,28 +612,22 @@ import Testing
 
   @Test func aWatchOfAPathThatIsAlreadyLiveReadsAgain() async throws {
     let root = try TemporaryFolder()
-    let sources = root.path + "/Sources"
-    let gitFolder = root.path + "/.git"
-    for path in [sources, gitFolder] {
-      try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
-    }
     let events = GivenFolderEvents()
     let watcher = Self.makeWatcher(events)
     let main = StatusLineGitSnapshot(root: root.path, branch: "main")
-    // A first model proves both paths on the shared watcher.
+    // A first model proves the root on the shared watcher.
     let first = Self.makeModel(probe: SequenceProbe([main]), watcher: watcher)
-    await first.follow(sources, ignoreSubmodules: false)
-    events.give(markerOf: URL(filePath: sources, directoryHint: .isDirectory))
-    events.give(markerOf: URL(filePath: gitFolder, directoryHint: .isDirectory))
+    await first.follow(root.path, ignoreSubmodules: false)
+    events.give(markerOf: root.url)
     await Self.wait(for: first) { $0.watchState == .live }
     // The second model reads "main" first; the branch changes during that
     // read, and FSEvents gives the change only to the receivers that were
-    // there. The two watches of the second model are live at once.
+    // there. The watch of the second model is live at once.
     var feature = main
     feature.branch = "feature"
     let second = Self.makeModel(probe: SequenceProbe([main, feature]), watcher: watcher)
 
-    await second.follow(sources, ignoreSubmodules: false)
+    await second.follow(root.path, ignoreSubmodules: false)
 
     await Self.wait(for: second) { $0.git?.branch == "feature" }
   }
@@ -513,7 +643,7 @@ import Testing
     let other = try TemporaryFolder()
     let events = GivenFolderEvents()
     let watcher = Self.makeWatcher(events)
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: watcher), watcher: watcher)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
     events.give(markerOf: folder.url)
     await Self.wait(for: model) { $0.watchState == .live }
@@ -576,7 +706,7 @@ import Testing
   func theChangesDuringASlowReadGiveOneMoreRead() async throws {
     let folder = try TemporaryFolder()
     let probe = GateProbe()
-    let model = StatusLineModel(probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+    let model = Self.makeModel(probe: probe, watcher: nil)
     await model.follow(folder.path, ignoreSubmodules: false)
     // The read of the follow ends before the test arms the gate: a read
     // still running would pass the gate unarmed, and no read would come to
@@ -604,7 +734,7 @@ import Testing
     let folder = try TemporaryFolder()
     let own = Self.makeWatcher(GivenFolderEvents())
     let host = Self.makeWatcher(GivenFolderEvents())
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: own), watcher: own)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: own)
     await model.follow(folder.path, ignoreSubmodules: false)
     #expect(own.states.count == 1)
 
@@ -658,6 +788,7 @@ import Testing
 
   @Test func aStatusLineTakesTheWatcherOfTheEnvironmentAndDoesNotWarn() async throws {
     let folder = try TemporaryFolder()
+    try folder.makeRepository()
     let recorded = RecordedWarnings()
     let host = Self.makeWatcher(GivenFolderEvents())
     let model = StatusLineModel.viewModel()
@@ -704,6 +835,7 @@ import Testing
   /// environment.
   @Test func theDefaultModelsOfTheViewsHaveNoWatcherAndTakeTheWatcherOfTheEnvironment() async throws {
     let folder = try TemporaryFolder()
+    try folder.makeRepository()
     let host = Self.makeWatcher(GivenFolderEvents())
     for model in [StatusLineView.model(given: nil), StatusBarItems.makeModel()] {
       #expect(model.folderWatcher == nil)
@@ -720,6 +852,7 @@ import Testing
 
   @Test func aViewModelMovesItsWatchFromTheOldWatcherOfTheEnvironmentToTheNewOne() async throws {
     let folder = try TemporaryFolder()
+    try folder.makeRepository()
     let first = Self.makeWatcher(GivenFolderEvents())
     let second = Self.makeWatcher(GivenFolderEvents())
     let model = StatusLineModel.viewModel()
@@ -739,6 +872,7 @@ import Testing
   /// does not stop a live watch.
   @Test func aChangeOfTheEnvironmentToNoWatcherKeepsTheWatchAndDoesNotWarn() async throws {
     let folder = try TemporaryFolder()
+    try folder.makeRepository()
     let host = Self.makeWatcher(GivenFolderEvents())
     let recorded = RecordedWarnings()
     let model = StatusLineModel.viewModel()
@@ -755,6 +889,7 @@ import Testing
 
   @Test func aLineThatWarnedTakesAWatcherThatComesLater() async throws {
     let folder = try TemporaryFolder()
+    try folder.makeRepository()
     let host = Self.makeWatcher(GivenFolderEvents())
     let recorded = RecordedWarnings()
     let warning = recorded.warning
@@ -777,7 +912,7 @@ import Testing
     let folder = try TemporaryFolder()
     let own = Self.makeWatcher(GivenFolderEvents())
     let environment = Self.makeWatcher(GivenFolderEvents())
-    let model = Self.makeModel(probe: RecordingProbe(snapshot: nil, watcher: own), watcher: own)
+    let model = Self.makeModel(probe: RecordingProbe(repository: folder), watcher: own)
 
     await StatusLineFolderFollow.start(
       Self.follow(folder.path, watcher: environment), model: model, hostWatcher: environment,
@@ -809,8 +944,7 @@ import Testing
 
   @Test func aBranchChangeInATerminalWhileTheAgentIsIdleShowsTheNewBranch() async throws {
     let folder = try TemporaryFolder()
-    try Self.git(["init", "-q", "-b", "main"], in: folder.path)
-    try Self.git(["commit", "-q", "--allow-empty", "-m", "first"], in: folder.path)
+    try folder.makeRepository()
     let events = GivenFolderEvents()
     let watcher = Self.makeWatcher(events)
     let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: watcher)

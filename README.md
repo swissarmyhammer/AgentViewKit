@@ -223,6 +223,14 @@ with `.statusLineFolderWatcher(_:)` on the content of the window, and to a
 the folder: it reads the folder only at the end of each turn, and the process
 logs one warning that names the fix.
 
+The line watches only what it shows live: the branch and the change counts of
+a repository. It watches the repository root (and the git folder of a linked
+work tree or a submodule), and reads the git state at most one time a second
+while files change. When the repository is rooted at `/`, at the home folder or
+above it, the line watches only the git folder. Outside a repository it watches
+nothing. The files and the languages are read when the line follows a folder
+and at the end of each turn.
+
 The environment of SwiftUI does not go from one scene to a different scene.
 Thus each scene that shows a status line or a status bar needs its own
 `.statusLineFolderWatcher(_:)` with the same watcher: each `WindowGroup`,
