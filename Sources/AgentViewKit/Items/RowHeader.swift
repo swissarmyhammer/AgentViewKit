@@ -70,7 +70,7 @@ struct RowHeader<Symbol: View, Title: View, Detail: View, Action: View, Status: 
 
   var body: some View {
     HStack(spacing: editorStyle.spacing.s) {
-      RowColumn { symbol }
+      RowColumn(alignment: .leading) { symbol }
         .accessibilityHidden(true)
       title
       Spacer(minLength: .zero)
@@ -83,11 +83,16 @@ struct RowHeader<Symbol: View, Title: View, Detail: View, Action: View, Status: 
 }
 
 /// One symbol column of a ``RowHeader``: a column of the symbol column width
-/// of the style, with its content at its center.
+/// of the style, with its content at its center. The column at the leading
+/// edge of a row holds its content at its leading edge instead, so that its
+/// symbol starts where the text of the row below starts.
 ///
 /// The column has the width also with no content, and it has no height. Its
 /// content does not change the height of the header line.
 struct RowColumn<Content: View>: View {
+  /// Where the content stands in the column.
+  var alignment: Alignment = .center
+
   /// The content of the column.
   @ViewBuilder let content: Content
 
@@ -97,7 +102,7 @@ struct RowColumn<Content: View>: View {
     Color.clear
       .frame(height: .zero)
       .symbolColumn()
-      .overlay { content.fixedSize() }
+      .overlay(alignment: alignment) { content.fixedSize() }
   }
 }
 
@@ -121,7 +126,7 @@ struct RowColumnLine<Content: View>: View {
     HStack(spacing: editorStyle.spacing.s) {
       Group(subviews: content) { controls in
         ForEach(controls) { control in
-          RowColumn { control }
+          RowColumn(alignment: .leading) { control }
         }
       }
       // A text with no width, which gives the line the height of a title.

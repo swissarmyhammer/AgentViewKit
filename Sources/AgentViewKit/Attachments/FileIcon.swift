@@ -40,6 +40,10 @@ public struct FileIcon: View {
     side >= previewMinimumSide
   }
 
+  /// Tells if the view takes only the width of the paint of its image, and
+  /// not the empty sides of the square of the icon.
+  private var isSideMarginTrimmed = false
+
   @Environment(\.displayScale) private var displayScale
   @Environment(\.fileThumbnailLoader) private var loader
   @State private var thumbnail: NSImage?
@@ -68,11 +72,25 @@ public struct FileIcon: View {
     self.side = side
   }
 
+  /// The icon with the width of its paint. A document icon of macOS stands
+  /// in a square with empty sides, so a surface with equal padding around the
+  /// square shows more space beside the icon than at its other edge.
+  ///
+  /// - Returns: The view.
+  func trimmingSideMargins() -> FileIcon {
+    var icon = self
+    icon.isSideMarginTrimmed = true
+    return icon
+  }
+
   public var body: some View {
-    Image(nsImage: Self.image(url: url, type: type, side: side, thumbnail: thumbnail))
+    let image = Self.image(url: url, type: type, side: side, thumbnail: thumbnail)
+    let margin = isSideMarginTrimmed ? Self.sideMargin(of: image, side: side) : 0
+    Image(nsImage: image)
       .resizable()
       .scaledToFit()
       .frame(width: side, height: side)
+      .padding(.horizontal, -margin)
       .accessibilityHidden(true)
       // A new file starts with no thumbnail, so the image of the last file
       // does not show for the new file.
@@ -274,5 +292,63 @@ enum FileThumbnails {
     guard let date = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
     else { return nil }
     return "\(path)|\(date.timeIntervalSinceReferenceDate)" as NSString
+  }
+}
+
+extension FileIcon {
+  /// The pixels for each point at which ``sideMargin(of:side:)`` reads an
+  /// image.
+  private static let marginScale: CGFloat = 2
+
+  /// The opacity from which a pixel counts as paint. The soft shadow of a
+  /// document icon is below it.
+  private static let paintOpacity: CGFloat = 0.25
+
+  /// The margins that are read, by the image and the side.
+  private static let sideMargins = NSMapTable<NSImage, NSMutableDictionary>.weakToStrongObjects()
+
+  /// The width of the empty space at each side of an image in a square: the
+  /// smaller of the left and the right margin, so that no paint is lost.
+  ///
+  /// - Parameters:
+  ///   - image: The image of an icon.
+  ///   - side: The side of the square, in points.
+  /// - Returns: The margin, in points. An image with no paint has none.
+  static func sideMargin(of image: NSImage, side: CGFloat) -> CGFloat {
+    let read = sideMargins.object(forKey: image) ?? NSMutableDictionary()
+    if let margin = read[side] as? CGFloat { return margin }
+    let margin = readSideMargin(of: image, side: side)
+    read[side] = margin
+    sideMargins.setObject(read, forKey: image)
+    return margin
+  }
+
+  /// Draws the image as the view does, fit in the square, and reads its
+  /// first and last column with paint.
+  private static func readSideMargin(of image: NSImage, side: CGFloat) -> CGFloat {
+    let pixels = Int((side * marginScale).rounded())
+    guard pixels > 0, image.size.width > 0, image.size.height > 0,
+      let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
+        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0),
+      let context = NSGraphicsContext(bitmapImageRep: bitmap)
+    else { return 0 }
+    let fit = CGFloat(pixels) / max(image.size.width, image.size.height)
+    let size = CGSize(width: image.size.width * fit, height: image.size.height * fit)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = context
+    image.draw(
+      in: CGRect(
+        x: (CGFloat(pixels) - size.width) / 2, y: (CGFloat(pixels) - size.height) / 2,
+        width: size.width, height: size.height))
+    NSGraphicsContext.restoreGraphicsState()
+    let hasPaint = { (column: Int) in
+      (0..<pixels).contains { bitmap.colorAt(x: column, y: $0)?.alphaComponent ?? 0 > paintOpacity }
+    }
+    guard let first = (0..<pixels).first(where: hasPaint),
+      let last = (0..<pixels).last(where: hasPaint)
+    else { return 0 }
+    return CGFloat(min(first, pixels - 1 - last)) / marginScale
   }
 }

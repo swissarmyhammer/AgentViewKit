@@ -60,6 +60,7 @@ public struct AttachmentChip: View {
   public var body: some View {
     HStack(spacing: editorStyle.spacing.s) {
       FileIcon(attachment, side: Self.iconSide * fontScale)
+        .trimmingSideMargins()
       VStack(alignment: .leading, spacing: editorStyle.spacing.xs) {
         Text(attachment.name)
           .lineLimit(1)

@@ -57,16 +57,16 @@ import Testing
     try #require(frames[MessageHeader.roleIdentifier], "\(frames.keys.sorted())")
   }
 
-  /// A production change that fails this test: the first button has the
-  /// inset of a toolbar button, so it does not stand below the symbol of
-  /// the sender in the header line.
+  /// A production change that fails this test: the first button does not
+  /// start where the symbol of the sender and the text of the message
+  /// start, at the leading edge of the symbol column.
   @Test func theFirstButtonStandsInTheSymbolColumnOfTheHeaderLine() async throws {
     let frames = await Self.frames()
     let first = try #require(try Self.agentButtons(in: frames).first)
     let role = try Self.agentRole(in: frames)
-    let symbolColumn = role.minX - EditorStyle.default.spacing.s - EditorStyle.defaultSymbolColumnWidth / 2
+    let columnStart = role.minX - EditorStyle.default.spacing.s - EditorStyle.defaultSymbolColumnWidth
 
-    #expect(abs(first.midX - symbolColumn) <= Self.tolerance, "first \(first) role \(role)")
+    #expect(abs(first.minX - columnStart) <= Self.tolerance, "first \(first) role \(role)")
   }
 
   /// A production change that fails this test: the buttons have the widths
