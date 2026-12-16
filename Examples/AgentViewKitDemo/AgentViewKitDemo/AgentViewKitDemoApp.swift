@@ -1,4 +1,5 @@
 import AgentViewKit
+import AgentViewKitDemoSupport
 import EditorCommands
 import EditorCommandsUI
 import EditorSwiftUI
@@ -36,6 +37,7 @@ struct AgentViewKitDemoApp: App {
   /// code block does not wait for the load.
   init() {
     GrammarBundle.register()
+    DemoIdleWatchdog.startIfRequested()
   }
 
   var body: some Scene {

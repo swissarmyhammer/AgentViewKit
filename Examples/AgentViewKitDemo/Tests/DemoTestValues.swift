@@ -102,6 +102,7 @@ extension XCUIApplication {
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
       environment[variable] = directory.path(percentEncoded: false)
     }
+    environment["AVK_IDLE_WATCHDOG_FILE"] = IdleDiagnostic.watchdogFile.path(percentEncoded: false)
     launchEnvironment = environment
     launchArguments = DemoTestValues.appKitArguments + [DemoTestValues.primaryScreenArgument] + arguments
     launch()

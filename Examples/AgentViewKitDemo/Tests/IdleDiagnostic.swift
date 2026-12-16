@@ -32,6 +32,18 @@ enum IdleDiagnostic {
   /// The bundle identifier of the demo app.
   private static let bundleIdentifier = "org.agentviewkit.examples.AgentViewKitDemo"
 
+  /// The file in which the app writes its own state every two seconds
+  /// (`DemoIdleWatchdog`). The test run names it in the launch environment.
+  /// The test runner cannot always run `ps` or `sample` on another process,
+  /// but the app can always tell about itself: the wakeups of its main run loop
+  /// (tens in each second: something never ends; none: the app is at rest), its
+  /// CPU time, its threads and the delay of its main thread.
+  static let watchdogFile = FileManager.default.temporaryDirectory.appending(
+    path: "avk-idle-watchdog-\(ProcessInfo.processInfo.processIdentifier).log")
+
+  /// The lines of the watchdog that a report shows.
+  private static let watchdogLines = 4
+
   /// The prefix of every line of the report.
   private static let prefix = "AVK-IDLE-DIAG"
 
@@ -89,6 +101,8 @@ enum IdleDiagnostic {
   /// Writes one report to the log.
   private static func report(processID: Int32, label: String, seconds: Int) {
     var lines = ["\(label) still waits after \(seconds) s, pid \(processID)"]
+    lines.append("app, from the app itself:")
+    lines += watchdogTail()
     lines.append("cpu %/time: " + oneLine(run("/bin/ps", ["-o", "pcpu=,time=", "-p", "\(processID)"])))
     lines.append("load average: " + oneLine(run("/usr/sbin/sysctl", ["-n", "vm.loadavg"])))
     lines.append("build processes: \(buildProcessCount())")
@@ -101,6 +115,14 @@ enum IdleDiagnostic {
     lines += topOfStack(in: sample)
     print(lines.map { "\(prefix) \($0)" }.joined(separator: "\n"))
     fflush(stdout)
+  }
+
+  /// The last lines that the app wrote about itself, or why there are none.
+  private static func watchdogTail() -> [String] {
+    guard let text = try? String(contentsOf: watchdogFile, encoding: .utf8) else {
+      return ["no file of the app at \(watchdogFile.path): the app did not start the watchdog or cannot write there"]
+    }
+    return text.split(separator: "\n").suffix(watchdogLines).map(String.init)
   }
 
   /// The count of processes of the build tools other than this report.
@@ -136,7 +158,7 @@ enum IdleDiagnostic {
     text.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
   }
 
-  /// The standard output of a tool; an empty text when it cannot run.
+  /// The standard output of a tool; the reason in its place when it cannot run or fails.
   private static func run(_ path: String, _ arguments: [String]) -> String {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: path)
@@ -144,9 +166,12 @@ enum IdleDiagnostic {
     let output = Pipe()
     process.standardOutput = output
     process.standardError = FileHandle.nullDevice
-    guard (try? process.run()) != nil else { return "" }
+    do { try process.run() } catch {
+      return "cannot run \(path): \(error.localizedDescription)"
+    }
     let data = output.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
-    return String(decoding: data, as: UTF8.self)
+    let text = String(decoding: data, as: UTF8.self)
+    return process.terminationStatus == 0 || !text.isEmpty ? text : "\(path) exited with \(process.terminationStatus)"
   }
 }
