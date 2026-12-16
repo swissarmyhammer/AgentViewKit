@@ -66,8 +66,12 @@ final class MainMenuEndToEndTests: XCTestCase {
   /// - Returns: The rows of the open menu.
   private func openMenu(_ title: String) -> XCUIElementQuery {
     let menuBarItem = app.menuBars.menuBarItems[title]
-    XCTAssertTrue(menuBarItem.appears(), "The menu bar has no \(title) menu.")
-    menuBarItem.click()
+    // The click waits for the app to idle, which is slow on a loaded Mac; the
+    // watch reports on the app when the wait is long (`IdleDiagnostic`).
+    IdleDiagnostic.watch("Click \(title) menu") {
+      XCTAssertTrue(menuBarItem.appears(), "The menu bar has no \(title) menu.")
+      menuBarItem.click()
+    }
     return menuBarItem.menus.firstMatch.menuItems
   }
 
