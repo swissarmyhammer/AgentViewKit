@@ -98,6 +98,38 @@
       #expect(harness.element(identifier: Self.contextIdentifier)?.value == Self.emptyContextValue)
     }
 
+    /// A production change that fails this test: the default context item is
+    /// not a capsule that holds the gauge and the percentage.
+    @Test func theDefaultContextItemIsWiderThanItIsTall() throws {
+      let harness = Self.mount(Self.makeSession(hasUsage: true))
+      defer { harness.close() }
+
+      let item = try #require(harness.frame(identifier: Self.contextIdentifier))
+
+      #expect(item.width > item.height * 2, "item \(item)")
+    }
+
+    /// A production change that fails this test: the context item of the
+    /// `minimal` bar is not a round item, or it loses its identifier or the
+    /// value of its gauge.
+    @Test func theMinimalBarShowsARoundContextItem() throws {
+      let definition = try #require(StatusBars.named("minimal"))
+      let model = Self.makeSession(hasUsage: true)
+      let harness = HostedViewHarness(size: Self.size) {
+        PromptInputHost(model: PromptInputHostedTestModel())
+          .environment(\.sessionModel, model)
+          .statusBar(definition)
+          .transaction { $0.disablesAnimations = true }
+      }
+      harness.render()
+      defer { harness.close() }
+
+      let item = try #require(harness.frame(identifier: Self.contextIdentifier))
+
+      #expect(abs(item.width - item.height) < 1, "item \(item)")
+      #expect(harness.element(identifier: Self.contextIdentifier)?.value == Self.contextValue)
+    }
+
     /// A production change that fails this test: `.statusBar(_:)` does not
     /// change the bar of the composer.
     @Test func statusBarSetsTheItemsOfTheRow() throws {

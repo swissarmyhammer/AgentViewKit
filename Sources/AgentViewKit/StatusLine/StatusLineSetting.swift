@@ -267,8 +267,7 @@ nonisolated public enum StatusLineSetting {
 /// The setting has the keys, the merge and the problems of the `statusline`
 /// setting (``StatusLineSetting``), with the presets of ``StatusBars``. The
 /// key path of each problem starts with `statusbar`. A preset name that is
-/// not known, such as the old `minimal`, gives the default bar with no
-/// problem (the user, 2026-12-08).
+/// not known gives the default bar with no problem (the user, 2026-12-08).
 nonisolated public enum StatusBarSetting {
   /// The key of the setting.
   public static let key = "statusbar"

@@ -680,10 +680,11 @@ struct StatusLineText: View {
   /// system, as the UI font of the theme in the callout style.
   static var pointSize: CGFloat { NSFont.preferredFont(forTextStyle: .callout).pointSize }
 
+  /// The height of the capital letters of the font of the line.
+  static var capHeight: CGFloat { NSFont.preferredFont(forTextStyle: .callout).capHeight }
+
   /// The move of an icon below the baseline, so that it centers on the
-  /// letters as an SF Symbol does. The value is `nonisolated`, so that the
-  /// alignment guide of ``StatusLineGauge`` reads it in its `Sendable`
-  /// closure.
+  /// letters as an SF Symbol does.
   nonisolated static let iconBaselineOffset: CGFloat = -2
 
   /// The opacity of a dimmed run.
@@ -774,10 +775,10 @@ enum StatusLineGaugeSegment: Equatable {
 /// The circular style of macOS has a fixed size (``styleSide``), and a
 /// smaller frame or control size does not make it smaller. The view scales
 /// it down. In the status line it has the side of an icon of the line
-/// (``StatusLineIcons/side(forPointSize:)``) and no text. In the status bar
-/// (``SwiftUI/EnvironmentValues/statusLineGaugeShowsValue``) it has the
-/// larger ``valueSide`` and shows the percentage with its percent sign in
-/// its center (``centerText(percentage:locale:)``).
+/// (``StatusLineIcons/side(forPointSize:)``). In the status bar
+/// (``SwiftUI/EnvironmentValues/statusLineGaugeSide``) it has the larger
+/// ``barSide``. The gauge draws no text: a percentage beside it is a text
+/// run of the format, such as `$percentage`.
 struct StatusLineGauge: View {
   /// One color stop of the arc.
   struct ArcStop: Hashable {
@@ -806,32 +807,14 @@ struct StatusLineGauge: View {
   /// points.
   static let styleSide: CGFloat = 58
 
-  /// The side of the gauge in the status bar, in points: the height of the
-  /// accessory row of the composer.
-  static let valueSide: CGFloat = DefaultPromptAccessory.rowItemHeight
-
-  /// The point size of the center text, as a part of the side.
-  static let centerFontScale: CGFloat = 0.32
-
-  /// The space between the center text and each side of the arc, as a part
-  /// of the side.
-  static let centerInset: CGFloat = 0.16
-
-  /// The smallest scale of the center text, so that "100%" fits in the
-  /// arc.
-  static let centerMinimumScale: CGFloat = 0.5
-
-  /// The text in the center of the gauge of the status bar.
-  ///
-  /// - Parameters:
-  ///   - percentage: The used percentage of the context window, or `nil`
-  ///     before the first `usage` update.
-  ///   - locale: The locale of the percent format.
-  /// - Returns: The percentage with its percent sign, such as "45%", or
-  ///   `nil` for no percentage: the gauge then shows no text.
-  static func centerText(percentage: Int?, locale: Locale = .current) -> String? {
-    percentage.map { (Double($0) / 100).formatted(.percent.locale(locale)) }
-  }
+  /// The side of the gauge in the status bar, in points. It is larger than
+  /// an icon of the line, so that the open end and the marker of the arc are
+  /// clear in the round item of the `minimal` bar, where the gauge is the
+  /// whole content. It leaves 2 points above and below in the row
+  /// (``DefaultPromptAccessory/rowItemHeight``), so it does not touch the
+  /// edge of its glass. The two bar presets have the same side, so the text
+  /// does not change the size of the gauge.
+  static let barSide: CGFloat = 18
 
   /// The smallest WCAG contrast ratio between the start and the end of the
   /// arc: one ramp step, the contrast of two neighbor steps of the ramp of
@@ -904,29 +887,19 @@ struct StatusLineGauge: View {
   }
 
   @Environment(\.self) private var environment
-  @Environment(\.statusLineGaugeShowsValue) private var showsValue
+  @Environment(\.statusLineGaugeSide) private var givenSide
 
   var body: some View {
-    let side = showsValue ? Self.valueSide : StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
+    let side = givenSide ?? StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
+    let capHeight = StatusLineText.capHeight
     Gauge(value: fraction) { EmptyView() }
       .gaugeStyle(.accessoryCircular)
       .tint(arc)
       .scaleEffect(side / Self.styleSide)
       .frame(width: side, height: side)
-      .overlay {
-        if showsValue, let center = Self.centerText(percentage: percentage) {
-          // The style scales its own value label with the arc, so the view
-          // draws the percentage at a size that is legible at the side of
-          // the row.
-          Text(verbatim: center)
-            .font(.system(size: side * Self.centerFontScale, weight: .semibold).monospacedDigit())
-            .lineLimit(1)
-            .minimumScaleFactor(Self.centerMinimumScale)
-            .padding(.horizontal, side * Self.centerInset)
-        }
-      }
-      // The gauge sits on the baseline of the line as a bundled icon does.
-      .alignmentGuide(.firstTextBaseline) { $0.height + StatusLineText.iconBaselineOffset }
+      // The center of the gauge is at the center of the capital letters of
+      // the line, at each side of the gauge.
+      .alignmentGuide(.firstTextBaseline) { ($0.height + capHeight) / 2 }
       // The gauge gives its use as text, and not its raw fraction.
       .accessibilityElement(children: .ignore)
       .accessibilityValue(Text(verbatim: accessibilityValue))

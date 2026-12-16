@@ -10,8 +10,10 @@ import Foundation
 /// item.
 ///
 /// With no `statusbar` key, the `default` preset applies, so the context
-/// gauge shows in the composer of each session. Before the first `usage`
-/// update, the gauge is empty and shows no text in its center.
+/// gauge shows in the composer of each session, with the percentage to its
+/// right. The `minimal` preset hides the text: its item is a round button
+/// with the gauge in its center. Before the first `usage` update, the gauge
+/// of each preset is empty and has no text beside it.
 ///
 /// The arc of the gauge is a gradient of the theme color of the gauge, the
 /// style color of the `context` module, not a red-yellow-green gradient
@@ -20,33 +22,44 @@ import Foundation
 /// They change only the style of the text references of the module, such
 /// as `$percentage`.
 nonisolated public enum StatusBars: StatusLinePresets {
-  /// The context format of the bar: the gauge of the context window that
-  /// the session uses. The gauge of the bar shows the percentage in its
-  /// center (``SwiftUI/EnvironmentValues/statusLineGaugeShowsValue``), so
-  /// the format has no `$percentage` (the user, 2026-12-02).
-  static let gaugeFormat: StatusLineFormat = "$gauge"
+  /// The context format of the default bar: the gauge of the context window
+  /// that the session uses, and the percentage to its right. The group shows
+  /// only with a percentage, so before the first `usage` update the item is
+  /// the gauge only.
+  private static let gaugeAndPercentageFormat: StatusLineFormat = "$gauge( $percentage%)"
 
-  /// The builtin presets: `default` only. The gauge always shows the
-  /// percentage in its center, so the bar has no `minimal` preset (the
-  /// user, 2026-12-08, Testudo D228 (c)). A `statusbar` setting that names
-  /// another preset, such as `minimal`, gets the default preset with no
-  /// problem (``unknownPresetIsDefault``).
-  public static let builtin: [StatusLineDefinition] = [defaultBar]
+  /// The context format of the `minimal` bar: the gauge only.
+  private static let gaugeFormat: StatusLineFormat = "$gauge"
+
+  /// The builtin presets: `default` and `minimal`.
+  public static let builtin: [StatusLineDefinition] = [
+    bar(
+      name: StatusLines.defaultName,
+      description: "The gauge of the context window that the session uses, with the used percentage to its right.",
+      contextFormat: gaugeAndPercentageFormat),
+    bar(
+      name: "minimal",
+      description: "The gauge of the context window that the session uses, as a round item with no text.",
+      contextFormat: gaugeFormat),
+  ]
 
   /// A bar preset name that is not known selects the default preset, with
-  /// no problem. Thus a setting that names the old `minimal` preset shows
-  /// the default bar, and the person sees no error.
+  /// no problem, so the person sees the default bar and no error (the user,
+  /// 2026-12-08).
   public static let unknownPresetIsDefault = true
 
-  /// The default bar: only the `context` module, with the format `$gauge`.
-  private static var defaultBar: StatusLineDefinition {
-    var definition = StatusLineDefinition(
-      name: StatusLines.defaultName,
-      description:
-        "The gauge of the context window that the session uses, with the percentage in its center. Its arc is a "
-        + "gradient of the theme color of the gauge, the style color of the module.",
-      format: "$context")
-    definition.context.format = gaugeFormat
+  /// A bar that shows only the `context` module.
+  ///
+  /// - Parameters:
+  ///   - name: The name of the preset.
+  ///   - description: What the bar shows.
+  ///   - contextFormat: The format of the `context` module.
+  /// - Returns: The definition.
+  private static func bar(
+    name: String, description: String, contextFormat: StatusLineFormat
+  ) -> StatusLineDefinition {
+    var definition = StatusLineDefinition(name: name, description: description, format: "$context")
+    definition.context.format = contextFormat
     return definition
   }
 }

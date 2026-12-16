@@ -124,10 +124,13 @@ import Testing
 
   /// A production change that fails this test: the context item of the
   /// status bar in a thread scope does not give its gauge to the target,
-  /// so the verb is never available.
-  @Test func theContextItemGivesItsGaugeToTheTarget() async {
+  /// so the verb is never available. Each bar preset has its own form of the
+  /// item, the capsule and the round one.
+  @Test(arguments: ["default", "minimal"]) func theContextItemGivesItsGaugeToTheTarget(preset: String) async throws {
     let target = AgentCommandTarget()
-    let bar = StatusBarItems(session: Self.sessionWithUsage()).environment(\.agentCommandTarget, target)
+    let bar = StatusBarItems(session: Self.sessionWithUsage())
+      .environment(\.agentCommandTarget, target)
+      .environment(\.statusBarDefinition, try #require(StatusBars.named(preset)))
 
     let hasAnchor = await ControlProbe.host(bar) { _ in target.contextUse.hasAnchor }
 

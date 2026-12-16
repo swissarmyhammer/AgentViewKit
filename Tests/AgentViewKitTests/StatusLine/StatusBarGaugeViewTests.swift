@@ -1,5 +1,6 @@
 import AgentViewKitTestSupport
 import EditorTestSupport
+import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
 import Testing
@@ -37,5 +38,21 @@ import Testing
     }
 
     #expect(value == "No context use yet")
+  }
+
+  /// A production change that fails this test: the item of one of the two
+  /// forms loses the value of its gauge, or the text beside the gauge
+  /// changes what VoiceOver reads as the value.
+  @Test(arguments: ["default", "minimal"]) func theItemOfEachFormGivesTheUseAsItsValue(preset: String) async throws {
+    let usage = UsageUpdate(size: 200_000, used: 90_000)
+    let session = SessionModel.preview(transcript: [.update(.usageUpdate(usage))])
+    let bar = StatusBarItems(session: session)
+      .environment(\.statusBarDefinition, try #require(StatusBars.named(preset)))
+
+    let value = await ControlProbe.read(Self.contextIdentifier, in: bar) {
+      accessibilityString(Self.valueSelector, of: $0)
+    }
+
+    #expect(value == "45% of context used")
   }
 }

@@ -243,6 +243,12 @@ take the watcher of the environment. When the environment value changes to
 `nil`, a line keeps the watcher that it has, so a moment with no value does
 not stop a live watch.
 
+The status bar of the composer has two presets of the `statusbar` setting.
+`default` shows the context gauge with the used percentage to its right.
+`minimal` hides the text, so the item is a round button with the gauge in its
+center. Decode the setting with `StatusBarSetting.resolve(_:)` and give the
+definition to the views with `.statusBar(_:)`.
+
 Migration for hosts: `StatusLineModel(folderWatcher:)` has no default; pass
 the host's watcher (TestudoApp: `HostFolderWatcher.shared` or its own one);
 `.statusLineFolderWatcher(_:)` is required for a watched status line.

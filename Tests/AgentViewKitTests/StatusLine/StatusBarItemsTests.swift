@@ -25,29 +25,55 @@ import Testing
     #expect(items.map(\.module) == [.context, .model])
   }
 
+  /// The bar preset with no text.
+  static var minimal: StatusLineDefinition {
+    get throws { try #require(StatusBars.named("minimal")) }
+  }
+
+  /// The empty gauge of a context with no `usage` update.
+  static let emptyGauge = StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: ContextModule().style)
+
   /// A production change that fails this test: the default bar does not
-  /// show the gauge of the context window, or the gauge takes the style of
-  /// a threshold and not the style of the module (Testudo D228 (b)). The
-  /// gauge of the bar shows the percentage in its center.
-  @Test func theDefaultBarShowsTheGaugeAndThePercentageOfTheContextWindow() {
+  /// show the gauge of the context window with the percentage to its right,
+  /// or the gauge takes the style of a threshold and not the style of the
+  /// module (Testudo D228 (b)).
+  @Test func theDefaultBarShowsTheGaugeAndThenThePercentage() {
     let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
 
     let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: input))
 
+    #expect(
+      items.map(\.spans) == [
+        [
+          .gauge(fraction: 0.24, ContextModule().style), .text(" ", "green"), .text("24", "green"),
+          .text("%", "green"),
+        ]
+      ])
+    #expect(items.map(StatusBarItems.isGaugeOnly) == [false])
+  }
+
+  /// A production change that fails this test: the `minimal` bar shows text
+  /// beside its gauge, so its item is not round.
+  @Test func theMinimalBarShowsOnlyTheGauge() throws {
+    let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
+
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(try Self.minimal, input: input))
+
     #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, ContextModule().style)]])
+    #expect(items.map(StatusBarItems.isGaugeOnly) == [true])
   }
 
   /// A production change that fails this test: before the first `usage`
-  /// update, the default bar shows no item, or no empty gauge, or the
-  /// gauge shows a percentage such as "0%" (the user, 2026-12-03: "clearly
-  /// wrong" on a forked session whose real use is 8%), or the gauge takes
-  /// the style of a threshold and not the style of the module.
-  @Test func theDefaultBarWithNoUsageShowsTheEmptyGaugeWithNoPercentage() {
-    let items = StatusBarItems.items(of: StatusLineRenderer.render(StatusBars.defaultDefinition, input: StatusLineInput()))
+  /// update, a bar shows no empty gauge, or shows a percentage such as "0%"
+  /// (the user, 2026-12-03), or keeps the space or the percent sign of the
+  /// text that is not there.
+  @Test(arguments: ["default", "minimal"]) func aBarWithNoUsageShowsOnlyTheEmptyGauge(preset: String) throws {
+    let definition = try #require(StatusBars.named(preset))
 
-    let gauge = StatusLineSpan(.gauge(fraction: 0, percentage: nil), style: ContextModule().style)
+    let items = StatusBarItems.items(of: StatusLineRenderer.render(definition, input: StatusLineInput()))
 
-    #expect(items.map(\.spans) == [[gauge]])
+    #expect(items.map(\.spans) == [[Self.emptyGauge]])
+    #expect(items.map(StatusBarItems.isGaugeOnly) == [true])
   }
 
   /// A production change that fails this test: a bar with no value shows

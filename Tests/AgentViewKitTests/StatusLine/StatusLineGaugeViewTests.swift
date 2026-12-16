@@ -70,20 +70,14 @@ import Testing
     #expect(size == CGSize(width: StatusLineGauge.styleSide, height: StatusLineGauge.styleSide))
   }
 
-  /// A production change that fails this test: the center of the gauge of
-  /// the status bar shows the percentage with no percent sign (the user,
-  /// 2026-12-02).
-  @Test func theCenterTextHasThePercentSign() {
-    let locale = Locale(identifier: "en_US")
+  /// A production change that fails this test: the gauge of the status bar
+  /// has the small side of an icon of a line, or it fills the circle of its
+  /// item with no margin.
+  @Test func theGaugeOfTheBarIsLargerThanALineIconAndFitsTheRow() {
+    let iconSide = StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
 
-    #expect([0, 45, 100].map { StatusLineGauge.centerText(percentage: $0, locale: locale) } == ["0%", "45%", "100%"])
-  }
-
-  /// A production change that fails this test: the center of the gauge
-  /// shows "0%" before the first `usage` update (the user, 2026-12-03:
-  /// "clearly wrong" on a forked session whose real use is 8%).
-  @Test func theCenterOfAGaugeWithNoUsageHasNoText() {
-    #expect(StatusLineGauge.centerText(percentage: nil, locale: Locale(identifier: "en_US")) == nil)
+    #expect(StatusLineGauge.barSide > iconSide)
+    #expect(StatusLineGauge.barSide < DefaultPromptAccessory.rowItemHeight)
   }
 
   /// The WCAG contrast ratio of two relative luminances.

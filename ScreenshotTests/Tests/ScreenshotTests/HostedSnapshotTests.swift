@@ -253,8 +253,8 @@ import Testing
       size: StatusLineGalleryFixtures.size)
   }
 
-  /// The context gauge of the status bar of the composer at 0%, 45% and
-  /// 85%, beside the same gauge in a status line ("Status Bar – Context",
+  /// The context item of the status bar of the composer at 0%, 45% and 85%,
+  /// in the `default` and `minimal` bar presets ("Status Bar – Context",
   /// Testudo D228; ``StatusBarContextGalleryFixtures``).
   @Test func theContextGaugeOfTheStatusBar() async throws {
     try await Self.generate(

@@ -11,16 +11,15 @@ import Testing
   // MARK: - Presets
 
   /// A production change that fails this test: the bar has the presets of
-  /// the status line, or a `minimal` preset again (the user, 2026-12-08:
-  /// the gauge always shows its percentage, so `minimal` goes).
-  @Test func theOnlyBarPresetIsTheDefault() {
-    #expect(StatusBars.builtin.map(\.name) == ["default"])
-    #expect(StatusBars.named("minimal") == nil)
+  /// the status line, or loses the `minimal` preset that hides the text of
+  /// the context item.
+  @Test func theBarPresetsAreTheDefaultAndMinimal() {
+    #expect(StatusBars.builtin.map(\.name) == ["default", "minimal"])
+    #expect(StatusBars.defaultDefinition.name == "default")
   }
 
-  /// A production change that fails this test: removing the bar preset
-  /// `minimal` also removes the status line preset `minimal`, or changes
-  /// the status line presets.
+  /// A production change that fails this test: the bar presets change the
+  /// status line presets.
   @Test func theStatusLinePresetsDoNotChange() {
     #expect(StatusLines.builtin.map(\.name) == ["default", "minimal", "full"])
   }
@@ -32,13 +31,30 @@ import Testing
   }
 
   /// A production change that fails this test: the default bar preset
-  /// shows no context gauge, or it shows the percentage beside the gauge
-  /// that shows it in its center (the user, 2026-12-02).
-  @Test func defaultBarPresetShowsTheContextGauge() {
-    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge")
+  /// shows no context gauge or no percentage beside it, or the space and
+  /// the percent sign show with no percentage.
+  @Test func defaultBarPresetShowsTheGaugeAndThePercentage() {
+    #expect(StatusBars.defaultDefinition.context.format.text == "$gauge( $percentage%)")
+  }
+
+  /// A production change that fails this test: the `minimal` bar preset
+  /// shows text beside its gauge, or shows another module.
+  @Test func minimalBarPresetShowsOnlyTheContextGauge() throws {
+    let minimal = try #require(StatusBars.named("minimal"))
+
+    #expect(minimal.format.text == "$context")
+    #expect(minimal.context.format.text == "$gauge")
   }
 
   // MARK: - Resolve
+
+  /// A production change that fails this test: a setting that names the
+  /// `minimal` preset gets the default bar.
+  @Test func presetSelectsTheMinimalBarPreset() {
+    let resolution = StatusBarSetting.resolve(.object(["preset": .string("minimal")]))
+    #expect(resolution.definition == StatusBars.named("minimal"))
+    #expect(resolution.problems.isEmpty)
+  }
 
   /// A production change that fails this test: with no `statusbar` key,
   /// the bar shows no context gauge, so the gauge is not on by default.
@@ -55,13 +71,13 @@ import Testing
     #expect(resolution.problems.isEmpty)
   }
 
-  /// The bar preset names that the bar does not know: the old `minimal`, a
-  /// preset that only the status line has, and a name that no preset has.
-  nonisolated static let unknownBarPresets = ["minimal", "full", "fancy"]
+  /// The bar preset names that the bar does not know: a preset that only the
+  /// status line has, and a name that no preset has.
+  nonisolated static let unknownBarPresets = ["full", "fancy"]
 
   /// A production change that fails this test: a bar setting that names a
-  /// preset that is not known, such as the old `minimal`, shows an error to
-  /// the person, or does not show the default bar (the user, 2026-12-08).
+  /// preset that is not known shows an error to the person, or does not show
+  /// the default bar (the user, 2026-12-08).
   @Test(arguments: unknownBarPresets) func anUnknownBarPresetGivesTheDefaultBarWithNoProblem(name: String) {
     let resolution = StatusBarSetting.resolve(.object(["preset": .string(name)]))
     #expect(resolution.definition == StatusBars.defaultDefinition)

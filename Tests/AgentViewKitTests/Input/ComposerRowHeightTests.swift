@@ -38,12 +38,33 @@ import Testing
     #expect(Self.size(of: button).height == DefaultPromptAccessory.rowItemHeight)
   }
 
-  /// A production change that fails this test: the context gauge item is
-  /// taller than the buttons of the row, or it is not a circle.
-  @Test func theGaugeItemIsACircleOfTheRowHeight() {
+  /// The size of a circle of the row height.
+  static let circle = CGSize(
+    width: DefaultPromptAccessory.rowItemHeight, height: DefaultPromptAccessory.rowItemHeight)
+
+  /// A production change that fails this test: the default context item is
+  /// not a capsule with the gauge and the percentage, at the row height.
+  @Test func theDefaultContextItemIsACapsuleOfTheRowHeight() {
     let size = Self.size(of: StatusBarItems(session: Self.usageSession))
 
-    #expect(size == CGSize(width: DefaultPromptAccessory.rowItemHeight, height: DefaultPromptAccessory.rowItemHeight))
+    #expect(size.height == DefaultPromptAccessory.rowItemHeight)
+    #expect(size.width > Self.circle.width * 2)
+  }
+
+  /// A production change that fails this test: the context item of the
+  /// `minimal` bar is taller than the buttons of the row, or is not a circle.
+  @Test func theMinimalContextItemIsACircleOfTheRowHeight() throws {
+    let bar = StatusBarItems(session: Self.usageSession)
+      .environment(\.statusBarDefinition, try #require(StatusBars.named("minimal")))
+
+    #expect(Self.size(of: bar) == Self.circle)
+  }
+
+  /// A production change that fails this test: before the first `usage`
+  /// update, the default context item keeps room for a text that is not
+  /// there.
+  @Test func theDefaultContextItemWithNoUsageIsACircle() {
+    #expect(Self.size(of: StatusBarItems(session: .preview())) == Self.circle)
   }
 
   /// A production change that fails this test: a text item of the status

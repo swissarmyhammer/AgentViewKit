@@ -15,7 +15,8 @@ import SwiftUI
 /// (``SwiftUI/View/statusBar(_:)``): each module of the rendered bar is one
 /// glass item after the mode picker. By default the bar shows the gauge and
 /// the percentage of the use of the context window. Before the first `usage`
-/// update, the gauge shows empty (0%). With no item, the bar shows nothing.
+/// update, the gauge is empty and has no percentage beside it. With no item,
+/// the bar shows nothing.
 /// The row shows no reasoning effort control: the value commands of the
 /// thread scope (``ConfigValueCommand``) set the `thought_level` option from
 /// the menus and the context menu, so the row does not take the space

@@ -60,16 +60,13 @@
 
     /// The text of the note of ``ReviewGalleryScreen/statusBarContext``.
     static let statusBarContext = """
-      The context gauge of the status bar is a SwiftUI Gauge with the accessoryCircular style: an open arc \
-      with a marker at the value and the percentage, with its percent sign, in its center (0%, 45%, 85%). \
-      The arc has the green, yellow and red scale of the default thresholds, with the yellow at 50% and the \
-      red at 80%, from the terminal palette of the theme. Before the first usage update the gauge shows 0% \
-      with the marker at the start of the arc, so it reads as a meter and not as a switch. Beside each bar \
-      item, a status line shows the same use with the small gauge and its percentage. The user asked for this \
-      look on 2026-12-02 (CircularGaugeStyle is not on macOS). Each row is the real accessory row of the \
-      composer: since the same day every item of the row, the mode picker, the gauge, the mic and the Send \
-      button, has the height of a circle action button (22 points), and the gauge is a glass circle of that \
-      side (ComposerRowHeightTests checks the heights). The images are not judged yet.
+      The context item of the status bar in its two forms, at 0%, 45% and 85%. The default bar shows a \
+      capsule with the context gauge and the used percentage to its right. The minimal bar hides the text: \
+      the item is a round button with the gauge in its center. The gauge is a SwiftUI Gauge with the \
+      accessoryCircular style, an open arc with a marker at the value, in a gradient of the theme color of \
+      the module. The thresholds color only the percentage text. Before the first usage update both forms \
+      are the round empty gauge. Each row is the real accessory row of the composer. The images are not \
+      judged yet.
       """
 
     /// The text of the note of ``ReviewGalleryScreen/statusBarContextPopover``.

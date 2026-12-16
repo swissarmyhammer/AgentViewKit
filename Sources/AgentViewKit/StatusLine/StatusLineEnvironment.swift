@@ -35,13 +35,12 @@ extension EnvironmentValues {
   /// the accessory row of ``DefaultPromptAccessory`` (Testudo ^1c29x01,
   /// D228). The default is the default bar preset, so the bar shows with no
   /// setting of the host.
-  /// Tells if a context gauge shows the percentage in its center, at the
-  /// larger side of the status bar (``StatusLineGauge/valueSide``). The
-  /// status bar sets `true`. In the status line the gauge has the side of
-  /// an icon and shows no text.
-  @Entry var statusLineGaugeShowsValue = false
-
   @Entry public var statusBarDefinition: StatusLineDefinition = StatusBars.defaultDefinition
+
+  /// The side of each context gauge, in points, or `nil` for the side of an
+  /// icon of the line, as in the status line. The status bar sets
+  /// ``StatusLineGauge/barSide``.
+  @Entry var statusLineGaugeSide: CGFloat? = nil
 
   /// The host command of a click on a module of the status line, or `nil`
   /// when a click does nothing.
