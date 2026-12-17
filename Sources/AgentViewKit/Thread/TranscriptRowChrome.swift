@@ -32,29 +32,29 @@ nonisolated public enum TranscriptRowChrome {
     withoutActuallyEscaping(measure) { measure in
       layout(of: content, metrics: metrics)?.height(width: width, measure: measure)
     }
-    .map { $0 + timeLineHeight(of: content, metrics: metrics) }
   }
 
-  /// The height that the time line below a row adds: the space of the
-  /// stack of the row and the line. A row that draws no row has none.
+  /// The layout tree of a row, with the time line below it when the row
+  /// shows one.
   ///
-  /// - Parameters:
-  ///   - content: The content of the row.
-  ///   - metrics: The theme metrics.
-  /// - Returns: The height, or zero when the row shows no time line.
-  static func timeLineHeight(of content: TranscriptRowContent, metrics: TranscriptRowMetrics) -> CGFloat {
-    guard content.showsTimeLine, content.kind != .blank, let line = metrics.height(.timeLine) else { return .zero }
-    return metrics.spacingXS + line
-  }
-
-  /// The layout tree of a row.
+  /// The time line is a node of the tree, one chrome line below the row with
+  /// the space of the stack of the row and the line
+  /// (``EntryTimingDecorator``). Thus the height of the row and the flat form
+  /// of the row (``TranscriptFlatRowPlan``) count it the same way. A row that
+  /// draws no row (``TranscriptRowContent/Kind/blank``) has no line.
   ///
   /// - Parameters:
   ///   - content: The content of the row.
   ///   - metrics: The theme metrics.
   /// - Returns: The tree, or `nil` when no rule covers the content.
   static func layout(of content: TranscriptRowContent, metrics: TranscriptRowMetrics) -> TranscriptRowNode? {
-    TranscriptRowRule(metrics: metrics).layout(of: content.kind)
+    guard let row = TranscriptRowRule(metrics: metrics).layout(of: content.kind) else { return nil }
+    guard content.showsTimeLine, content.kind != .blank, let timeLine = content.timeLine,
+      let height = metrics.height(.timeLine)
+    else { return row }
+    let line = TranscriptRowNode.chrome(
+      height: height, line: .timeLine(startedAt: timeLine.startedAt, duration: timeLine.duration))
+    return .stack([row, line], spacing: metrics.spacingXS)
   }
 }
 

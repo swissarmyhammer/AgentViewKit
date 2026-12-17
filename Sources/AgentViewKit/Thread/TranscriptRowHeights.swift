@@ -200,7 +200,9 @@ import os
   /// - Returns: The tree, or `nil` when the cache did not copy the row or no
   ///   chrome rule covers it.
   func layout(ofRow rowKey: String) -> TranscriptRowNode? {
-    contents[rowKey].flatMap { TranscriptRowChrome.layout(of: $0, metrics: metrics) }
+    contents[rowKey].flatMap {
+      TranscriptRowChrome.layout(of: $0.showing(timeLine: showsTiming), metrics: metrics)
+    }
   }
 
   /// Stops the drain of the queue: a cache that no thread holds computes no

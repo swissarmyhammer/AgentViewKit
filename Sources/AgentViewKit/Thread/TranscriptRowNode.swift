@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
 
@@ -140,6 +141,12 @@ nonisolated enum TranscriptChromeLine: Hashable, Sendable {
 
   /// The header of a tool call card (`ToolCallHeaderLabel`).
   case toolCallHeader(TranscriptToolCallHeader)
+
+  /// The time line below a row (``EntryTimingLine``): the start time and the
+  /// duration of the entry. The time of an entry is written one time, so the
+  /// line holds still. The flat form shows the line itself, and not a
+  /// picture of it, because no other row has the same two times.
+  case timeLine(startedAt: Date?, duration: TimeInterval?)
 }
 
 /// The data of the header of a tool call card that the flat form of its row

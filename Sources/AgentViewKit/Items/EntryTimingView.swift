@@ -296,6 +296,17 @@ struct EntryTimingLine: View {
   /// The accessibility identifier of the text.
   let identifier: String
 
+  /// The start of the ``BodyEvaluationCounter`` key of each time line.
+  static let counterKeyPrefix = "entry-timing-line-"
+
+  /// The ``BodyEvaluationCounter`` key of the line of an identifier.
+  ///
+  /// - Parameter identifier: The accessibility identifier of the line.
+  /// - Returns: `entry-timing-line-<identifier>`.
+  static func counterKey(for identifier: String) -> String {
+    BodyEvaluationKey.make(prefix: counterKeyPrefix, id: identifier)
+  }
+
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.locale) private var locale
@@ -304,6 +315,14 @@ struct EntryTimingLine: View {
   @Environment(\.entryTimingInset) private var rowInset
 
   var body: some View {
+    #if DEBUG
+      BodyEvaluationCounter.note(Self.counterKey(for: identifier))
+    #endif
+    return shownLine
+  }
+
+  /// The line, or nothing when the time has neither part.
+  @ViewBuilder private var shownLine: some View {
     if let text = EntryTimingView.lineText(
       startedAt: startedAt, duration: duration, locale: locale, timeZone: timeZone),
       let label = EntryTimingView.accessibilityLabel(

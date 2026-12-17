@@ -370,10 +370,37 @@ struct TranscriptFlatLeafView: View {
     case .picture(let rendering, let text): StaticPictureView(rendering, text: text)
     case .chrome(.messageActions(nil)):
       TranscriptMessageActionsLine(entry: message, size: leaf.frame.size, chrome: chrome)
+    case .chrome(.timeLine(let startedAt, let duration)):
+      TranscriptFlatTimeLine(startedAt: startedAt, duration: duration, size: leaf.frame.size)
     case .chrome(let line): TranscriptChromeLineView(line: line, size: leaf.frame.size, chrome: chrome)
     case .card: Color.clear.rowCardEdge()
     case .rule: Divider().frame(height: .zero)
     }
+  }
+}
+
+/// The time line of a flat row, at the size of its place (card ^s1v4y7m).
+///
+/// The view is the real ``EntryTimingLine`` with the inset of a row card, as
+/// the time slot of a real row gives it. It is a leaf of the flat row, so a
+/// row with a time is one flat view, with no stack and no slot around it,
+/// and the flat form stays on when the times show.
+struct TranscriptFlatTimeLine: View {
+  /// The start time, or `nil` when the entry has none.
+  let startedAt: Date?
+
+  /// The duration, in seconds, or `nil` when the entry has no end time.
+  let duration: TimeInterval?
+
+  /// The size of the place of the line.
+  let size: CGSize
+
+  @Environment(\.editorStyle) private var editorStyle
+
+  var body: some View {
+    EntryTimingLine(startedAt: startedAt, duration: duration, identifier: "")
+      .environment(\.entryTimingInset, editorStyle.tile.padding)
+      .frame(width: size.width, height: size.height, alignment: .topLeading)
   }
 }
 
@@ -608,6 +635,8 @@ extension TranscriptChromeLine {
     case .thoughtHeader(let title):
       ReasoningHeader(id: "", title: title, isExpanded: false) {}
     case .toolCallHeader(let header): ToolCallHeaderControl(header: header, title: Text(header.title), identifier: "") {}
+    case .timeLine(let startedAt, let duration):
+      TranscriptFlatTimeLine(startedAt: startedAt, duration: duration, size: .zero)
     }
   }
 
@@ -641,6 +670,7 @@ extension TranscriptChromeLine {
     switch self {
     case .messageHeader, .toolCallHeader: return true
     case .messageActions(let look): return look == nil
+    case .timeLine: return false
     case .codeBlockHeader, .thoughtHeader: return false
     }
   }
@@ -661,6 +691,8 @@ extension TranscriptChromeLine {
     case .messageActions: ""
     case .codeBlockHeader(let title, _), .thoughtHeader(let title): title
     case .toolCallHeader(let header): ToolCallView.accessibilityLabel(title: header.title, status: header.status)
+    case .timeLine(let startedAt, let duration):
+      EntryTimingView.accessibilityLabel(startedAt: startedAt, duration: duration) ?? ""
     }
   }
 }

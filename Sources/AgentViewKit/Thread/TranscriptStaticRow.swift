@@ -250,7 +250,6 @@ struct TranscriptStaticRow: ViewModifier {
     return TranscriptStaticRowFrame(id: id, staticHeight: staticHeight) {
       if let flatPlan, let heights {
         TranscriptFlatRow(rowKey: id.rowKey, plan: flatPlan, chrome: heights.chrome, message: MessageEntry(entry))
-          .modifier(TranscriptTimingSlot(entry: entry))
           .modifier(TranscriptItemDecorationSlot(entry: entry, form: slotForm))
           .environment(\.transcriptSlotForm, slotForm)
       } else {

@@ -23,10 +23,19 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   /// The data of the row kind.
   let kind: Kind
 
-  /// Whether the entry has a time line to show (``EntryTimingView``): it has
-  /// a start time or a shown duration. The time of an entry is written once,
-  /// and the copy observes it.
-  let hasTimeLine: Bool
+  /// The time line of the entry (``EntryTimingView``), or `nil` when the
+  /// entry has none: it has a start time or a shown duration. The time of an
+  /// entry is written once, and the copy observes it.
+  let timeLine: TimeLine?
+
+  /// The two parts of the time of an entry that its time line shows.
+  struct TimeLine: Hashable, Sendable {
+    /// The start time, or `nil` when the entry has none.
+    let startedAt: Date?
+
+    /// The duration, in seconds, or `nil` when the entry has no end time.
+    let duration: TimeInterval?
+  }
 
   /// Whether the height of the row counts the time line below it. The cache
   /// sets it from the thread (``SwiftUI/View/transcriptTiming(_:)``) with
@@ -165,7 +174,9 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ) {
     rowKey = entry.rowKey
     let timing = entry.timing
-    hasTimeLine = EntryTimingView.showsLine(startedAt: timing.startedAt, duration: timing.duration)
+    timeLine =
+      EntryTimingView.showsLine(startedAt: timing.startedAt, duration: timing.duration)
+      ? TimeLine(startedAt: timing.startedAt, duration: timing.duration) : nil
     kind = Self.kind(
       of: entry, isExpanded: isExpanded, footer: footer, toolCallOutputHidden: toolCallOutputHidden)
   }
@@ -177,7 +188,7 @@ nonisolated public struct TranscriptRowContent: Hashable, Sendable {
   ///   has one and the row draws.
   func showing(timeLine isShown: Bool) -> TranscriptRowContent {
     var copy = self
-    copy.showsTimeLine = isShown && hasTimeLine
+    copy.showsTimeLine = isShown && timeLine != nil
     return copy
   }
 
