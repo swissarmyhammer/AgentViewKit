@@ -1,18 +1,15 @@
-#if !DEBUG
 import AgentViewKit
 import AppKit
+import EditorSwiftUI
 import EditorTestSupport
 import SwiftUI
 import Testing
 
-@testable import AgentViewKit
-
 /// The CPU time that the main thread spends while a window with one live row
 /// stands idle.
 ///
-/// The numbers are only meaningful in a release build:
-/// `swift test -c release -Xswiftc -enable-testing --package-path PerformanceTests --filter LiveRowIdleCPUTests`.
-/// The test prints one line for each live cue; it asserts only that the
+/// The numbers compare the live cues with each other and with no cue, in the
+/// same build. The test prints one line for each live cue; it asserts only that the
 /// window stayed up.
 @MainActor @Suite(.serialized, .hostedSerially) struct LiveRowIdleCPUTests {
   /// The time of one measure, in seconds.
@@ -48,10 +45,10 @@ import Testing
     let none = try await Self.idleCPU(of: Text("Read README.md").environment(\._accessibilityReduceMotion, false))
     let shimmer = try await Self.idleCPU(of: ShimmerView(text: "Thinking").environment(\._accessibilityReduceMotion, false))
     let symbol = try await Self.idleCPU(
-      of: StatusGlyph(systemImage: "circle.dotted", tone: .neutral, isLive: true).environment(\._accessibilityReduceMotion, false))
+      of: EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true).environment(\._accessibilityReduceMotion, false))
     let both = try await Self.idleCPU(
       of: HStack {
-        StatusGlyph(systemImage: "circle.dotted", tone: .neutral, isLive: true)
+        EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true)
         ShimmerView(text: "Thinking")
       }.environment(\._accessibilityReduceMotion, false))
     func ms(_ value: Double) -> String { String(format: "%.1f ms", value * 1000) }
@@ -61,4 +58,3 @@ import Testing
     #expect(both >= 0)
   }
 }
-#endif
