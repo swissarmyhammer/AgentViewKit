@@ -280,12 +280,7 @@ private struct SelectPoints {
     try await bed.harness.sendClick(atWindowPoint: points.click)
     await bed.harness.settle(passes: SelectBed.settlePasses)
 
-    // Known finding (editorkit-93): the click does not reach the focused editor. The first
-    // responder becomes the beacon of a scope, and the name stays selected. A second click
-    // after a click works (`aSecondClickMovesTheCaret`). Remove this wrapper when it is fixed.
-    withKnownIssue("A click in a field focused by a focus request moves the focus off the field") {
-      #expect(bed.selection == NSRange(location: SelectBed.clickIndex, length: 0))
-    }
+    #expect(bed.selection == NSRange(location: SelectBed.clickIndex, length: 0))
   }
 
   /// A production change that fails this test: a second click in the field that a first click
