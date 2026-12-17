@@ -14,7 +14,7 @@ import SwiftUI
 /// main thread nothing.
 ///
 /// The fade shows the symbol in a hosting view that holds the environment of
-/// the symbol: the style, the theme, the placed secondary paint, the font
+/// the symbol: the style, the theme, the secondary color, the chrome place, the font
 /// and the layout direction.
 struct LiveGlyphPulse: NSViewRepresentable {
   /// The key of the animation on the layer.
@@ -34,7 +34,8 @@ struct LiveGlyphPulse: NSViewRepresentable {
 
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.editorTheme) private var editorTheme
-  @Environment(\.placedSecondary) private var placedSecondary
+  @Environment(\.themeSecondary) private var themeSecondary
+  @Environment(\.isOnChrome) private var isOnChrome
   @Environment(\.font) private var font
   @Environment(\.imageScale) private var imageScale
   @Environment(\.layoutDirection) private var layoutDirection
@@ -69,7 +70,8 @@ struct LiveGlyphPulse: NSViewRepresentable {
         .imageScale(imageScale)
         .environment(\.editorStyle, editorStyle)
         .environment(\.editorTheme, editorTheme)
-        .environment(\.placedSecondary, placedSecondary)
+        .environment(\.themeSecondary, themeSecondary)
+        .environment(\.isOnChrome, isOnChrome)
         .environment(\.layoutDirection, layoutDirection))
   }
 
