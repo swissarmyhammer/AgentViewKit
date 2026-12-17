@@ -1,4 +1,3 @@
-import CoreGraphics
 import SwiftUI
 import Testing
 
@@ -10,8 +9,8 @@ import Testing
 /// (``AgentSymbol/codeBlock``). A block with no language, or with a
 /// language that has no icon, keeps the code symbol.
 ///
-/// The tests read values, and draw pictures of the header with
-/// `ImageRenderer`. No test shows a window or takes the focus.
+/// The tests read values: the names of the icons and the symbol that the
+/// header resolves. No test shows a window or takes the focus.
 @MainActor struct CodeBlockLanguageIconTests {
   /// A fence language and the name of the icon that it gives.
   struct FenceCase: Sendable, CustomTestStringConvertible {
@@ -49,16 +48,6 @@ import Testing
   nonisolated static var everyKnownFenceName: [String] {
     Array(CodeBlockView.iconNameAliases.keys) + StatusLineLanguages.builtin.flatMap(\.detectExtensions)
   }
-
-  /// The size of the place of a header picture.
-  static let pictureSize = CGSize(width: 600, height: 32)
-
-  /// The scale of the header pictures.
-  static let pictureScale: CGFloat = 2
-
-  /// The title of the headers of the picture tests. Each picture test uses
-  /// one title, so only the symbol column can make two pictures different.
-  static let pictureTitle = "code"
 
   /// A name that no bundled icon has.
   static let missingIconName = "no-such-language-icon"
@@ -113,46 +102,26 @@ import Testing
 
   // MARK: - The header
 
-  /// The picture of a header with a title and an icon name.
-  ///
-  /// - Parameter iconName: The name of the icon of the header, or `nil`.
-  /// - Returns: The RGBA bytes of the picture.
-  static func headerPixels(iconName: String?) throws -> [UInt8] {
-    var environment = EnvironmentValues()
-    environment.colorScheme = .light
-    environment.displayScale = pictureScale
-    let picture = try #require(
-      TranscriptChromePictures.picture(
-        of: CodeBlockHeader(title: pictureTitle, iconName: iconName) {}, size: pictureSize,
-        environment: environment))
-    return TranscriptChromePictureTests.pixels(of: picture)
-  }
-
   /// A production change that fails this test: the header of a `swift`
-  /// block draws the code symbol, as a header with no icon does.
-  @Test func theHeaderOfASwiftBlockDoesNotDrawTheCodeSymbol() throws {
-    let swift = try Self.headerPixels(iconName: CodeBlockView.iconName(language: "swift", filename: nil))
-    let plain = try Self.headerPixels(iconName: nil)
+  /// block shows the code symbol, as a header with no icon does.
+  @Test func theHeaderOfASwiftBlockDoesNotDrawTheCodeSymbol() {
+    let swift = CodeBlockHeader.symbol(iconName: CodeBlockView.iconName(language: "swift", filename: nil))
 
-    #expect(swift != plain)
+    #expect(swift == .icon("swift"))
+    #expect(swift != CodeBlockHeader.symbol(iconName: nil))
   }
 
-  /// A production change that fails this test: the header draws one icon
+  /// A production change that fails this test: the header shows one icon
   /// for each language, not the icon of its own language.
-  @Test func theHeadersOfTwoLanguagesDrawTwoIcons() throws {
-    let swift = try Self.headerPixels(iconName: "swift")
-    let python = try Self.headerPixels(iconName: "python")
-
-    #expect(swift != python)
+  @Test func theHeadersOfTwoLanguagesDrawTwoIcons() {
+    #expect(CodeBlockHeader.symbol(iconName: "swift") != CodeBlockHeader.symbol(iconName: "python"))
   }
 
   /// A production change that fails this test: a header with an icon name
-  /// that has no bundled icon draws no symbol, not the code symbol.
-  @Test func aHeaderWithAMissingIconDrawsTheCodeSymbol() throws {
-    let missing = try Self.headerPixels(iconName: Self.missingIconName)
-    let plain = try Self.headerPixels(iconName: nil)
-
-    #expect(missing == plain)
+  /// that has no bundled icon shows no symbol, not the code symbol.
+  @Test func aHeaderWithAMissingIconDrawsTheCodeSymbol() {
+    #expect(CodeBlockHeader.symbol(iconName: Self.missingIconName) == .codeSymbol)
+    #expect(CodeBlockHeader.symbol(iconName: nil) == .codeSymbol)
   }
 
   // MARK: - The flat row

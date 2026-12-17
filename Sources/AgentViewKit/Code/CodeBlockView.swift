@@ -343,13 +343,32 @@ struct CodeBlockHeader: View {
     }
   }
 
+  /// The symbol of a header: the icon of the language, or the code symbol.
+  enum Symbol: Equatable {
+    /// The bundled icon of a language, by name.
+    case icon(String)
+
+    /// The code symbol (``AgentSymbol/codeBlock``).
+    case codeSymbol
+  }
+
+  /// The symbol that a header shows for an icon name: the bundled icon when
+  /// the kit has it, else the code symbol.
+  ///
+  /// - Parameter iconName: The name of the icon of the language, or `nil`.
+  /// - Returns: The symbol.
+  static func symbol(iconName: String?) -> Symbol {
+    guard let iconName, StatusLineIcons.image(named: iconName) != nil else { return .codeSymbol }
+    return .icon(iconName)
+  }
+
   /// The icon of the language, else the code symbol.
   ///
   /// The icon is a template image, so it takes the color of the title. The
   /// hidden symbol gives the icon the size of a symbol in the font of the
   /// header, and the icon fits in it, as in ``AgentRowSourceIcon``.
   @ViewBuilder private var symbol: some View {
-    if let icon = iconName.flatMap({ StatusLineIcons.image(named: $0) }) {
+    if case .icon(let name) = Self.symbol(iconName: iconName), let icon = StatusLineIcons.image(named: name) {
       Image(systemName: AgentSymbol.sizeTemplate)
         .hidden()
         .overlay {
