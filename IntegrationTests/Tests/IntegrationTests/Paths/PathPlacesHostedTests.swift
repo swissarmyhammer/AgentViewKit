@@ -60,6 +60,27 @@
       })
     }
 
+    /// With room, each place shows the chip whole, as the chip on its own does:
+    /// a place that shares its line, such as the header of a terminal, must not
+    /// give the chip so little that it drops its folder (^v7fsmy7).
+    @Test func eachPlaceShowsTheWholeChipWithRoomForIt() {
+      let reference = PathPlace.all[0]
+      // The composer token draws at the size of the row of its editor, a little
+      // smaller than the chip.
+      let smallestShare: CGFloat = 0.8
+      for place in PathPlace.all {
+        for isFolder in place.kinds {
+          let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
+          guard let own = Self.measure(place, place.subject(path, isFolder), width: PathPlace.wideWidth),
+            let whole = Self.measure(reference, reference.subject(path, isFolder), width: PathPlace.wideWidth)
+          else { continue }
+          #expect(
+            own.frame.width >= whole.frame.width * smallestShare,
+            "\(place.name) \(isFolder ? "folder" : "file"): the chip drops its folder with room: \(own.frame.width) of \(whole.frame.width)")
+        }
+      }
+    }
+
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() {
       for place in PathPlace.all {
         for isFolder in place.kinds {

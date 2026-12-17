@@ -39,6 +39,19 @@ enum PathGalleryFixtures {
     return 2 * margin + places
   }
 
+  /// The folder of the rows: the folder of ``PathPlace/longFolder`` made on
+  /// disk under the temporary folder, because a chip finds a folder by looking
+  /// at the disk when the place does not know it (the path chip and the
+  /// composer token), and a folder that is not there would show the symbol of
+  /// a document.
+  static let folder: String = {
+    let url = URL(
+      filePath: "/tmp/PathGallery/Sources/Paths/A Folder With A Space",
+      directoryHint: .isDirectory)
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url.path(percentEncoded: false)
+  }()
+
   /// The rows: the name of each place, then its folder and its file.
   ///
   /// - Parameter width: The width of the column of each place.
@@ -49,7 +62,7 @@ enum PathGalleryFixtures {
         VStack(alignment: .leading, spacing: EditorStyle.default.spacing.xs) {
           Text(verbatim: place.name).font(.caption).foregroundStyle(.secondary)
           if place.showsFolders {
-            row(place, place.subject(PathPlace.longFolder, true), width: width)
+            row(place, place.subject(folder, true), width: width)
           }
           if place.showsFiles {
             row(place, place.subject(PathPlace.longFile, false), width: width)
@@ -68,6 +81,10 @@ enum PathGalleryFixtures {
   /// card, a block with a header, a terminal, a diff or an inspector.
   private static let tallRowHeight: CGFloat = 150
 
+  /// The height of the row of the attachment inspector, which has a title, a
+  /// row of buttons and the preview under the chip.
+  private static let inspectorRowHeight: CGFloat = 440
+
   /// The places of the table whose view is more than the chip.
   private static let tallPlaces: Set<String> = [
     "attachment-view-chip", "attachment-inspector-title", "code-block-file", "diff-file", "diff-file-of-a-call",
@@ -76,7 +93,8 @@ enum PathGalleryFixtures {
 
   /// The height of the rows of `place`, in points.
   static func rowHeight(of place: PathPlace) -> CGFloat {
-    tallPlaces.contains(place.name) ? tallRowHeight : chipRowHeight
+    if place.name == "attachment-inspector-title" { return inspectorRowHeight }
+    return tallPlaces.contains(place.name) ? tallRowHeight : chipRowHeight
   }
 
   /// One path in its place, in the column.
