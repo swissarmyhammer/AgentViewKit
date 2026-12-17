@@ -33,7 +33,7 @@ enum PathGalleryFixtures {
     /// margins, in points.
     @MainActor var size: CGSize {
       let widest = PathPlace.all.map(width(of:)).max() ?? PathPlace.wideWidth
-      return CGSize(width: widest + 2 * EditorStyle.default.tile.margin, height: PathGalleryFixtures.height)
+      return CGSize(width: widest + PathGalleryFixtures.sides * EditorStyle.default.tile.margin, height: PathGalleryFixtures.height)
     }
   }
 
@@ -43,16 +43,22 @@ enum PathGalleryFixtures {
     Column(name: "paths-narrow", isNarrow: true),
   ]
 
+  /// The number of sides of the image that have a margin: the margin is on
+  /// both of the two edges of an axis.
+  private static let sides: CGFloat = 2
+
+  /// The height of the caption of a place, in points.
+  private static let captionHeight: CGFloat = 20
+
   /// The height of each image, in points: the margins, then for each place its
   /// caption and one row for each path it shows (``PathPlace/kinds``).
   @MainActor static var height: CGFloat {
     let margin = EditorStyle.default.tile.margin
     let gap = EditorStyle.default.spacing.xs
-    let captionHeight: CGFloat = 20
     let places = PathPlace.all.reduce(CGFloat(0)) { total, place in
-      total + captionHeight + CGFloat(place.kinds.count) * (rowHeight(of: place) + gap) + margin
+      total + PathGalleryFixtures.captionHeight + CGFloat(place.kinds.count) * (place.rowHeight + gap) + margin
     }
-    return 2 * margin + places
+    return PathGalleryFixtures.sides * margin + places
   }
 
   /// The folder of the rows: the folder of ``PathPlace/longFolder`` made on
@@ -107,46 +113,10 @@ enum PathGalleryFixtures {
     return "\(place.name)  \(Int(width)) pt\(deviation)"
   }
 
-  /// The height of the row of one path, in points: the chip, and nothing of
-  /// the view around it, such as the renderer under the file chips of a diff.
-  static let chipRowHeight: CGFloat = 40
-
-  /// The height of the row of a place whose view has more than the chip: a
-  /// card, a block with a header, a terminal, a diff or a list.
-  private static let tallRowHeight: CGFloat = 150
-
-  /// The height of the row of an inspector, which has the rows of the fields
-  /// above and under the row of the path.
-  private static let inspectorRowHeight: CGFloat = 440
-
-  /// The height of the row of the attachment inspector, which has a title, a
-  /// row of buttons and the preview under the chip.
-  private static let attachmentInspectorRowHeight: CGFloat = 440
-
-  /// The places of the table whose view is more than the chip.
-  private static let tallPlaces: Set<String> = [
-    "attachment-view-chip", "code-block-file", "diff-file", "diff-file-of-a-call",
-    "source-file", "terminal-working-directory", "permission-command-folder", "permission-tool-call-location",
-    "session-list-row", "session-trash-row", "status-line-directory",
-  ]
-
-  /// The places of the table whose view is an inspector of the client models.
-  private static let inspectorPlaces: Set<String> = [
-    "session-inspector-working-directory", "terminal-inspector-working-directory",
-    "tool-call-inspector-locations",
-  ]
-
-  /// The height of the rows of `place`, in points.
-  static func rowHeight(of place: PathPlace) -> CGFloat {
-    if place.name == "attachment-inspector-title" { return attachmentInspectorRowHeight }
-    if inspectorPlaces.contains(place.name) { return inspectorRowHeight }
-    return tallPlaces.contains(place.name) ? tallRowHeight : chipRowHeight
-  }
-
   /// One path in its place, in the column.
   private static func row(_ place: PathPlace, _ subject: PathPlace.Subject, width: CGFloat) -> some View {
     place.view(subject)
-      .frame(width: width, height: Self.rowHeight(of: place), alignment: .topLeading)
+      .frame(width: width, height: place.rowHeight, alignment: .topLeading)
       .clipped()
   }
 }

@@ -54,6 +54,13 @@ struct PathPlace: Identifiable {
   /// nothing, and no chat column of the app is so narrow.
   var narrowColumnWidth: CGFloat = PathPlace.narrowWidth
 
+  /// The height of the row of one path of the place in the gallery, in points:
+  /// ``chipRowHeight`` for a bare chip, ``cardRowHeight`` for a place whose view
+  /// is more than the chip (a card, a block with a header, a terminal, a diff or
+  /// a list), ``inspectorRowHeight`` for an inspector, which has the rows of the
+  /// other fields above and under the row of the path.
+  var rowHeight: CGFloat = PathPlace.chipRowHeight
+
   /// What the place shows at ``narrowColumnWidth``: `true` when the chip keeps
   /// its name there, `false` when it is the symbol alone. Each place says it,
   /// so the table tells a person what a narrow chat column shows.
@@ -95,6 +102,17 @@ extension PathPlace {
   /// a thread row has the margin of the style, so a card has less than this.
   nonisolated static let chatColumnWidth: CGFloat = 200
 
+  /// The height of the row of a bare chip, in points: the chip and nothing of
+  /// the view around it.
+  nonisolated static let chipRowHeight: CGFloat = 40
+
+  /// The height of the row of a place whose view has more than the chip, in
+  /// points.
+  nonisolated static let cardRowHeight: CGFloat = 150
+
+  /// The height of the row of an inspector, in points.
+  nonisolated static let inspectorRowHeight: CGFloat = 440
+
   /// The width of a column that holds the whole chip.
   nonisolated static let wideWidth: CGFloat = 720
 
@@ -123,6 +141,7 @@ extension PathPlace {
     PathPlace(
       name: "diff-file", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         let path = subject.path
         let patch = """
@@ -148,6 +167,7 @@ extension PathPlace {
     PathPlace(
       name: "attachment-view-chip", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in AnyView(AttachmentView(Attachment(url: URL(filePath: subject.path)))) },
       subject: { path, _ in
         // A type with no other renderer shows the chip.
@@ -157,6 +177,7 @@ extension PathPlace {
     PathPlace(
       name: "attachment-inspector-title", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: inspectorRowHeight,
       view: { subject in AnyView(AttachmentInspector(Attachment(url: URL(filePath: subject.path)))) },
       subject: { path, _ in
         let id = Attachment(url: URL(filePath: path))
@@ -165,6 +186,7 @@ extension PathPlace {
     PathPlace(
       name: "code-block-file", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         AnyView(CodeBlockView(code: "let a = 1", language: "swift", filename: subject.name, file: URL(filePath: subject.path)))
       },
@@ -176,6 +198,7 @@ extension PathPlace {
     PathPlace(
       name: "diff-file-of-a-call", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         // A tool call that gives the location of the file and the git patch
         // of it: the relative path of the patch is the absolute file of the
@@ -198,6 +221,7 @@ extension PathPlace {
     PathPlace(
       name: "source-file", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         let source = CitationSource(
           id: "file", title: subject.name, url: URL(filePath: subject.path), snippet: "")
@@ -207,6 +231,7 @@ extension PathPlace {
     PathPlace(
       name: "terminal-working-directory", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         let session = SessionModel.preview(transcript: [
           .update(
@@ -223,6 +248,7 @@ extension PathPlace {
       name: "permission-command-folder", showsFolders: true, showsFiles: false,
       spokenIdentifiers: [PermissionView.subjectIdentifier],
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       showsNameWhenNarrow: true,
       view: { subject in
         let session = SessionModel.preview(pendingPermissions: [
@@ -238,6 +264,7 @@ extension PathPlace {
     PathPlace(
       name: "permission-tool-call-location", showsFolders: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       view: { subject in
         let call = ToolCallUpdate(
           toolCallId: ToolCallId(rawValue: "place-call"), kind: .value(.edit),
@@ -263,6 +290,7 @@ extension PathPlace {
     PathPlace(
       name: "session-inspector-working-directory", showsFolders: true, showsFiles: false,
       narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      rowHeight: inspectorRowHeight,
       view: { subject in PathPlaceFixtures.inspector(of: PathPlaceFixtures.session(in: subject.path)) },
       subject: { path, _ in
         Subject(
@@ -273,6 +301,7 @@ extension PathPlace {
     PathPlace(
       name: "terminal-inspector-working-directory", showsFolders: true, showsFiles: false,
       narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      rowHeight: inspectorRowHeight,
       view: { subject in
         PathPlaceFixtures.terminal(in: subject.path).map { PathPlaceFixtures.inspector(of: $0) } ?? AnyView(EmptyView())
       },
@@ -285,6 +314,7 @@ extension PathPlace {
     PathPlace(
       name: "tool-call-inspector-locations", showsFolders: false,
       narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      rowHeight: inspectorRowHeight,
       view: { subject in
         PathPlaceFixtures.toolCall(at: subject.path).map { PathPlaceFixtures.inspector(of: $0) } ?? AnyView(EmptyView())
       },
@@ -297,6 +327,7 @@ extension PathPlace {
     PathPlace(
       name: "session-list-row", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       prepare: { try await PathPlaceFixtures.prepareSessionList(folder: $0) },
       view: { _ in PathPlaceFixtures.sessionList },
       subject: { path, _ in
@@ -307,6 +338,7 @@ extension PathPlace {
     PathPlace(
       name: "session-trash-row", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       deviation: """
         The Trash row shows the folder chip (EditorKit `TrashListItem.folder`), but the chip is no element of its \
         own: `TrashListRow` combines its children and gives the chip no identifier, so no test reads its value.
@@ -322,6 +354,7 @@ extension PathPlace {
     PathPlace(
       name: "status-line-directory", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
+      rowHeight: cardRowHeight,
       showsNameWhenNarrow: true,
       view: { subject in PathPlaceFixtures.directoryHeader(folder: subject.path) },
       subject: { path, _ in Subject(identifier: StatusLineView.identifier(for: .directory), path: path) }),
