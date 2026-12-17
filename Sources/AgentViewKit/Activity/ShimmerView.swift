@@ -19,6 +19,14 @@ public struct ShimmerView: View {
   /// The accessibility value, in a `DEBUG` build, while the label is static.
   public static let staticValue = "static"
 
+  #if DEBUG
+    /// The key under which a debug build counts each evaluation of the view
+    /// (``BodyEvaluationCounter``): the body, and each update of the moving
+    /// highlight. A highlight that the render server moves adds none after
+    /// the first layout.
+    public static let evaluationKey = "shimmer"
+  #endif
+
   /// The time for one pass of the highlight, in seconds.
   static let period: TimeInterval = 1.6
 
@@ -99,7 +107,10 @@ public struct ShimmerView: View {
   }
 
   public var body: some View {
-    label
+    #if DEBUG
+      let _ = BodyEvaluationCounter.note(Self.evaluationKey)
+    #endif
+    return label
       .accessibilityElement(children: .combine)
       #if DEBUG
         .accessibilityValue(Text(reduceMotion ? Self.staticValue : Self.animatingValue))
@@ -114,7 +125,10 @@ public struct ShimmerView: View {
         .foregroundStyle(themeSecondary)
     } else {
       TimelineView(.animation) { context in
-        Text(text)
+        #if DEBUG
+          let _ = BodyEvaluationCounter.note(Self.evaluationKey)
+        #endif
+        return Text(text)
           .foregroundStyle(
             Self.gradient(center: Self.highlightCenter(at: context.date), base: themeSecondary, highlight: themeForeground))
       }
