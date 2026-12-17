@@ -81,28 +81,6 @@ import Testing
     #expect(model.files == nil)
   }
 
-  @Test func followReadsTheDisplayNamesOfTheFolders() async {
-    let model = StatusLineModel(
-      probe: FakeProbe(), walk: { _ in [] }, displayName: { $0 == "/Users/me/notes" ? "Notizen" : nil },
-      folderWatcher: nil)
-
-    await model.follow("/Users/me/notes", ignoreSubmodules: false)
-
-    #expect(model.displayNames == ["/Users/me/notes": "Notizen"])
-  }
-
-  @Test func lineShowsTheDisplayNamesOfTheModel() {
-    let session = SessionModel.preview(cwd: AbsolutePath(rawValue: "/Users/me/notes"))
-    let model = StatusLineModel(
-      fixedFolder: "/Users/me/notes", git: nil, files: [], displayNames: ["/Users/me/notes": "Notizen"])
-
-    let input = StatusLineView.input(
-      session: session, connection: nil, sessionTitle: nil, model: model,
-      homeFolder: URL(filePath: "/Users/me", directoryHint: .isDirectory))
-
-    #expect(StatusLineRenderer.render(StatusLines.defaultDefinition, input: input).text(of: .directory) == "~ › Notizen")
-  }
-
   // MARK: - View parts
 
   @Test func eachBuiltinLanguageHasABundledIcon() {
@@ -142,25 +120,13 @@ import Testing
     #expect(StatusLineContent.textStyle == .callout)
   }
 
-  @Test func hostHomeFolderIsTheHomeOfThePath() {
-    let home = URL(filePath: "/var/folders/T/TestHome", directoryHint: .isDirectory)
-    let session = SessionModel.preview(cwd: AbsolutePath(rawValue: "/var/folders/T/TestHome/Agents"))
-    let model = StatusLineModel(fixedFolder: "/var/folders/T/TestHome/Agents", git: nil, files: [])
-
-    let input = StatusLineView.input(
-      session: session, connection: nil, sessionTitle: nil, model: model, homeFolder: home)
-    let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
-
-    #expect(input.homeFolder == "/var/folders/T/TestHome/")
-    #expect(line.text(of: .directory) == "~ › Agents")
-  }
-
-  @Test func withNoHostHomeFolderTheHomeIsTheHomeOfTheUserDatabase() throws {
+  @Test func lineGivesTheFolderOfTheSessionAsItsDirectory() {
     let session = SessionModel.preview(cwd: AbsolutePath(rawValue: "/tmp/x"))
     let model = StatusLineModel(fixedFolder: "/tmp/x", git: nil, files: [])
     let input = StatusLineView.input(session: session, connection: nil, sessionTitle: nil, model: model)
-    let entry = try #require(getpwuid(getuid()))
-    #expect(input.homeFolder == String(cString: entry.pointee.pw_dir))
+    let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
+    #expect(line.help(of: .directory) == "/tmp/x")
+    #expect(line.text(of: .directory) == "x")
   }
 
   @Test func moduleIdentifierHasTheModuleName() {

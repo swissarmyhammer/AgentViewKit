@@ -39,7 +39,6 @@ struct StatusBarItems: View {
 
   @Environment(\.statusBarDefinition) private var definition
   @Environment(\.connectionModel) private var connection
-  @Environment(\.statusLineHomeFolder) private var homeFolder
   @Environment(\.editorTheme) private var editorTheme
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.agentCommandTarget) private var commandTarget
@@ -114,7 +113,7 @@ struct StatusBarItems: View {
 
   var body: some View {
     let input = StatusLineView.input(
-      session: session, connection: connection, sessionTitle: nil, model: model, homeFolder: homeFolder)
+      session: session, connection: connection, sessionTitle: nil, model: model)
     StatusLineClock(definition: definition, date: input.date) { date in
       HStack(spacing: editorStyle.spacing.s) {
         let rendering = StatusLineRenderer.render(definition, input: input, at: date)
@@ -151,7 +150,7 @@ struct StatusBarItems: View {
   ///   - module: The module of the part.
   /// - Returns: The item.
   private func itemContent(_ piece: StatusLinePiece, module: StatusLineModuleID) -> some View {
-    StatusLinePieceText(piece: piece)
+    StatusLinePieceContent(piece: piece)
       .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
       .lineLimit(1)
       .statusBarItemShape(isGauge: Self.isGaugeOnly(piece), padding: editorStyle.spacing.m)

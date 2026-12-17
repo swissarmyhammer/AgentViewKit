@@ -118,6 +118,14 @@ enum PathPlaceFixtures {
     return InspectorScheme.pathIdentifier(at: 0, inRow: row)
   }
 
+  /// The value of the chip of a folder in an inspector row: the path of the
+  /// folder URL of the row (``InspectionPath/folder(_:)``), which ends with a
+  /// slash. The chips of the other places say the folder with no slash, so
+  /// the two disagree (a finding of the table).
+  static func folderValue(_ path: String) -> String {
+    InspectionPath.folder(AbsolutePath(rawValue: path)).path(percentEncoded: false)
+  }
+
   /// The session whose working directory is `folder`.
   static func session(in folder: String) -> SessionModel {
     SessionModel.preview(cwd: AbsolutePath(rawValue: folder))

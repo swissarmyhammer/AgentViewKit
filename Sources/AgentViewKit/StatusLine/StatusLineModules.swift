@@ -85,14 +85,16 @@ nonisolated private func valueKeys<Key: CodingKey & CaseIterable>(_: Key.Type) -
 
 /// The options of the `directory` module: the working folder of the session.
 ///
-/// The path shows each folder with its whole Finder display name, and
-/// ``StatusLineDirectory/separator`` between two folders, as the path bar of
-/// Finder (``StatusLineDirectory``). The path has `~` (``homeSymbol``) for
-/// the home folder. With ``truncateToRepo``, the folder of the git
-/// repository root is the first part. The path keeps at most
-/// ``truncationLength`` parts. With a ``fishStylePwdDirLength`` above 0,
-/// each parent part has that count of letters. The repository root shows in
-/// ``repoRootStyle``.
+/// The line shows the folder as the one path chip of the kit
+/// (``AgentPathChip``): the name with the symbol of a folder, and the symbol
+/// alone when the module has no room for the name. The whole path is the
+/// tooltip and the accessibility value of the chip. The setting keeps every
+/// key of the agent (`sah statusline`, `StatusLineSchemaParityTests`), so a
+/// setting file means the same in both. The options that shape the text of a
+/// path (`truncation_length`, `home_symbol` and the others) are read by
+/// ``StatusLineDirectory/forms(cwd:homeFolder:repositoryRoot:module:displayName:)``,
+/// which a host uses for its own path text; the line draws no path text, so
+/// it does not read them.
 nonisolated public struct DirectoryModule: StatusLineModuleOptions {
   /// One substitution of the path: the text `from` becomes `to`.
   public struct Substitution: Codable, Hashable, Sendable {

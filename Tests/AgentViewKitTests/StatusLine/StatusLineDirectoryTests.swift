@@ -216,15 +216,16 @@ import Testing
   // MARK: - The help of the module
 
   @Test func fullPathIsTheHelpOfTheModule() {
-    let input = StatusLineInput(cwd: "/Users/me/code/project", homeFolder: Self.home)
+    let input = StatusLineInput(cwd: "/Users/me/code/project")
     let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
     #expect(line.help(of: .directory) == "/Users/me/code/project")
   }
 
-  @Test func rendererShowsTheDisplayNamesOfTheInput() {
-    var input = StatusLineInput(cwd: "/Users/me/code/project", homeFolder: Self.home)
-    input.displayNames = ["/Users/me/code": "Code"]
+  /// The runs of the module are the name of the folder: the line draws the
+  /// module as the path chip, and its plain text is the label of the line.
+  @Test func theTextOfTheModuleIsTheNameOfTheFolder() {
+    let input = StatusLineInput(cwd: "/Users/me/code/project")
     let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
-    #expect(line.text(of: .directory) == "~ › Code › project")
+    #expect(line.text(of: .directory) == "project")
   }
 }

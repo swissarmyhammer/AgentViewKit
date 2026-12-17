@@ -28,10 +28,10 @@ import SwiftUI
 /// its text, also when it is the one module of the line. The action of the
 /// module is its Press command (`control.press`): a click, a press of
 /// VoiceOver, the palette and the keys run the same host command. With crumbs,
-/// each crumb is an element. The `directory` module shows the widest form of
-/// its path that fits the width of the line, with whole names only, and the
-/// full path of the working folder as its tooltip and its accessibility
-/// value. When the folder is not watched for a reason that stays, a warning
+/// each crumb is an element. The `directory` module is the one path chip of
+/// the kit (``AgentPathChip``): the name of the working folder with its
+/// symbol, the symbol alone with no room for the name, the full path as its
+/// tooltip and its accessibility value, and the context menu of the folder. When the folder is not watched for a reason that stays, a warning
 /// sign shows after the folder and git modules (``StatusLineWatchSign``),
 /// with the identifier ``StatusLineWatchSign/identifier``.
 public struct StatusLineView: View {
@@ -55,7 +55,6 @@ public struct StatusLineView: View {
   let select: (SessionId) -> Void
 
   @Environment(\.statusLineDefinition) private var definition
-  @Environment(\.statusLineHomeFolder) private var homeFolder
   @State private var model: StatusLineModel
 
   /// Makes the status line of a session.
@@ -103,7 +102,7 @@ public struct StatusLineView: View {
     let path = session.path
     let showsCrumbs = path.count > 1 && definition.session.showsPath
     let input = StatusLineView.input(
-      session: session, connection: connection, sessionTitle: sessionTitle, model: model, homeFolder: homeFolder)
+      session: session, connection: connection, sessionTitle: sessionTitle, model: model)
     StatusLineContent(
       input: input, definition: definition, path: showsCrumbs ? path : [], rootTitle: sessionTitle, select: select
     )
@@ -112,21 +111,17 @@ public struct StatusLineView: View {
 
   /// The data of the line.
   static func input(
-    session: SessionModel, connection: ConnectionModel?, sessionTitle: String?, model: StatusLineModel,
-    homeFolder: URL? = nil
+    session: SessionModel, connection: ConnectionModel?, sessionTitle: String?, model: StatusLineModel
   ) -> StatusLineInput {
     let info = connection?.initializeResponse?.info
     let usage = session.usage
     let title = session.parent == nil ? (sessionTitle ?? session.displayTitle) : session.displayTitle
-    var input = StatusLineInput(
-      cwd: folder(of: session), displayNames: model.displayNames, git: model.git, files: model.files,
+    let input = StatusLineInput(
+      cwd: folder(of: session), git: model.git, files: model.files,
       sessionTitle: title,
       agentName: info?.displayName, agentVersion: info?.version,
       modelName: modelName(of: session.configOptions), contextUsed: usage?.used, contextSize: usage?.size,
       watchState: model.watchState)
-    if let homeFolder {
-      input.homeFolder = homeFolder.path(percentEncoded: false)
-    }
     return input
   }
 
@@ -246,6 +241,14 @@ package struct StatusLineContent: View {
         // style of a crumb of EditorKit.
         .environment(\.editorStyle, Self.lineCrumbStyle(editorStyle))
         .accessibilityIdentifier(StatusLineView.identifier(for: .session))
+    } else if piece.module == .directory, let folder = piece.help {
+      // The folder is the one path chip of the kit: the name with the symbol of
+      // a folder, the symbol alone with no room for the name, the whole path
+      // as its tooltip and its accessibility value, and the context menu of
+      // the folder (Open, Reveal in Finder, Copy Path). A press runs the host
+      // command of the module.
+      AgentPathChip(
+        path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory), action: { run(.directory) })
     } else if let module = piece.module {
       // The module is a button with the frame of its text (^y43c2hw). Its
       // action is its Press command (`control.press`), so a click, a press
@@ -258,15 +261,12 @@ package struct StatusLineContent: View {
       PressButton(module.localizedName) {
         run(module)
       } label: {
-        StatusLinePieceText(piece: piece)
+        StatusLineText(spans: piece.spans)
           .contentShape(Rectangle())
-          // The scope of the folder is in the label, so the scope path of
-          // the button stays the same when the folder changes.
-          .statusLineFolderScope(module == .directory ? piece.help : nil)
       }
       .buttonStyle(.plain)
       .withoutSystemFocusEffect()
-      .statusLineHelp(piece.tooltip ?? piece.help, value: piece.help)
+      .statusLineHelp(piece.help)
       .accessibilityIdentifier(StatusLineView.identifier(for: module))
     } else {
       StatusLineText(spans: piece.spans)
@@ -327,43 +327,14 @@ extension View {
   }
 }
 
-/// The runs of one part of the line in the widest form that fits the width
-/// that the line gives to the part.
-///
-/// The view uses no `ViewThatFits`, which measures each form again in each
-/// layout pass (^2n9ymsh). ``StatusLineFormLayout`` measures each form one
-/// time for each change of the forms, and gives the part the size of the
-/// widest form that fits. The view reads the width of each form and the
-/// width of the part with `onGeometryChange(for:of:action:)`, and shows only
-/// the form that fits. The other forms are hidden, and VoiceOver does not
-/// read them.
+/// The content of one part of the line: the path chip of the folder for the
+/// `directory` module, and the runs of the part for each other module.
 ///
 /// The view has `package` access, so that the test support target measures
-/// the text of a part as the line draws it. A host of the kit does not see
-/// it.
-package struct StatusLinePieceText: View {
+/// the part as the line draws it. A host of the kit does not see it.
+package struct StatusLinePieceContent: View {
   /// The part of the line.
   let piece: StatusLinePiece
-
-  /// The measured width of each form, by its index in ``forms``.
-  @State private var formWidths: [Int: CGFloat] = [:]
-
-  /// The measured width of the part. Before the first layout, the width
-  /// has no limit, so the part shows its widest form.
-  @State private var width: CGFloat = .infinity
-
-  /// The forms of the runs, from the widest.
-  private var forms: [[StatusLineSpan]] {
-    [piece.spans] + piece.narrowerSpans
-  }
-
-  /// Whether the part ends with the folder symbol alone: the `directory`
-  /// module, when not even its last folder fits (card ^wjspssv). The path
-  /// chip of the kit does the same: with no room for the name, the symbol
-  /// stays, and the whole path is the tooltip and the accessibility value.
-  private var endsWithFolderSymbol: Bool {
-    piece.module == .directory
-  }
 
   /// Makes the view of a part.
   ///
@@ -373,125 +344,11 @@ package struct StatusLinePieceText: View {
   }
 
   package var body: some View {
-    let forms = forms
-    let count = forms.count + (endsWithFolderSymbol ? 1 : 0)
-    if count == 1 {
+    if piece.module == .directory, let folder = piece.help {
+      AgentPathChip(path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory))
+    } else {
       StatusLineText(spans: piece.spans)
-    } else {
-      let shown = StatusLineFormLayout.indexOfWidestForm(
-        fitting: width, in: (0..<count).map { formWidths[$0] ?? .infinity })
-      StatusLineFormLayout {
-        ForEach(0..<count, id: \.self) { index in
-          form(at: index, of: forms)
-            .opacity(index == shown ? 1 : 0)
-            .accessibilityHidden(index != shown)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { formWidths[index] = $0 }
-        }
-      }
-      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
-  }
-
-  /// One form of the part: the runs of a text form, or the folder symbol
-  /// after the last of them.
-  ///
-  /// - Parameters:
-  ///   - index: The index of the form.
-  ///   - forms: The forms of the runs.
-  /// - Returns: The view of the form.
-  @ViewBuilder
-  private func form(at index: Int, of forms: [[StatusLineSpan]]) -> some View {
-    if index < forms.count {
-      StatusLineText(spans: forms[index])
-    } else {
-      EditorSymbolImage(.file(.folder))
-    }
-  }
-}
-
-/// The layout of the forms of one part of the status line, from the widest:
-/// the part takes the size of the widest form that fits the proposed width,
-/// as a `ViewThatFits` in the horizontal axis does.
-///
-/// The layout measures the ideal width of each form one time, in its cache,
-/// and measures again only when the forms change. It puts the form that fits
-/// in the proposed size, and each other form at its ideal size, so that the
-/// view can read the width of each form. When no form fits, the part shows
-/// the narrowest form, which the line then truncates.
-struct StatusLineFormLayout: Layout {
-  /// The ideal width of each form.
-  struct Cache {
-    /// The ideal width of each form, from the widest form.
-    let widths: [CGFloat]
-  }
-
-  /// The index of the widest form that fits a width.
-  ///
-  /// - Parameters:
-  ///   - width: The width, or `nil` for the ideal size.
-  ///   - widths: The width of each form, from the widest form.
-  /// - Returns: The index of the first form that is not wider than `width`,
-  ///   the first index for no width, and the last index when no form fits.
-  static func indexOfWidestForm(fitting width: CGFloat?, in widths: [CGFloat]) -> Int {
-    guard let width else { return 0 }
-    return widths.firstIndex { $0 <= width } ?? max(widths.count - 1, 0)
-  }
-
-  /// Measures the ideal width of each form.
-  ///
-  /// - Parameter subviews: The forms, from the widest.
-  /// - Returns: The cache with the width of each form.
-  func makeCache(subviews: Subviews) -> Cache {
-    Cache(widths: subviews.map { $0.sizeThatFits(.unspecified).width })
-  }
-
-  /// The size of the widest form that fits the proposal.
-  ///
-  /// - Parameters:
-  ///   - proposal: The size that the parent proposes.
-  ///   - subviews: The forms, from the widest.
-  ///   - cache: The width of each form.
-  /// - Returns: The size of the form in the proposal, or zero with no form.
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
-    guard !subviews.isEmpty else { return .zero }
-    return subviews[Self.indexOfWidestForm(fitting: proposal.width, in: cache.widths)].sizeThatFits(proposal)
-  }
-
-  /// Puts the form that fits in `bounds`, and each other form at its ideal
-  /// size at the same origin.
-  ///
-  /// - Parameters:
-  ///   - bounds: The bounds of the part.
-  ///   - proposal: The size that the parent proposes.
-  ///   - subviews: The forms, from the widest.
-  ///   - cache: The width of each form.
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-    let shown = Self.indexOfWidestForm(fitting: bounds.width, in: cache.widths)
-    for (index, subview) in subviews.enumerated() {
-      subview.place(
-        at: bounds.origin, anchor: .topLeading,
-        proposal: index == shown ? ProposedViewSize(bounds.size) : .unspecified)
-    }
-  }
-
-  /// The vertical guide of the form that fits, such as its first text
-  /// baseline, so that the line aligns the part on the shown form.
-  ///
-  /// - Parameters:
-  ///   - guide: The guide.
-  ///   - bounds: The bounds of the part.
-  ///   - proposal: The size that the parent proposes.
-  ///   - subviews: The forms, from the widest.
-  ///   - cache: The width of each form.
-  /// - Returns: The position of the guide of the shown form, or `nil` with
-  ///   no form.
-  func explicitAlignment(
-    of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
-    cache: inout Cache
-  ) -> CGFloat? {
-    guard !subviews.isEmpty else { return nil }
-    let shown = subviews[Self.indexOfWidestForm(fitting: bounds.width, in: cache.widths)]
-    return bounds.minY + shown.dimensions(in: ProposedViewSize(bounds.size))[guide]
   }
 }
 
@@ -940,24 +797,5 @@ struct StatusLineGauge: View {
   private var arc: Gradient {
     let stops = Self.arcStops(of: color.resolve(in: environment), scheme: environment.colorScheme)
     return Gradient(stops: stops.map { .init(color: Color($0.color), location: $0.location) })
-  }
-}
-
-extension View {
-  /// Puts the `directory` module in the scope of its folder: the context menu
-  /// and the commands of the folder, Open, Reveal in Finder and Copy Path, as
-  /// a path chip of the kit has them (card ^wjspssv). The module keeps its
-  /// own press and its own focus ring, so the scope draws none of its own.
-  ///
-  /// - Parameter folder: The absolute path of the folder, or `nil` for a
-  ///   module that is not the directory.
-  /// - Returns: The view in the scope of the folder, or this view.
-  @ViewBuilder fileprivate func statusLineFolderScope(_ folder: String?) -> some View {
-    if let folder {
-      agentAttachmentScope(
-        Attachment(url: URL(filePath: folder, directoryHint: .isDirectory)), focusLook: .contentSurface)
-    } else {
-      self
-    }
   }
 }

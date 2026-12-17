@@ -34,13 +34,15 @@ import Testing
   /// test counts as the same edge. Layout rounds an edge to a pixel.
   static let edgeTolerance: CGFloat = 0.5
 
-  /// The line of a root session that shows only the `directory` module of
-  /// the short working folder of the fixtures.
-  static var directoryOnlyLine: some View {
+  /// The line of a root session that shows only the `session` module. (The
+  /// `directory` module is a path chip: IntegrationTests checks its frame.)
+  static var sessionOnlyLine: some View {
     get throws {
-      StatusLineContent(
-        input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.shortCwd),
-        definition: try StatusLineModuleFixtures.directoryOnlyDefinition, path: [], rootTitle: nil, select: { _ in })
+      var definition = StatusLines.defaultDefinition
+      definition.format = try StatusLineFormat(parsing: "$session")
+      return StatusLineContent(
+        input: StatusLineModuleFixtures.input(folder: StatusLineModuleFixtures.shortCwd), definition: definition,
+        path: [], rootTitle: nil, select: { _ in })
     }
   }
 
@@ -106,9 +108,9 @@ import Testing
 
   /// A production change that fails this test: the module element takes the
   /// frame of the full width of the line, and not the frame of its text.
-  @Test func theDirectoryModuleIsNarrowerThanTheLine() async {
+  @Test func aModuleIsNarrowerThanTheLine() async {
     let frames = await ControlProbe.read(StatusLineView.identifier, in: Self.rootLine()) { line in
-      Self.frames(of: line, andOfTheElementIdentifiedAs: StatusLineModuleFixtures.directoryIdentifier)
+      Self.frames(of: line, andOfTheElementIdentifiedAs: StatusLineView.identifier(for: .session))
     }
 
     let (line, module) = (frames??.outer, frames??.inner)
@@ -121,27 +123,14 @@ import Testing
   /// of the line the frame of the line, so a UI test sees a module where a
   /// tap does nothing.
   @Test func theOneModuleOfALineIsNarrowerThanTheLine() async throws {
-    let frames = await ControlProbe.read(StatusLineView.identifier, in: try Self.directoryOnlyLine) { line in
-      Self.frames(of: line, andOfTheElementIdentifiedAs: StatusLineModuleFixtures.directoryIdentifier)
+    let frames = await ControlProbe.read(StatusLineView.identifier, in: try Self.sessionOnlyLine) { line in
+      Self.frames(of: line, andOfTheElementIdentifiedAs: StatusLineView.identifier(for: .session))
     }
 
     let (line, module) = (frames??.outer, frames??.inner)
     #expect(
       module.map { $0.width > 0 && $0.width < (line?.width ?? 0) } == true,
       "line \(String(describing: line)), module \(String(describing: module))")
-  }
-
-  /// A production change that fails this test: the one module of the line
-  /// has a frame that is not the frame of its text.
-  @Test func theOneModuleOfALineHasTheWidthOfItsText() async throws {
-    let textWidth = try StatusLineModuleFixtures.directoryTextWidth(folder: StatusLineModuleFixtures.shortCwd)
-    let width = await ControlProbe.read(StatusLineModuleFixtures.directoryIdentifier, in: try Self.directoryOnlyLine) {
-      accessibilityFrame(of: $0)?.width
-    }
-
-    #expect(
-      width.map { abs(($0 ?? 0) - textWidth) <= StatusLineModuleFixtures.textFrameTolerance } == true,
-      "module \(String(describing: width)), text \(textWidth)")
   }
 
   /// A production change that fails this test: the line gives no label, so

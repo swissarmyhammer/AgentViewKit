@@ -8,8 +8,9 @@ import Foundation
 /// ``iCloudDriveName``, and the folder of an app container in iCloud Drive
 /// shows as ``iCloudDriveName`` and the display name of the container. A
 /// path has narrower forms that remove whole names from its middle and show
-/// one ``ellipsis`` in their place. The status line shows the widest form
-/// that fits its width.
+/// one ``ellipsis`` in their place. The status line does not use this type:
+/// its `directory` module is the one path chip of the kit. A host that wants
+/// the text of a path bar calls ``forms(cwd:homeFolder:repositoryRoot:module:displayName:)``.
 nonisolated public enum StatusLineDirectory {
   /// The text between two folders: the separator of the path bar of Finder.
   public static let separator = " › "

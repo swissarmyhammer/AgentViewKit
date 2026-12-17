@@ -44,10 +44,6 @@ import Foundation
   /// read.
   public private(set) var files: [String]?
 
-  /// The display names of the folder and of the folders above it, by path,
-  /// for the `directory` module. Empty before the first read.
-  public private(set) var displayNames: [String: String] = [:]
-
   /// Whether the model gets the changes of the repository from FSEvents.
   /// When it does not, the line reads the folder only when the view asks,
   /// such as at the end of each turn.
@@ -63,9 +59,6 @@ import Foundation
 
   /// The walk of a folder outside a repository.
   @ObservationIgnored let walk: @Sendable (String) -> [String]
-
-  /// The display name of a folder, or `nil` for the name of the folder.
-  @ObservationIgnored let displayName: @Sendable (String) -> String?
 
   /// The watcher of the folder, or `nil` to watch no folder. Tests read
   /// with ``refresh()`` only, or give a watcher with fake events. A host
@@ -121,9 +114,6 @@ import Foundation
   /// - Parameters:
   ///   - probe: The source of the git state, libgit2 by default.
   ///   - walk: The walk of a folder outside a repository.
-  ///   - displayName: The display name of a folder, or `nil` for the name
-  ///     of the folder. The default is the name that Finder shows
-  ///     (``StatusLineDirectory/finderDisplayName(of:)``).
   ///   - folderWatcher: The watcher of the folder. This argument has no
   ///     default value: give the one ``FolderWatcher`` of the host process,
   ///     so that one FSEvents stream watches the folders of all the
@@ -137,11 +127,10 @@ import Foundation
   public convenience init(
     probe: any StatusLineGitProbing = LibGit2StatusLineProbe(),
     walk: @escaping @Sendable (String) -> [String] = { StatusLineFolderWalk.files(in: $0) },
-    displayName: @escaping @Sendable (String) -> String? = { StatusLineDirectory.finderDisplayName(of: $0) },
     folderWatcher: FolderWatcher?
   ) {
     self.init(
-      probe: probe, walk: walk, displayName: displayName, folderWatcher: folderWatcher,
+      probe: probe, walk: walk, folderWatcher: folderWatcher,
       homeFolder: UserHomeFolder.path, clock: ContinuousClock(), pause: Self.refreshInterval,
       readState: { $0.state })
   }
@@ -152,7 +141,6 @@ import Foundation
   /// - Parameters:
   ///   - probe: The source of the git state.
   ///   - walk: The walk of a folder outside a repository.
-  ///   - displayName: The display name of a folder.
   ///   - folderWatcher: The watcher of the folder, or `nil`.
   ///   - homeFolder: The home folder of the user.
   ///   - clock: The clock of the pause between two reads of changes.
@@ -161,7 +149,6 @@ import Foundation
   init(
     probe: any StatusLineGitProbing,
     walk: @escaping @Sendable (String) -> [String],
-    displayName: @escaping @Sendable (String) -> String?,
     folderWatcher: FolderWatcher?,
     homeFolder: String,
     clock: any Clock<Duration>,
@@ -170,7 +157,6 @@ import Foundation
   ) {
     self.probe = probe
     self.walk = walk
-    self.displayName = displayName
     self.folderWatcher = folderWatcher
     self.homeFolder = homeFolder
     self.clock = clock
@@ -205,18 +191,15 @@ import Foundation
   ///   - folder: The folder.
   ///   - git: The git state, or `nil` outside a repository.
   ///   - files: The files of the folder.
-  ///   - displayNames: The display names of the folders, by path. A folder
-  ///     with no entry shows its name.
   public convenience init(
-    fixedFolder folder: String, git: StatusLineGitSnapshot?, files: [String], displayNames: [String: String] = [:]
+    fixedFolder folder: String, git: StatusLineGitSnapshot?, files: [String]
   ) {
     self.init(
       probe: FixedStatusLineProbe(snapshot: git, files: git == nil ? nil : files), walk: { _ in files },
-      displayName: { displayNames[$0] }, folderWatcher: nil)
+      folderWatcher: nil)
     self.folder = folder
     self.git = git
     self.files = files
-    self.displayNames = displayNames
   }
 
   /// Watches with a different watcher, for example the shared watcher of
@@ -250,7 +233,6 @@ import Foundation
     if changed {
       git = nil
       files = nil
-      displayNames = [:]
       await stopWatches()
     }
     await refresh()
@@ -268,12 +250,10 @@ import Foundation
     guard let folder else {
       git = nil
       files = nil
-      displayNames = [:]
       return
     }
     let probe = probe
     let walk = walk
-    let displayName = displayName
     let snapshot = await probe.snapshot(of: folder, ignoreSubmodules: ignoreSubmodules)
     let repositoryFiles = await probe.files(in: folder)
     let files: [String]
@@ -282,12 +262,10 @@ import Foundation
     } else {
       files = await Self.walk(folder, with: walk)
     }
-    let names = await Self.displayNames(above: folder, with: displayName)
     guard fullRead == fullReadCount, folder == self.folder else { return }
     // A change can read a newer git state while this read reads the files.
     if gitRead == gitReadCount, snapshot != git { git = snapshot }
     if files != self.files { self.files = files }
-    if names != displayNames { displayNames = names }
     await watchRepository()
   }
 
@@ -389,15 +367,6 @@ import Foundation
   }
 
   // MARK: - Reads
-
-  /// Reads the display names of a folder and of the folders above it, off
-  /// the main actor: a display name reads the file system.
-  @concurrent private static func displayNames(
-    above folder: String, with displayName: @Sendable (String) -> String?
-  ) async -> [String: String] {
-    let folders = StatusLineDirectory.folders(above: folder)
-    return Dictionary(uniqueKeysWithValues: folders.compactMap { path in displayName(path).map { (path, $0) } })
-  }
 
   @concurrent private static func walk(_ folder: String, with walk: @Sendable (String) -> [String]) async -> [String] {
     walk(folder)

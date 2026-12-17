@@ -79,8 +79,9 @@
     /// A production change that fails this test: the module runs its action
     /// on a tap only, and binds no Press command (`control.press`) at a scope
     /// of its own, so the palette and the keys of a focused module run
-    /// nothing (card ^r35tfdm).
-    @Test func thePressCommandOfTheDirectoryModuleRunsItsActionOneTime() {
+    /// nothing (card ^r35tfdm). The directory module is a path chip with its
+    /// own scope, so the test takes the session module.
+    @Test func thePressCommandOfAModuleRunsItsActionOneTime() {
       let log = StatusLineActionLog()
       let system = CommandSystem()
       let harness = Self.mountLine(
@@ -88,10 +89,10 @@
         definition: StatusLines.defaultDefinition, log: log, system: system)
       defer { harness.close() }
 
-      let pressed = system.registry.perform(.press, at: Self.pressPath(of: .directory))
+      let pressed = system.registry.perform(.press, at: Self.pressPath(of: .session))
 
       #expect(pressed)
-      #expect(log.modules == [.directory])
+      #expect(log.modules == [.session])
     }
 
     /// A production change that fails this test: the caption of the button
@@ -101,7 +102,7 @@
     @Test func aClickOnEachOfTwoModulesWithTheSameTextRunsOnlyItsOwnAction() throws {
       let log = StatusLineActionLog()
       let input = StatusLineInput(
-        cwd: StatusLineModuleFixtures.cwd, homeFolder: StatusLineModuleFixtures.homeFolder,
+        cwd: StatusLineModuleFixtures.cwd,
         sessionTitle: Self.sharedText, agentName: Self.sharedText)
       var definition = StatusLines.defaultDefinition
       definition.format = try StatusLineFormat(parsing: "$session $agent")
@@ -181,19 +182,44 @@
       #expect(module.width > 0 && module.width < line.width, "line \(line), module \(module)")
     }
 
-    /// A production change that fails this test: the one module of the line
-    /// has a frame that is not the frame of its text.
-    @Test func theOneModuleOfALineHasTheWidthOfItsText() throws {
-      let textWidth = try StatusLineModuleFixtures.directoryTextWidth(folder: StatusLineModuleFixtures.shortCwd)
-      let harness = try Self.mountDirectoryOnlyHeader()
+    /// The directory module is the one path chip of the folder: with room it
+    /// shows the name, the whole path is its value, its label is the name, and
+    /// no text beside it holds the path.
+    @Test func theDirectoryModuleIsTheOnePathChipWithRoomForItsName() throws {
+      let harness = Self.mountHeader()
       defer { harness.close() }
 
-      let module = try #require(harness.frame(identifier: StatusLineModuleFixtures.directoryIdentifier))
+      let chip = try #require(harness.element(identifier: StatusLineModuleFixtures.directoryIdentifier))
+      let frame = try #require(harness.frame(identifier: StatusLineModuleFixtures.directoryIdentifier))
 
-      #expect(
-        abs(module.width - textWidth) <= StatusLineModuleFixtures.textFrameTolerance,
-        "module \(module), text \(textWidth)")
+      #expect(chip.value == StatusLineModuleFixtures.cwd)
+      #expect(chip.label?.hasPrefix("Kit") == true)
+      #expect(frame.width > frame.height, "the chip shows its name: \(frame)")
+      let freeText = harness.accessibilityElements().filter {
+        $0.role == "AXStaticText" && [$0.label, $0.value].contains { $0?.contains(StatusLineModuleFixtures.cwd) == true }
+      }
+      #expect(freeText.isEmpty)
     }
+
+    /// With no room for the name the chip is the symbol alone, and the whole
+    /// path stays its value.
+    @Test func theDirectoryModuleIsTheSymbolAloneWithNoRoomForItsName() throws {
+      let harness = HostedViewHarness(size: CGSize(width: Self.narrowWidth, height: 120)) {
+        StatusLineModuleFixtures.header(folder: StatusLineModuleFixtures.cwd).transaction { $0.disablesAnimations = true }
+      }
+      defer { harness.close() }
+      harness.render()
+
+      let chip = try #require(harness.element(identifier: StatusLineModuleFixtures.directoryIdentifier))
+      let frame = try #require(harness.frame(identifier: StatusLineModuleFixtures.directoryIdentifier))
+
+      #expect(chip.value == StatusLineModuleFixtures.cwd)
+      #expect(frame.width <= frame.height + 1, "the symbol alone: \(frame)")
+    }
+
+    /// The width of a header with no room for the name of the folder, in
+    /// points.
+    static let narrowWidth: CGFloat = 72
 
     /// A production change that fails this test: the line loses its label or
     /// its value, so VoiceOver does not read the text of the line or the

@@ -155,36 +155,21 @@ nonisolated public struct StatusLinePiece: Hashable, Sendable {
   public var module: StatusLineModuleID?
   /// The runs of the part.
   public var spans: [StatusLineSpan]
-  /// The narrower forms of the runs, from the widest to the narrowest. The
-  /// line shows the widest form that fits its width. The `directory` module
-  /// gives its path with fewer names of the middle.
-  public var narrowerSpans: [[StatusLineSpan]]
   /// The accessibility value of the part, or `nil`. The `directory` module
-  /// gives the full POSIX path of the folder.
+  /// gives the full POSIX path of the folder, which its chip shows as its
+  /// value and its tooltip.
   public var help: String?
-  /// The tooltip of the part when it is not ``help``, or `nil` for ``help``.
-  /// The `directory` module gives the path as the path chip of the kit writes
-  /// it: the whole path, with `~` for the home folder (card ^wjspssv).
-  public var tooltip: String?
 
   /// Makes a part.
   ///
   /// - Parameters:
   ///   - module: The module, or `nil` for literal text.
   ///   - spans: The runs.
-  ///   - narrowerSpans: The narrower forms of the runs, from the widest.
-  ///   - help: The accessibility value, and the tooltip when there is no
-  ///     `tooltip`, or `nil`.
-  ///   - tooltip: The tooltip when it is not `help`, or `nil`.
-  public init(
-    module: StatusLineModuleID?, spans: [StatusLineSpan], narrowerSpans: [[StatusLineSpan]] = [], help: String? = nil,
-    tooltip: String? = nil
-  ) {
+  ///   - help: The accessibility value, and the tooltip, or `nil`.
+  public init(module: StatusLineModuleID?, spans: [StatusLineSpan], help: String? = nil) {
     self.module = module
     self.spans = spans
-    self.narrowerSpans = narrowerSpans
     self.help = help
-    self.tooltip = tooltip
   }
 
   /// The plain text of the part.
@@ -232,13 +217,6 @@ nonisolated public struct StatusLineRendering: Hashable, Sendable {
 nonisolated public struct StatusLineInput: Hashable, Sendable {
   /// The working folder of the session, or `nil`.
   public var cwd: String?
-  /// The home folder that the `directory` module shows as `~`: by default
-  /// the real home folder of the user (``UserHomeFolder/path``), not the
-  /// container folder of a sandboxed app.
-  public var homeFolder: String
-  /// The display names of the folders of the working folder, by path. A
-  /// folder with no entry shows its name.
-  public var displayNames: [String: String]
   /// The git state of the working folder, or `nil` outside a repository.
   public var git: StatusLineGitSnapshot?
   /// The files of the working folder, relative to it, or `nil` before the
@@ -265,15 +243,12 @@ nonisolated public struct StatusLineInput: Hashable, Sendable {
   public var watchState: StatusLineWatchState
 
   public init(
-    cwd: String? = nil, homeFolder: String = UserHomeFolder.path, displayNames: [String: String] = [:],
-    git: StatusLineGitSnapshot? = nil,
+    cwd: String? = nil, git: StatusLineGitSnapshot? = nil,
     files: [String]? = nil, sessionTitle: String? = nil, agentName: String? = nil, agentVersion: String? = nil,
     modelName: String? = nil, contextUsed: Int? = nil, contextSize: Int? = nil, date: Date = Date(),
     timeZone: TimeZone = .current, watchState: StatusLineWatchState = .off
   ) {
     self.cwd = cwd
-    self.homeFolder = homeFolder
-    self.displayNames = displayNames
     self.git = git
     self.files = files
     self.sessionTitle = sessionTitle
@@ -302,11 +277,9 @@ nonisolated public enum StatusLineRenderer {
   public static func render(_ definition: StatusLineDefinition, input: StatusLineInput) -> StatusLineRendering {
     let output = definition.format.render { name -> StatusLinePiece? in
       guard let id = StatusLineModuleID(rawValue: name),
-        let forms = moduleForms(id, definition: definition, input: input), let spans = forms.first, !spans.isEmpty
+        let spans = moduleSpans(id, definition: definition, input: input), !spans.isEmpty
       else { return nil }
-      return StatusLinePiece(
-        module: id, spans: spans, narrowerSpans: Array(forms.dropFirst()), help: id == .directory ? input.cwd : nil,
-        tooltip: id == .directory ? input.cwd.map { StatusLineDirectory.tooltip(of: $0, homeFolder: input.homeFolder) } : nil)
+      return StatusLinePiece(module: id, spans: spans, help: id == .directory ? input.cwd : nil)
     }
     let pieces = StatusLineFormat.normalized(output).map { part -> StatusLinePiece in
       switch part {
@@ -331,29 +304,12 @@ nonisolated public enum StatusLineRenderer {
     return render(definition, input: input)
   }
 
-  /// The forms of the runs of one module, from the widest to the narrowest,
-  /// or `nil` when it shows nothing. The `directory` module has a form for
-  /// each name of the middle of its path. Each other module has one form.
-  ///
-  /// - Parameters:
-  ///   - id: The module.
-  ///   - definition: The definition.
-  ///   - input: The data.
-  /// - Returns: The forms, or `nil`.
-  public static func moduleForms(_ id: StatusLineModuleID, definition: StatusLineDefinition, input: StatusLineInput)
-    -> [[StatusLineSpan]]?
-  {
-    guard id == .directory else { return moduleSpans(id, definition: definition, input: input).map { [$0] } }
-    return directory(definition.directory, input: input)
-  }
-
-  /// The runs of one module in its widest form, or `nil` when it shows
-  /// nothing.
+  /// The runs of one module, or `nil` when it shows nothing.
   public static func moduleSpans(_ id: StatusLineModuleID, definition: StatusLineDefinition, input: StatusLineInput)
     -> [StatusLineSpan]?
   {
     switch id {
-    case .directory: directory(definition.directory, input: input)?.first
+    case .directory: directory(definition.directory, input: input)
     case .gitBranch: gitBranch(definition.gitBranch, git: input.git)
     case .gitStatus: gitStatus(definition.gitStatus, git: input.git)
     case .gitState: gitState(definition.gitState, git: input.git)
@@ -392,19 +348,14 @@ nonisolated public enum StatusLineRenderer {
 
   // MARK: - Modules
 
-  /// The forms of the runs of the `directory` module, from the whole path.
-  private static func directory(_ module: DirectoryModule, input: StatusLineInput) -> [[StatusLineSpan]]? {
+  /// The runs of the `directory` module: the name of the working folder. The
+  /// line draws the module as the path chip of the folder
+  /// (``AgentPathChip``), so the runs are its plain text, which the label of
+  /// the line reads.
+  private static func directory(_ module: DirectoryModule, input: StatusLineInput) -> [StatusLineSpan]? {
     guard !module.disabled, let cwd = input.cwd else { return nil }
-    let forms = StatusLineDirectory.forms(
-      cwd: cwd, homeFolder: input.homeFolder, repositoryRoot: input.git?.root, module: module,
-      displayName: { input.displayNames[$0] })
-    let rendered = forms.filter { !$0.isEmpty }.compactMap { parts in
-      let path = parts.map { part in
-        StatusLineSpan.text(part.text, part.isRepositoryRoot ? module.repoRootStyle : module.style)
-      }
-      return render(module.format, style: module.style, references: ["path": path])
-    }
-    return rendered.isEmpty ? nil : rendered
+    let name = (cwd as NSString).lastPathComponent
+    return render(module.format, style: module.style, references: ["path": [.text(name.isEmpty ? cwd : name, module.style)]])
   }
 
   private static func gitBranch(_ module: GitBranchModule, git: StatusLineGitSnapshot?) -> [StatusLineSpan]? {

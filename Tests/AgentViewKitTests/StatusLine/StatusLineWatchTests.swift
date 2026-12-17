@@ -111,7 +111,7 @@ import Testing
     readState: @escaping @Sendable (WatchedFolder) -> FolderWatchState = { $0.state }
   ) -> StatusLineModel {
     StatusLineModel(
-      probe: probe, walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: watcher, homeFolder: homeFolder,
+      probe: probe, walk: { _ in [] }, folderWatcher: watcher, homeFolder: homeFolder,
       clock: clock, pause: pause, readState: readState)
   }
 
@@ -804,7 +804,7 @@ import Testing
   @Test func aModelOfTheHostWithNoWatcherDoesNotWarn() async throws {
     let folder = try TemporaryFolder()
     let recorded = RecordedWarnings()
-    let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+    let model = StatusLineModel(walk: { _ in [] }, folderWatcher: nil)
 
     await StatusLineFolderFollow.start(
       Self.follow(folder.path, watcher: nil), model: model, hostWatcher: nil, warning: recorded.warning)
@@ -926,7 +926,7 @@ import Testing
   @Test func aModelOfTheHostMadeWithNoWatcherDoesNotTakeTheWatcherOfTheEnvironment() async throws {
     let folder = try TemporaryFolder()
     let environment = Self.makeWatcher(GivenFolderEvents())
-    let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: nil)
+    let model = StatusLineModel(walk: { _ in [] }, folderWatcher: nil)
 
     await StatusLineFolderFollow.start(
       Self.follow(folder.path, watcher: environment), model: model, hostWatcher: environment,
@@ -947,7 +947,7 @@ import Testing
     try folder.makeRepository()
     let events = GivenFolderEvents()
     let watcher = Self.makeWatcher(events)
-    let model = StatusLineModel(walk: { _ in [] }, displayName: { _ in nil }, folderWatcher: watcher)
+    let model = StatusLineModel(walk: { _ in [] }, folderWatcher: watcher)
     await model.follow(folder.path, ignoreSubmodules: false)
     #expect(model.git?.branch == "main")
 

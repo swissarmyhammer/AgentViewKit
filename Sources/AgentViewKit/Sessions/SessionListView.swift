@@ -414,8 +414,15 @@ public struct SessionListView: View {
         // path chip of the kit, which is the symbol alone when the row is
         // narrow. The search field matches the folder, so a person sees why
         // a row matches.
-        AgentPathChip(
-          path: info.cwd.rawValue, isFolder: true, identifier: Self.folderIdentifier(for: info.sessionId))
+        // The chip has the first claim on the width, up to the share of the
+        // row that ``FolderChipShare`` keeps for it: the summary takes the
+        // rest. With no claim, the summary (which fills the row) left the chip
+        // the symbol alone in a row of 720 points.
+        FolderChipShare() {
+          AgentPathChip(
+            path: info.cwd.rawValue, isFolder: true, identifier: Self.folderIdentifier(for: info.sessionId))
+        }
+        .layoutPriority(2)
       }
       if let otherSession {
         PendingRequestCountBadge(session: otherSession)
@@ -634,4 +641,25 @@ extension EnvironmentValues {
 
 #Preview("Sessions") {
   SessionListView(connection: .previewSample) { _ in }
+}
+
+/// Gives its one view at most ``share`` of the width it is offered, so that the
+/// folder chip of a session row takes the room of its whole form when the row
+/// has it, and the title of the row keeps the rest.
+private struct FolderChipShare: Layout {
+  /// The greatest part of the offered width that the view gets.
+  static let share: CGFloat = 0.7
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews.first?.sizeThatFits(capped(proposal)) ?? .zero
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: capped(ProposedViewSize(bounds.size)))
+  }
+
+  private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+    guard let width = proposal.width, width.isFinite else { return proposal }
+    return ProposedViewSize(width: width * Self.share, height: proposal.height)
+  }
 }

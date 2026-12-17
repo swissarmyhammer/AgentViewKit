@@ -268,7 +268,7 @@ extension PathPlace {
         Subject(
           identifier: PathPlaceFixtures.inspectorChipIdentifier(
             of: PathPlaceFixtures.session(in: path), group: "session", field: "working-directory"),
-          path: path)
+          path: PathPlaceFixtures.folderValue(path))
       }),
     PathPlace(
       name: "terminal-inspector-working-directory", showsFolders: true, showsFiles: false,
@@ -280,7 +280,7 @@ extension PathPlace {
         let identifier = PathPlaceFixtures.terminal(in: path).map {
           PathPlaceFixtures.inspectorChipIdentifier(of: $0, group: "terminal", field: "working-directory")
         }
-        return Subject(identifier: identifier ?? "place-terminal-inspector", path: path)
+        return Subject(identifier: identifier ?? "place-terminal-inspector", path: PathPlaceFixtures.folderValue(path))
       }),
     PathPlace(
       name: "tool-call-inspector-locations", showsFolders: false,
@@ -322,10 +322,7 @@ extension PathPlace {
     PathPlace(
       name: "status-line-directory", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
-      deviation: """
-        The directory module draws the folder as the text of a path bar (`~ › Projects › Name`), not as the chip: \
-        free text of a path. Only below its narrowest form is it the symbol alone.
-        """,
+      showsNameWhenNarrow: true,
       view: { subject in PathPlaceFixtures.directoryHeader(folder: subject.path) },
       subject: { path, _ in Subject(identifier: StatusLineView.identifier(for: .directory), path: path) }),
   ]

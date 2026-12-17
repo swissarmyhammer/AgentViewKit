@@ -4,15 +4,13 @@ import Testing
 
 /// The rendering of each module and of the builtin presets (D194 (e), (f)).
 @Suite struct StatusLineRendererTests {
-  static let home = "/Users/me"
-
   static let git = StatusLineGitSnapshot(
     root: "/Users/me/code/Kit", branch: "main",
     counts: .init(staged: 3, modified: 2, untracked: 1), ahead: 1, behind: 0)
 
   static func input(_ change: (inout StatusLineInput) -> Void = { _ in }) -> StatusLineInput {
     var input = StatusLineInput(
-      cwd: "/Users/me/code/Kit", homeFolder: home, git: git, files: ["a.swift", "b.swift", "c.py"],
+      cwd: "/Users/me/code/Kit", git: git, files: ["a.swift", "b.swift", "c.py"],
       sessionTitle: "Fix the parser", date: Date(timeIntervalSince1970: 0), timeZone: .gmt)
     change(&input)
     return input
@@ -30,7 +28,7 @@ import Testing
   @Test func defaultLineInARepository() {
     let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: Self.input())
     #expect(line.modules == [.directory, .gitBranch, .gitStatus, .languages, .session])
-    #expect(line.plainText == "~ › code › Kit main+3!2?1⇡1 swift python Fix the parser")
+    #expect(line.plainText == "Kit main+3!2?1⇡1 swift python Fix the parser")
   }
 
   @Test func defaultLineOutsideARepositoryHasNoGitAndNoDoubleSpace() {
@@ -41,7 +39,7 @@ import Testing
     }
     let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
     #expect(line.modules == [.directory, .session])
-    #expect(line.plainText == "~ › notes Fix the parser")
+    #expect(line.plainText == "notes Fix the parser")
     #expect(!line.pieces.contains { $0.module == nil && $0.plainText.contains("  ") })
   }
 
@@ -68,15 +66,14 @@ import Testing
     #expect(Self.text(.model, input) == " Qwen3")
   }
 
-  @Test func repositoryRootHasTheRootStyle() throws {
+  /// The module is the name of the folder: the line draws it as the path chip
+  /// of the folder, with the whole path as the help of the piece.
+  @Test func directoryIsTheNameOfTheFolderWithTheWholePathAsItsHelp() throws {
+    let input = Self.input { $0.cwd = "/Users/me/code/Kit/Sources" }
     let spans = try #require(
-      StatusLineRenderer.moduleSpans(.directory, definition: StatusLines.defaultDefinition, input: Self.input {
-        $0.cwd = "/Users/me/code/Kit/Sources"
-      }))
-    let directory = StatusLines.defaultDefinition.directory
-    #expect(spans.map(\.plainText).joined() == "~ › code › Kit › Sources")
-    #expect(spans.contains(.text("Kit", directory.repoRootStyle)))
-    #expect(spans.last == .text("Sources", directory.style))
+      StatusLineRenderer.moduleSpans(.directory, definition: StatusLines.defaultDefinition, input: input))
+    #expect(spans.map(\.plainText).joined() == "Sources")
+    #expect(StatusLineRenderer.render(StatusLines.defaultDefinition, input: input).help(of: .directory) == "/Users/me/code/Kit/Sources")
   }
 
   // MARK: - git_branch
@@ -161,7 +158,7 @@ import Testing
     #expect(Self.text(.session, Self.input { $0.sessionTitle = "  " }) == nil)
     let line = StatusLineRenderer.render(StatusLines.defaultDefinition, input: input)
     #expect(!line.modules.contains(.session))
-    #expect(line.plainText == "~ › code › Kit main+3!2?1⇡1 swift python")
+    #expect(line.plainText == "Kit main+3!2?1⇡1 swift python")
   }
 
   @Test func sessionTitleThatSaysSomethingNewShows() {

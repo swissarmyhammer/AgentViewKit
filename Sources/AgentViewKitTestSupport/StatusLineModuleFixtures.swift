@@ -20,12 +20,6 @@ public enum StatusLineModuleFixtures {
   /// A short working folder, whose `directory` module shows one form.
   public static let shortCwd = "/Users/me/Kit"
 
-  /// The home folder that the `directory` module shows as `~`.
-  public static let homeFolder = "/Users/me"
-
-  /// ``homeFolder`` as a folder URL, for `statusLineHomeFolder(_:)`.
-  public static let homeFolderURL = URL(filePath: homeFolder, directoryHint: .isDirectory)
-
   /// The title of the session: not the name of the folder, so that the
   /// line shows the `directory` and the `session` module.
   public static let sessionTitle = "Review"
@@ -43,7 +37,7 @@ public enum StatusLineModuleFixtures {
   /// - Parameter folder: The working folder of the session.
   /// - Returns: The data of the line.
   public static func input(folder: String) -> StatusLineInput {
-    StatusLineInput(cwd: folder, homeFolder: homeFolder, sessionTitle: sessionTitle)
+    StatusLineInput(cwd: folder, sessionTitle: sessionTitle)
   }
 
   /// A definition whose line shows only the `directory` module.
@@ -73,35 +67,7 @@ public enum StatusLineModuleFixtures {
       contextMenuPath: nil, select: { _ in }
     )
     .statusLine(definition)
-    .statusLineHomeFolder(homeFolderURL)
     .statusLineActions { module, _ in log.record(module) }
-  }
-
-  /// The width of the text of the `directory` module of a line that shows
-  /// only that module, in the font of the line.
-  ///
-  /// - Parameter folder: The working folder of the session.
-  /// - Returns: The width of the text, in points.
-  /// - Throws: An error when the line has no `directory` part.
-  public static func directoryTextWidth(folder: String) throws -> CGFloat {
-    let rendering = StatusLineRenderer.render(try directoryOnlyDefinition, input: input(folder: folder))
-    let piece = try #require(rendering.pieces.first { $0.module == .directory })
-    return NSHostingView(rootView: PieceTextProbe(piece: piece)).fittingSize.width
-  }
-
-  /// The text of one part of the line in the font of the line, as
-  /// ``StatusLineContent`` draws it, with no element and no frame of its own.
-  private struct PieceTextProbe: View {
-    /// The part of the line.
-    let piece: StatusLinePiece
-
-    @Environment(\.editorTheme) private var editorTheme
-
-    var body: some View {
-      StatusLinePieceText(piece: piece)
-        .font(editorTheme.font(for: .ui, style: StatusLineContent.textStyle))
-        .lineLimit(1)
-    }
   }
 }
 

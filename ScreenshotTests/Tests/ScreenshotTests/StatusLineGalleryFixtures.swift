@@ -9,12 +9,11 @@ import SwiftUI
 /// The status lines of the review gallery (AVK-10, D194): the header of a
 /// thread in a repository, outside a repository, in an iCloud Drive app
 /// container, in a long path, with the `full` preset, and for a child
-/// session with its crumbs, each on the floating glass of the top bar.
+/// session with its crumbs, each on the floating glass of the top bar. The
+/// folder of each line is the one path chip of the kit.
 ///
 /// The folders are below the real home folder of the user
-/// (``UserHomeFolder/path``), which the line shows as `~`, also when the
-/// test runs with a temporary `HOME`. No fixture reads the file system: the
-/// models have fixed display names.
+/// (``UserHomeFolder/path``). The models have fixed data.
 @MainActor
 enum StatusLineGalleryFixtures {
   /// The width of the image, in points.
@@ -58,15 +57,8 @@ enum StatusLineGalleryFixtures {
   static var testudoContainer: String { UserHomeFolder.path + "/Library/Mobile Documents/iCloud~testudo~app" }
 
   /// A folder in the iCloud Drive container of the Testudo app: the line
-  /// shows `iCloud Drive › Testudo › Agents`.
+  /// shows its name as the path chip.
   static var iCloudFolder: String { testudoContainer + "/Documents/Agents" }
-
-  /// The display names of the iCloud line: the name of the app container.
-  static var iCloudDisplayNames: [String: String] { [testudoContainer: "Testudo"] }
-
-  /// The display name of the root folder, as Finder shows it: the child
-  /// session of the crumbs line has a folder outside the home folder.
-  static let rootDisplayNames = ["/": "Macintosh HD"]
 
   /// A folder eight long names below the home folder: the line removes
   /// whole names from the middle.
@@ -152,8 +144,7 @@ private struct StatusLineGallery: View {
           StatusLineView(
             session: .preview(cwd: AbsolutePath(rawValue: fixtures.iCloudFolder)), sessionTitle: "Plan the trip",
             model: StatusLineModel(
-              fixedFolder: fixtures.iCloudFolder, git: nil, files: ["plan.md"],
-              displayNames: fixtures.iCloudDisplayNames)))
+              fixedFolder: fixtures.iCloudFolder, git: nil, files: ["plan.md"])))
       }
       section("A long path: whole names, one ellipsis") {
         fixtures.header(
@@ -176,8 +167,7 @@ private struct StatusLineGallery: View {
           StatusLineView(
             session: child, sessionTitle: "Agents",
             model: StatusLineModel(
-              fixedFolder: fixtures.repositoryFolder, git: fixtures.git, files: fixtures.files,
-              displayNames: fixtures.rootDisplayNames)))
+              fixedFolder: fixtures.repositoryFolder, git: fixtures.git, files: fixtures.files)))
       }
     }
     .padding(editorStyle.tile.margin)

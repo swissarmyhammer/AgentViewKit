@@ -16,7 +16,7 @@ import Testing
 
   @Test func theFullWidthOfTheLineHasARectangleHitShape() {
     let content = StatusLineContent(
-      input: StatusLineInput(cwd: "/Users/me/code/Kit", homeFolder: "/Users/me", sessionTitle: "Kit"),
+      input: StatusLineInput(cwd: "/Users/me/code/Kit", sessionTitle: "Kit"),
       definition: StatusLines.defaultDefinition, path: [], rootTitle: nil, select: { _ in })
 
     #expect(String(describing: type(of: content.body)).contains(Self.fullWidthHitShape))
