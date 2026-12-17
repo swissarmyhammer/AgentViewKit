@@ -239,15 +239,23 @@ run_example_step() {
 # the macro and the plugin validation. The SwiftPM prebuilts stay off: on Xcode 27.2 the
 # prebuilt swift-syntax fails with `SDK does not match`.
 #
+# The clones of the packages stay on the runner, outside the DerivedData directory, which
+# every run makes new. A run checks out the agent graph (mlx-swift, llama-cpp-swift, the
+# Router and about 40 more packages) from GitHub the first time only; after that it fetches
+# a package when its pin changed. A run that stops while it waits for GitHub does not
+# depend on a clean network again. `AVK_SOURCE_PACKAGES_DIR` names another folder.
+#
 # Arguments: the time limit in seconds, the DerivedData directory, then the other arguments
 # of xcodebuild.
 run_xcodebuild() {
     local limit="$1"
     local derived_data="$2"
     shift 2
+    local source_packages="${AVK_SOURCE_PACKAGES_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/avk-examples/SourcePackages}"
+    mkdir -p "$source_packages" || return 1
     run_example_step "$limit" "$derived_data" xcodebuild -skipMacroValidation \
         -skipPackagePluginValidation -IDEPackageEnablePrebuilts=NO \
-        -derivedDataPath "$derived_data" "$@"
+        -derivedDataPath "$derived_data" -clonedSourcePackagesDirPath "$source_packages" "$@"
 }
 
 # Builds the project of one example, and runs its UI tests.
