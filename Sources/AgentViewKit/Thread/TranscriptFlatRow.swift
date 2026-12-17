@@ -604,14 +604,16 @@ struct TranscriptChromeLineView: View {
   ///
   /// `ImageRenderer` cannot draw a platform view, such as an AppKit
   /// control: in its place, it draws a yellow box with a red prohibited
-  /// sign. A picture with that placeholder is not a picture of the view.
+  /// sign. The caller gives the renderer only a view that it can draw: the
+  /// line says so before the render
+  /// (``TranscriptChromeLine/drawing(inCommandScope:)``), and the picture
+  /// is never read for the placeholder.
   ///
   /// - Parameters:
   ///   - content: The view.
   ///   - size: The size of the place of the view.
   ///   - environment: The environment of the row.
-  /// - Returns: The picture, or `nil` when the renderer draws nothing or
-  ///   draws the placeholder.
+  /// - Returns: The picture, or `nil` when the renderer draws nothing.
   static func picture(of content: some View, size: CGSize, environment: EnvironmentValues) -> CGImage? {
     let renderer = ImageRenderer(
       content: content
@@ -619,8 +621,7 @@ struct TranscriptChromeLineView: View {
         .padding(bleed)
         .environment(\.self, environment))
     renderer.scale = environment.displayScale
-    guard let image = renderer.cgImage, !RendererPlaceholder.isIn(image) else { return nil }
-    return image
+    return renderer.cgImage
   }
 }
 
@@ -657,22 +658,48 @@ extension TranscriptChromeLine {
     }
   }
 
-  /// Whether the line has a picture in an environment: each line but a
-  /// line with an icon button of EditorKit in a command scope. The
-  /// renderer cannot draw the geometry probe of the button, and no view
-  /// with no button has the look of the icon button. The flat row then
-  /// shows the real view of the line.
+  /// How the flat row shows a chrome line.
+  enum Drawing: Hashable, Sendable {
+    /// The renderer draws the line: the flat row shows its picture.
+    case picture
+
+    /// The line holds a platform view that the renderer cannot draw: the flat
+    /// row shows its real view, and the renderer never sees it.
+    case live
+  }
+
+  /// How the flat row shows the line, from the line and the scope of the
+  /// row, before any render.
+  ///
+  /// In a command scope, each EditorKit icon button adds a geometry probe of
+  /// EditorKit, a platform view, and the renderer draws its yellow
+  /// placeholder in place of the button (Testudo, ^pg2npxk). The header of a
+  /// message, the header of a tool call and a line of message actions with
+  /// no buttons hold no such button, so they have a picture in a scope;
+  /// no view with no button has the look of the other lines there. Out of a
+  /// command scope, no line holds the probe.
+  ///
+  /// The switch has no default: a new kind of line must say here how it is
+  /// drawn.
+  ///
+  /// - Parameter inCommandScope: Whether the row has a command scope.
+  /// - Returns: ``Drawing/picture`` or ``Drawing/live``.
+  nonisolated func drawing(inCommandScope: Bool) -> Drawing {
+    guard inCommandScope else { return .picture }
+    switch self {
+    case .messageHeader, .toolCallHeader: return .picture
+    case .messageActions(let look): return look == nil ? .picture : .live
+    case .codeBlockHeader, .thoughtHeader, .timeLine: return .live
+    }
+  }
+
+  /// Whether the line has a picture in an environment: when its
+  /// ``drawing(inCommandScope:)`` is ``Drawing/picture``.
   ///
   /// - Parameter environment: The environment of the row.
   /// - Returns: `true` when the renderer can draw ``pictureView``.
   @MainActor func hasPicture(in environment: EnvironmentValues) -> Bool {
-    guard environment.commandScopePath != nil else { return true }
-    switch self {
-    case .messageHeader, .toolCallHeader: return true
-    case .messageActions(let look): return look == nil
-    case .timeLine: return false
-    case .codeBlockHeader, .thoughtHeader: return false
-    }
+    drawing(inCommandScope: environment.commandScopePath != nil) == .picture
   }
 
   /// Whether the real view of the line holds still, so a picture of it
@@ -693,48 +720,6 @@ extension TranscriptChromeLine {
     case .toolCallHeader(let header): ToolCallView.accessibilityLabel(title: header.title, status: header.status)
     case .timeLine(let startedAt, let duration):
       EntryTimingView.accessibilityLabel(startedAt: startedAt, duration: duration) ?? ""
-    }
-  }
-}
-
-/// The placeholder that `ImageRenderer` draws in place of a platform view: a
-/// yellow box with a red prohibited sign.
-enum RendererPlaceholder {
-  /// The least red and green of a pixel of the yellow box, of 255.
-  static let leastRedAndGreen: UInt8 = 160
-
-  /// The most blue of a pixel of the yellow box, of 255.
-  static let mostBlue: UInt8 = 80
-
-  /// The least alpha of a pixel of the yellow box, of 255.
-  static let leastAlpha: UInt8 = 200
-
-  /// Tells if a picture has a pixel of the yellow box.
-  ///
-  /// No chrome line draws an opaque pure yellow, so one such pixel is the
-  /// placeholder.
-  ///
-  /// - Parameter image: The picture.
-  /// - Returns: `true` when an opaque pixel has a high red, a high green and
-  ///   a low blue, or when the picture cannot be read.
-  static func isIn(_ image: CGImage) -> Bool {
-    let width = image.width
-    let height = image.height
-    var bytes = [UInt8](repeating: 0, count: width * height * 4)
-    let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
-      guard
-        let space = CGColorSpace(name: CGColorSpace.sRGB),
-        let context = CGContext(
-          data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-          space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      else { return false }
-      context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-      return true
-    }
-    guard drawn else { return true }
-    return stride(from: 0, to: bytes.count, by: 4).contains { index in
-      bytes[index + 3] >= leastAlpha && bytes[index] >= leastRedAndGreen && bytes[index + 1] >= leastRedAndGreen
-        && bytes[index + 2] <= mostBlue
     }
   }
 }
