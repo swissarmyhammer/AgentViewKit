@@ -29,7 +29,7 @@ import Testing
   /// runs with no scope and in a scope.
   ///
   /// In a scope, each EditorKit button and each item scope in the list
-  /// publishes the focused path of EditorKit (`FocusedValues.commandPath`).
+  /// publishes the focused path of EditorKit (`@FocusedCommandPath`).
   /// SwiftUI evaluates each view that reads that value again when such a
   /// view comes into the list, so a test with no scope does not see the
   /// work that a row which reads the focused path in its body adds.

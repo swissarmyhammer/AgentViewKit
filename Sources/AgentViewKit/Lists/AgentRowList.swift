@@ -174,7 +174,7 @@ public enum AgentRowDensity: Hashable, Sendable {
 /// row is a command scope with the focus segment of its row, so a jump
 /// session of the host labels it, and a jump to it selects it. The selected
 /// row is the row whose scope is the focused scope of the window
-/// (`FocusedValues.commandPath`), or
+/// (`@FocusedCommandPath`), or
 /// the current row of the host (see below). It sits on the shared selectable
 /// surface
 /// (`.selectableSurface(_:isFocused:corners:)`), the one place where the list paints the
@@ -324,10 +324,6 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   @Environment(\.commandSystem) private var ambientSystem
   @Environment(\.commandScopePath) private var parentPath
   @Environment(\.editorStyle) private var editorStyle
-
-  /// The path of the leaf-most focused command scope of the window, which
-  /// tells the selected row.
-  @FocusedValue(\.commandPath) private var focusedPath
 
   /// The target of the commands of the list.
   @State private var target = AgentRowListTarget()
@@ -511,6 +507,24 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   public var body: some View {
     let system = ambientSystem ?? standaloneSystem
     let path = parentPath?.appending(scope.list) ?? .root(scope.list)
+    AgentRowListFocusReader { focusedPath in
+      listContent(system: system, path: path, focusedPath: focusedPath)
+    }
+    .commandScope(segment: scope.list)
+    .surfaceFocusRing(AgentRowListLayout.radius)
+    .commandSystem(system)
+  }
+
+  /// The scroll view of the rows, below the system of the list.
+  ///
+  /// - Parameters:
+  ///   - system: The system that the list registers in.
+  ///   - path: The path of the scope of the list.
+  ///   - focusedPath: The focused path of the window, read below the system.
+  /// - Returns: The rows and the footer.
+  private func listContent(system: CommandSystem, path: FocusPath, focusedPath: FocusPath?)
+    -> some View
+  {
     ScrollViewReader { proxy in
       EditorScrollStack(spacing: density.rowSpacing(in: editorStyle)) {
         ForEach(entries) { entry in
@@ -522,7 +536,7 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
             )
             .padding(density.headerInsets(in: editorStyle, followsASection: entry.id != entries.first?.id))
           case .row(let segment, let item):
-            rowView(for: item, segment: segment, in: path, system: system)
+            rowView(for: item, segment: segment, in: path, system: system, focusedPath: focusedPath)
           }
         }
         footer
@@ -534,9 +548,6 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
         showHeader(of: focused, movingFrom: previous, in: path, proxy: proxy)
       }
     }
-    .commandScope(segment: scope.list)
-    .surfaceFocusRing(AgentRowListLayout.radius)
-    .commandSystem(system)
   }
 
   /// The row of `item`, on the selectable surface while it is the selected row
@@ -548,14 +559,16 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   ///   - listPath: The path of the scope of the list.
   ///   - system: The system that the list registers in, whose geometry
   ///     gives the focus to the row on a click.
+  ///   - focusedPath: The focused path of the window.
   /// - Returns: The row.
   private func rowView(
-    for item: Item, segment: FocusSegment, in listPath: FocusPath, system: CommandSystem
+    for item: Item, segment: FocusSegment, in listPath: FocusPath, system: CommandSystem,
+    focusedPath: FocusPath?
   ) -> some View {
     let rowPath = listPath.appending(segment)
     return AgentRowListRow(
       segment: segment, identifier: scope.rowIdentifier(for: segment),
-      isSelected: isSelected(row: segment, at: rowPath),
+      isSelected: isSelected(row: segment, at: rowPath, focusedPath: focusedPath),
       select: { _ = system.geometry.requestFocus(at: rowPath) }, open: opener(of: item),
       openTrigger: openTrigger, density: density, label: rowLabel?(item),
       wrapper: rowWrapper.map { wrap in { wrap($0, item) } },
@@ -569,8 +582,11 @@ public struct AgentRowList<Item, Row: View, Footer: View>: View {
   /// - Parameters:
   ///   - segment: The focus segment of the row.
   ///   - rowPath: The path of the scope of the row.
+  ///   - focusedPath: The focused path of the window.
   /// - Returns: `true` for the one selected row of the list.
-  private func isSelected(row segment: FocusSegment, at rowPath: FocusPath) -> Bool {
+  private func isSelected(row segment: FocusSegment, at rowPath: FocusPath, focusedPath: FocusPath?)
+    -> Bool
+  {
     current.map { $0 == segment } ?? (focusedPath == rowPath)
   }
 
@@ -1128,4 +1144,24 @@ struct AgentRowClicks: ViewModifier {
     Text(suggestion)
   }
   .scrollContentMargins(\.tile.margin)
+}
+
+/// Reads the focused path of the window below the command system of the list.
+///
+/// The list installs its own `.commandSystem(_:)`, so a reader in the list
+/// itself stands above that system and reads `nil` when no ancestor installs
+/// one. This view stands below it.
+private struct AgentRowListFocusReader<Content: View>: View {
+  /// The path of the leaf-most focused command scope of the window, which
+  /// tells the selected row.
+  @FocusedCommandPath private var focusedPath
+
+  /// Builds the content from the focused path.
+  let content: (FocusPath?) -> Content
+
+  init(@ViewBuilder content: @escaping (FocusPath?) -> Content) {
+    self.content = content
+  }
+
+  var body: some View { content(focusedPath) }
 }

@@ -63,7 +63,7 @@ import Testing
   ///   - session: The scripted session.
   ///   - system: The command system of the window.
   ///   - focus: The probe that gets the focused path of the window, the path
-  ///     that the menu bar reads (`@FocusedValue(\.commandPath)`).
+  ///     that the menu bar reads (`@FocusedCommandPath`).
   /// - Returns: The harness.
   static func mount(
     _ session: ScriptedSession, system: CommandSystem, focus: FocusedPathProbe = FocusedPathProbe()
@@ -485,7 +485,7 @@ import Testing
     mirror.menuNeedsUpdate(sessionMenu)
     let submitItem = try #require(sessionMenu.items.first { $0.title == "Send Answer" })
     // With the caret in the multi-line answer, the focused path of the
-    // window (`@FocusedValue(\.commandPath)`, which the menu bar reads) is
+    // window (`@FocusedCommandPath`, which the menu bar reads) is
     // the scope of the editor (`<card>/editor`), where Return resolves to
     // the default action of the card. The row shows the key of its command.
     #expect(submitItem.keyEquivalent == "\r", "focused path: \(focusedPath)")
@@ -536,13 +536,13 @@ import Testing
 }
 
 /// A view with no size that writes the focused path of its window
-/// (`@FocusedValue(\.commandPath)`) to its probe.
+/// (`@FocusedCommandPath`) to its probe.
 private struct FocusedPathReader: View {
   /// The probe that gets the path.
   let probe: FocusedPathProbe
 
   /// The path of the focused command scope of the window.
-  @FocusedValue(\.commandPath) private var focusedPath
+  @FocusedCommandPath private var focusedPath
 
   var body: some View {
     let _ = probe.record(focusedPath)

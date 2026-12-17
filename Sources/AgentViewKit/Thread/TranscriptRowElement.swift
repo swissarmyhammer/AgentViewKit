@@ -392,7 +392,7 @@ struct TranscriptRowFormChange: Equatable {
 /// SwiftUI evaluates each view that reads a focused value again when a view
 /// that publishes that value comes into the window or goes out of it. In a
 /// command scope, each EditorKit button and each item scope publishes the
-/// focused path (`FocusedValues.commandPath`). Thus each row that the list
+/// focused path (`@FocusedCommandPath`). Thus each row that the list
 /// makes in a flick evaluated each other row of the list, when the row
 /// element read the focused path in its body: a row that the list mounted
 /// before it came into view evaluated its body again in the step that
@@ -419,7 +419,7 @@ struct TranscriptRowFocus: ViewModifier {
   @Binding var hasFocus: Bool
 
   /// The path of the focused command scope of the window, or `nil`.
-  @FocusedValue(\.commandPath) private var focusedPath
+  @FocusedCommandPath private var focusedPath
 
   func body(content: Content) -> some View {
     content.onChange(

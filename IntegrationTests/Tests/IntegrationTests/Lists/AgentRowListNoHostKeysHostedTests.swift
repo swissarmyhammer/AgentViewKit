@@ -7,6 +7,12 @@ import Testing
 
 @testable import AgentViewKit
 
+/// The focused path that a row of the list reads, which a test waits on.
+@MainActor @Observable private final class RowPathProbe {
+  /// The focused path of the window, or `nil` while no scope holds the focus.
+  var path: FocusPath?
+}
+
 /// The content of a row that gives the command system of its environment to
 /// the test: the system that the list uses.
 private struct SystemProbe: View {
@@ -16,10 +22,16 @@ private struct SystemProbe: View {
   /// Takes the system of the environment.
   let report: (CommandSystem?) -> Void
 
+  /// Gets the focused path that the row reads below the system of the list.
+  let probe: RowPathProbe
+
   @Environment(\.commandSystem) private var system
+  @FocusedCommandPath private var focusedPath
 
   var body: some View {
-    Text(id).onAppear { report(system) }
+    Text(id)
+      .onAppear { report(system) }
+      .onChange(of: focusedPath, initial: true) { _, path in probe.path = path }
   }
 }
 
@@ -35,6 +47,9 @@ private struct SystemProbe: View {
 
   /// The id of each open, in order.
   let opened: ReportRecorder<String>
+
+  /// The focused path that a row of the list reads (`@FocusedCommandPath`).
+  let pathProbe: RowPathProbe
 
   /// The command system that the list uses, which the rows give.
   let system: CommandSystem
@@ -55,13 +70,15 @@ private struct SystemProbe: View {
     let systems = ReportRecorder<CommandSystem?>()
     let open = opened.report
     let report = systems.report
+    let probe = RowPathProbe()
+    pathProbe = probe
     self.opened = opened
     harness = HostedViewHarness(
       AnyView(
         AgentRowList(Self.ids, id: \.self, scope: Self.scope, openOn: trigger) { id in
           open(id)
         } row: { id in
-          SystemProbe(id: id, report: { report($0) })
+          SystemProbe(id: id, report: { report($0) }, probe: probe)
         }),
       size: HostedViewHarness<AnyView>.defaultSize)
     await harness.renderAfter { !systems.values.isEmpty }
@@ -148,5 +165,23 @@ private struct SystemProbe: View {
     _ = bed.system.registry.performKey(KeyChord.return.asSequence, at: NoHostBed.rowPath(1))
 
     #expect(bed.opened.values == [NoHostBed.ids[1]])
+  }
+
+  /// The path of the focused scope of the window reads below the own command
+  /// system of a list that has no host system above it: a row of the list reads
+  /// the path of the focused row, and not `nil`. A production change that fails
+  /// this test: the list reads the focused path in a place that no registry of
+  /// its own system keeps (`@FocusedCommandPath` above `.commandSystem(_:)`),
+  /// where the read is `nil`.
+  @Test func aRowReadsTheFocusedPathBelowTheOwnSystemOfTheList() async throws {
+    let bed = try await NoHostBed(trigger: .click)
+    defer { bed.harness.close() }
+    try #require(bed.focusedRow() == NoHostBed.rowPath(1))
+
+    await bed.harness.renderAfter { bed.pathProbe.path == NoHostBed.rowPath(1) }
+
+    #expect(
+      bed.pathProbe.path == NoHostBed.rowPath(1),
+      "the path that a row reads: \(String(describing: bed.pathProbe.path))")
   }
 }
