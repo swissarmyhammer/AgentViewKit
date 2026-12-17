@@ -13,7 +13,8 @@ import Foundation
 /// the entries of the directory part of the path whose names start with the
 /// last part. Directories come first.
 ///
-/// Each row shows the symbol of a folder or of a file.
+/// Each row stands for a file or a folder (`Completion.file`), so it shows
+/// the icon that the path chips of the place show for that path.
 ///
 /// An accepted file inserts `@`, the path, and a space. An accepted directory
 /// inserts `@`, the path, and a `/`, so that the user can continue into the
@@ -62,8 +63,9 @@ public nonisolated struct FileReferenceSource: EditorExtensions.CompletionSource
     guard !Task.isCancelled, let reference = FileReference(at: context) else { return nil }
     guard let entries = try? await fileSystem.entries(at: reference.directory) else { return nil }
     guard !Task.isCancelled else { return nil }
-    let items = Self.matches(of: reference.name, in: entries).enumerated().compactMap {
-      reference.completion(for: $1, rank: $0)
+    let matched = Self.matches(of: reference.name, in: entries)
+    let items = await MainActor.run {
+      matched.enumerated().compactMap { reference.completion(for: $1, rank: $0) }
     }
     return CompletionResult(items: items)
   }
@@ -158,6 +160,7 @@ nonisolated struct FileReference {
   ///     sort key keeps this order when two rows have the same score.
   /// - Returns: The row, or `nil` when the token of the engine does not start
   ///   in this reference.
+  @MainActor
   func completion(for entry: FileSystemEntry, rank: Int) -> Completion? {
     let path = directory.isEmpty ? entry.name : directory + "/" + entry.name
     let reference = FileReferenceSource.trigger + path
@@ -166,11 +169,15 @@ nonisolated struct FileReference {
     let tail = String(decoding: reference.utf8.dropFirst(offset), as: UTF8.self)
     let label = entry.isDirectory ? entry.name + "/" : entry.name
     let insert = tail + (entry.isDirectory ? "/" : " ")
+    // The row of a file: its icon is the one icon of the file type, which the
+    // `\.completionFileIcon` of the place gives (`agentFileTypeIcons()`), as it
+    // gives the icon of the path chip of the same file.
+    let row = Completion.file(
+      path: path, isFolder: entry.isDirectory, label: label, insert: .text(insert),
+      detail: directory.isEmpty ? nil : directory)
     return Completion(
-      label: label, insert: .text(insert), kind: .path,
-      detail: directory.isEmpty ? nil : directory, filterText: tail,
-      sortKey: String(format: "%08d", rank),
-      symbol: EditorSymbol.file(entry.isDirectory ? .folder : .document).systemImage)
+      label: row.label, insert: row.insert, kind: row.kind, detail: row.detail, filterText: tail,
+      sortKey: String(format: "%08d", rank), symbol: row.symbol, icon: row.icon, file: row.file)
   }
 }
 

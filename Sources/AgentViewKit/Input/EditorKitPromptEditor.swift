@@ -199,6 +199,9 @@ public struct EditorKitPromptEditor: View {
     // The prompt is text that a person types, so it draws in the display
     // font of the theme and not in the code font of an `EditorView`.
     .editorFontRole(.display)
+    // The rows of the `@` completion and the chips of the references show the
+    // one icon of a file type.
+    .agentFileTypeIcons()
     .frame(minHeight: Self.minimumHeight * editorFontScale)
     .fixedSize(horizontal: false, vertical: true)
     // The probe finds the caret of the text view, so that the menu starts at

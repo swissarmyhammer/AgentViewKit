@@ -88,6 +88,18 @@ struct InMemoryFileSystem: FileSystem {
     #expect(fixture.text == "@src/main.swift ")
   }
 
+  /// A production change that fails this test: a row built as a plain path completion that
+  /// names no file, so the icon hook of the place cannot give it the icon of its file type.
+  @Test func eachRowNamesItsFileForTheIconOfThePlace() async {
+    let items = await Self.fixture("@src/").queryItems()
+
+    let files = items.map { item in (item.label, item.file?.path, item.file?.isFolder) }
+    #expect(files.map(\.0) == ["model/", "main.swift"])
+    #expect(files.map(\.1) == ["src/model", "src/main.swift"])
+    #expect(files.map(\.2) == [true, false])
+    #expect(items.allSatisfy { $0.kind == .path && $0.icon == nil && $0.symbol != nil })
+  }
+
   @Test func aPartialNameInADirectoryCompletesTheFullPath() async {
     let fixture = Self.fixture("@src/ma")
     _ = await fixture.query()
