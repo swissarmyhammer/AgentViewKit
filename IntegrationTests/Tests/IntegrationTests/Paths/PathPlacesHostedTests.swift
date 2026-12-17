@@ -1,5 +1,6 @@
 #if DEBUG
   @testable import AgentViewKit
+  import EditorSwiftUI
   import EditorTestSupport
   import SwiftUI
   import Testing
