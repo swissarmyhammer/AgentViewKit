@@ -97,7 +97,7 @@ enum PathPlaceFixtures {
   /// - Parameter model: The model.
   /// - Returns: The inspector.
   static func inspector<Model: InspectableClientModel>(of model: Model) -> AnyView {
-    AnyView(InspectorView(InspectedClientModel(model)).inspectorFieldLabels(.visible))
+    AnyView(InspectorView(InspectedClientModel(model)).inspectorFieldLabels(.visible).agentFileTypeIcons())
   }
 
   /// The identifier of the first chip of the paths row `group`.`field` of

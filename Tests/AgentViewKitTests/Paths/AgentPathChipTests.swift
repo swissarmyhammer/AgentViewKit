@@ -30,6 +30,28 @@ import Testing
     #expect(AgentPathChip(url).kind == .folder)
   }
 
+  @Test func aFolderPathHasNoTrailingSeparatorInItsChip() {
+    #expect(AgentPathChip(path: "/no/such/place/").path == "/no/such/place")
+    #expect(AgentPathChip(path: "/no/such/place/").kind == .folder)
+  }
+
+  @Test func aDirectoryURLHasNoTrailingSeparatorInItsChip() {
+    let chip = AgentPathChip(URL(filePath: "/no/such/place", directoryHint: .isDirectory))
+
+    #expect(chip.path == "/no/such/place")
+    #expect(chip.kind == .folder)
+  }
+
+  @Test func theRootKeepsItsSeparator() {
+    #expect(AgentPathChip(path: "/").path == "/")
+    #expect(AgentPathChip.wholePath("/") == "/")
+  }
+
+  @Test func theFileReferenceTokenOfAFolderHasNoTrailingSeparator() {
+    #expect(AgentPathChip.wholePath("/no/such/place/") == "/no/such/place")
+    #expect(AgentPathChip.wholePath("/no/such/a.swift") == "/no/such/a.swift")
+  }
+
   @Test func theKindOfAChangeIsKeptForAFolderFreePath() {
     #expect(AgentPathChip(path: "/no/such/a.swift", kind: .added).kind == .added)
   }

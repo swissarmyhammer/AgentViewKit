@@ -124,7 +124,7 @@ public struct AgentPathChip: View {
     self.isSelected = isSelected
     self.origin = origin
     self.identifier = identifier
-    self.path = path
+    self.path = Self.wholePath(path)
     self.kind = kind ?? Self.kind(ofPath: path, isFolder: isFolder)
     self.line = line
     self.counts = counts
@@ -153,6 +153,16 @@ public struct AgentPathChip: View {
       path: url.path(percentEncoded: false), isFolder: isFolder ?? (url.hasDirectoryPath ? true : nil),
       kind: kind, line: line, counts: counts, origin: origin, identifier: identifier, isSelected: isSelected,
       action: action)
+  }
+
+  /// The path as every chip says it: with no trailing separator, so a folder
+  /// reads the same wherever it shows. The root, `/`, stays.
+  ///
+  /// - Parameter path: The path, perhaps with a trailing separator, which
+  ///   marks a folder.
+  /// - Returns: The path without its trailing separator.
+  static func wholePath(_ path: String) -> String {
+    path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
   }
 
   /// The kind of a path with no change.

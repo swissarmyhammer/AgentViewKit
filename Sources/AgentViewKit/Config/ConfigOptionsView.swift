@@ -221,6 +221,7 @@ public struct ConfigOptionsView: View {
         id: Self.viewIdentifier
       )
       .inspectorFieldLabels(.visible)
+      .agentFileTypeIcons()
     }
   }
 

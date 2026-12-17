@@ -1,4 +1,5 @@
 #if DEBUG
+  import AppKit
   @testable import AgentViewKit
   import EditorTestSupport
   import SwiftUI
@@ -90,6 +91,63 @@
       }
     }
 
+    /// A folder shows in one form: its chip says the path with no trailing
+    /// separator, though the host gives the folder with one (a trailing
+    /// separator marks a folder).
+    @Test func aFolderWithATrailingSeparatorShowsWithNone() async throws {
+      for name in ["path-chip", "composer-file-token"] {
+        let place = try #require(PathPlace.all.first { $0.name == name })
+        let given = place.subject(PathPlace.longFolder + "/", true)
+        let harness = HostedViewHarness(size: CGSize(width: PathPlace.wideWidth, height: Self.height)) {
+          place.view(given)
+        }
+        defer { harness.close() }
+        harness.render()
+        let value = harness.accessibilityElements().first { $0.identifier == given.identifier }?.value
+          ?? harness.accessibilityElements().compactMap(\.value).first { $0.contains("A Folder With A Space") }
+        #expect(value == PathPlace.longFolder, "\(name): \(value ?? "no value")")
+      }
+    }
+
+    /// One icon for a folder everywhere: the chip of the Working Directory row
+    /// of an inspector draws the blue folder of Finder, as the chip of the status
+    /// line does, not the outlined folder of EditorKit.
+    @Test func theInspectorFolderChipHasTheFolderIconOfTheStatusLine() async throws {
+      defer { PathPlaceFixtures.closeAll() }
+      let inspector = try #require(PathPlace.all.first { $0.name == "session-inspector-working-directory" })
+      let statusLine = try #require(PathPlace.all.first { $0.name == "status-line-directory" })
+      let inspectorBlue = try await Self.bluePixels(of: inspector, folder: PathPlace.longFolder)
+      let statusLineBlue = try await Self.bluePixels(of: statusLine, folder: PathPlace.longFolder)
+      #expect(statusLineBlue > 0, "the status line has the blue folder")
+      #expect(inspectorBlue > 0, "the inspector has the blue folder: \(inspectorBlue)")
+      #expect(
+        Double(inspectorBlue) > Double(statusLineBlue) * 0.5 && Double(inspectorBlue) < Double(statusLineBlue) * 2,
+        "the same icon: \(inspectorBlue) of \(statusLineBlue)")
+    }
+
+    /// The number of blue pixels that `place` draws for `folder`: the folder icon
+    /// of Finder is the one blue thing of a chip, the outlined folder has none.
+    private static func bluePixels(of place: PathPlace, folder: String) async throws -> Int {
+      try await place.prepare?(folder)
+      let subject = place.subject(folder, true)
+      let harness = HostedViewHarness(size: CGSize(width: PathPlace.wideWidth, height: height)) {
+        place.view(subject).transaction { $0.disablesAnimations = true }
+      }
+      defer { harness.close() }
+      harness.render()
+      let view = harness.hostingView
+      guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return 0 }
+      view.cacheDisplay(in: view.bounds, to: bitmap)
+      var count = 0
+      for x in 0..<bitmap.pixelsWide {
+        for y in 0..<bitmap.pixelsHigh {
+          guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+          if color.blueComponent > color.redComponent + 0.3 && color.alphaComponent > 0.5 { count += 1 }
+        }
+      }
+      return count
+    }
+
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() async throws {
       defer { PathPlaceFixtures.closeAll() }
       for place in PathPlace.all where place.deviation == nil {
@@ -153,7 +211,10 @@
           let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
           try await place.prepare?(path)
           let subject = place.subject(path, isFolder)
-          guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth) else { continue }
+          guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth) else {
+            Issue.record("\(place.name): no element \(subject.identifier), so its deviation is not checked")
+            continue
+          }
           let isChip =
             wide.element.value == subject.path && wide.element.label?.hasPrefix(subject.name) == true
             && wide.freeText.isEmpty && wide.frame.width > wide.frame.height

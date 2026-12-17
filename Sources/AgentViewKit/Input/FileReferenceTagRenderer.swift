@@ -65,7 +65,7 @@ struct FileReferenceTagChip: View {
     // size that fits the row less its margin, as each chip of the editor does.
     let limit = (rowHeight * (1 - editorStyle.chip.inlineRowMarginRatio)).rounded(.down)
     let kind = AgentPathChip.kind(ofPath: path, isFolder: nil)
-    let chip = PathChip(path, kind: kind, icon: AgentPathChip.icon(path: path, kind: kind))
+    let chip = PathChip(AgentPathChip.wholePath(path), kind: kind, icon: AgentPathChip.icon(path: path, kind: kind))
       .environment(\.chipHeightLimit, limit)
     if let identifier {
       chip.accessibilityIdentifier(identifier)

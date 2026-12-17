@@ -89,9 +89,9 @@ enum InspectorGallery {
       fieldLabels: InspectorFieldLabels = .placeholder
     ) {
       self.name = name
-      one = AnyView(InspectorView(first).inspectorFieldLabels(fieldLabels))
+      one = AnyView(InspectorView(first).inspectorFieldLabels(fieldLabels).agentFileTypeIcons())
       let objects = [first, second]
-      several = AnyView(InspectorView(objects).inspectorFieldLabels(fieldLabels))
+      several = AnyView(InspectorView(objects).inspectorFieldLabels(fieldLabels).agentFileTypeIcons())
     }
 
     /// Makes the subject of a client model type, which the view shows

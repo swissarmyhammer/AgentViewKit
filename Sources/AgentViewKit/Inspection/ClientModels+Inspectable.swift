@@ -53,7 +53,11 @@ extension SessionModel: InspectableClientModel {
   /// ```swift
   /// InspectorView(session)
   ///   .inspectorFieldLabels(.visible)
+  ///   .agentFileTypeIcons()
   /// ```
+  /// The second modifier gives the chip of the Working Directory row the
+  /// folder icon of every other chip of the kit; without it EditorKit draws
+  /// its own outlined folder.
   public static var inspection: Inspection<InspectedClientModel<SessionModel>> {
     .named(
       FieldLabel(localized: "Session", bundle: .module), id: ClientInspectionID.session,
