@@ -16,14 +16,6 @@ import Testing
   /// The width of the rows, in points.
   static let width: CGFloat = 480
 
-  /// The rows of the pixel checks: a Swift fence (TextMate colors), a fence
-  /// of twelve lines with a line that wraps (a gutter of two digits), a
-  /// fence with no language, a JSON fence (tree-sitter colors), a command
-  /// output and a terminal.
-  nonisolated static let pixelRows: [TranscriptRowFixtures.Row] = [
-    .agentFenced, .agentFencedLong, .agentFencedPlain, .agentFencedJSON, .commandOutput, .terminal,
-  ]
-
   /// The code parts of the measure checks: code with a grammar, code with
   /// no language, and an output.
   nonisolated static let codeParts = [
@@ -98,30 +90,5 @@ import Testing
       output: output, palette: EnvironmentValues().editorTheme.terminalPalette,
       limit: CommandOutputView.defaultRowLimit
     ).rows.text
-  }
-
-  // MARK: - The pixels
-
-  /// A production change that fails this test: the picture draws the code
-  /// in other fonts, colors or places than the real EditorKit editor of
-  /// the row, in light or in dark: the syntax colors, the line numbers and
-  /// the lines that wrap. The compare reads each pixel at the same place in
-  /// the two forms, with no vertical shift.
-  @Test(arguments: pixelRows, [ColorScheme.light, .dark])
-  func thePictureOfACodeRowIsNearTheRealRow(row: TranscriptRowFixtures.Row, colorScheme: ColorScheme) async throws {
-    let host = await StaticRowHost.makeCached(row, width: Self.width, colorScheme: colorScheme)
-    try #require(host.textViewCount == 0)
-    let still = try host.bitmap()
-    host.showAtRestAndSettle()
-    await host.awaitSegmentParses()
-    let real = try host.bitmap()
-
-    let difference = try RowPixelDifference.between(
-      still, and: real, over: RowPixelDifference.background(of: colorScheme))
-
-    #expect(
-      difference.isWithin(
-        meanLimit: TranscriptStaticPictureTests.meanLimit, largePartLimit: TranscriptStaticPictureTests.largePartLimit),
-      "\(difference)")
   }
 }

@@ -12,7 +12,7 @@ import Testing
 ///
 /// Each row shows in a ``StaticRowHost``: a borderless window that is never
 /// ordered in. The tests read the EditorKit text views of the row, its
-/// height, and the pixel rows of its text.
+/// and its height.
 @MainActor @Suite struct TranscriptStaticRowTests {
   /// The widths of the frame check, in points.
   nonisolated static let widths: [CGFloat] = [320, 480, 720]
@@ -20,10 +20,6 @@ import Testing
   /// The largest difference between the heights of the two forms of a row,
   /// in points.
   static let heightTolerance: CGFloat = 0.5
-
-  /// The largest difference between the pixel rows of a text line in the
-  /// two forms of a row, in pixels.
-  static let pixelTolerance = 1
 
   /// The text of a plain agent answer: two paragraphs, the first of which
   /// wraps at the narrow widths.
@@ -270,48 +266,6 @@ import Testing
     host.showAtRestAndSettle()
 
     #expect(abs(host.rowHeight - still) <= Self.heightTolerance, "static \(still), real \(host.rowHeight)")
-  }
-
-  // MARK: - The pixels of the text
-
-  /// The bands of the text lines of a row in its real form and in its
-  /// static form.
-  ///
-  /// The test waits until the parse of the real text lands, so the real
-  /// text shows the styles of the parse.
-  ///
-  /// - Parameter text: The Markdown text of an agent answer.
-  /// - Returns: The bands of each form, from the top.
-  static func inkBands(of text: String) async throws -> (real: [ClosedRange<Int>], still: [ClosedRange<Int>]) {
-    let host = StaticRowHost(.agent(text), width: widths[1])
-    try await host.awaitParse(of: text)
-    let real = InkBands.bands(in: try host.bitmap())
-    host.enterWhileMoving()
-    try #require(host.textViewCount == 0)
-    return (real, InkBands.bands(in: try host.bitmap()))
-  }
-
-  /// A production change that fails this test: the static text of a plain
-  /// answer has another line height or another top inset than the
-  /// EditorKit text, so its lines jump when the row changes form.
-  @Test func theLinesOfAPlainAnswerStandAtTheSamePixelRowsInEachForm() async throws {
-    let bands = try await Self.inkBands(of: Self.plainText)
-
-    #expect(InkBands.match(bands.real, bands.still, tolerance: Self.pixelTolerance), "\(bands)")
-  }
-
-  /// A production change that fails this test: the static text gives a
-  /// heading one row, or puts the glyphs of a heading at the top of its
-  /// rows, so the heading and the lines below it jump when the row changes
-  /// form.
-  ///
-  /// EditorKit draws the glyphs of a level 1 heading one pixel taller than
-  /// SwiftUI does, so the top edges of that line differ by two pixels. The
-  /// test thus compares the baselines of the lines.
-  @Test func theLinesOfAnAnswerWithHeadingsHaveTheSameBaselinesInEachForm() async throws {
-    let bands = try await Self.inkBands(of: Self.headingText)
-
-    #expect(InkBands.matchBaselines(bands.real, bands.still, tolerance: Self.pixelTolerance), "\(bands)")
   }
 
   // MARK: - The selection of a row

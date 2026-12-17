@@ -307,45 +307,6 @@ import Testing
   /// The number of layout passes of ``layOut()``.
   static let layoutPasses = 2
 
-  /// Waits until the first parse of the text of the first block of the
-  /// entry lands, and lays the row out again, so the real row shows the
-  /// styles of the parse, such as the size of a heading.
-  ///
-  /// - Parameter markdown: The text of the first block of the entry.
-  func awaitParse(of markdown: String) async throws {
-    let id = EntryContentView.blockID(entryID: entry.rowKey, index: 0)
-    let model = ResponseView.model(in: cache, id: id, markdown: markdown)
-    guard let syntax = model.syntax else { throw StaticRowHostError.noSyntax }
-    _ = await syntax.ensureParsed(upTo: model.state.version)
-    layOut()
-  }
-
-  /// Waits until the first parse of each segment of the text of the first
-  /// block of the entry lands, and lays the row out again, so the real row
-  /// shows the styles and the syntax colors of each parse.
-  ///
-  /// A text with a fence shows each segment in a model of its own
-  /// (`ResponseView.segmentModelID(for:index:isCode:)`), with contiguous
-  /// indices from zero. A model with no syntax, such as the model of code
-  /// with a TextMate grammar, which the style pass colors at once, has no
-  /// parse to wait for. A row with no response model waits for nothing.
-  func awaitSegmentParses() async {
-    let id = EntryContentView.blockID(entryID: entry.rowKey, index: 0)
-    var index = 0
-    while let modelID = [true, false].map({ ResponseView.segmentModelID(for: id, index: index, isCode: $0) })
-      .first(where: cache.contains)
-    {
-      // The cache holds the model of the view, so the text has no effect.
-      let model = cache.model(for: modelID, code: "")
-      if let syntax = model.syntax {
-        _ = await syntax.ensureParsed(upTo: model.state.version)
-      }
-      index += 1
-    }
-    PendingRunLoopBlocks.run()
-    layOut()
-  }
-
   /// The model of the first Markdown segment of the first block of the
   /// entry, as the cache of the row holds it for its editor. The cache
   /// keeps the model of the view, so the empty text of the call has no
@@ -482,25 +443,6 @@ import Testing
   /// of text of the row.
   static let textInset: CGFloat = 12
 
-  /// The row drawn into a bitmap at the size of the host.
-  ///
-  /// - Returns: The bitmap.
-  func bitmap() throws -> NSBitmapImageRep {
-    let rep = try requireBitmap()
-    hosting.cacheDisplay(in: hosting.bounds, to: rep)
-    return rep
-  }
-
-  /// A bitmap of the size of the host.
-  ///
-  /// - Returns: The bitmap.
-  private func requireBitmap() throws -> NSBitmapImageRep {
-    guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else {
-      throw StaticRowHostError.noBitmap
-    }
-    return rep
-  }
-
   /// The row of the entry, with the environment of a thread. A new row
   /// that the host makes in a live motion (``movesLive``) enters while the
   /// rows move, as the list of a thread makes it in a flick. The row takes
@@ -536,108 +478,6 @@ import Testing
 
 /// The failure of a ``StaticRowHost``.
 enum StaticRowHostError: Error {
-  /// The host gave no bitmap to draw into.
-  case noBitmap
-
-  /// The model of the text has no syntax coordinator.
-  case noSyntax
-
   /// The row shows no hover responder of a ``HoverResponderProbe``.
   case noProbe
-}
-
-/// The vertical places of the lines of text in a bitmap: each band of pixel
-/// rows that holds dark pixels (card ^9ync5h3).
-///
-/// The text of a row is dark on a clear background. A band is a run of
-/// pixel rows with at least one dark pixel. Two bitmaps whose bands stand at
-/// the same pixel rows show their text lines at the same places, so a change
-/// from one to the other moves no line.
-enum InkBands {
-  /// The largest luminance of a dark pixel.
-  static let darkLuminance: CGFloat = 0.5
-
-  /// The smallest alpha of a dark pixel.
-  static let opaqueAlpha: CGFloat = 0.5
-
-  /// The count of color components of a pixel: red, green and blue. The
-  /// luminance of a pixel is their mean.
-  static let colorComponentCount: CGFloat = 3
-
-  /// The bands of dark pixel rows of `bitmap`, from the top.
-  ///
-  /// - Parameter bitmap: The bitmap.
-  /// - Returns: The range of pixel rows of each band.
-  static func bands(in bitmap: NSBitmapImageRep) -> [ClosedRange<Int>] {
-    let rows = (0..<bitmap.pixelsHigh).map { y in hasInk(bitmap, row: y) }
-    return rows.indices.compactMap { y -> ClosedRange<Int>? in
-      guard rows[y], y == 0 || !rows[y - 1] else { return nil }
-      let end = rows[y...].firstIndex(of: false) ?? rows.endIndex
-      return y...(end - 1)
-    }
-  }
-
-  /// Tells if a pixel row of `bitmap` holds a dark pixel.
-  ///
-  /// - Parameters:
-  ///   - bitmap: The bitmap.
-  ///   - y: The pixel row, from the top.
-  /// - Returns: `true` when a pixel of the row is dark and opaque.
-  static func hasInk(_ bitmap: NSBitmapImageRep, row y: Int) -> Bool {
-    (0..<bitmap.pixelsWide).contains { x in
-      guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
-      let luminance = (color.redComponent + color.greenComponent + color.blueComponent) / colorComponentCount
-      return color.alphaComponent >= opaqueAlpha && luminance <= darkLuminance
-    }
-  }
-
-  /// Tells if two lists of bands stand at the same pixel rows.
-  ///
-  /// - Parameters:
-  ///   - first: The bands of one bitmap.
-  ///   - second: The bands of the other bitmap.
-  ///   - tolerance: The largest difference of an edge of a band, in pixels.
-  /// - Returns: `true` when the lists have the same count, and each edge of
-  ///   each band is within `tolerance` of the edge in the other list.
-  static func match(_ first: [ClosedRange<Int>], _ second: [ClosedRange<Int>], tolerance: Int) -> Bool {
-    match(first, second, tolerance: tolerance, edges: [\.lowerBound, \.upperBound])
-  }
-
-  /// Tells if the bottom edges of two lists of bands stand at the same
-  /// pixel rows: the lines of the two bitmaps have the same baselines.
-  ///
-  /// The bottom edge of a band is the lowest dark pixel row of a line: the
-  /// baseline of a line with no descender, and the descender line of a
-  /// line with one. A line in a font that EditorKit draws with a taller
-  /// glyph, such as a level 1 heading, has another top edge, and still the
-  /// same baseline.
-  ///
-  /// - Parameters:
-  ///   - first: The bands of one bitmap.
-  ///   - second: The bands of the other bitmap.
-  ///   - tolerance: The largest difference of a bottom edge, in pixels.
-  /// - Returns: `true` when the lists have the same count, and each bottom
-  ///   edge is within `tolerance` of the bottom edge in the other list.
-  static func matchBaselines(_ first: [ClosedRange<Int>], _ second: [ClosedRange<Int>], tolerance: Int) -> Bool {
-    match(first, second, tolerance: tolerance, edges: [\.upperBound])
-  }
-
-  /// Tells if the edges of two lists of bands stand at the same pixel rows.
-  ///
-  /// - Parameters:
-  ///   - first: The bands of one bitmap.
-  ///   - second: The bands of the other bitmap.
-  ///   - tolerance: The largest difference of an edge, in pixels.
-  ///   - edges: The edges of a band to compare.
-  /// - Returns: `true` when the lists have the same count, and each edge
-  ///   is within `tolerance` of the edge in the other list.
-  private static func match(
-    _ first: [ClosedRange<Int>], _ second: [ClosedRange<Int>], tolerance: Int,
-    edges: [KeyPath<ClosedRange<Int>, Int>]
-  ) -> Bool {
-    first.count == second.count
-      && zip(first, second).allSatisfy { one, other in
-        edges.allSatisfy { abs(one[keyPath: $0] - other[keyPath: $0]) <= tolerance }
-      }
-  }
 }

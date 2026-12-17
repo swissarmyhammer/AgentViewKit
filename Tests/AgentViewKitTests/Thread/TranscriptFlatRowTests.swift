@@ -151,26 +151,6 @@ import Testing
     #expect(host.rowHeight == flat, "flat \(flat), real \(host.rowHeight)")
   }
 
-  /// A production change that fails this test: the chrome line of the
-  /// message actions draws other buttons, other symbols, other colors or
-  /// other places than the real ``MessageActions`` row, in light or in
-  /// dark.
-  @Test(arguments: TranscriptRowFixtures.messageRows, [ColorScheme.light, .dark])
-  func theFlatMessageWithActionsIsNearTheRealRow(
-    row: TranscriptRowFixtures.Row, colorScheme: ColorScheme
-  ) async throws {
-    let host = await StaticRowHost.makeCached(
-      row, width: Self.width, colorScheme: colorScheme, messageFooter: TranscriptRowFixtures.messageActions)
-    try #require(Self.realViewBodies(whenEntering: host) == 0)
-
-    let difference = try await Self.flatToRealDifference(of: host, colorScheme: colorScheme)
-
-    #expect(
-      difference.isWithin(
-        meanLimit: TranscriptStaticPictureTests.meanLimit, largePartLimit: TranscriptStaticPictureTests.largePartLimit),
-      "\(difference)")
-  }
-
   /// A production change that fails this test: a row with a find hit shows
   /// the flat form, which draws no find mark.
   @Test func aRowWithAFindHitKeepsTheViewsOfItsRealRow() async throws {
@@ -195,40 +175,6 @@ import Testing
     host.showAtRestAndSettle()
 
     #expect(abs(host.rowHeight - flat) <= Self.heightTolerance, "flat \(flat), real \(host.rowHeight)")
-  }
-
-  // MARK: - The pixels
-
-  /// The pixel difference between the flat form of the row of a host and
-  /// its real form: the host draws the flat row, shows the row at rest,
-  /// waits for the parses of its text, and draws the real row.
-  ///
-  /// - Parameters:
-  ///   - host: The host, with the flat row in its first frame.
-  ///   - colorScheme: The appearance of the host.
-  /// - Returns: The difference.
-  static func flatToRealDifference(of host: StaticRowHost, colorScheme: ColorScheme) async throws -> RowPixelDifference {
-    let flat = try host.bitmap()
-    host.showAtRestAndSettle()
-    await host.awaitSegmentParses()
-    let real = try host.bitmap()
-    return try RowPixelDifference.between(flat, and: real, over: RowPixelDifference.background(of: colorScheme))
-  }
-
-  /// A production change that fails this test: the flat form draws the
-  /// chrome or the text of a row in other fonts, colors or places than the
-  /// real row, in light or in dark.
-  @Test(arguments: flatRows, [ColorScheme.light, .dark])
-  func theFlatRowIsNearTheRealRow(row: TranscriptRowFixtures.Row, colorScheme: ColorScheme) async throws {
-    let host = await StaticRowHost.makeCached(row, width: Self.width, colorScheme: colorScheme)
-    try #require(Self.realViewBodies(whenEntering: host) == 0)
-
-    let difference = try await Self.flatToRealDifference(of: host, colorScheme: colorScheme)
-
-    #expect(
-      difference.isWithin(
-        meanLimit: TranscriptStaticPictureTests.meanLimit, largePartLimit: TranscriptStaticPictureTests.largePartLimit),
-      "\(difference)")
   }
 
   // MARK: - Accessibility

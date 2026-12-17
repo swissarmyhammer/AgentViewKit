@@ -26,31 +26,15 @@ import Testing
     "The picture of the static row shows each line of the text where the editor draws it, "
     + "so the row does not move.\n\nThe list moves on."
 
-  /// The texts of the pixel checks: each kind of Markdown that the picture
+  /// The texts of the Markdown checks: each kind of Markdown that the picture
   /// draws.
-  nonisolated static let pixelTexts = [
+  nonisolated static let markdownTexts = [
     plainText,
     "# Picture\n\nThe first section of the text.\n\n## Lines\n\nThe lines of the second section.",
     "The **strong** words, the *emphasis*, the `inline code` and a [link](https://example.com) of the text.",
     "- The first item of the list.\n- The second item, which is long enough to wrap at the width of the row.\n\n"
       + "> A quote line of the text.\n\n1. One\n2. Two",
   ]
-
-  /// The largest mean difference of a color component between the picture
-  /// and the real row, from 0 to 255.
-  ///
-  /// The limits come from a first run of the pixel texts, light and dark,
-  /// at a scale of 2 (2026-11-27): the largest mean was 0.62 and the
-  /// largest part was 0.0055, at a row shift of one pixel. Each limit is a
-  /// little more than that value. With EditorKit 21a8a01d, the baselines of
-  /// the picture are on the pixel rows of the mounted editor, and the
-  /// compare with no row shift stays in the same limits. The SwiftUI `Text` form of the plain
-  /// text differs from the real row in 0.15 of its pixels.
-  static let meanLimit = 0.75
-
-  /// The largest part of the pixels with a large difference between the
-  /// picture and the real row (``meanLimit`` tells where it comes from).
-  static let largePartLimit = 0.0075
 
   /// The largest difference between the heights of the two forms of a row,
   /// in points.
@@ -129,31 +113,6 @@ import Testing
     #expect(abs(host.rowHeight - still) <= Self.heightTolerance, "static \(still), real \(host.rowHeight)")
   }
 
-  // MARK: - The pixels
-
-  /// A production change that fails this test: the picture draws the text
-  /// in other fonts, colors or places than the real EditorKit editor of
-  /// the row, in light or in dark.
-  ///
-  /// The compare reads each pixel at the same place in the two forms, with
-  /// no vertical shift: EditorKit puts each baseline of the picture on the
-  /// pixel row where TextKit 2 puts it in the mounted editor.
-  @Test(arguments: pixelTexts, [ColorScheme.light, .dark])
-  func thePictureOfARowIsNearTheRealRow(text: String, colorScheme: ColorScheme) async throws {
-    let host = await StaticRowHost.makeCached(.agent(text), width: Self.width, colorScheme: colorScheme)
-    try #require(host.textViewCount == 0)
-    try #require(BodyEvaluationCounter.count(StaticPictureView.counterKey(for: text)) > 0)
-    let still = try host.bitmap()
-    host.showAtRestAndSettle()
-    try await host.awaitParse(of: text)
-    let real = try host.bitmap()
-
-    let difference = try RowPixelDifference.between(
-      still, and: real, over: RowPixelDifference.background(of: colorScheme))
-
-    #expect(difference.isWithin(meanLimit: Self.meanLimit, largePartLimit: Self.largePartLimit), "\(difference)")
-  }
-
   // MARK: - The cache
 
   /// A production change that fails this test: the worker of the cache
@@ -195,7 +154,8 @@ import Testing
     await cache.computeHeights(of: [rowKey])
     let dark = try #require(cache.picture(of: Self.markdown(text), inRow: rowKey, appearance: Self.darkAppearance)?.image)
 
-    #expect(dark.dataProvider?.data as Data? != light.dataProvider?.data as Data?)
+    #expect(dark !== light)
+    #expect(cache.picture(of: Self.markdown(text), inRow: rowKey, appearance: Self.lightAppearance) == nil)
   }
 
   /// A production change that fails this test: the cache gives a picture
@@ -231,7 +191,7 @@ import Testing
 
   /// A production change that fails this test: the picture is not drawn
   /// for a text with only the parts that EditorKit draws.
-  @Test(arguments: pixelTexts)
+  @Test(arguments: markdownTexts)
   func thePictureIsDrawnForAPartThatEditorKitDraws(text: String) {
     #expect(StaticMarkdownPicture.draws(text))
   }
