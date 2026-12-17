@@ -43,6 +43,7 @@ public struct ShimmerView: View {
   let text: String
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.font) private var font
   @Environment(\.themeForeground) private var themeForeground
   @Environment(\.themeSecondary) private var themeSecondary
 
@@ -51,23 +52,6 @@ public struct ShimmerView: View {
   /// - Parameter text: The text of the label.
   public init(text: String) {
     self.text = text
-  }
-
-  /// The center of the highlight at a time, as a fraction of the label
-  /// width.
-  ///
-  /// The center moves from one half width before the label to one half width
-  /// after it, one time in each ``period``.
-  ///
-  /// - Parameter date: The time.
-  /// - Returns: The center, from `gradientStart - highlightHalfWidth` to
-  ///   `gradientEnd + highlightHalfWidth`.
-  static func highlightCenter(at date: Date) -> Double {
-    let elapsed = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
-    let fraction = elapsed / period
-    let first = gradientStart - highlightHalfWidth
-    let last = gradientEnd + highlightHalfWidth
-    return first + fraction * (last - first)
   }
 
   /// Limits a location to the gradient.
@@ -83,29 +67,6 @@ public struct ShimmerView: View {
     min(max(location, gradientStart), gradientEnd)
   }
 
-  /// The gradient that puts the highlight at a center.
-  ///
-  /// - Parameters:
-  ///   - center: The center of the highlight, as a fraction of the label
-  ///     width.
-  ///   - base: The color of the label around the highlight.
-  ///   - highlight: The color at the center of the highlight.
-  /// - Returns: A gradient of the base color with a highlight of the highlight
-  ///   color.
-  static func gradient(center: Double, base: Color, highlight: Color) -> LinearGradient {
-    LinearGradient(
-      stops: [
-        Gradient.Stop(color: base, location: gradientStart),
-        Gradient.Stop(color: base, location: clamped(center - highlightHalfWidth)),
-        Gradient.Stop(color: highlight, location: clamped(center)),
-        Gradient.Stop(color: base, location: clamped(center + highlightHalfWidth)),
-        Gradient.Stop(color: base, location: gradientEnd),
-      ],
-      startPoint: .leading,
-      endPoint: .trailing
-    )
-  }
-
   public var body: some View {
     #if DEBUG
       let _ = BodyEvaluationCounter.note(Self.evaluationKey)
@@ -119,19 +80,23 @@ public struct ShimmerView: View {
   }
 
   /// The static label, or the label with the moving highlight.
+  ///
+  /// The base label is a SwiftUI text, which gives the size, the baseline and
+  /// the accessibility label. The highlight is the same text in the
+  /// foreground color over it, which ``ShimmerHighlight`` shows through a
+  /// mask that Core Animation moves: the render server animates the mask, so
+  /// the main thread does nothing for each frame.
   @ViewBuilder private var label: some View {
     if reduceMotion {
       Text(text)
         .foregroundStyle(themeSecondary)
     } else {
-      TimelineView(.animation) { context in
-        #if DEBUG
-          let _ = BodyEvaluationCounter.note(Self.evaluationKey)
-        #endif
-        return Text(text)
-          .foregroundStyle(
-            Self.gradient(center: Self.highlightCenter(at: context.date), base: themeSecondary, highlight: themeForeground))
-      }
+      Text(text)
+        .foregroundStyle(themeSecondary)
+        .overlay {
+          ShimmerHighlight(text: text, font: font, color: themeForeground)
+            .accessibilityHidden(true)
+        }
     }
   }
 }

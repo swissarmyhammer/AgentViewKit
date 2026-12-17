@@ -51,9 +51,15 @@ import Testing
         EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true)
         ShimmerView(text: "Thinking")
       }.environment(\._accessibilityReduceMotion, false))
+    let variableColor = try await Self.idleCPU(
+      of: Image(systemName: "circle.dotted").symbolEffect(.variableColor.iterative, isActive: true))
+    let pulse = try await Self.idleCPU(
+      of: Image(systemName: "circle.dotted").symbolEffect(.pulse, isActive: true))
+    let breathe = try await Self.idleCPU(
+      of: Image(systemName: "circle.dotted").symbolEffect(.breathe, isActive: true))
     func ms(_ value: Double) -> String { String(format: "%.1f ms", value * 1000) }
     print(
-      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), symbol effect \(ms(symbol)), both \(ms(both))"
+      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), symbol effect \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe))"
     )
     #expect(both >= 0)
   }
