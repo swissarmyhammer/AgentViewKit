@@ -1,0 +1,1 @@
+{"id":"01MA28CG65SBMP393MAX6EBEWZ","timestamp":"2026-12-17T15:02:00.645026Z","op":"create","item_id":"01MA28CG64M07PWSVFY0CQK0BD","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: bfd4f2\n+tag_name: statusline\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: bfd4f2\n-tag_name: statusline\n","transaction_id":null}

@@ -1,0 +1,1 @@
+{"id":"01MA28CG64WJKTASW081NTZWPJ","timestamp":"2026-12-17T15:02:00.644026Z","op":"create","item_id":"01MA28CG63E4DM16E0K69ZW54B","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: d73a4a\n+tag_name: gauge\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: d73a4a\n-tag_name: gauge\n","transaction_id":null}

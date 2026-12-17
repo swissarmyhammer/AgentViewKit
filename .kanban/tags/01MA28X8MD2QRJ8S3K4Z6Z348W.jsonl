@@ -1,0 +1,1 @@
+{"id":"01MA28X8MDMFQBR920X9VMEHGJ","timestamp":"2026-12-17T15:11:09.965251Z","op":"create","item_id":"01MA28X8MD2QRJ8S3K4Z6Z348W","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: bfd4f2\n+tag_name: gallery\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: bfd4f2\n-tag_name: gallery\n","transaction_id":null}
