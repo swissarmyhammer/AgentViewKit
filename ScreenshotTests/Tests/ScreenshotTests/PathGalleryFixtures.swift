@@ -27,8 +27,17 @@ enum PathGalleryFixtures {
     Column(name: "paths-narrow", width: PathPlace.narrowWidth),
   ]
 
-  /// The height of each image, in points.
-  nonisolated static let height: CGFloat = 900
+  /// The height of each image, in points: the margins, then for each place its
+  /// caption and one row for each path it shows (``PathPlace/kinds``).
+  @MainActor static var height: CGFloat {
+    let margin = EditorStyle.default.tile.margin
+    let gap = EditorStyle.default.spacing.xs
+    let captionHeight: CGFloat = 20
+    let places = PathPlace.all.reduce(CGFloat(0)) { total, place in
+      total + captionHeight + CGFloat(place.kinds.count) * (rowHeight(of: place) + gap) + margin
+    }
+    return 2 * margin + places
+  }
 
   /// The rows: the name of each place, then its folder and its file.
   ///
@@ -53,12 +62,27 @@ enum PathGalleryFixtures {
 
   /// The height of the row of one path, in points: the chip, and nothing of
   /// the view around it, such as the renderer under the file chips of a diff.
-  private static let rowHeight: CGFloat = 40
+  static let chipRowHeight: CGFloat = 40
+
+  /// The height of the row of a place whose view has more than the chip: a
+  /// card, a block with a header, a terminal, a diff or an inspector.
+  private static let tallRowHeight: CGFloat = 150
+
+  /// The places of the table whose view is more than the chip.
+  private static let tallPlaces: Set<String> = [
+    "attachment-view-chip", "attachment-inspector-title", "code-block-file", "diff-file", "diff-file-of-a-call",
+    "source-file", "terminal-working-directory", "permission-command-folder", "permission-tool-call-location",
+  ]
+
+  /// The height of the rows of `place`, in points.
+  static func rowHeight(of place: PathPlace) -> CGFloat {
+    tallPlaces.contains(place.name) ? tallRowHeight : chipRowHeight
+  }
 
   /// One path in its place, in the column.
   private static func row(_ place: PathPlace, _ subject: PathPlace.Subject, width: CGFloat) -> some View {
     place.view(subject)
-      .frame(width: width, height: rowHeight, alignment: .topLeading)
+      .frame(width: width, height: Self.rowHeight(of: place), alignment: .topLeading)
       .clipped()
   }
 }
