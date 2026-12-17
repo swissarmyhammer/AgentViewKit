@@ -5,6 +5,8 @@ import EditorTestSupport
 import SwiftUI
 import Testing
 
+@testable import AgentViewKit
+
 /// The CPU time that the main thread spends while a window with one live row
 /// stands idle.
 ///
@@ -45,10 +47,10 @@ import Testing
     let none = try await Self.idleCPU(of: Text("Read README.md").environment(\._accessibilityReduceMotion, false))
     let shimmer = try await Self.idleCPU(of: ShimmerView(text: "Thinking").environment(\._accessibilityReduceMotion, false))
     let symbol = try await Self.idleCPU(
-      of: EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true).environment(\._accessibilityReduceMotion, false))
+      of: StatusGlyph(systemImage: "circle.dotted", tone: .neutral, isLive: true).environment(\._accessibilityReduceMotion, false))
     let both = try await Self.idleCPU(
       of: HStack {
-        EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true)
+        StatusGlyph(systemImage: "circle.dotted", tone: .neutral, isLive: true)
         ShimmerView(text: "Thinking")
       }.environment(\._accessibilityReduceMotion, false))
     let variableColor = try await Self.idleCPU(
@@ -60,9 +62,13 @@ import Testing
     let opacity = try await Self.idleCPU(of: PulsingSymbol())
     func ms(_ value: Double) -> String { String(format: "%.1f ms", value * 1000) }
     print(
-      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), symbol effect \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe)), repeating opacity \(ms(opacity))"
+      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), live glyph \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe)), repeating opacity \(ms(opacity))"
     )
-    #expect(both >= 0)
+    // A full core of the main thread is 3000 ms; a layer animation costs about 0.
+    let limit = 0.3
+    #expect(shimmer < limit)
+    #expect(symbol < limit)
+    #expect(both < limit)
   }
 }
 

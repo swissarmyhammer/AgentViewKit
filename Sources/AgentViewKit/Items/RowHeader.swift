@@ -285,11 +285,13 @@ struct RowToolButton: View {
 ///
 /// - A change of the symbol shows the replace transition.
 /// - The symbol bounces when the status becomes done.
-/// - A status that goes on shows the live symbol effect of EditorKit, so no
-///   row shows a separate spinner.
+/// - A status that goes on fades with a Core Animation animation
+///   (``LiveGlyphPulse``), so no row shows a separate spinner, and the main
+///   thread does no work for a frame. EditorKit's `liveSymbolEffect` keeps
+///   the main thread busy for as long as it runs.
 ///
-/// EditorKit's `liveSymbolEffect(isActive:)` comes last, so under Reduce
-/// Motion it removes each symbol effect.
+/// Under Reduce Motion the glyph removes each symbol effect and does not
+/// fade.
 ///
 /// The glyph has no accessibility element of its own. ``StatusSymbol`` and
 /// ``OutputExitLabel`` add theirs.
@@ -305,6 +307,8 @@ struct StatusGlyph: View {
 
   /// Whether the status is done.
   let isDone: Bool
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Makes the glyph of a symbol.
   ///
@@ -333,7 +337,20 @@ struct StatusGlyph: View {
     EditorSymbolImage(systemName: systemImage, tone: tone)
       .contentTransition(.symbolEffect(.replace))
       .symbolEffect(.bounce, value: isDone)
-      .liveSymbolEffect(isActive: isLive)
+      .symbolEffectsRemoved(reduceMotion)
+      .opacity(pulses ? 0 : 1)
+      .overlay {
+        if pulses {
+          LiveGlyphPulse(systemImage: systemImage, tone: tone)
+            .accessibilityHidden(true)
+        }
+      }
+  }
+
+  /// Whether the Core Animation fade shows the live status: a status that
+  /// goes on, with Reduce Motion off.
+  private var pulses: Bool {
+    isLive && !reduceMotion
   }
 }
 
