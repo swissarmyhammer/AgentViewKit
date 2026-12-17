@@ -532,9 +532,10 @@ nonisolated public struct ModelModule: StatusLineModuleOptions {
 ///
 /// The style of the text of the module is the style of the first threshold
 /// whose `below` is more than the percentage, or ``style`` when no
-/// threshold applies. The `$gauge` has ``style`` at each percentage: its
-/// arc is a gradient of the theme color of ``style``, and the thresholds do
-/// not change it (the user, 2026-12-08).
+/// threshold applies; a use over 100% that no threshold covers takes the
+/// style of the last threshold. The filled arc of `$gauge` has the same style
+/// as the text, so the arc and the text agree (the user, 2026-12-17). The
+/// empty gauge before the first `usage` update has ``style``.
 nonisolated public struct ContextModule: StatusLineModuleOptions {
   /// A style for a percentage below a limit.
   public struct Threshold: Codable, Hashable, Sendable {
@@ -550,7 +551,7 @@ nonisolated public struct ContextModule: StatusLineModuleOptions {
   }
 
   public static let id = StatusLineModuleID.context
-  /// The references of the format: `$gauge` is a SwiftUI `Gauge` of the
+  /// The references of the format: `$gauge` is a horseshoe gauge of the
   /// used part of the context window. Before the first `usage` update the
   /// gauge is empty, and the other references have no value.
   public static let references: Set<String> = ["symbol", "percentage", "used", "size", "bar", "gauge"]
@@ -566,8 +567,8 @@ nonisolated public struct ContextModule: StatusLineModuleOptions {
   public var symbol: StatusLineSymbol = "sf:gauge.with.needle"
   /// The characters of `$bar`.
   public var barWidth = 10
-  /// The styles of the text references of the module, in order. They do
-  /// not change `$gauge`.
+  /// The styles of the text references and of the filled arc of `$gauge`,
+  /// in order.
   public var thresholds: [Threshold] = [
     Threshold(below: 50, style: "green"),
     Threshold(below: 80, style: "yellow"),

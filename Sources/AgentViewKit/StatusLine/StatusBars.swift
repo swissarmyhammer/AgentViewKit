@@ -15,12 +15,10 @@ import Foundation
 /// with the gauge in its center. Before the first `usage` update, the gauge
 /// of each preset is empty and has no text beside it.
 ///
-/// The arc of the gauge is a gradient of the theme color of the gauge, the
-/// style color of the `context` module, not a red-yellow-green gradient
-/// (``StatusLineGauge/arcStops(of:scheme:)``, Testudo D228 (b) and (g)). The
-/// thresholds of the module do not change the arc (the user, 2026-12-08).
-/// They change only the style of the text references of the module, such
-/// as `$percentage`.
+/// The gauge is a horseshoe (``ContextGaugeView``): a gray track and a filled
+/// arc in the color of the percentage text, the style of the threshold of the
+/// `context` module, so the length of the arc is the amount and its color is
+/// the level (the user, 2026-12-17).
 nonisolated public enum StatusBars: StatusLinePresets {
   /// The context format of the default bar: the gauge of the context window
   /// that the session uses, and the percentage to its right. The group shows

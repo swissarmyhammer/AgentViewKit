@@ -54,7 +54,7 @@
     case gallery
 
     /// The context gauge of the status bar of the composer at 0%, 45% and
-    /// 85%, beside the same gauge in a status line (Testudo D228).
+    /// 85%, 100% and over the limit, beside the same gauge in a status line (Testudo D228).
     case statusBarContext = "status-bar-context"
 
     /// The content of the popover of the context gauge at 45%, with a

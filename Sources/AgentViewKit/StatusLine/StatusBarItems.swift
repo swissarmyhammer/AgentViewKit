@@ -13,7 +13,7 @@ import SwiftUI
 /// item on its own capsule glass, with the text and the span views of the
 /// status line (``StatusLinePieceText``). A part that shows only a gauge is
 /// a round item, and each other part is a capsule. The gauge of an item has
-/// the side ``StatusLineGauge/barSide``. The literal text of the format
+/// the side ``ContextGaugeView/barSide``. The literal text of the format
 /// shows no item, and a module with no value shows no item. The empty gauge
 /// of the `context` module before the first `usage` update is a value, so
 /// its item shows. With no item, the view shows nothing. An item is not a
@@ -123,7 +123,7 @@ struct StatusBarItems: View {
       }
     }
     .followsStatusLineFolder(of: session, model: model, definition: definition)
-    .environment(\.statusLineGaugeSide, StatusLineGauge.barSide)
+    .environment(\.statusLineGaugeSide, ContextGaugeView.barSide)
   }
 
   /// One item of the bar: the runs of a module on capsule glass, in the

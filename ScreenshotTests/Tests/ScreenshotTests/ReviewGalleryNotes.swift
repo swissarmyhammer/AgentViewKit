@@ -60,12 +60,15 @@
 
     /// The text of the note of ``ReviewGalleryScreen/statusBarContext``.
     static let statusBarContext = """
-      The context item of the status bar in its two forms, at 0%, 45% and 85%. The default bar shows a \
-      capsule with the context gauge and the used percentage to its right. The minimal bar hides the text: \
-      the item is a round button with the gauge in its center. The gauge is a SwiftUI Gauge with the \
-      accessoryCircular style, an open arc with a marker at the value, in a gradient of the theme color of \
-      the module. The thresholds color only the percentage text. Before the first usage update both forms \
-      are the round empty gauge. Each row is the real accessory row of the composer. The images are not \
+      The context item of the status bar in its two forms, at 0%, 45%, 85%, 100% and over the limit. The \
+      default bar shows a capsule with the context gauge and the used percentage to its right. The minimal \
+      bar hides the text: the item is a round button with the gauge in its center. The gauge is a horseshoe \
+      of 270 degrees with the gap at the bottom: a gray track and a filled arc with round ends in the color \
+      of the percentage text, so the length is the amount and the color is the level. At 0% the track is \
+      empty. Over the limit the arc is full with a mark in the center and the text keeps the real \
+      percentage. The last section is the gauge with an increased contrast, at the size of the bar and \
+      enlarged. Before the first usage update both forms are the round empty gauge. Each row is the real \
+      accessory row of the composer. The images are not \
       judged yet.
       """
 

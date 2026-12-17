@@ -459,8 +459,8 @@ struct StatusLineText: View {
   }
 
   /// The runs of a part with a gauge, side by side: each sequence of the
-  /// other runs is one text, and each gauge is a ``StatusLineGauge``. A
-  /// `Text` holds no SwiftUI `Gauge`.
+  /// other runs is one text, and each gauge is a ``ContextGaugeView``. A
+  /// `Text` holds no view.
   private var gaugeRow: some View {
     HStack(alignment: .firstTextBaseline, spacing: 0) {
       ForEach(Array(StatusLineGaugeSegment.segments(of: spans).enumerated()), id: \.offset) { _, segment in
@@ -468,7 +468,7 @@ struct StatusLineText: View {
         case .text(let runs):
           StatusLineText(spans: runs)
         case .gauge(let fraction, let percentage, let style):
-          StatusLineGauge(
+          ContextGaugeView(
             fraction: fraction, percentage: percentage,
             accessibilityValue: StatusLineSpan.gaugeAccessibilityValue(percentage: percentage),
             color: styleColor(of: style))
@@ -650,159 +650,5 @@ enum StatusLineGaugeSegment: Equatable {
         segments.append(.text([span]))
       }
     }
-  }
-}
-
-/// The context gauge of the status line and of the status bar: a SwiftUI
-/// `Gauge` with the circular style, an open arc with a marker at the value
-/// (the user, 2026-12-02).
-///
-/// The arc is a gradient of the theme color of the gauge run, the color of
-/// the style of the run (``arcStops(of:scheme:)``). The two stops have a
-/// contrast of 3:1 or more against the background of the color scheme
-/// (WCAG 1.4.11): the start is the form of the color nearest to the
-/// background, and the end is the color, held to 3:1. When the end is
-/// nearer to the start than one ramp step (``arcStepContrast``), the end
-/// moves to one ramp step from the start, away from the background. The arc
-/// has no fixed green, yellow and red scale (the user, 2026-12-08: "let's
-/// use the theme color gradient and not r y g").
-///
-/// The circular style of macOS has a fixed size (``styleSide``), and a
-/// smaller frame or control size does not make it smaller. The view scales
-/// it down. In the status line it has the side of an icon of the line
-/// (``StatusLineIcons/side(forPointSize:)``). In the status bar
-/// (``SwiftUI/EnvironmentValues/statusLineGaugeSide``) it has the larger
-/// ``barSide``. The gauge draws no text: a percentage beside it is a text
-/// run of the format, such as `$percentage`.
-struct StatusLineGauge: View {
-  /// One color stop of the arc.
-  struct ArcStop: Hashable {
-    /// The color of the stop.
-    let color: Color.Resolved
-    /// The location of the stop on the arc, from 0 to 1.
-    let location: Double
-  }
-
-  /// The used part of the context window, from 0 to 1.
-  let fraction: Double
-
-  /// The used percentage of the context window, from 0 to 100, or `nil`
-  /// before the first `usage` update.
-  let percentage: Int?
-
-  /// The accessibility value, such as "42% of context used".
-  let accessibilityValue: String
-
-  /// The theme color of the gauge run: the color of its style, with the
-  /// dimmed opacity for a dimmed style. The arc is a gradient of this color
-  /// (``arcStops(of:scheme:)``).
-  let color: Color
-
-  /// The side of a `Gauge` with the `accessoryCircular` style on macOS, in
-  /// points.
-  static let styleSide: CGFloat = 58
-
-  /// The side of the gauge in the status bar, in points. It is larger than
-  /// an icon of the line, so that the open end and the marker of the arc are
-  /// clear in the round item of the `minimal` bar, where the gauge is the
-  /// whole content. It leaves 2 points above and below in the row
-  /// (``DefaultPromptAccessory/rowItemHeight``), so it does not touch the
-  /// edge of its glass. The two bar presets have the same side, so the text
-  /// does not change the size of the gauge.
-  static let barSide: CGFloat = 18
-
-  /// The smallest WCAG contrast ratio between the start and the end of the
-  /// arc: one ramp step, the contrast of two neighbor steps of the ramp of
-  /// the context use popover (``ContextUsageRamp/neighborContrast``), so
-  /// the start and the end are two different forms.
-  static let arcStepContrast = ContextUsageRamp.neighborContrast
-
-  /// The color stops of the arc of a gauge.
-  ///
-  /// The two stops have the hue of the color and a WCAG relative luminance
-  /// in ``ContextUsageRamp/luminanceRange(of:)``: each luminance in that
-  /// range has a contrast of 3:1 or more, with a margin, against the
-  /// background of the scheme (WCAG 1.4.11). The background is the header
-  /// glass and the composer capsule glass, which the background luminances
-  /// of ``ContextUsageRamp`` limit. The method is the method of the donut of
-  /// the context use popover (``ContextUsageRamp/color(of:luminance:)``).
-  ///
-  /// - The end is the color, with its luminance held in the range. A light
-  ///   color in the light scheme, such as a yellow, gets darker, and a dark
-  ///   color in the dark scheme, such as a navy, gets lighter.
-  /// - The start is the edge of the range nearest to the background: the
-  ///   lightest luminance in the light scheme, and the darkest in the dark
-  ///   scheme. When the end is nearer to the start than one ramp step
-  ///   (``arcStepContrast``), the end moves to one ramp step from the start,
-  ///   away from the background. Thus the start is always nearer to the
-  ///   background than the end, and the arc goes from the weak form to the
-  ///   strong form.
-  /// - The two stops have the opacity of the color. The 3:1 is for the
-  ///   color before its opacity: a dimmed style or the `tertiary` role
-  ///   lowers the contrast of the two stops alike, as it lowers the
-  ///   contrast of a dimmed text run.
-  ///
-  /// The thresholds of the `context` module do not change the arc.
-  ///
-  /// - Parameters:
-  ///   - color: The theme color of the gauge run, resolved in the
-  ///     environment of the gauge.
-  ///   - scheme: The color scheme of the gauge.
-  /// - Returns: Two stops: the start form at 0, and the end form at 1.
-  static func arcStops(of color: Color.Resolved, scheme: ColorScheme) -> [ArcStop] {
-    let range = ContextUsageRamp.luminanceRange(of: scheme)
-    let flare = ContextUsageRamp.flare
-    let luminance = ContextUsageRamp.luminance(of: color)
-    let start = scheme == .dark ? range.lowerBound : range.upperBound
-    // The luminance of the end one ramp step from the start, away from the
-    // background.
-    let stepped =
-      scheme == .dark ? (start + flare) * arcStepContrast - flare : (start + flare) / arcStepContrast - flare
-    let end =
-      scheme == .dark
-      ? max(min(luminance, range.upperBound), stepped) : min(max(luminance, range.lowerBound), stepped)
-    let endColor = end == luminance ? color : form(of: color, luminance: end)
-    return [
-      ArcStop(color: form(of: color, luminance: start), location: 0),
-      ArcStop(color: endColor, location: 1),
-    ]
-  }
-
-  /// A form of a color with another luminance, the same hue and the same
-  /// opacity.
-  ///
-  /// - Parameters:
-  ///   - color: The color.
-  ///   - luminance: The aim WCAG relative luminance.
-  /// - Returns: The form.
-  private static func form(of color: Color.Resolved, luminance: Double) -> Color.Resolved {
-    var form = ContextUsageRamp.color(of: color, luminance: luminance)
-    form.opacity = color.opacity
-    return form
-  }
-
-  @Environment(\.self) private var environment
-  @Environment(\.statusLineGaugeSide) private var givenSide
-
-  var body: some View {
-    let side = givenSide ?? StatusLineIcons.side(forPointSize: StatusLineText.pointSize)
-    let capHeight = StatusLineText.capHeight
-    Gauge(value: fraction) { EmptyView() }
-      .gaugeStyle(.accessoryCircular)
-      .tint(arc)
-      .scaleEffect(side / Self.styleSide)
-      .frame(width: side, height: side)
-      // The center of the gauge is at the center of the capital letters of
-      // the line, at each side of the gauge.
-      .alignmentGuide(.firstTextBaseline) { ($0.height + capHeight) / 2 }
-      // The gauge gives its use as text, and not its raw fraction.
-      .accessibilityElement(children: .ignore)
-      .accessibilityValue(Text(verbatim: accessibilityValue))
-  }
-
-  /// The gradient of the arc (``arcStops(of:scheme:)``).
-  private var arc: Gradient {
-    let stops = Self.arcStops(of: color.resolve(in: environment), scheme: environment.colorScheme)
-    return Gradient(stops: stops.map { .init(color: Color($0.color), location: $0.location) })
   }
 }

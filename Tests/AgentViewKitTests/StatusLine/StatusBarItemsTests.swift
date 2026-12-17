@@ -35,8 +35,8 @@ import Testing
 
   /// A production change that fails this test: the default bar does not
   /// show the gauge of the context window with the percentage to its right,
-  /// or the gauge takes the style of a threshold and not the style of the
-  /// module (Testudo D228 (b)).
+  /// or the gauge has another style than the text beside it (the user,
+  /// 2026-12-17: the arc has the color of the text) (Testudo D228 (b)).
   @Test func theDefaultBarShowsTheGaugeAndThenThePercentage() {
     let input = StatusLineInput(contextUsed: Self.contextUsed, contextSize: Self.contextSize)
 
@@ -45,7 +45,7 @@ import Testing
     #expect(
       items.map(\.spans) == [
         [
-          .gauge(fraction: 0.24, ContextModule().style), .text(" ", "green"), .text("24", "green"),
+          .gauge(fraction: 0.24, "green"), .text(" ", "green"), .text("24", "green"),
           .text("%", "green"),
         ]
       ])
@@ -59,7 +59,7 @@ import Testing
 
     let items = StatusBarItems.items(of: StatusLineRenderer.render(try Self.minimal, input: input))
 
-    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, ContextModule().style)]])
+    #expect(items.map(\.spans) == [[.gauge(fraction: 0.24, "green")]])
     #expect(items.map(StatusBarItems.isGaugeOnly) == [true])
   }
 

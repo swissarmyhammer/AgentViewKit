@@ -130,20 +130,20 @@ import Testing
 
   /// The tokens of a context of ``size`` and the style of the threshold
   /// of the text at that use, with the default thresholds: below 50% green,
-  /// below 80% yellow, below 101% red, and the module style above.
+  /// below 80% yellow, below 101% red, and red above (the last threshold: the level of a use
+  /// over the limit).
   nonisolated static let thresholdStyles: [(Int, StatusLineStyle)] = [
-    (0, "green"), (98, "green"), (100, "yellow"), (158, "yellow"), (160, "red"), (200, "red"), (204, "secondary"),
+    (0, "green"), (98, "green"), (100, "yellow"), (158, "yellow"), (160, "red"), (200, "red"), (204, "red"),
   ]
 
-  /// A production change that fails this test: the gauge takes the style
-  /// of the threshold of its percentage, so its arc is green, yellow or red
-  /// again (the user, 2026-12-08: "let's use the theme color gradient and
-  /// not r y g").
+  /// A production change that fails this test: the gauge keeps the style
+  /// of the module, so its arc and the text beside it have two colors (the
+  /// user, 2026-12-17: "filled arc, text's colour").
   @Test(arguments: thresholdStyles)
-  func theGaugeKeepsTheStyleOfTheModuleAtEachUse(used: Int, _ threshold: StatusLineStyle) throws {
+  func theGaugeTakesTheStyleOfTheThresholdOfTheText(used: Int, _ threshold: StatusLineStyle) throws {
     let spans = try Self.gaugeSpans(used: used)
 
-    #expect(spans?.map(\.style) == [ContextModule().style])
+    #expect(spans?.map(\.style) == [threshold])
   }
 
   /// A production change that fails this test: the thresholds no longer
@@ -156,7 +156,7 @@ import Testing
 
     let spans = StatusLineRenderer.moduleSpans(.context, definition: definition, input: input)
 
-    #expect(spans?.map(\.style) == [ContextModule().style, threshold])
+    #expect(spans?.map(\.style) == [threshold, threshold])
   }
 
   /// A production change that fails this test: the gauge with no usage

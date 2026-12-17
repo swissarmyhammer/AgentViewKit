@@ -14,7 +14,7 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
     /// The gauge of the `$gauge` reference of the `context` module: the
     /// used part of the context window, from 0 (empty) to 1 (full), and its
     /// percentage, or `nil` before the first `usage` update. The line draws
-    /// it as a SwiftUI `Gauge` in the color of the style of the run. The
+    /// it as a ``ContextGaugeView`` in the color of the style of the run. The
     /// plain text and the accessibility value of the run show the
     /// percentage, so that they show the number of the `$percentage` text
     /// of the module. Make it with ``StatusLineSpan/gauge(fraction:_:)``,
@@ -47,8 +47,8 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   /// - Parameters:
   ///   - fraction: The used part of the context window. A value below 0,
   ///     and a value that is not a number, give 0. A value above 1 gives 1.
-  ///   - style: The style of the run. The arc of the gauge is a gradient
-  ///     of the color of this style (``StatusLineGauge/arcStops(of:scheme:)``).
+  ///   - style: The style of the run. The filled arc of the gauge has the
+  ///     color of this style (``ContextGaugeView``).
   /// - Returns: The run, with the fraction clamped to 0...1, and the
   ///   rounded percentage of the clamped fraction.
   public static func gauge(fraction: Double, _ style: StatusLineStyle) -> StatusLineSpan {
@@ -64,8 +64,8 @@ nonisolated public struct StatusLineSpan: Hashable, Sendable {
   /// - Parameters:
   ///   - used: The tokens in the context window.
   ///   - size: The size of the context window, more than 0.
-  ///   - style: The style of the run. The arc of the gauge is a gradient
-  ///     of the color of this style (``StatusLineGauge/arcStops(of:scheme:)``).
+  ///   - style: The style of the run: the style of the percentage text, so
+  ///     the arc and the text agree (``ContextGaugeView``).
   /// - Returns: The run, with the fraction clamped to 0...1.
   static func gauge(used: Int, size: Int, _ style: StatusLineStyle) -> StatusLineSpan {
     let fraction = clamped(Double(used) / Double(size))
@@ -498,16 +498,20 @@ nonisolated public enum StatusLineRenderer {
 
   /// The style of the `context` module at a percentage: the style of the
   /// first threshold whose `below` is more than the percentage, or the
-  /// style of the module when no threshold applies.
+  /// style of the module when no threshold applies. A use over the limit
+  /// (more than ``ContextGaugeGeometry/limitPercentage``) that no threshold
+  /// covers takes the style of the last threshold, the level of the
+  /// highest use.
   ///
   /// - Parameters:
   ///   - module: The options of the module.
   ///   - percentage: The used percentage of the context window.
-  /// - Returns: The style of the text of the module. The gauge has the
-  ///   style of the module (``ContextModule/style``), so the thresholds do
-  ///   not change its arc (the user, 2026-12-08).
+  /// - Returns: The style of the text of the module, and of the gauge beside
+  ///   it, so the arc and the text agree.
   static func contextStyle(_ module: ContextModule, percentage: Int) -> StatusLineStyle {
-    module.thresholds.first { percentage < $0.below }?.style ?? module.style
+    if let threshold = module.thresholds.first(where: { percentage < $0.below }) { return threshold.style }
+    let isOver = percentage > ContextGaugeGeometry.limitPercentage
+    return (isOver ? module.thresholds.last?.style : nil) ?? module.style
   }
 
   /// The runs of the `context` module. Before the first `usage` update, and
@@ -539,7 +543,7 @@ nonisolated public enum StatusLineRenderer {
         "used": [.text(String(used), style)],
         "size": [.text(String(size), style)],
         "bar": [.text(bar, style)],
-        "gauge": [.gauge(used: used, size: size, module.style)],
+        "gauge": [.gauge(used: used, size: size, style)],
       ])
   }
 

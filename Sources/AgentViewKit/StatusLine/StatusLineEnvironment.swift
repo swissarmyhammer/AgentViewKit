@@ -39,7 +39,7 @@ extension EnvironmentValues {
 
   /// The side of each context gauge, in points, or `nil` for the side of an
   /// icon of the line, as in the status line. The status bar sets
-  /// ``StatusLineGauge/barSide``.
+  /// ``ContextGaugeView/barSide``.
   @Entry var statusLineGaugeSide: CGFloat? = nil
 
   /// The host command of a click on a module of the status line, or `nil`
