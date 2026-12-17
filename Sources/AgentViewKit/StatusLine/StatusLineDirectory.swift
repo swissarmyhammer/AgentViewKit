@@ -308,7 +308,7 @@ nonisolated public enum StatusLineDirectory {
   }
 
   private static func trimmed(_ path: String) -> String {
-    path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+    AgentPathChip.wholePath(path)
   }
 
   /// The components of `folder` below `base`, or `nil` when `base` does not

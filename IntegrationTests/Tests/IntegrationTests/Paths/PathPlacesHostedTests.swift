@@ -120,14 +120,16 @@
       defer { harness.close() }
       harness.render()
       let provider = try #require(probe.provider, "the inspector has an icon hook")
-      guard case .image = try #require(provider(PathPlace.longFolder, true)) else {
-        Issue.record("the inspector draws a symbol for a folder, not the Finder image")
-        return
-      }
-      guard case .image = AgentPathChip.icon(path: PathPlace.longFolder, isFolder: true) else {
-        Issue.record("the status line chip draws a symbol for a folder")
-        return
-      }
+      let inspectorIcon = try #require(provider(PathPlace.longFolder, true))
+      #expect(Self.isFinderImage(inspectorIcon), "the inspector draws a symbol for a folder, not the Finder image")
+      let statusLineIcon = AgentPathChip.icon(path: PathPlace.longFolder, isFolder: true)
+      #expect(Self.isFinderImage(statusLineIcon), "the status line chip draws a symbol for a folder")
+    }
+
+    /// Whether an icon is the Finder image of a type, and not a symbol.
+    private static func isFinderImage(_ icon: PathChip.Icon) -> Bool {
+      if case .image = icon { return true }
+      return false
     }
 
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() async throws {

@@ -174,7 +174,7 @@ nonisolated public struct LibGit2StatusLineProbe: StatusLineGitProbing {
 
   /// A path with no `/` at the end, but for the path `/`.
   private static func withoutEndSlash(_ path: String) -> String {
-    path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+    AgentPathChip.wholePath(path)
   }
 
   /// The repository root in the spelling of the folder that the caller
@@ -188,7 +188,7 @@ nonisolated public struct LibGit2StatusLineProbe: StatusLineGitProbing {
   /// - Returns: The root as the start of `folder`, or `root` when the
   ///   spellings do not match.
   static func root(_ root: String, inSpellingOf folder: String) -> String {
-    let trimmedFolder = folder.count > 1 && folder.hasSuffix("/") ? String(folder.dropLast()) : folder
+    let trimmedFolder = AgentPathChip.wholePath(folder)
     guard let relative = relativePrefix(of: folder, in: root) else {
       return canonical(trimmedFolder) == canonical(root) ? trimmedFolder : root
     }
@@ -200,7 +200,7 @@ nonisolated public struct LibGit2StatusLineProbe: StatusLineGitProbing {
 
   private static func canonical(_ path: String) -> String {
     let text = URL(filePath: path).standardizedFileURL.resolvingSymlinksInPath().path(percentEncoded: false)
-    return text.count > 1 && text.hasSuffix("/") ? String(text.dropLast()) : text
+    return AgentPathChip.wholePath(text)
   }
 
   /// The path of `folder` relative to `root` with a `/` at the end, `nil`

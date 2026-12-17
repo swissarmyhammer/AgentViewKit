@@ -93,7 +93,7 @@ nonisolated public enum StatusLineFolderWalk {
   /// - Returns: The path.
   static func folderPath(of url: URL) -> String {
     let path = url.standardizedFileURL.path(percentEncoded: false)
-    return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+    return AgentPathChip.wholePath(path)
   }
 }
 
