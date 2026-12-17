@@ -7,7 +7,7 @@
       "location" : "git@github.com:swissarmyhammer/EditorKit.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a7207280b1ba009483f088a15b9455015b5e0065"
+        "revision" : "0db05c6eeea281dd767912e5345d87c5f5183bf5"
       }
     },
     {
@@ -25,7 +25,7 @@
       "location" : "git@github.com:swissarmyhammer/FolderWatch.git",
       "state" : {
         "branch" : "main",
-        "revision" : "4aa32dbf289438d311da144c48f4d6ba3ccec51c"
+        "revision" : "5ac44ee28a10850b6e25ceb71ae609057354ee1f"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsACPAgent.git",
       "state" : {
         "branch" : "main",
-        "revision" : "77bb17177328a2a3ee11ba0f91f1bdb8b21ec5ee"
+        "revision" : "e04f999dac5a697d86764169bf4f39663f55bdf9"
       }
     },
     {
@@ -52,7 +52,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsACPClient.git",
       "state" : {
         "branch" : "main",
-        "revision" : "51cbf53752eac090046ad3fc2f6268b2aaa4deeb"
+        "revision" : "7ebc87dfcf69b236d6196cbf7ce5765b1e0cf732"
       }
     },
     {
@@ -151,7 +151,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsMultitool.git",
       "state" : {
         "branch" : "main",
-        "revision" : "e91ec8ca4c6017907ffec9e05b7d3236a462e608"
+        "revision" : "4ceff99d72416bab44a3f078deb0970e7522795c"
       }
     },
     {
@@ -169,7 +169,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsRouter.git",
       "state" : {
         "branch" : "main",
-        "revision" : "2bd23041dd9dea122101a776be437795a0edb96a"
+        "revision" : "e55b3065e6fd5ff780342c77aa15d28a17e3e610"
       }
     },
     {
@@ -321,8 +321,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-asn1.git",
       "state" : {
-        "revision" : "811e7af3a1829600a9bc34e03ff70d2e849c28c7",
-        "version" : "1.7.6"
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
       }
     },
     {
@@ -411,8 +411,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio.git",
       "state" : {
-        "revision" : "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
-        "version" : "2.106.0"
+        "revision" : "ba59188d8fe2b3ae302e70d8836c62a0d50fc38d",
+        "version" : "2.106.1"
       }
     },
     {

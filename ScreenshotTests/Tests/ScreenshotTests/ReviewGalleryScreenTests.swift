@@ -70,6 +70,9 @@
       for width in SessionJumpListGalleryFixtures.Width.allCases {
         try await hosted.theSessionJumpList(at: width)
       }
+      for column in PathGalleryFixtures.columns {
+        try await hosted.thePathsOfEachPlace(in: column)
+      }
       try await hosted.theNormalTheSelectedAndTheFocusedStateOfEachView()
       try await hosted.theButtonsInANarrowColumn()
       try await hosted.theButtonsInAWideColumn()

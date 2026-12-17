@@ -171,9 +171,17 @@ import Testing
   /// The request deck in the bar over text. Its name is not the name
   /// `request-deck-bar` of the image of `HostedSnapshotTests`, because each
   /// image of one section must have a name of its own.
+  ///
+  /// The deck has the margin of ``overText(_:)`` around it here, so it is
+  /// taller than the image of `HostedSnapshotTests`: the window gets the
+  /// height of the deck and its margin (`ReviewFittedSize`), and never clips
+  /// it. The text under the glass fills any height, so the measure leaves it
+  /// out.
   @Test func theRequestDeckInTheBar() async throws {
-    try await Self.generate(
-      SnapshotFixtures.deckInBar, named: "request-deck-bar-over-text", size: SnapshotFixtures.requestDeckSize)
+    let size = ReviewFittedSize.size(
+      of: SnapshotFixtures.deckInBar.padding(EditorStyle.default.spacing.m),
+      width: SnapshotFixtures.requestDeckSize.width, minimumHeight: SnapshotFixtures.requestDeckSize.height)
+    try await Self.generate(SnapshotFixtures.deckInBar, named: "request-deck-bar-over-text", size: size)
   }
 
   /// The name of each image of the floating notes, and whether its views
