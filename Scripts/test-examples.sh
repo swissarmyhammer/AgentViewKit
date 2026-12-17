@@ -256,7 +256,9 @@ clone_head() {
 # of the project (`project.xcworkspace/xcshareddata/swiftpm`, which git ignores). It resolves
 # from those records and does not fetch the branch again. Without this step a runner builds the
 # example with the commit that the branch had in its first run. The clones are mirrors
-# (`+refs/*:refs/*`), so one `git fetch` moves every branch. The function fetches, removes the
+# (`+refs/*:refs/*`), so one `git fetch` moves every branch. Only the clones of this family's
+# packages (`swissarmyhammer/`) are fetched, and never with `--prune`: a tag that a third
+# party removed stays in the cache for the packages that still require it. The function fetches, removes the
 # two records, and so the resolution that follows reads the new head of each branch. It prints
 # the head of each clone that moved, so a log shows what the build got. A package that does not
 # answer in time stays as it is, and the build goes on with a warning.
@@ -270,9 +272,15 @@ refresh_source_packages() {
     SOURCE_PACKAGES_REFRESHED=1
     for repository in "$source_packages"/repositories/*/; do
         [ -f "$repository/HEAD" ] || continue
+        # Only the packages of this family follow a branch. A package of another owner is a
+        # pinned version, and a fetch that prunes would delete a tag that its users still need.
+        case "$(git -C "$repository" config --get remote.origin.url 2>/dev/null)" in
+            *swissarmyhammer/*) ;;
+            *) continue ;;
+        esac
         before="$(clone_head "$repository")"
         status=0
-        run_with_limit "$REFRESH_TIMEOUT" git -C "$repository" fetch --quiet --prune origin || status=$?
+        run_with_limit "$REFRESH_TIMEOUT" git -C "$repository" fetch --quiet origin || status=$?
         if [ "$status" -ne 0 ]; then
             echo "warning: could not bring $(basename "$repository") up to date (status $status)" >&2
             continue
