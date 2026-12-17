@@ -93,7 +93,7 @@ enum PathGalleryFixtures {
       ForEach(PathPlace.all) { place in
         VStack(alignment: .leading, spacing: EditorStyle.default.spacing.xs) {
           Text(verbatim: caption(of: place, width: column.width(of: place)))
-            .font(.caption).foregroundStyle(place.deviation == nil ? Color.secondary : Color.red)
+            .font(.caption).foregroundStyle(Color.secondary)
           if place.showsFolders {
             row(place, place.subject(folder, true), width: column.width(of: place))
           }
@@ -106,11 +106,9 @@ enum PathGalleryFixtures {
     .padding(EditorStyle.default.tile.margin)
   }
 
-  /// The caption of a place: its name, its width, and its deviation from the
-  /// chip when it has one.
+  /// The caption of a place: its name and its width.
   private static func caption(of place: PathPlace, width: CGFloat) -> String {
-    let deviation = place.deviation == nil ? "" : "  NOT THE CHIP YET"
-    return "\(place.name)  \(Int(width)) pt\(deviation)"
+    "\(place.name)  \(Int(width)) pt"
   }
 
   /// One path in its place, in the column.

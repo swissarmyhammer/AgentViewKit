@@ -19,8 +19,7 @@
   /// (``PathPlace/narrowColumnWidth``): 72 pt for a bare chip, the smallest
   /// chat column for a card, a row or a header, the smallest inspector column
   /// for an inspector row. Each place states whether its chip keeps its name
-  /// there (``PathPlace/showsNameWhenNarrow``). A place that is not the chip
-  /// yet has a ``PathPlace/deviation``, and the test checks that it is true.
+  /// there (``PathPlace/showsNameWhenNarrow``).
   @Suite(.serialized, .hostedSerially) @MainActor struct PathPlacesHostedTests {
     /// The height of each harness, in points.
     static let height: CGFloat = 480
@@ -77,7 +76,7 @@
       // The composer token draws at the size of the row of its editor, a little
       // smaller than the chip.
       let smallestShare: CGFloat = 0.8
-      for place in PathPlace.all where place.deviation == nil {
+      for place in PathPlace.all {
         for isFolder in place.kinds {
           let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
           try await place.prepare?(path)
@@ -150,7 +149,7 @@
 
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() async throws {
       defer { PathPlaceFixtures.closeAll() }
-      for place in PathPlace.all where place.deviation == nil {
+      for place in PathPlace.all {
         for isFolder in place.kinds {
           let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
           try await place.prepare?(path)
@@ -197,28 +196,6 @@
           #expect(
             [PathPlace.chatColumnWidth, PathPlaceFixtures.inspectorColumnWidth].contains(place.narrowColumnWidth),
             "\(place.name) is not a bare chip, so its narrow width is a column of the app, not \(PathPlace.narrowWidth) pt")
-        }
-      }
-    }
-
-    /// A place that has a deviation is not the chip: the deviation is true. A
-    /// fix that makes the place the chip fails this test, and the fix takes
-    /// the deviation out of the table.
-    @Test func eachDeviationOfTheTableIsTrue() async throws {
-      defer { PathPlaceFixtures.closeAll() }
-      for place in PathPlace.all where place.deviation != nil {
-        for isFolder in place.kinds {
-          let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
-          try await place.prepare?(path)
-          let subject = place.subject(path, isFolder)
-          guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth) else {
-            Issue.record("\(place.name): no element \(subject.identifier), so its deviation is not checked")
-            continue
-          }
-          let isChip =
-            wide.element.value == subject.path && wide.element.label?.hasPrefix(subject.name) == true
-            && wide.freeText.isEmpty && wide.frame.width > wide.frame.height
-          #expect(!isChip, "\(place.name) is the chip now: remove its deviation from the table")
         }
       }
     }

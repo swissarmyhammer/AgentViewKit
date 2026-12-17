@@ -66,13 +66,6 @@ struct PathPlace: Identifiable {
   /// so the table tells a person what a narrow chat column shows.
   var showsNameWhenNarrow = false
 
-  /// Why the place is not the path chip yet, or `nil` for a place that is.
-  /// A place with a deviation is in the table and in the gallery, so that a
-  /// person sees it; ``PathPlacesHostedTests`` checks that the deviation is
-  /// true, and fails when a fix makes the place the chip, so that the
-  /// deviation goes from the table.
-  var deviation: String?
-
   /// Makes the fixture that the place needs for `path`, such as the
   /// connection of a session list. The view reads the fixture from
   /// ``PathPlaceFixtures``. A place with no fixture has `nil`.
@@ -339,16 +332,12 @@ extension PathPlace {
       name: "session-trash-row", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
       rowHeight: cardRowHeight,
-      deviation: """
-        The Trash row shows the folder chip (EditorKit `TrashListItem.folder`), but the chip is no element of its \
-        own: `TrashListRow` combines its children and gives the chip no identifier, so no test reads its value.
-        """,
       prepare: { try await PathPlaceFixtures.prepareSessionTrash(folder: $0) },
       view: { _ in PathPlaceFixtures.sessionTrash },
       subject: { path, _ in
         Subject(
           identifier: AccessibilityIdentifier.make(
-            prefix: SessionTrashItem.rowIdentifierPrefix, value: PathPlaceFixtures.trashedSessionID),
+            prefix: SessionTrashItem.rowIdentifierPrefix, value: PathPlaceFixtures.trashedSessionID) + "/folder",
           path: path)
       }),
     PathPlace(
