@@ -139,6 +139,7 @@ private struct AttachmentInspectorModifier: ViewModifier {
     let attachments = selection.attachments
     let missing = outerInsets.excess(over: innerInsets)
     content
+      .agentFileTypeIcons()
       .environment(\.inspectorSelection, selection)
       .environment(\.transcriptFileOrder, ambientOrder ?? ownOrder)
       .safeAreaPadding(.top, missing.top)

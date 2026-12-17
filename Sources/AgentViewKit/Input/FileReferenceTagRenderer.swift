@@ -64,7 +64,10 @@ struct FileReferenceTagChip: View {
     // An inline token is single-row: the chip draws its name at the largest
     // size that fits the row less its margin, as each chip of the editor does.
     let limit = (rowHeight * (1 - editorStyle.chip.inlineRowMarginRatio)).rounded(.down)
-    let chip = PathChip(path, kind: AgentPathChip.kind(ofPath: path, isFolder: nil))
+    let kind = AgentPathChip.kind(ofPath: path, isFolder: nil)
+    let chip = PathChip(
+      path, kind: kind, icon: FileTypeIcon.icon(path: path, isFolder: kind == .folder, kind: kind)
+    )
       .environment(\.chipHeightLimit, limit)
     if let identifier {
       chip.accessibilityIdentifier(identifier)

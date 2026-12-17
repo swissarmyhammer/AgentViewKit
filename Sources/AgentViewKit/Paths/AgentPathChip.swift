@@ -29,8 +29,10 @@ import SwiftUI
 /// diff that choose the file the renderer shows, gives that action with
 /// `action`; its chip keeps the scope, the drag and the context menu.
 ///
-/// The symbol is the kind of the path (``kind``): a folder, a document, or the
-/// kind of a change for the file of a diff.
+/// The icon is the one file type icon of the kit (``FileTypeIcon``): the icon
+/// that Finder shows for the type of the path, and for the file of a diff the
+/// same icon with a badge of the change. The same icon is the whole chip when
+/// it has no room for a name.
 public struct AgentPathChip: View {
   /// The path of the file or the folder, whole and absolute.
   let path: String
@@ -54,6 +56,11 @@ public struct AgentPathChip: View {
   /// The accessibility identifier of the chip, or `nil`. It is set on the
   /// chip itself, inside its scope, so a test and a host find the chip.
   let identifier: String?
+
+  /// Whether the chip stands selected: the selection fill of the chip and the
+  /// selected trait. A chip that chooses what another view shows, such as the
+  /// file chips of a diff, sets it.
+  let isSelected: Bool
 
   @Environment(\.attachmentSelect) private var selectForInspector
 
@@ -106,13 +113,15 @@ public struct AgentPathChip: View {
   ///   - counts: The added and removed lines of a changed file, or `nil`.
   ///   - origin: Where a renamed or copied file came from, or `nil`.
   ///   - identifier: The accessibility identifier of the chip, or `nil`.
+  ///   - isSelected: Whether the chip stands selected.
   ///   - action: What a press does in place of selecting the file in the
   ///     inspector, or `nil`.
   public init(
     path: String, isFolder: Bool? = nil, kind: EditorSymbol.FileKind? = nil, line: Int? = nil,
     counts: PathChip.LineCounts? = nil, origin: Origin? = nil, identifier: String? = nil,
-    action: (@MainActor () -> Void)? = nil
+    isSelected: Bool = false, action: (@MainActor () -> Void)? = nil
   ) {
+    self.isSelected = isSelected
     self.origin = origin
     self.identifier = identifier
     self.path = path
@@ -132,16 +141,18 @@ public struct AgentPathChip: View {
   ///   - counts: The added and removed lines of a changed file, or `nil`.
   ///   - origin: Where a renamed or copied file came from, or `nil`.
   ///   - identifier: The accessibility identifier of the chip, or `nil`.
+  ///   - isSelected: Whether the chip stands selected.
   ///   - action: What a press does in place of selecting the file in the
   ///     inspector, or `nil`.
   public init(
     _ url: URL, isFolder: Bool? = nil, kind: EditorSymbol.FileKind? = nil, line: Int? = nil,
     counts: PathChip.LineCounts? = nil, origin: Origin? = nil, identifier: String? = nil,
-    action: (@MainActor () -> Void)? = nil
+    isSelected: Bool = false, action: (@MainActor () -> Void)? = nil
   ) {
     self.init(
       path: url.path(percentEncoded: false), isFolder: isFolder ?? (url.hasDirectoryPath ? true : nil),
-      kind: kind, line: line, counts: counts, origin: origin, identifier: identifier, action: action)
+      kind: kind, line: line, counts: counts, origin: origin, identifier: identifier, isSelected: isSelected,
+      action: action)
   }
 
   /// The kind of a path with no change.
@@ -171,26 +182,20 @@ public struct AgentPathChip: View {
     scoped
   }
 
-  /// The chip with the label and the tooltip of its origin, on the element of
-  /// the chip itself, so the element that carries the identifier has them.
-  private func described(_ chip: PathChip) -> some View {
-    chip.modifier(OriginDescription(label: originLabel, help: originHelp))
+  /// The icon of the chip: the file type icon of its path, with the badge of
+  /// its change for the file of a diff.
+  var icon: PathChip.Icon {
+    FileTypeIcon.icon(path: path, isFolder: kind == .folder, kind: kind)
   }
 
-  /// The label of the chip when it has an origin: the label of the chip, the
-  /// name with the counts, and the words of the origin.
-  private var originLabel: String? {
-    guard let origin else { return nil }
-    let name = PathChip.Parts(path: path, line: line).name
-    let shown = kind == .binary ? nil : counts
-    let base = shown.map { EditorSwiftUIStrings.pathChipLabel(name: name, added: $0.added, removed: $0.removed) } ?? name
-    return "\(base), \(origin.phrase)"
-  }
-
-  /// The tooltip of the chip when it has an origin: the whole path, and the
-  /// whole old path.
-  private var originHelp: String? {
-    origin.map { "\(path)\n\($0.helpPhrase)" }
+  /// The chip: the file type icon, and the origin as the tooltip line and the
+  /// words after the name that VoiceOver reads.
+  private func pathChip(action: (@MainActor () -> Void)? = nil) -> PathChip {
+    PathChip(
+      path, kind: kind, isFolder: kind == .folder,
+      icon: icon,
+      line: line, counts: counts, action: action, help: origin?.helpPhrase, label: origin?.phrase,
+      isSelected: isSelected)
   }
 
   /// The chip with the scope of its file.
@@ -202,7 +207,7 @@ public struct AgentPathChip: View {
         .attachmentDragSource(file)
         .agentAttachmentScope(file, focusLook: .contentSurface, select: action == nil ? select : nil)
     } else {
-      described(PathChip(path, kind: kind, line: line, counts: counts, action: action))
+      pathChip(action: action)
         .withoutSystemFocusEffect()
         .identified(identifier)
     }
@@ -213,32 +218,13 @@ public struct AgentPathChip: View {
   @ViewBuilder
   private func chip(selecting file: Attachment, select: @escaping (AttachmentSelectionChange) -> Void) -> some View {
     if let action {
-      described(PathChip(path, kind: kind, line: line, counts: counts, action: action))
+      pathChip(action: action)
         .withoutSystemFocusEffect()
         .identified(identifier)
     } else {
-      described(PathChip(path, kind: kind, line: line, counts: counts))
+      pathChip()
         .identified(identifier)
         .modifier(InspectorSelectable(file: file, corners: .step(.medium), action: select))
-    }
-  }
-}
-
-/// The label and the tooltip of a chip that has an origin, or no change for
-/// a chip with none.
-private struct OriginDescription: ViewModifier {
-  /// The accessibility label, or `nil`.
-  let label: String?
-
-  /// The tooltip, or `nil`.
-  let help: String?
-
-  @ViewBuilder
-  func body(content: Content) -> some View {
-    if let label, let help {
-      content.help(help).accessibilityLabel(label)
-    } else {
-      content
     }
   }
 }

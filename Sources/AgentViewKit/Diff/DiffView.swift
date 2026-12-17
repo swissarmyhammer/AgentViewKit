@@ -240,8 +240,8 @@ public struct DiffView: View {
   /// a location with the file scope. A renamed or copied file tells its old
   /// path.
   /// A press selects the file, and the chip of the file that the renderer
-  /// shows sits on the shared selection surface, in the corners of the chip.
-  /// The chip has no command scope of its own, so it shows the selection
+  /// shows is the selected chip (`PathChip` `isSelected`), in the shape of the
+  /// chip. The chip has no command scope of its own, so it shows the selection
   /// only: the scope around the diff, such as the scope of a tool call, keeps
   /// its own focus look (EditorKit style.md, "Selection and focus").
   ///
@@ -255,12 +255,10 @@ public struct DiffView: View {
     return AgentPathChip(
       path: location?.path ?? file.path, kind: EditorSymbol.FileKind(diffOperation: file.operation),
       line: location?.line, counts: counts, origin: location?.origin(of: file) ?? file.origin,
-      identifier: Self.fileChipIdentifier(for: file.path)
+      identifier: Self.fileChipIdentifier(for: file.path), isSelected: isSelected
     ) {
       selectedPath = file.path
     }
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .selectionSurface(isSelected, corners: .step(.medium))
   }
 
   /// The renderer, the hunk actions, and the attach button, or the note of a

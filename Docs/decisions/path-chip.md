@@ -11,8 +11,15 @@ around EditorKit's `PathChip`. The rule:
 - With less room the chip drops the folder, then the counts, then the name, and keeps the symbol alone, in a circle.
 - At each size the whole path is the tooltip and the accessibility value of the chip; the name is its label.
 - A chip in a row of chips (`EditorChipRows`) may move whole to the next line. "Wrap" is about the text of one path.
-- One icon for each file type (card ^c6v56hp, the Finder icon of the type). `PathChip` has no icon slot yet, so
-  the chip shows the one document symbol until EditorKit takes one (see the EditorKit requests of the card).
+- One icon for each file type (card ^c6v56hp): the icon of the type that Finder shows (`FileTypeIcon`, from
+  `NSWorkspace`), for a file and for a folder, given to `PathChip` through its icon slot (`PathChip.Icon.image`).
+  The icon alone, with no room for a name, is the whole chip, so it tells the type. The file of a diff wears a
+  small badge of its change on the icon (added, deleted, modified, renamed, copied). The chips of EditorKit that the
+  kit does not build (the Working Directory and Locations rows of an inspector, the URL path row) take the same
+  icon from the `\.pathChipIcon` hook that `agentFileTypeIcons()` sets; `attachmentInspector(selection:)` sets it,
+  and a host with an `InspectorView` of its own applies the modifier around it.
+- `AgentPathChip` gives the origin of a rename as the `help` and the `label` of the chip and the selection of a diff
+  file chip as `isSelected`; it keeps no wrapper of its own for them.
 
 ## What a press does
 

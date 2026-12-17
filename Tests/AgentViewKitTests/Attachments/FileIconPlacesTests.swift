@@ -18,4 +18,10 @@ import UniformTypeIdentifiers
 
     #expect(String(describing: type(of: artifact.body)).contains(Self.fileIcon))
   }
+
+  @Test func thePathChipShowsTheFileTypeIconOfItsPath() {
+    let chip = AgentPathChip(path: "/tmp/notes.txt", isFolder: false)
+
+    if case .image = chip.icon {} else { Issue.record("the chip shows a symbol, not the icon of the type") }
+  }
 }
