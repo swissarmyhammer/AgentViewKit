@@ -104,11 +104,14 @@ import Testing
   }
 
   /// The use, the style of the text and of the gauge, and the value that
-  /// VoiceOver reads, at each state (the colors are the thresholds of the
-  /// `context` module: green, yellow, red).
+  /// VoiceOver reads, at each state (the colors are the three bands of
+  /// the thresholds of the `context` module: green below 50, yellow below 80,
+  /// red from 80, with the edges of the bands).
   nonisolated static let levels: [(used: Int, style: StatusLineStyle, value: String)] = [
     (0, "green", "0% of context used"), (45, "green", "45% of context used"),
-    (85, "red", "85% of context used"), (100, "red", "100% of context used"),
+    (49, "green", "49% of context used"), (50, "yellow", "50% of context used"),
+    (65, "yellow", "65% of context used"), (79, "yellow", "79% of context used"),
+    (80, "red", "80% of context used"), (85, "red", "85% of context used"), (100, "red", "100% of context used"),
     (120, "red", "120% of context used"),
   ]
 

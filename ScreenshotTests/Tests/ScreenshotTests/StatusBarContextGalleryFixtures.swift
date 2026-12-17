@@ -7,12 +7,12 @@ import FoundationModelsACPClient
 import SwiftUI
 
 /// The fixtures of the "Status Bar – Context" image: the accessory row of
-/// the composer with its context item at 0%, 45%, 85%, 100% and over the limit, beside the mic and
+/// the composer with its context item at 0%, 45%, 65% (the yellow band), 85%, 100% and over the limit, beside the mic and
 /// the Send button, in the `default` bar (the gauge and the percentage) and
 /// in the `minimal` bar (the round gauge), then the gauge alone with an increased contrast, at the side of the bar and enlarged (Testudo D228). The reduced motion draws the same picture: it only turns off the ease of the arc.
 enum StatusBarContextGalleryFixtures {
   /// The size of the image.
-  static let size = CGSize(width: 520, height: 1180)
+  static let size = CGSize(width: 520, height: 1340)
 
   /// The sides of the gauges of the increased contrast row, in points: the
   /// side of the bar, and an enlarged gauge to judge the geometry.
@@ -22,7 +22,7 @@ enum StatusBarContextGalleryFixtures {
   static let windowSize = 200_000
 
   /// The used percentages of the sessions.
-  static let percentages = [0, 45, 85, 100, 120]
+  static let percentages = [0, 45, 65, 85, 100, 120]
 
   /// A preview session whose agent reported the use of `percentage` of the
   /// window, or no use for 0.
@@ -70,7 +70,7 @@ private struct StatusBarContextGallery: View {
           }
         }
       }
-      section("Increased contrast: 0%, 45%, 85%, 100%, over the limit") {
+      section("Increased contrast: 0%, 45%, 65%, 85%, 100%, over the limit") {
         VStack(alignment: .leading, spacing: editorStyle.spacing.s) {
           ForEach(fixtures.contrastSides, id: \.self) { side in
             HStack(spacing: editorStyle.spacing.m) {
