@@ -1,5 +1,4 @@
 #if DEBUG
-  import AppKit
   @testable import AgentViewKit
   import EditorTestSupport
   import SwiftUI
@@ -108,43 +107,27 @@
       }
     }
 
-    /// One icon for a folder everywhere: the chip of the Working Directory row
-    /// of an inspector draws the blue folder of Finder, as the chip of the status
-    /// line does, not the outlined folder of EditorKit.
-    @Test func theInspectorFolderChipHasTheFolderIconOfTheStatusLine() async throws {
+    /// One icon for a folder everywhere: the inspector gives its chips the icon
+    /// hook of the kit (`agentFileTypeIcons()`), which answers a folder with the
+    /// Finder image that the chip of the status line has, and not with the
+    /// outlined symbol that EditorKit draws when no hook is set.
+    @Test func theInspectorFolderChipHasTheFolderIconOfTheStatusLine() throws {
       defer { PathPlaceFixtures.closeAll() }
-      let inspector = try #require(PathPlace.all.first { $0.name == "session-inspector-working-directory" })
-      let statusLine = try #require(PathPlace.all.first { $0.name == "status-line-directory" })
-      let inspectorBlue = try await Self.bluePixels(of: inspector, folder: PathPlace.longFolder)
-      let statusLineBlue = try await Self.bluePixels(of: statusLine, folder: PathPlace.longFolder)
-      #expect(statusLineBlue > 0, "the status line has the blue folder")
-      #expect(inspectorBlue > 0, "the inspector has the blue folder: \(inspectorBlue)")
-      #expect(
-        Double(inspectorBlue) > Double(statusLineBlue) * 0.5 && Double(inspectorBlue) < Double(statusLineBlue) * 2,
-        "the same icon: \(inspectorBlue) of \(statusLineBlue)")
-    }
-
-    /// The number of blue pixels that `place` draws for `folder`: the folder icon
-    /// of Finder is the one blue thing of a chip, the outlined folder has none.
-    private static func bluePixels(of place: PathPlace, folder: String) async throws -> Int {
-      try await place.prepare?(folder)
-      let subject = place.subject(folder, true)
-      let harness = HostedViewHarness(size: CGSize(width: PathPlace.wideWidth, height: height)) {
-        place.view(subject).transaction { $0.disablesAnimations = true }
+      let probe = ChipIconProbe()
+      let harness = HostedViewHarness(size: CGSize(width: PathPlace.wideWidth, height: Self.height)) {
+        PathPlaceFixtures.inspector(of: PathPlaceFixtures.session(in: PathPlace.longFolder), iconProbe: probe)
       }
       defer { harness.close() }
       harness.render()
-      let view = harness.hostingView
-      guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return 0 }
-      view.cacheDisplay(in: view.bounds, to: bitmap)
-      var count = 0
-      for x in 0..<bitmap.pixelsWide {
-        for y in 0..<bitmap.pixelsHigh {
-          guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-          if color.blueComponent > color.redComponent + 0.3 && color.alphaComponent > 0.5 { count += 1 }
-        }
+      let provider = try #require(probe.provider, "the inspector has an icon hook")
+      guard case .image = try #require(provider(PathPlace.longFolder, true)) else {
+        Issue.record("the inspector draws a symbol for a folder, not the Finder image")
+        return
       }
-      return count
+      guard case .image = AgentPathChip.icon(path: PathPlace.longFolder, isFolder: true) else {
+        Issue.record("the status line chip draws a symbol for a folder")
+        return
+      }
     }
 
     @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() async throws {

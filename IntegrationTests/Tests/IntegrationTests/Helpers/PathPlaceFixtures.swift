@@ -1,6 +1,7 @@
 @testable import AgentViewKit
 import AgentViewKitTestSupport
 import EditorInspector
+import EditorSwiftUI
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
@@ -94,10 +95,18 @@ enum PathPlaceFixtures {
   /// The inspector of a client model, with the names of its rows, as the
   /// host of an inspector shows it.
   ///
-  /// - Parameter model: The model.
+  /// - Parameters:
+  ///   - model: The model.
+  ///   - iconProbe: A probe that reads the icon hook the inspector has, or
+  ///     `nil`.
   /// - Returns: The inspector.
-  static func inspector<Model: InspectableClientModel>(of model: Model) -> AnyView {
-    AnyView(InspectorView(InspectedClientModel(model)).inspectorFieldLabels(.visible).agentFileTypeIcons())
+  static func inspector<Model: InspectableClientModel>(
+    of model: Model, iconProbe: ChipIconProbe? = nil
+  ) -> AnyView {
+    AnyView(
+      InspectorView(InspectedClientModel(model)).inspectorFieldLabels(.visible)
+        .background { if let iconProbe { ChipIconProbeView(probe: iconProbe) } }
+        .agentFileTypeIcons())
   }
 
   /// The identifier of the first chip of the paths row `group`.`field` of
@@ -168,5 +177,25 @@ enum PathPlaceFixtures {
         contextMenuPath: nil, select: { _ in }
       )
       .statusLine(definition))
+  }
+}
+
+/// The icon hook that a view of the tree of an inspector sees in its
+/// environment (`\.pathChipIcon`), which the test reads.
+@MainActor final class ChipIconProbe {
+  /// The hook, or `nil` when no modifier set it.
+  var provider: PathChip.IconProvider?
+}
+
+/// Reads `\.pathChipIcon` into a ``ChipIconProbe``. It stands behind the
+/// inspector and inside the modifiers around it, so it has the environment
+/// that those modifiers give to the chips of the inspector.
+private struct ChipIconProbeView: View {
+  let probe: ChipIconProbe
+
+  @Environment(\.pathChipIcon) private var provider
+
+  var body: some View {
+    Color.clear.onAppear { probe.provider = provider }
   }
 }
