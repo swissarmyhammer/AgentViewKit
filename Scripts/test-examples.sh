@@ -24,6 +24,9 @@
 # from the DerivedData directory of the example: the app under test and the UI test runner.
 # Thus no process of a failed run stays alive and changes the next run.
 #
+# EXAMPLE_ONLY_TESTING=<Target>/<Class>[/<test>] runs only that part of the UI tests, for a
+# failure that is being traced (the `-only-testing` argument of `xcodebuild`).
+#
 # The results go to `.build/examples/<AppName>/`: one `.xcresult` bundle for the build and
 # one for the tests.
 #
@@ -392,6 +395,7 @@ run_ui_tests_under_gate() {
     local derived_data="$4"
     run_xcodebuild "$TEST_TIMEOUT" "$derived_data" -project "$project" -scheme "$app_name" \
         -destination 'platform=macOS' \
+        ${EXAMPLE_ONLY_TESTING:+"-only-testing:$EXAMPLE_ONLY_TESTING"} \
         -resultBundlePath "$results/$app_name-test.xcresult" test
 }
 
