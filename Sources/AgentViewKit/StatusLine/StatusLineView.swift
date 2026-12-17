@@ -247,8 +247,7 @@ package struct StatusLineContent: View {
       // as its tooltip and its accessibility value, and the context menu of
       // the folder (Open, Reveal in Finder, Copy Path). A press runs the host
       // command of the module.
-      AgentPathChip(
-        path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory), action: { run(.directory) })
+      StatusLinePieceContent(piece: piece, action: { run(.directory) })
     } else if let module = piece.module {
       // The module is a button with the frame of its text (^y43c2hw). Its
       // action is its Press command (`control.press`), so a click, a press
@@ -336,16 +335,24 @@ package struct StatusLinePieceContent: View {
   /// The part of the line.
   let piece: StatusLinePiece
 
+  /// What a press on the path chip of the `directory` module does, or `nil`.
+  let action: (@MainActor () -> Void)?
+
   /// Makes the view of a part.
   ///
-  /// - Parameter piece: The part of the line.
-  package init(piece: StatusLinePiece) {
+  /// - Parameters:
+  ///   - piece: The part of the line.
+  ///   - action: What a press on the folder chip of the `directory` module
+  ///     does, or `nil` for a chip that only shows the folder.
+  package init(piece: StatusLinePiece, action: (@MainActor () -> Void)? = nil) {
     self.piece = piece
+    self.action = action
   }
 
   package var body: some View {
     if piece.module == .directory, let folder = piece.help {
-      AgentPathChip(path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory))
+      AgentPathChip(
+        path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory), action: action)
     } else {
       StatusLineText(spans: piece.spans)
     }

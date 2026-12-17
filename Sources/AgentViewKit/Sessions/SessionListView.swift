@@ -170,6 +170,10 @@ public struct SessionListView: View {
   /// row, in a list that is not for one folder.
   public static let folderIdentifierPrefix = "session-folder-"
 
+  /// The layout priority of the folder chip of a row: above the summary (the
+  /// default, 0), so the chip has the first claim on the width of the row.
+  private static let folderChipPriority: Double = 2
+
   /// The accessibility identifier of the folder chip of a session.
   ///
   /// - Parameter id: The identifier of the session.
@@ -422,7 +426,7 @@ public struct SessionListView: View {
           AgentPathChip(
             path: info.cwd.rawValue, isFolder: true, identifier: Self.folderIdentifier(for: info.sessionId))
         }
-        .layoutPriority(2)
+        .layoutPriority(Self.folderChipPriority)
       }
       if let otherSession {
         PendingRequestCountBadge(session: otherSession)
