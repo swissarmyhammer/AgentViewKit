@@ -13,6 +13,13 @@
   /// chip, and the chip stays one line high, so a narrow place
   /// never wraps a path to a second line. A place that shows a path joins
   /// ``PathPlace/all``, so the rule holds for new views.
+  ///
+  /// The narrow width of a place is the smallest width that the app gives it
+  /// (``PathPlace/narrowColumnWidth``): 72 pt for a bare chip, the smallest
+  /// chat column for a card, a row or a header, the smallest inspector column
+  /// for an inspector row. Each place states whether its chip keeps its name
+  /// there (``PathPlace/showsNameWhenNarrow``). A place that is not the chip
+  /// yet has a ``PathPlace/deviation``, and the test checks that it is true.
   @Suite(.serialized, .hostedSerially) @MainActor struct PathPlacesHostedTests {
     /// The height of each harness, in points.
     static let height: CGFloat = 480
@@ -63,14 +70,16 @@
     /// With room, each place shows the chip whole, as the chip on its own does:
     /// a place that shares its line, such as the header of a terminal, must not
     /// give the chip so little that it drops its folder (^v7fsmy7).
-    @Test func eachPlaceShowsTheWholeChipWithRoomForIt() {
+    @Test func eachPlaceShowsTheWholeChipWithRoomForIt() async throws {
+      defer { PathPlaceFixtures.closeAll() }
       let reference = PathPlace.all[0]
       // The composer token draws at the size of the row of its editor, a little
       // smaller than the chip.
       let smallestShare: CGFloat = 0.8
-      for place in PathPlace.all {
+      for place in PathPlace.all where place.deviation == nil {
         for isFolder in place.kinds {
           let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
+          try await place.prepare?(path)
           guard let own = Self.measure(place, place.subject(path, isFolder), width: PathPlace.wideWidth),
             let whole = Self.measure(reference, reference.subject(path, isFolder), width: PathPlace.wideWidth)
           else { continue }
@@ -81,13 +90,16 @@
       }
     }
 
-    @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() {
-      for place in PathPlace.all {
+    @Test func eachPlaceShowsItsPathsAsTheOneChipAtANarrowAndAWideWidth() async throws {
+      defer { PathPlaceFixtures.closeAll() }
+      for place in PathPlace.all where place.deviation == nil {
         for isFolder in place.kinds {
-          let subject = place.subject(isFolder ? PathPlace.longFolder : PathPlace.longFile, isFolder)
+          let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
+          try await place.prepare?(path)
+          let subject = place.subject(path, isFolder)
           let label = "\(place.name) \(isFolder ? "folder" : "file")"
           guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth),
-            let narrow = Self.measure(place, subject, width: PathPlace.narrowWidth)
+            let narrow = Self.measure(place, subject, width: place.narrowColumnWidth)
           else {
             Issue.record("\(label): no element \(subject.identifier)")
             continue
@@ -100,8 +112,52 @@
           #expect(
             narrow.frame.height < wide.frame.height * Self.lineLimit,
             "\(label): the narrow chip is one line, not a wrapped path: \(narrow.frame) \(wide.frame)")
-          #expect(narrow.frame.width <= narrow.frame.height + Self.tolerance, "\(label): the narrow chip is the symbol alone")
+          #expect(
+            narrow.frame.maxX <= place.narrowColumnWidth + Self.tolerance,
+            "\(label): the narrow chip is cut at the edge of its column: \(narrow.frame) in \(place.narrowColumnWidth)")
+          if place.showsNameWhenNarrow {
+            #expect(narrow.frame.width > narrow.frame.height, "\(label): the narrow chip keeps its name: \(narrow.frame)")
+          } else {
+            #expect(narrow.frame.width <= narrow.frame.height + Self.tolerance, "\(label): the narrow chip is the symbol alone: \(narrow.frame)")
+          }
           #expect(wide.frame.width > wide.frame.height, "\(label): the wide chip shows the name")
+        }
+      }
+    }
+
+    /// A card, a row or a header is never narrower than the smallest chat
+    /// column of the app, and an inspector never narrower than the smallest
+    /// inspector column: 72 pt is for a bare chip alone (^cs21kek).
+    @Test func eachPlaceThatIsMoreThanAChipHasTheSmallestWidthTheAppGivesIt() {
+      let bare: Set<String> = [
+        "path-chip", "tool-call-location", "attachment-chip", "composer-file-token",
+      ]
+      for place in PathPlace.all {
+        if bare.contains(place.name) {
+          #expect(place.narrowColumnWidth == PathPlace.narrowWidth, "\(place.name)")
+        } else {
+          #expect(
+            [PathPlace.chatColumnWidth, PathPlaceFixtures.inspectorColumnWidth].contains(place.narrowColumnWidth),
+            "\(place.name) is not a bare chip, so its narrow width is a column of the app, not \(PathPlace.narrowWidth) pt")
+        }
+      }
+    }
+
+    /// A place that has a deviation is not the chip: the deviation is true. A
+    /// fix that makes the place the chip fails this test, and the fix takes
+    /// the deviation out of the table.
+    @Test func eachDeviationOfTheTableIsTrue() async throws {
+      defer { PathPlaceFixtures.closeAll() }
+      for place in PathPlace.all where place.deviation != nil {
+        for isFolder in place.kinds {
+          let path = isFolder ? PathPlace.longFolder : PathPlace.longFile
+          try await place.prepare?(path)
+          let subject = place.subject(path, isFolder)
+          guard let wide = Self.measure(place, subject, width: PathPlace.wideWidth) else { continue }
+          let isChip =
+            wide.element.value == subject.path && wide.element.label?.hasPrefix(subject.name) == true
+            && wide.freeText.isEmpty && wide.frame.width > wide.frame.height
+          #expect(!isChip, "\(place.name) is the chip now: remove its deviation from the table")
         }
       }
     }

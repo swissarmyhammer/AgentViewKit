@@ -1,4 +1,6 @@
 @testable import AgentViewKit
+import AgentViewKitTestSupport
+import EditorInspector
 import FoundationModelsACP
 import FoundationModelsACPClient
 import SwiftUI
@@ -46,6 +48,29 @@ struct PathPlace: Identifiable {
   /// the place shows: a file is `false`, a folder `true`.
   var kinds: [Bool] { [showsFiles ? false : nil, showsFolders ? true : nil].compactMap { $0 } }
 
+  /// The width of the narrow column of the place, in points: ``narrowWidth``
+  /// for a bare chip, ``chatColumnWidth`` for a place that is a card, a row,
+  /// a block or a header of the thread (^cs21kek). A card at 72 pt holds
+  /// nothing, and no chat column of the app is so narrow.
+  var narrowColumnWidth: CGFloat = PathPlace.narrowWidth
+
+  /// What the place shows at ``narrowColumnWidth``: `true` when the chip keeps
+  /// its name there, `false` when it is the symbol alone. Each place says it,
+  /// so the table tells a person what a narrow chat column shows.
+  var showsNameWhenNarrow = false
+
+  /// Why the place is not the path chip yet, or `nil` for a place that is.
+  /// A place with a deviation is in the table and in the gallery, so that a
+  /// person sees it; ``PathPlacesHostedTests`` checks that the deviation is
+  /// true, and fails when a fix makes the place the chip, so that the
+  /// deviation goes from the table.
+  var deviation: String?
+
+  /// Makes the fixture that the place needs for `path`, such as the
+  /// connection of a session list. The view reads the fixture from
+  /// ``PathPlaceFixtures``. A place with no fixture has `nil`.
+  var prepare: (@MainActor (_ path: String) async throws -> Void)?
+
   /// The view of the place that shows the path of `subject`.
   let view: @MainActor (Subject) -> AnyView
 
@@ -56,8 +81,19 @@ struct PathPlace: Identifiable {
 }
 
 extension PathPlace {
-  /// The width of a column in which no name of ``longFile`` fits, in points.
+  /// The width of a column in which no name of ``longFile`` fits, in points:
+  /// the width of a bare chip in a row of chips, never the width of a card
+  /// (``chatColumnWidth``).
   nonisolated static let narrowWidth: CGFloat = 72
+
+  /// The smallest width that the chat column can have in the app, in points:
+  /// the smallest width of the small area of the window of TestudoApp
+  /// (`ColumnLimits.smallAreaMinimum`, `State/WindowLayout.swift`), the area
+  /// that holds the chat when the selected view is the large one. The
+  /// column of the demo app has no minimum of its own: its split view takes
+  /// the minimum of its content, which is more than this. Inside the column,
+  /// a thread row has the margin of the style, so a card has less than this.
+  nonisolated static let chatColumnWidth: CGFloat = 200
 
   /// The width of a column that holds the whole chip.
   nonisolated static let wideWidth: CGFloat = 720
@@ -86,6 +122,7 @@ extension PathPlace {
       subject: { path, _ in Subject(identifier: "place-tool-call-location", path: path) }),
     PathPlace(
       name: "diff-file", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         let path = subject.path
         let patch = """
@@ -110,6 +147,7 @@ extension PathPlace {
       subject: { path, _ in Subject(identifier: "place-attachment-chip", path: path) }),
     PathPlace(
       name: "attachment-view-chip", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in AnyView(AttachmentView(Attachment(url: URL(filePath: subject.path)))) },
       subject: { path, _ in
         // A type with no other renderer shows the chip.
@@ -118,6 +156,7 @@ extension PathPlace {
       }),
     PathPlace(
       name: "attachment-inspector-title", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in AnyView(AttachmentInspector(Attachment(url: URL(filePath: subject.path)))) },
       subject: { path, _ in
         let id = Attachment(url: URL(filePath: path))
@@ -125,6 +164,7 @@ extension PathPlace {
       }),
     PathPlace(
       name: "code-block-file", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         AnyView(CodeBlockView(code: "let a = 1", language: "swift", filename: subject.name, file: URL(filePath: subject.path)))
       },
@@ -135,6 +175,7 @@ extension PathPlace {
       subject: { path, isFolder in Subject(identifier: "place-composer-file-token-\(isFolder)", path: path) }),
     PathPlace(
       name: "diff-file-of-a-call", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         // A tool call that gives the location of the file and the git patch
         // of it: the relative path of the patch is the absolute file of the
@@ -156,6 +197,7 @@ extension PathPlace {
       }),
     PathPlace(
       name: "source-file", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         let source = CitationSource(
           id: "file", title: subject.name, url: URL(filePath: subject.path), snippet: "")
@@ -164,6 +206,7 @@ extension PathPlace {
       subject: { path, _ in Subject(identifier: SourcesView.pathIdentifier(index: 1), path: path) }),
     PathPlace(
       name: "terminal-working-directory", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         let session = SessionModel.preview(transcript: [
           .update(
@@ -179,6 +222,8 @@ extension PathPlace {
     PathPlace(
       name: "permission-command-folder", showsFolders: true, showsFiles: false,
       spokenIdentifiers: [PermissionView.subjectIdentifier],
+      narrowColumnWidth: chatColumnWidth,
+      showsNameWhenNarrow: true,
       view: { subject in
         let session = SessionModel.preview(pendingPermissions: [
           RequestPermissionRequest(
@@ -192,6 +237,7 @@ extension PathPlace {
       subject: { path, _ in Subject(identifier: PermissionView.commandFolderIdentifier, path: path) }),
     PathPlace(
       name: "permission-tool-call-location", showsFolders: false,
+      narrowColumnWidth: chatColumnWidth,
       view: { subject in
         let call = ToolCallUpdate(
           toolCallId: ToolCallId(rawValue: "place-call"), kind: .value(.edit),
@@ -214,6 +260,74 @@ extension PathPlace {
             for: TranscriptEntry.ID.wire(.toolCall(ToolCallId(rawValue: "place-call"))).rowKey, index: 0),
           path: path)
       }),
+    PathPlace(
+      name: "session-inspector-working-directory", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      view: { subject in PathPlaceFixtures.inspector(of: PathPlaceFixtures.session(in: subject.path)) },
+      subject: { path, _ in
+        Subject(
+          identifier: PathPlaceFixtures.inspectorChipIdentifier(
+            of: PathPlaceFixtures.session(in: path), group: "session", field: "working-directory"),
+          path: path)
+      }),
+    PathPlace(
+      name: "terminal-inspector-working-directory", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      view: { subject in
+        PathPlaceFixtures.terminal(in: subject.path).map { PathPlaceFixtures.inspector(of: $0) } ?? AnyView(EmptyView())
+      },
+      subject: { path, _ in
+        let identifier = PathPlaceFixtures.terminal(in: path).map {
+          PathPlaceFixtures.inspectorChipIdentifier(of: $0, group: "terminal", field: "working-directory")
+        }
+        return Subject(identifier: identifier ?? "place-terminal-inspector", path: path)
+      }),
+    PathPlace(
+      name: "tool-call-inspector-locations", showsFolders: false,
+      narrowColumnWidth: PathPlaceFixtures.inspectorColumnWidth,
+      view: { subject in
+        PathPlaceFixtures.toolCall(at: subject.path).map { PathPlaceFixtures.inspector(of: $0) } ?? AnyView(EmptyView())
+      },
+      subject: { path, _ in
+        let identifier = PathPlaceFixtures.toolCall(at: path).map {
+          PathPlaceFixtures.inspectorChipIdentifier(of: $0, group: "tool-call", field: "locations")
+        }
+        return Subject(identifier: identifier ?? "place-tool-call-inspector", path: path)
+      }),
+    PathPlace(
+      name: "session-list-row", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: chatColumnWidth,
+      prepare: { try await PathPlaceFixtures.prepareSessionList(folder: $0) },
+      view: { _ in PathPlaceFixtures.sessionList },
+      subject: { path, _ in
+        Subject(
+          identifier: SessionListView.folderIdentifier(for: SessionId(rawValue: PathPlaceFixtures.listedSessionID)),
+          path: path)
+      }),
+    PathPlace(
+      name: "session-trash-row", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: chatColumnWidth,
+      deviation: """
+        The Trash row shows no folder: TrashListItem of EditorKit has only a text detail, and a path is never text. \
+        It needs a view slot for the detail line.
+        """,
+      prepare: { try await PathPlaceFixtures.prepareSessionTrash(folder: $0) },
+      view: { _ in PathPlaceFixtures.sessionTrash },
+      subject: { path, _ in
+        Subject(
+          identifier: AccessibilityIdentifier.make(
+            prefix: SessionTrashItem.rowIdentifierPrefix, value: PathPlaceFixtures.trashedSessionID),
+          path: path)
+      }),
+    PathPlace(
+      name: "status-line-directory", showsFolders: true, showsFiles: false,
+      narrowColumnWidth: chatColumnWidth,
+      deviation: """
+        The directory module draws the folder as the text of a path bar (`~ › Projects › Name`), not as the chip: \
+        free text of a path. Only below its narrowest form is it the symbol alone.
+        """,
+      view: { subject in PathPlaceFixtures.directoryHeader(folder: subject.path) },
+      subject: { path, _ in Subject(identifier: StatusLineView.identifier(for: .directory), path: path) }),
   ]
 
   /// The path of a file relative to the root of its repository, as a patch

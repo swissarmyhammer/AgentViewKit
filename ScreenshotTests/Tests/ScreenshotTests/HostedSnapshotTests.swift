@@ -345,8 +345,10 @@ import Testing
   /// chip, and the narrow chip is the symbol alone.
   @Test(arguments: PathGalleryFixtures.columns)
   func thePathsOfEachPlace(in column: PathGalleryFixtures.Column) async throws {
+    try await PathGalleryFixtures.prepare()
+    defer { PathPlaceFixtures.closeAll() }
     try await Self.generate(
-      PathGalleryFixtures.gallery(width: column.width), named: column.name, size: column.size)
+      PathGalleryFixtures.gallery(column: column), named: column.name, size: column.size)
   }
 
   /// The normal, the selected and the focused state of each view of the

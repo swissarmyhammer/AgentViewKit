@@ -1,0 +1,1 @@
+../../../IntegrationTests/Tests/IntegrationTests/Helpers/PathPlaceFixtures.swift
