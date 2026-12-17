@@ -648,7 +648,7 @@ extension EnvironmentValues {
 /// has it, and the title of the row keeps the rest.
 private struct FolderChipShare: Layout {
   /// The greatest part of the offered width that the view gets.
-  static let share: CGFloat = 0.7
+  static let share: CGFloat = 0.8
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     subviews.first?.sizeThatFits(capped(proposal)) ?? .zero

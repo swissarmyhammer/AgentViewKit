@@ -7,8 +7,8 @@ import Testing
 @testable import AgentViewKit
 
 /// The folder of each row of a ``SessionListView`` that is not for one folder
-/// is the path chip of the kit (^0sghcav): the symbol alone when the row is
-/// narrow, the whole path as its accessibility value, and no text of the
+/// is the path chip of the kit (^0sghcav): the symbol alone when the row has
+/// no room for its name, the whole path as its accessibility value, and no text of the
 /// raw path.
 @Suite(.serialized, .hostedSerially) @MainActor struct SessionFolderChipHostedTests {
   /// The width of a list too narrow for the name of a folder, in points.
@@ -56,7 +56,11 @@ import Testing
       #expect(chip.value == folder)
       let frame = try #require(harness.frame(identifier: SessionListView.folderIdentifier(for: SessionId(rawValue: id))))
       if width == Self.narrowWidth {
-        #expect(frame.width <= frame.height + Self.tolerance, "the symbol alone: \(frame)")
+        // The chip has the first claim on the width, up to its share of the
+        // row, so a short folder name shows its name in a narrow row, as
+        // the chip does when it has the room. It never passes its share.
+        #expect(frame.maxX <= width + Self.tolerance, "the chip is inside the row: \(frame)")
+        #expect(frame.width <= width * 0.8 + Self.tolerance, "the chip leaves the title its room: \(frame)")
       }
     }
     // A static text that holds a folder path would be the raw path as text.
