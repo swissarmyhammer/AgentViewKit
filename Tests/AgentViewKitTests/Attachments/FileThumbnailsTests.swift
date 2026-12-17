@@ -216,7 +216,7 @@ import UniformTypeIdentifiers
 
     #expect(image !== loaded)
     #expect(image !== log.image)
-    #expect(image.tiffRepresentation == NSWorkspace.shared.icon(for: .plainText).tiffRepresentation)
+    #expect(image.size == FileThumbnails.placeholder(for: .type(.plainText)).size)
   }
 
   @Test func theIconShowsTheLoadedThumbnail() {

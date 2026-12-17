@@ -1,6 +1,6 @@
 import AgentViewKitTestSupport
-import AppKit
 import Foundation
+import ImageIO
 import Testing
 
 /// The tests of the shared test image.
@@ -12,8 +12,9 @@ struct TestImageTests {
     let data = try TestImage.makePNGData()
 
     #expect(data.starts(with: Self.pngSignature))
-    let bitmap = try #require(NSBitmapImageRep(data: data))
-    #expect(bitmap.pixelsWide == TestImage.side)
-    #expect(bitmap.pixelsHigh == TestImage.side)
+    let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+    let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+    #expect(properties[kCGImagePropertyPixelWidth] as? Int == TestImage.side)
+    #expect(properties[kCGImagePropertyPixelHeight] as? Int == TestImage.side)
   }
 }

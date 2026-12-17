@@ -7,6 +7,7 @@ import EditorSwiftUI
 import Foundation
 import FoundationModelsACP
 import FoundationModelsACPClient
+import ImageIO
 import SwiftUI
 import Testing
 
@@ -476,9 +477,12 @@ import Testing
       // The image preview reads the data URL through the URL loading system,
       // as `AsyncImage` does.
       let (data, _) = try await URLSession.shared.data(from: attachment.url)
-      let bitmap = try #require(NSBitmapImageRep(data: data))
+      let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+      let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+      let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+      let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
 
-      #expect(CGSize(width: bitmap.pixelsWide, height: bitmap.pixelsHigh) == size)
+      #expect(CGSize(width: width, height: height) == size)
       #expect(attachment.size == data.count)
     }
   }
