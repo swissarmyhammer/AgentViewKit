@@ -308,8 +308,8 @@ extension PathPlace {
       name: "session-trash-row", showsFolders: true, showsFiles: false,
       narrowColumnWidth: chatColumnWidth,
       deviation: """
-        The Trash row shows no folder: TrashListItem of EditorKit has only a text detail, and a path is never text. \
-        It needs a view slot for the detail line.
+        The Trash row shows the folder chip (EditorKit `TrashListItem.folder`), but the chip is no element of its \
+        own: `TrashListRow` combines its children and gives the chip no identifier, so no test reads its value.
         """,
       prepare: { try await PathPlaceFixtures.prepareSessionTrash(folder: $0) },
       view: { _ in PathPlaceFixtures.sessionTrash },
