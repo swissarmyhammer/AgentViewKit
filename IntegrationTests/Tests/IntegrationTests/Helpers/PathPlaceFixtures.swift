@@ -128,11 +128,19 @@ enum PathPlaceFixtures {
   }
 
   /// The value of the chip of a folder in an inspector row: the path of the
-  /// folder URL of the row (``InspectionPath/folder(_:)``), which ends with a
-  /// slash. The chips of the other places say the folder with no slash, so
-  /// the two disagree (a finding of the table).
+  /// folder URL of the row (``InspectionPath/folder(_:)``) in the one form of
+  /// every chip: with no trailing slash, except the root, which stays `/`.
+  /// EditorKit prints a file URL so (`FieldText.describe`), and whether a
+  /// path is a folder is its kind, never a slash.
   static func folderValue(_ path: String) -> String {
-    InspectionPath.folder(AbsolutePath(rawValue: path)).path(percentEncoded: false)
+    folderValue(AbsolutePath(rawValue: path))
+  }
+
+  /// The value of the chip of a folder in an inspector row, for a path of the
+  /// model; `nil` is the root.
+  static func folderValue(_ path: AbsolutePath?) -> String {
+    let shown = InspectionPath.folder(path).path(percentEncoded: false)
+    return shown.count > 1 && shown.hasSuffix("/") ? String(shown.dropLast()) : shown
   }
 
   /// The session whose working directory is `folder`.

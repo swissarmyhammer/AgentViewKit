@@ -236,7 +236,7 @@ import Testing
 
     #expect(
       Self.chipPaths(in: Self.row(of: entry, group: "terminal", field: "working-directory"), of: harness)
-        == [InspectionPath.folder(entry.cwd).path(percentEncoded: false)])
+        == [PathPlaceFixtures.folderValue(entry.cwd)])
   }
 
   /// The width of the narrow inspector of the working directory tests, in
@@ -272,7 +272,7 @@ import Testing
     defer { harness.close() }
     harness.render()
     let row = Self.row(of: object, group: group, field: "working-directory")
-    let shown = InspectionPath.folder(AbsolutePath(rawValue: folder)).path(percentEncoded: false)
+    let shown = PathPlaceFixtures.folderValue(folder)
     let name = PathChip.Parts(path: folder, line: nil).name
     let wideOrNarrow = wide ? "wide" : "narrow"
 
@@ -332,7 +332,7 @@ import Testing
 
     #expect(
       Self.chipPaths(in: Self.row(of: model, group: "session", field: "working-directory"), of: harness)
-        == [InspectionPath.folder(cwd).path(percentEncoded: false)])
+        == [PathPlaceFixtures.folderValue(cwd)])
   }
 
   /// The `tool_call_update` of the tool call of the tests with a location
@@ -424,7 +424,7 @@ import Testing
 
     let row = Self.row(of: model, group: "session", field: "additional-directories")
     let folders = Self.additionalFolders.map {
-      InspectionPath.folder(AbsolutePath(rawValue: $0)).path(percentEncoded: false)
+      PathPlaceFixtures.folderValue($0)
     }
     #expect(Self.chipPaths(in: row, of: harness) == folders)
   }
