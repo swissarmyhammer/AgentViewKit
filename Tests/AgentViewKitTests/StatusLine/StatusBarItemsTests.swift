@@ -127,7 +127,7 @@ import Testing
     let locale = Locale(identifier: "en_US")
 
     #expect(
-      StatusBarItems.helpText(for: .context, usage: usage, locale: locale) == "90,000 of 200,000 tokens (45%)")
+      StatusBarItems.helpText(for: .context, usage: usage, locale: locale) == "90K of 200K tokens (45%)")
     #expect(StatusBarItems.helpText(for: .context, usage: nil, locale: locale) == nil)
     #expect(StatusBarItems.helpText(for: .model, usage: usage, locale: locale) == nil)
   }

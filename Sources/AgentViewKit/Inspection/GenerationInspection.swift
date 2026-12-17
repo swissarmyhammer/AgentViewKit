@@ -14,6 +14,15 @@ enum GenerationInspection {
   static let firstTokenStyle = Duration.UnitsFormatStyle(
     allowedUnits: [.minutes, .seconds, .milliseconds], width: .narrow, zeroValueUnits: .hide)
 
+  /// The text of a count of tokens of the turn: the ``TokenCountText`` of
+  /// the count.
+  ///
+  /// - Parameter count: The count, or `nil` when the agent gave none.
+  /// - Returns: The text, such as `2K`, or `nil` for no count.
+  static func tokenText(_ count: Int?) -> String? {
+    count.map { TokenCountText.text($0) }
+  }
+
   /// The Generation group of a model whose `_meta` holds the usage of a
   /// turn.
   ///
@@ -27,9 +36,9 @@ enum GenerationInspection {
       InspectionField.present(FieldLabel(localized: "Model", bundle: .module)) { usage($0)?.model }
       InspectionField.present(FieldLabel(localized: "Slot", bundle: .module)) { usage($0)?.slot }
       InspectionField.present(FieldLabel(localized: "Effort", bundle: .module)) { usage($0)?.effort }
-      InspectionField.present(FieldLabel(localized: "Tokens In", bundle: .module)) { usage($0)?.inputTokens }
-      InspectionField.present(FieldLabel(localized: "Cached Tokens", bundle: .module)) { usage($0)?.cachedTokens }
-      InspectionField.present(FieldLabel(localized: "Tokens Out", bundle: .module)) { usage($0)?.outputTokens }
+      InspectionField.present(FieldLabel(localized: "Tokens In", bundle: .module)) { tokenText(usage($0)?.inputTokens) }
+      InspectionField.present(FieldLabel(localized: "Cached Tokens", bundle: .module)) { tokenText(usage($0)?.cachedTokens) }
+      InspectionField.present(FieldLabel(localized: "Tokens Out", bundle: .module)) { tokenText(usage($0)?.outputTokens) }
       DisplayField(FieldLabel(localized: "First Token", bundle: .module), format: firstTokenStyle) {
         usage($0)?.firstToken
       }

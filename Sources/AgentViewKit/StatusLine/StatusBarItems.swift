@@ -89,7 +89,7 @@ struct StatusBarItems: View {
   ///   - usage: The last `usage` update of the session, or `nil`.
   ///   - locale: The locale of the number format.
   /// - Returns: For the `context` module with a `usage` update, the title of
-  ///   ``ContextUsageChart``, such as "90,000 of 200,000 tokens (45%)".
+  ///   ``ContextUsageChart``, such as "90K of 200K tokens (45%)".
   ///   Otherwise `nil`.
   static func helpText(for module: StatusLineModuleID, usage: UsageUpdate?, locale: Locale = .current) -> String? {
     guard module == .context, let usage else { return nil }

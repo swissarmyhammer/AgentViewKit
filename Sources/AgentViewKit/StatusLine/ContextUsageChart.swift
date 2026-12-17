@@ -72,18 +72,18 @@ struct ContextUsageChart: Hashable, Sendable {
     breakdown = usage.flatMap(ContextBreakdown.init(usage:))
   }
 
-  /// The title of the popover, such as "90,000 of 200,000 tokens (45%)".
+  /// The title of the popover, such as "90K of 200K tokens (45%)".
   ///
   /// - Parameter locale: The locale of the number format.
   /// - Returns: The localized title.
   func title(locale: Locale = .current) -> String {
     guard size > 0 else {
-      let usedText = used.formatted(.number.locale(locale))
+      let usedText = TokenCountText.text(used, locale: locale)
       return String(localized: "\(usedText) tokens used", bundle: .module, locale: locale)
     }
     let percentage = size > 0 ? StatusLineRenderer.percentage(used: used, size: size) : 0
-    let usedText = used.formatted(.number.locale(locale))
-    let sizeText = size.formatted(.number.locale(locale))
+    let usedText = TokenCountText.text(used, locale: locale)
+    let sizeText = TokenCountText.text(size, locale: locale)
     return String(localized: "\(usedText) of \(sizeText) tokens (\(percentage)%)", bundle: .module, locale: locale)
   }
 
@@ -122,7 +122,7 @@ struct ContextUsageChart: Hashable, Sendable {
     let fills = filledSectors.map(\.fill)
     return Self.largestFirst(breakdown?.parts ?? []).enumerated().map { index, part in
       LegendRow(
-        text: "\(part.label)  \(part.tokens.formatted(.number.locale(locale)))",
+        text: "\(part.label)  \(TokenCountText.text(part.tokens, locale: locale))",
         fill: fills.indices.contains(index) ? fills[index] : nil)
     }
   }

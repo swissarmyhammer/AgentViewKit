@@ -27,7 +27,7 @@ import Testing
   /// used tokens, the size and the percentage in the number format of the
   /// locale.
   @Test func theTitleGivesTheUsedTokensTheSizeAndThePercentage() {
-    #expect(Self.chart.title(locale: Self.locale) == "90,000 of 200,000 tokens (45%)")
+    #expect(Self.chart.title(locale: Self.locale) == "90K of 200K tokens (45%)")
   }
 
   /// A production change that fails this test: the sectors are not the
@@ -61,12 +61,23 @@ import Testing
     #expect(chart.legend(locale: Self.locale).isEmpty)
   }
 
+  /// A production change that fails this test: the title writes a count in
+  /// full digits, and not by the ``TokenCountText`` rule.
+  @Test func theTitleWritesTheWindowAndTheUseByTheTokenCountRule() {
+    let chart = ContextUsageChart(usage: UsageUpdate(size: 131_072, used: 48_213))
+
+    #expect(chart.title(locale: Self.locale) == "48K of 128K tokens (37%)")
+    #expect(
+      ContextUsageChart(usage: UsageUpdate(size: 0, used: 1_500_000)).title(locale: Self.locale)
+        == "1.5M tokens used")
+  }
+
   /// A production change that fails this test: the legend does not give
   /// each part, largest first, with its label and its tokens.
   @Test func theLegendGivesEachPartLargestFirst() {
     #expect(
       Self.chart.legend(locale: Self.locale) == [
-        "Messages  50,000", "Tool Output  30,000", "System Prompt  10,000", "cacheHints  500", "Other  -500",
+        "Messages  50K", "Tool Output  30K", "System Prompt  10K", "cacheHints  500", "Other  -500",
       ])
   }
 

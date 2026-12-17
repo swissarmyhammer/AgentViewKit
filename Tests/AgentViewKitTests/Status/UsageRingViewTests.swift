@@ -32,7 +32,18 @@ import Testing
     #expect(
       UsageRingView.detailText(
         numerator: 1200, denominator: 4000, caption: Self.tokensCaption, locale: Self.locale)
-        == "1,200 of 4,000 tokens")
+        == "1K of 4K tokens")
+  }
+
+  @Test func theDetailTextWritesTheCountsByTheTokenCountRule() {
+    #expect(
+      UsageRingView.detailText(
+        numerator: 48_213, denominator: 65_536, caption: Self.tokensCaption, locale: Self.locale)
+        == "48K of 64K tokens")
+    #expect(
+      UsageRingView.detailText(
+        numerator: 999, denominator: 1_048_576, caption: Self.tokensCaption, locale: Self.locale)
+        == "999 of 1M tokens")
   }
 
   @Test func aRingThatIsNotFullShowsTheUsageSymbol() {

@@ -20,13 +20,13 @@ import Testing
   }
 
   /// The inspection of an agent message has the Generation group
-  /// (`GenerationInspection`), whose token count rows count tokens and are
-  /// no text row, so the check does not read them.
+  /// (`GenerationInspection`), whose token count rows are text rows that
+  /// name tokens (a count, not a secret), so the check allows their keys.
   @Test func eachRowOfTheTranscriptEntryInspectionsThatNamesASecretIsMarked() {
     ToolCallEntry.inspection.expectSecretRowsMarked()
     TerminalEntry.inspection.expectSecretRowsMarked()
     UserMessageEntry.inspection.expectSecretRowsMarked()
-    AgentMessageEntry.inspection.expectSecretRowsMarked()
+    AgentMessageEntry.inspection.expectSecretRowsMarked(allowing: ["tokens-in", "cached-tokens", "tokens-out"])
     ThoughtEntry.inspection.expectSecretRowsMarked()
     SessionMessageEntry.inspection.expectSecretRowsMarked()
     PlanTranscriptEntry.inspection.expectSecretRowsMarked()

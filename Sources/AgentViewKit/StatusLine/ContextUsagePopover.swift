@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// The content shows, from the top:
 ///
-/// - the title of ``ContextUsageChart``, such as "90,000 of 200,000 tokens
+/// - the title of ``ContextUsageChart``, such as "90K of 200K tokens
 ///   (45%)";
 /// - a donut chart of Swift Charts with one sector for each sector of the
 ///   chart: the part sectors in the steps of the ramp of the theme accent

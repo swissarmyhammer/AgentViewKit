@@ -23,7 +23,7 @@ public struct UsageRingView: View {
     case short
 
     /// The part of the whole with the caption, such as
-    /// `1,200 of 4,000 tokens`.
+    /// `1K of 4K tokens`.
     case full
   }
 
@@ -107,12 +107,12 @@ public struct UsageRingView: View {
   ///   - denominator: The whole.
   ///   - caption: The caption of the counts.
   ///   - locale: The locale of the number format.
-  /// - Returns: The text, such as `1,200 of 4,000 tokens`.
+  /// - Returns: The text, such as `1K of 4K tokens`.
   public static func detailText(
     numerator: Int, denominator: Int, caption: String, locale: Locale = .current
   ) -> String {
-    let part = numerator.formatted(.number.locale(locale))
-    let whole = denominator.formatted(.number.locale(locale))
+    let part = TokenCountText.text(numerator, locale: locale)
+    let whole = TokenCountText.text(denominator, locale: locale)
     return String(localized: "\(part) of \(whole) \(caption)", bundle: .module)
   }
 

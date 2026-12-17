@@ -475,6 +475,19 @@ import Testing
       ])
   }
 
+  @Test(arguments: ["generation.tokens-in", "generation.cached-tokens", "generation.tokens-out"])
+  func eachTokenCountRowOfTheGenerationGroupIsAText(id: String) {
+    #expect(Self.kind(of: id, in: AgentMessageEntry.inspection) == .text)
+  }
+
+  @Test func theTokenCountRowsWriteTheCountsByTheTokenCountRule() throws {
+    let usage = try #require(TurnUsage.extract(from: .object(["sah/turnUsage": .object(["inputTokens": .number(1_834)])])))
+
+    #expect(GenerationInspection.tokenText(usage.inputTokens) == "2K")
+    #expect(GenerationInspection.tokenText(32_768) == "32K")
+    #expect(GenerationInspection.tokenText(nil) == nil)
+  }
+
   @Test func anAgentMessageWithAPartOfTheUsageShowsOnlyThoseRows() throws {
     let message = InspectedClientModel(try Self.agentMessage(usage: #"{"model": "m", "outputTokens": 12}"#))
 

@@ -19,7 +19,7 @@ import Testing
   static let locale = Locale(identifier: "en_US")
 
   /// The title of a use of 90,000 of 200,000 tokens.
-  static let title = "90,000 of 200,000 tokens (45%)"
+  static let title = "90K of 200K tokens (45%)"
 
   /// The content for `usage`, in ``locale``.
   ///
