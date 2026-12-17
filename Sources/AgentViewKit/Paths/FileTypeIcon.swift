@@ -24,6 +24,31 @@ enum FileTypeIcon {
     .image(image(path: path, isFolder: isFolder))
   }
 
+  /// What an icon is built from: the file it reads on disk, the type it falls
+  /// back to, and the badge of a change. Two icons are the same icon when
+  /// their sources have the same type and badge.
+  struct Source: Equatable {
+    /// The file whose own icon shows, or `nil` for a path that is not absolute.
+    let url: URL?
+    /// The type of the path.
+    let type: UTType
+    /// The badge of the change, or `nil` for no change.
+    let badge: Badge?
+  }
+
+  /// The source of the icon of a path.
+  ///
+  /// - Parameters:
+  ///   - path: The path of the file or the folder.
+  ///   - isFolder: Whether the path is a folder.
+  ///   - kind: The kind of the chip: a change gives a badge.
+  /// - Returns: The file, the type and the badge of the icon.
+  static func source(path: String, isFolder: Bool, kind: EditorSymbol.FileKind) -> Source {
+    Source(
+      url: fileURL(path: path, isFolder: isFolder), type: type(of: path, isFolder: isFolder),
+      badge: Badge(kind: kind))
+  }
+
   /// The icon of a path, with the badge of its change when it has one.
   ///
   /// - Parameters:
@@ -34,7 +59,7 @@ enum FileTypeIcon {
   @MainActor
   static func icon(path: String, isFolder: Bool, kind: EditorSymbol.FileKind) -> PathChip.Icon {
     let base = image(path: path, isFolder: isFolder)
-    guard let badge = Badge(kind: kind) else { return .image(base) }
+    guard let badge = source(path: path, isFolder: isFolder, kind: kind).badge else { return .image(base) }
     return .image(badged(base, with: badge))
   }
 

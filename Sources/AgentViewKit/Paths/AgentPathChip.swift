@@ -199,6 +199,21 @@ public struct AgentPathChip: View {
     return FileTypeIcon.icon(path: path, isFolder: kind == .folder, kind: kind)
   }
 
+  /// What the icon of ``icon(path:isFolder:kind:)`` is built from: the rule
+  /// that each place shows, without the image.
+  ///
+  /// - Parameters:
+  ///   - path: The path of the file or the folder.
+  ///   - isFolder: What the host knows, or `nil` to find out.
+  ///   - kind: The kind of the chip, or `nil` to take ``kind(ofPath:isFolder:)``.
+  /// - Returns: The file, the type and the badge of the icon.
+  static func iconSource(
+    path: String, isFolder: Bool? = nil, kind: EditorSymbol.FileKind? = nil
+  ) -> FileTypeIcon.Source {
+    let kind = kind ?? Self.kind(ofPath: path, isFolder: isFolder)
+    return FileTypeIcon.source(path: path, isFolder: kind == .folder, kind: kind)
+  }
+
   /// What VoiceOver reads after the name when the chip has an origin: the
   /// counts of the chip, as the chip reads them alone, then the origin
   /// ("3 added, 1 removed, renamed from Scanner.swift").
