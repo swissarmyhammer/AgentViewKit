@@ -233,6 +233,36 @@ run_example_step() {
     return "$status"
 }
 
+# The time limit, in seconds, of the fetch of one cached package.
+REFRESH_TIMEOUT="${AVK_REFRESH_TIMEOUT:-120}"
+
+# Whether the cached packages were refreshed in this run.
+SOURCE_PACKAGES_REFRESHED=0
+
+# Brings each cached package up to date with its remote.
+#
+# `xcodebuild` resolves a package that follows a branch from the clone that it finds, and does
+# not fetch the branch again. Without this step a runner builds the example with the commit
+# that the branch had when the clone began. The clones are mirrors (`+refs/*:refs/*`), so one
+# `git fetch` moves every branch. A package that does not answer in time stays as it is, and
+# the build goes on with a warning: the pin of such a package did not move.
+#
+# Argument: the folder of the clones (`SourcePackages`).
+refresh_source_packages() {
+    local source_packages="$1"
+    local repository status
+    [ "$SOURCE_PACKAGES_REFRESHED" -eq 0 ] || return 0
+    SOURCE_PACKAGES_REFRESHED=1
+    for repository in "$source_packages"/repositories/*/; do
+        [ -f "$repository/HEAD" ] || continue
+        status=0
+        run_with_limit "$REFRESH_TIMEOUT" git -C "$repository" fetch --quiet --prune origin || status=$?
+        if [ "$status" -ne 0 ]; then
+            echo "warning: could not bring $(basename "$repository") up to date (status $status)" >&2
+        fi
+    done
+}
+
 # Runs `xcodebuild` for one example, with a time limit.
 #
 # EditorKit uses Swift macros. A build with no person to approve them must skip
@@ -253,6 +283,7 @@ run_xcodebuild() {
     shift 2
     local source_packages="${AVK_SOURCE_PACKAGES_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/avk-examples/SourcePackages}"
     mkdir -p "$source_packages" || return 1
+    refresh_source_packages "$source_packages"
     run_example_step "$limit" "$derived_data" xcodebuild -skipMacroValidation \
         -skipPackagePluginValidation -IDEPackageEnablePrebuilts=NO \
         -derivedDataPath "$derived_data" -clonedSourcePackagesDirPath "$source_packages" "$@"
