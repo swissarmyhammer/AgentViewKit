@@ -786,6 +786,14 @@ struct PromptEditorMenuFill: ViewModifier {
   @Environment(\.editorStyle) private var editorStyle
   @Environment(\.themeBackground) private var themeBackground
 
+  /// The colour of the fill in an environment: the theme background.
+  ///
+  /// - Parameter environment: The environment of the menu.
+  /// - Returns: The resolved colour.
+  static func color(in environment: EnvironmentValues) -> Color.Resolved {
+    environment.themeBackground.resolve(in: environment)
+  }
+
   func body(content: Content) -> some View {
     content
       .background(themeBackground, in: EditorSurface.windowShape(radius: editorStyle.radii.l))

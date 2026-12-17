@@ -91,10 +91,19 @@ struct PromptEditorMenuHiding: ViewModifier {
   /// Whether the view hides.
   let hides: Bool
 
+  /// The opacity of the view.
+  var opacity: Double { hides ? 0 : 1 }
+
+  /// Whether the view takes a click.
+  var takesHits: Bool { !hides }
+
+  /// Whether the view is hidden from VoiceOver.
+  var isHiddenFromAccessibility: Bool { hides }
+
   func body(content: Content) -> some View {
     content
-      .opacity(hides ? 0 : 1)
-      .allowsHitTesting(!hides)
-      .accessibilityHidden(hides)
+      .opacity(opacity)
+      .allowsHitTesting(takesHits)
+      .accessibilityHidden(isHiddenFromAccessibility)
   }
 }
