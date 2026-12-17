@@ -1,0 +1,1 @@
+{"id":"01M9ZNXVBRVT52V9GA9GTSG9XJ","timestamp":"2026-12-16T15:00:57.336377Z","op":"create","item_id":"01M9ZNXVBRTYWKJJSVAYN77116","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: fbca04\n+tag_name: paths\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: fbca04\n-tag_name: paths\n","transaction_id":null}

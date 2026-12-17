@@ -1,0 +1,1 @@
+{"id":"01MA26XTNEQGH2N6Z8BGKVEM4F","timestamp":"2026-12-17T14:36:31.278587Z","op":"create","item_id":"01MA26XTNERZEYA89T5H08F1S7","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: 006b75\n+tag_name: pin\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: 006b75\n-tag_name: pin\n","transaction_id":null}

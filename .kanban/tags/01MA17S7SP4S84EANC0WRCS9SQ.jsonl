@@ -1,0 +1,1 @@
+{"id":"01MA17S7SPBVESRN0AGB18G2KE","timestamp":"2026-12-17T05:32:15.030173Z","op":"create","item_id":"01MA17S7SP4S84EANC0WRCS9SQ","forward_patch":"--- original\n+++ modified\n@@ -0,0 +1,2 @@\n+color: 0e8a16\n+tag_name: tokens\n","reverse_patch":"--- original\n+++ modified\n@@ -1,2 +0,0 @@\n-color: 0e8a16\n-tag_name: tokens\n","transaction_id":null}
