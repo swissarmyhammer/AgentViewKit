@@ -48,3 +48,16 @@ the review gallery shows each row. A new place that shows a path joins the list.
 - The block header of the attachment inspector and the header of a code block that has a file URL show the chip.
   A code block with no file keeps its text title.
 - The size of a file is no longer on the chip. EditorKit's `PathChip` sets its tooltip to the path alone.
+
+## The status line directory and the narrow widths of the places
+
+- The directory module of the status line is the one `AgentPathChip`: name and
+  folder with room, the icon alone with none, the whole path as the tooltip and
+  the accessibility value. The Open, Reveal and Copy Path menu stays. The
+  path-bar text, its forms and its home-folder shortening are gone from the
+  line (`StatusLineDirectory` stays for the Finder path of the app).
+- A card, a row or a header is measured at the smallest chat column the app
+  gives it (200 pt, `ColumnLimits.smallAreaMinimum`), an inspector row at the
+  smallest inspector column (220 pt). 72 pt is for a bare chip only.
+- The folder chip of a session row takes up to four fifths of the row and the
+  title keeps the rest.
