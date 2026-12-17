@@ -239,28 +239,53 @@ REFRESH_TIMEOUT="${AVK_REFRESH_TIMEOUT:-120}"
 # Whether the cached packages were refreshed in this run.
 SOURCE_PACKAGES_REFRESHED=0
 
-# Brings each cached package up to date with its remote.
+# The project of the example that `run_example` works on.
+EXAMPLE_PROJECT=""
+
+# The commit that the clone of a package has for HEAD, shortened, or `none`.
 #
-# `xcodebuild` resolves a package that follows a branch from the clone that it finds, and does
-# not fetch the branch again. Without this step a runner builds the example with the commit
-# that the branch had when the clone began. The clones are mirrors (`+refs/*:refs/*`), so one
-# `git fetch` moves every branch. A package that does not answer in time stays as it is, and
-# the build goes on with a warning: the pin of such a package did not move.
+# Argument: the folder of the clone.
+clone_head() {
+    git -C "$1" rev-parse --short=8 HEAD 2>/dev/null || echo none
+}
+
+# Brings each cached package up to date with its remote, and makes `xcodebuild` follow it.
 #
-# Argument: the folder of the clones (`SourcePackages`).
+# `xcodebuild` keeps two records of the commit that a package which follows a branch had when
+# it was resolved: `workspace-state.json` in the folder of the clones, and the `Package.resolved`
+# of the project (`project.xcworkspace/xcshareddata/swiftpm`, which git ignores). It resolves
+# from those records and does not fetch the branch again. Without this step a runner builds the
+# example with the commit that the branch had in its first run. The clones are mirrors
+# (`+refs/*:refs/*`), so one `git fetch` moves every branch. The function fetches, removes the
+# two records, and so the resolution that follows reads the new head of each branch. It prints
+# the head of each clone that moved, so a log shows what the build got. A package that does not
+# answer in time stays as it is, and the build goes on with a warning.
+#
+# Arguments: the folder of the clones (`SourcePackages`), then the project of the example.
 refresh_source_packages() {
     local source_packages="$1"
-    local repository status
+    local project="$2"
+    local repository before after status moved=0
     [ "$SOURCE_PACKAGES_REFRESHED" -eq 0 ] || return 0
     SOURCE_PACKAGES_REFRESHED=1
     for repository in "$source_packages"/repositories/*/; do
         [ -f "$repository/HEAD" ] || continue
+        before="$(clone_head "$repository")"
         status=0
         run_with_limit "$REFRESH_TIMEOUT" git -C "$repository" fetch --quiet --prune origin || status=$?
         if [ "$status" -ne 0 ]; then
             echo "warning: could not bring $(basename "$repository") up to date (status $status)" >&2
+            continue
+        fi
+        after="$(clone_head "$repository")"
+        if [ "$before" != "$after" ]; then
+            echo "package $(basename "$repository"): $before -> $after"
+            moved=1
         fi
     done
+    echo "packages brought up to date; $( [ "$moved" -eq 1 ] && echo "some moved" || echo "none moved" )"
+    rm -f "$source_packages/workspace-state.json" \
+        "$project/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 }
 
 # Runs `xcodebuild` for one example, with a time limit.
@@ -283,7 +308,7 @@ run_xcodebuild() {
     shift 2
     local source_packages="${AVK_SOURCE_PACKAGES_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/avk-examples/SourcePackages}"
     mkdir -p "$source_packages" || return 1
-    refresh_source_packages "$source_packages"
+    refresh_source_packages "$source_packages" "$EXAMPLE_PROJECT"
     run_example_step "$limit" "$derived_data" xcodebuild -skipMacroValidation \
         -skipPackagePluginValidation -IDEPackageEnablePrebuilts=NO \
         -derivedDataPath "$derived_data" -clonedSourcePackagesDirPath "$source_packages" "$@"
@@ -297,6 +322,7 @@ run_example() {
     local project="$example_dir/$app_name.xcodeproj"
     local results="$REPO_ROOT/.build/examples/$app_name"
     local derived_data="$results/DerivedData"
+    EXAMPLE_PROJECT="$project"
 
     if [ ! -d "$project" ]; then
         echo "error: no example named $app_name. Expected $project" >&2
