@@ -11,15 +11,14 @@ import Testing
 @testable import AgentViewKit
 
 /// The snapshot images of the real views of the kit, each in a real window on
-/// the screen, drawn in the process (AVK-13, EditorKit `style.md`
+/// the screen, captured from the window server (AVK-13, EditorKit `style.md`
 /// rule 9).
 ///
 /// Each test shows one view with the fixed data of ``SnapshotFixtures`` in
 /// each look, Light and Dark, and records the capture as `<name>-light.png` or
 /// `<name>-dark.png` for the review gallery. Nothing compares a capture with
-/// an earlier one. The window draws each part into a bitmap, with no permission
-/// of the machine (``ReviewGallery/record(suite:named:size:window:appearances:theme:settle:content:)``
-/// of `InProcessCapture`).
+/// an earlier one. The window server draws each part as the app shows it: the
+/// AppKit views, the Liquid Glass and the scroll edge effect.
 ///
 /// Open the review gallery after a run to look at the images.
 @Suite(.serialized, .hostedSerially) @MainActor struct HostedSnapshotTests {

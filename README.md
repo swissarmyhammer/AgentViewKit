@@ -769,12 +769,12 @@ The tiers follow EditorKit's
 [View kit conventions](../EditorKit/ARCHITECTURE.md#view-kit-conventions).
 `swift test` at the root runs the unit tests only: the models, the commands,
 the wire and the scripted agents, with no window and no capture. Run it on each
-change. No test reads the source or the docs of the package as text: review
+change. No test of the root package reads the source or the docs as text: review
 holds the rules of EditorKit `style.md`. The nested `IntegrationTests/` package
 holds each test that mounts a view in EditorKit's `HostedViewHarness`, and runs
 once per batch of work and in the integration job of CI. It captures nothing
 and needs no Screen Recording permission. The nested `ScreenshotTests/` package
-holds the review gallery. It runs locally, and no CI job runs it. Each nested
+holds the review gallery. It runs locally by hand on `m5u2`, where the user grants Screen Recording, and no CI job and no runner Mac runs it; its one test of text, `NoOffscreenCaptureTests`, keeps offscreen capture out of the package. Each nested
 package depends on the root package by path and has its own `.build`. Use
 `--filter` to run one test.
 

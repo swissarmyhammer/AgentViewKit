@@ -89,28 +89,29 @@ struct FileIconGalleryFixtures {
       NSGradient(starting: .systemOrange, ending: .systemPurple)?.draw(in: rect, angle: 90)
       return true
     }
-    let representation = try #require(
-      image.cgImage(forProposedRect: nil, context: nil, hints: nil).map(NSBitmapImageRep.init(cgImage:)))
-    return try #require(representation.representation(using: .png, properties: [:]))
+    let cgImage = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+    let data = NSMutableData()
+    let destination = try #require(
+      CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+    CGImageDestinationAddImage(destination, cgImage, nil)
+    try #require(CGImageDestinationFinalize(destination))
+    return data as Data
   }
 
   /// A PDF document of one page with a title and a line of text.
   ///
   /// - Returns: The document.
   static func pdfData() -> Data {
-    let data = NSMutableData()
-    var box = CGRect(x: 0, y: 0, width: 612, height: 792)
-    guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil)
-    else { return Data() }
-    context.beginPDFPage(nil)
-    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-    ("Quarterly report" as NSString).draw(
-      at: NSPoint(x: 72, y: 700), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 36)])
-    ("Each invoice now shows the currency of the customer." as NSString).draw(
-      at: NSPoint(x: 72, y: 650), withAttributes: [.font: NSFont.systemFont(ofSize: 14)])
-    NSGraphicsContext.current = nil
-    context.endPDFPage()
-    context.closePDF()
-    return data as Data
+    let text = NSMutableAttributedString(
+      string: "Quarterly report\n",
+      attributes: [.font: NSFont.boldSystemFont(ofSize: 36), .foregroundColor: NSColor.black])
+    text.append(
+      NSAttributedString(
+        string: "Each invoice now shows the currency of the customer.",
+        attributes: [.font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.black]))
+    let page = NSTextView(frame: NSRect(x: 0, y: 0, width: 612, height: 792))
+    page.textContainerInset = NSSize(width: 72, height: 72)
+    page.textStorage?.setAttributedString(text)
+    return page.dataWithPDF(inside: page.bounds)
   }
 }
