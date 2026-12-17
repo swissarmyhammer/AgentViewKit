@@ -57,10 +57,24 @@ import Testing
       of: Image(systemName: "circle.dotted").symbolEffect(.pulse, isActive: true))
     let breathe = try await Self.idleCPU(
       of: Image(systemName: "circle.dotted").symbolEffect(.breathe, isActive: true))
+    let opacity = try await Self.idleCPU(of: PulsingSymbol())
     func ms(_ value: Double) -> String { String(format: "%.1f ms", value * 1000) }
     print(
-      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), symbol effect \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe))"
+      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), symbol effect \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe)), repeating opacity \(ms(opacity))"
     )
     #expect(both >= 0)
+  }
+}
+
+/// A symbol whose opacity a repeating SwiftUI animation moves.
+private struct PulsingSymbol: View {
+  @State private var dimmed = false
+
+  var body: some View {
+    Image(systemName: "circle.dotted")
+      .opacity(dimmed ? 0.35 : 1)
+      .onAppear {
+        withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dimmed = true }
+      }
   }
 }
