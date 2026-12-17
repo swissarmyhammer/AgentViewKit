@@ -79,6 +79,7 @@ package struct ThreadStatusHeader: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(Self.identifier)
     .floatingGlass()
+    .pathChipContextMenu(.container)
     .hostPathContextMenu(contextMenuPath)
   }
 

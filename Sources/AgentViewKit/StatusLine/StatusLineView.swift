@@ -353,6 +353,9 @@ package struct StatusLinePieceContent: View {
     if piece.module == .directory, let folder = piece.help {
       AgentPathChip(
         path: folder, isFolder: true, identifier: StatusLineView.identifier(for: .directory), action: action)
+        // The line sits in a header with a context menu of its own, which
+        // holds on the chip too.
+        .pathChipContextMenu(.container)
     } else {
       StatusLineText(spans: piece.spans)
     }

@@ -442,6 +442,9 @@ public struct SessionListView: View {
         .accessibilityIdentifier(Self.moveToTrashIdentifier(for: info.sessionId))
       }
     }
+    // The row has the context menu of the host, on its whole surface: the
+    // folder chip gives its surface to that menu.
+    .pathChipContextMenu(.container)
   }
 
   /// The title and the relative time of the last activity of a session.

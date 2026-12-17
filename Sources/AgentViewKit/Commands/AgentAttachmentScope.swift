@@ -53,6 +53,10 @@ struct AgentAttachmentScope: ViewModifier {
   /// view, or `nil` for a view that selects no file.
   let select: ((AttachmentSelectionChange) -> Void)?
 
+  /// Whether the scope attaches the context menu of the attachment commands.
+  /// `false` for a view inside a container with its own context menu.
+  let attachesContextMenu: Bool
+
   @Environment(\.commandSystem) private var ambientSystem
   @Environment(\.commandScopePath) private var parentPath
   @Environment(\.agentAttachmentScopeSegment) private var enclosingSegment
@@ -88,7 +92,8 @@ struct AgentAttachmentScope: ViewModifier {
         // The Quick Look panel shows the files of the scope only while the
         // scope shows them.
         .onDisappear { presenter.scopeDidGoAway() }
-        .agentItemScope(segment, subject: attachment, focusLook: focusLook)
+        .agentItemScope(
+          segment, subject: attachment, focusLook: focusLook, attachesContextMenu: attachesContextMenu)
         .environment(\.agentCommandSystem, system)
         .commandSystem(system)
     }
@@ -132,14 +137,20 @@ extension View {
   ///     view that selects no file. With an action, the scope registers the
   ///     ``AgentFileSelectionVerb`` commands that the view binds its
   ///     Command-click and its Shift-click to.
+  ///   - attachesContextMenu: `false` to leave the context menu off the view,
+  ///     for a view inside a container with its own context menu. The
+  ///     commands, the drag and the focus of the scope stay. The default is
+  ///     `true`.
   /// - Returns: A view in the scope of the attachment, or this view.
   @ViewBuilder
   func agentAttachmentScope(
     _ attachment: Attachment?, focusLook: AgentItemFocusLook = .ring(.large),
-    select: ((AttachmentSelectionChange) -> Void)? = nil
+    select: ((AttachmentSelectionChange) -> Void)? = nil, attachesContextMenu: Bool = true
   ) -> some View {
     if let attachment {
-      modifier(AgentAttachmentScope(attachment: attachment, focusLook: focusLook, select: select))
+      modifier(
+        AgentAttachmentScope(
+          attachment: attachment, focusLook: focusLook, select: select, attachesContextMenu: attachesContextMenu))
     } else {
       self
     }

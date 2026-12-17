@@ -19,8 +19,11 @@ import SwiftUI
 ///   line. The rule is about the text of one path, not the flow of several
 ///   chips.
 /// - Each chip is the scope of its file: a drag source of the file, and the
-///   context menu and the commands of ``AgentAttachmentVerb`` (Open, Reveal
-///   in Finder, Copy, Quick Look), the same in each place.
+///   commands of ``AgentAttachmentVerb`` (Open, Reveal in Finder, Copy, Quick
+///   Look), the same in each place. A chip that stands alone also shows the
+///   file menu of those commands. A chip inside a row, a tab or a header with
+///   a context menu of its own shows no menu: the menu of the container holds
+///   on the whole surface (``PathChipContextMenu``).
 ///
 /// What a press does is the same in each place too: it changes the files of
 /// the inspector of the environment as a press on an ``AttachmentView`` does (a
@@ -63,6 +66,7 @@ public struct AgentPathChip: View {
   let isSelected: Bool
 
   @Environment(\.attachmentSelect) private var selectForInspector
+  @Environment(\.pathChipContextMenu) private var contextMenu
 
   /// Where a renamed or copied file came from.
   ///
@@ -253,7 +257,8 @@ public struct AgentPathChip: View {
       let select = { (change: AttachmentSelectionChange) in selectForInspector(file, change: change) }
       chip(selecting: file, select: select)
         .attachmentDragSource(file)
-        .agentAttachmentScope(file, focusLook: .contentSurface, select: action == nil ? select : nil)
+        .agentAttachmentScope(file, focusLook: .contentSurface, select: action == nil ? select : nil,
+          attachesContextMenu: contextMenu == .own)
     } else {
       pathChip(action: action)
         .withoutSystemFocusEffect()

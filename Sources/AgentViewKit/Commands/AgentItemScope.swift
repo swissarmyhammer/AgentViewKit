@@ -61,16 +61,41 @@ struct AgentItemScope<Subject: Sendable>: ViewModifier {
   /// How the item shows the focus of its scope.
   let focusLook: AgentItemFocusLook
 
+  /// Whether the scope attaches its context menu to the surface of the item.
+  /// `false` for an item inside a container that has its own context menu, so
+  /// the menu of the container holds on the whole surface of the container.
+  /// The commands, the focus and the jump of the scope stay.
+  let attachesContextMenu: Bool
+
   @Environment(\.agentCommandSystem) private var system
 
   func body(content: Content) -> some View {
     if let system {
       content
         .modifier(AgentItemFocusFill(look: focusLook))
-        .commandContextMenu(system, unavailable: .agentItem)
+        .modifier(AgentItemContextMenu(system: system, isAttached: attachesContextMenu))
         .commandScope(segment: segment, subject: subject)
         .targetable(isTargetable ? .targetable : .untargetable, asksForLeafLanding: false)
         .modifier(AgentItemFocusRing(look: focusLook))
+    } else {
+      content
+    }
+  }
+}
+
+/// The context menu of an ``AgentItemScope``, or no menu when the item sits in
+/// a container that has its own.
+private struct AgentItemContextMenu: ViewModifier {
+  /// The command system of the menu.
+  let system: CommandSystem
+
+  /// Whether the menu is attached.
+  let isAttached: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if isAttached {
+      content.commandContextMenu(system, unavailable: .agentItem)
     } else {
       content
     }
@@ -145,13 +170,18 @@ extension View {
   ///   - focusLook: How the item shows the focus of its scope. The default
   ///     is the focus ring of the scope in the corners of a card, for an item
   ///     with no surface of its own.
+  ///   - attachesContextMenu: `false` to leave the context menu off the item,
+  ///     for an item inside a container with its own context menu. The
+  ///     default is `true`.
   /// - Returns: A view in the scope of the item.
   func agentItemScope(
     _ segment: FocusSegment, subject: some Sendable, isTargetable: Bool = true,
-    focusLook: AgentItemFocusLook = .ring(.large)
+    focusLook: AgentItemFocusLook = .ring(.large), attachesContextMenu: Bool = true
   ) -> some View {
     modifier(
-      AgentItemScope(segment: segment, subject: subject, isTargetable: isTargetable, focusLook: focusLook))
+      AgentItemScope(
+        segment: segment, subject: subject, isTargetable: isTargetable, focusLook: focusLook,
+        attachesContextMenu: attachesContextMenu))
   }
 }
 

@@ -930,6 +930,9 @@ struct AgentRowListRow<Content: View>: View {
   @ViewBuilder private var wrappedSurface: some View {
     let surface =
       content
+      // A row has the context menu of the host on its whole surface (the
+      // wrapper), so a path chip in it shows no menu of its own.
+      .pathChipContextMenu(.container)
       .padding(density.rowInsets(in: editorStyle))
       .frame(maxWidth: .infinity, alignment: .leading)
       .selectableSurface(

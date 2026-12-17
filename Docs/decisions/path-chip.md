@@ -25,12 +25,25 @@ around EditorKit's `PathChip`. The rule:
 
 The same in each place: it changes the files of the inspector of the environment, as a press on an
 `AttachmentView` does (click selects, Command-click adds or takes out, Shift-click extends). A place whose primary
-action is another one passes `action:`; the chip keeps its scope, its drag and its context menu. The diff file
+action is another one passes `action:`; the chip keeps its scope, its drag and its context menu (where it has one, see below). The diff file
 chip does so, because its press chooses the file the renderer shows.
 
-Each chip with an absolute path is the `agentAttachment` scope of its file: a drag source, and the context menu
-and the commands of `AgentAttachmentVerb` (Open, Reveal in Finder, Copy, Quick Look). A relative path, such as the
-path of a patch, has no file, so its chip has neither.
+Each chip with an absolute path is the `agentAttachment` scope of its file: a drag source, and the commands of
+`AgentAttachmentVerb` (Open, Reveal in Finder, Copy, Quick Look), and, where the chip stands alone, their context
+menu. A relative path, such as the path of a patch, has no file, so its chip has neither.
+
+## Whose context menu (2026-12-17)
+
+A right click anywhere in a row gives the menu of the row (the Mac convention). A chip inside a row, a tab or a
+header that has a context menu of its own attaches no menu: the menu of the container wins on the whole surface,
+the chip included. The chip keeps its scope, so its commands and its drag stay. The placement decides, not a flag
+of each call: the public environment value `\.pathChipContextMenu` (`PathChipContextMenu`, `.own` by default,
+`.container`), set with `.pathChipContextMenu(_:)` by the container. The kit sets `.container` on the row of the
+session list, on each row of an `AgentRowList`, on the directory chip of the status line and on the top bar of a
+thread and the `ThreadStatusHeader`. A chip that stands alone (an inspector value, the transcript, a composer
+token, a diff header, a tool call location, an attachment) shows the file menu. The host sets `.container` on
+its own tab, or on any row of its own, that has a context menu around a chip. Tests:
+`PathChipContextMenuPointerHostedTests`.
 
 ## The test of the rule
 

@@ -488,6 +488,7 @@ public struct AgentThreadView<Composer: View>: View {
         if !subviews.isEmpty {
           FloatingGlassContainer(spacing: editorStyle.spacing.s) {
             VStack(spacing: editorStyle.tile.margin) { subviews }
+              .pathChipContextMenu(.container)
               .hostPathContextMenu(headerContextMenuPath, hitArea: true)
           }
           .padding(barInsets)
