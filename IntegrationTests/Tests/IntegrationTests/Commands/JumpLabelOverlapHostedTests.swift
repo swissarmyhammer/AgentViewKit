@@ -88,12 +88,19 @@
     /// frame of each drawn label from the accessibility tree: the label of
     /// each chip of the session, found by `jump.chip:` and its target path.
     ///
-    /// - Parameter layer: The path of the scope whose targets get labels.
+    /// - Parameters:
+    ///   - layer: The path of the scope whose targets get labels.
+    ///   - sourceLocation: The location that the issue of a wait that reaches its limit names.
     /// - Returns: The drawn labels.
     /// - Throws: An issue when no session starts.
-    func showLabels(in layer: FocusPath) throws -> ShownJumpLabels {
+    func showLabels(
+      in layer: FocusPath, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws -> ShownJumpLabels {
       try #require(controller.activate(layer: layer))
       harness.render()
+      // EditorKit reveals the chips of a session in batches, one batch on each
+      // pass of the main run loop: wait until the last batch is drawn.
+      await harness.render(sourceLocation: sourceLocation) { !controller.isRevealingChips }
       let chips = try #require(controller.overlayState?.chips)
       let frames = chips.flatMap {
         accessibilityElements(
@@ -193,13 +200,13 @@
 
     /// A dense transcript: many short messages and tool call rows in an
     /// ``AgentThreadView``, so that each row is a jump target near the next.
-    @Test func noTwoJumpLabelsOverlapInADenseTranscript() throws {
+    @Test func noTwoJumpLabelsOverlapInADenseTranscript() async throws {
       let transcript = Array(repeating: Self.denseTurn, count: Self.denseTurnCount).flatMap { $0 }
       let session = SessionModel.preview(transcript: transcript)
       let bed = JumpLabelBed(AgentThreadView(session: session), size: Self.transcriptWindowSize)
       defer { bed.close() }
 
-      let labels = try bed.showLabels(in: AgentCommandScopeHostedTests.path(of: session))
+      let labels = try await bed.showLabels(in: AgentCommandScopeHostedTests.path(of: session))
 
       Self.expectApartInTheWindow(labels)
     }
@@ -222,7 +229,7 @@
       let bed = JumpLabelBed(list, size: Self.jumpListWindowSize)
       defer { bed.close() }
 
-      let labels = try bed.showLabels(in: .root(Self.jumpListWindowSegment))
+      let labels = try await bed.showLabels(in: .root(Self.jumpListWindowSegment))
 
       Self.expectApartInTheWindow(labels)
     }
@@ -231,7 +238,7 @@
     /// header of the connection, and the bottom bar with a request deck over
     /// the composer, which shows its suggestion chips, its attachment chips,
     /// the dictation button and Send.
-    @Test func noTwoJumpLabelsOverlapInTheThreadBars() throws {
+    @Test func noTwoJumpLabelsOverlapInTheThreadBars() async throws {
       let connection = ConnectionModel.previewSample
       let session = try #require(connection.openSessions.first)
       try #require(!session.pendingRequests.isEmpty)
@@ -248,7 +255,7 @@
       let bed = JumpLabelBed(thread, size: ThreadBarControlJumpHostedTests.windowSize)
       defer { bed.close() }
 
-      let labels = try bed.showLabels(in: AgentCommandScopeHostedTests.path(of: session))
+      let labels = try await bed.showLabels(in: AgentCommandScopeHostedTests.path(of: session))
 
       Self.expectApartInTheWindow(labels)
     }
