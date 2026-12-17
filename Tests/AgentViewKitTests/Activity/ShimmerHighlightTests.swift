@@ -45,17 +45,3 @@ import Testing
     #expect(trailing.startPoint.x == 1 && trailing.endPoint.x == 0)
   }
 }
-
-/// The fade of the live status glyph is a Core Animation animation.
-@MainActor @Suite struct LiveGlyphPulseTests {
-  @Test func theFadeRepeatsForeverOnTheOpacityOfTheLayer() {
-    let animation = LiveGlyphPulse.fadeAnimation()
-
-    #expect(animation.keyPath == "opacity")
-    #expect(animation.repeatCount == .infinity)
-    #expect(animation.autoreverses)
-    #expect(animation.isRemovedOnCompletion == false)
-    #expect(animation.duration * 2 == LiveGlyphPulse.period)
-    #expect(animation.toValue as? Float == LiveGlyphPulse.lowestOpacity)
-  }
-}

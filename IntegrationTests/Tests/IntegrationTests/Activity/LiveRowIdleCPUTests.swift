@@ -11,8 +11,9 @@ import Testing
 /// stands idle.
 ///
 /// The numbers compare the live cues with each other and with no cue, in the
-/// same build. The test prints one line for each live cue; it asserts only that the
-/// window stayed up.
+/// same build. The test prints one line for each live cue. It fails when the
+/// live glyph, the shimmer or both cost the main thread more than 300 ms in a
+/// measure; the bare SwiftUI effects are printed for comparison only.
 @MainActor @Suite(.serialized, .hostedSerially) struct LiveRowIdleCPUTests {
   /// The time of one measure, in seconds.
   static let measureSeconds = 3
@@ -53,6 +54,9 @@ import Testing
         StatusGlyph(systemImage: "circle.dotted", tone: .neutral, isLive: true)
         ShimmerView(text: "Thinking")
       }.environment(\._accessibilityReduceMotion, false))
+    let effect = try await Self.idleCPU(
+      of: EditorSymbolImage(systemName: "circle.dotted", tone: .neutral).liveSymbolEffect(isActive: true)
+        .environment(\._accessibilityReduceMotion, false))
     let variableColor = try await Self.idleCPU(
       of: Image(systemName: "circle.dotted").symbolEffect(.variableColor.iterative, isActive: true))
     let pulse = try await Self.idleCPU(
@@ -62,13 +66,14 @@ import Testing
     let opacity = try await Self.idleCPU(of: PulsingSymbol())
     func ms(_ value: Double) -> String { String(format: "%.1f ms", value * 1000) }
     print(
-      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), live glyph \(ms(symbol)), both \(ms(both)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe)), repeating opacity \(ms(opacity))"
+      "LIVEROW main-thread CPU over \(Self.measureSeconds) s: no live cue \(ms(none)), shimmer \(ms(shimmer)), live glyph \(ms(symbol)), both \(ms(both)), EditorKit live effect \(ms(effect)), bare variableColor \(ms(variableColor)), bare pulse \(ms(pulse)), bare breathe \(ms(breathe)), repeating opacity \(ms(opacity))"
     )
     // A full core of the main thread is 3000 ms; a layer animation costs about 0.
     let limit = 0.3
     #expect(shimmer < limit)
     #expect(symbol < limit)
     #expect(both < limit)
+    #expect(effect < limit)
   }
 }
 
