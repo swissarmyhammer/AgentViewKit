@@ -174,8 +174,7 @@ public struct AgentPathChip: View {
   /// that is not absolute, such as the relative path of a patch: no file
   /// is at such a path, so the chip has no scope and no drag.
   var file: Attachment? {
-    guard path.hasPrefix("/") else { return nil }
-    return Attachment(url: URL(filePath: path, directoryHint: kind == .folder ? .isDirectory : .notDirectory))
+    FileTypeIcon.fileURL(path: path, isFolder: kind == .folder).map(Attachment.init(url:))
   }
 
   public var body: some View {
@@ -185,7 +184,31 @@ public struct AgentPathChip: View {
   /// The icon of the chip: the file type icon of its path, with the badge of
   /// its change for the file of a diff.
   var icon: PathChip.Icon {
-    FileTypeIcon.icon(path: path, isFolder: kind == .folder, kind: kind)
+    Self.icon(path: path, kind: kind)
+  }
+
+  /// The icon of a path, by the one rule of each place that shows a path.
+  ///
+  /// - Parameters:
+  ///   - path: The path of the file or the folder.
+  ///   - isFolder: What the host knows, or `nil` to find out.
+  ///   - kind: The kind of the chip, or `nil` to take ``kind(ofPath:isFolder:)``.
+  /// - Returns: The file type icon of the path, with the badge of its change.
+  static func icon(path: String, isFolder: Bool? = nil, kind: EditorSymbol.FileKind? = nil) -> PathChip.Icon {
+    let kind = kind ?? Self.kind(ofPath: path, isFolder: isFolder)
+    return FileTypeIcon.icon(path: path, isFolder: kind == .folder, kind: kind)
+  }
+
+  /// What VoiceOver reads after the name when the chip has an origin: the
+  /// counts of the chip, as the chip reads them alone, then the origin
+  /// ("3 added, 1 removed, renamed from Scanner.swift").
+  var originLabel: String? {
+    guard let origin else { return nil }
+    let name = PathChip.Parts(path: path, line: line).name
+    guard let shown = kind == .binary ? nil : counts else { return origin.phrase }
+    let spoken = EditorSwiftUIStrings.pathChipLabel(name: name, added: shown.added, removed: shown.removed)
+    let tail = spoken.hasPrefix(name) ? String(spoken.dropFirst(name.count)).drop { $0 == "," || $0 == " " } : spoken[...]
+    return "\(tail), \(origin.phrase)"
   }
 
   /// The chip: the file type icon, and the origin as the tooltip line and the
@@ -194,7 +217,7 @@ public struct AgentPathChip: View {
     PathChip(
       path, kind: kind, isFolder: kind == .folder,
       icon: icon,
-      line: line, counts: counts, action: action, help: origin?.helpPhrase, label: origin?.phrase,
+      line: line, counts: counts, action: action, help: origin?.helpPhrase, label: originLabel,
       isSelected: isSelected)
   }
 

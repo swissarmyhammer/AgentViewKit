@@ -56,10 +56,8 @@ struct AttachmentFace: View {
   let attachment: Attachment
 
   var body: some View {
-    PathChip(
-      attachment.url.path(percentEncoded: false), isFolder: false,
-      icon: FileTypeIcon.icon(path: attachment.url.path(percentEncoded: false), isFolder: false, kind: .document)
-    )
+    let path = attachment.url.path(percentEncoded: false)
+    return PathChip(path, isFolder: false, icon: AgentPathChip.icon(path: path, isFolder: false))
     .preference(key: AttachmentSurfaceCornersKey.self, value: .capsule)
   }
 }

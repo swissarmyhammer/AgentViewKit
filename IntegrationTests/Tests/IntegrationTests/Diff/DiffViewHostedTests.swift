@@ -145,7 +145,8 @@
     // MARK: - Slot
 
     /// A renamed file tells its old path in the label of its chip (card
-    /// ^w8wdh4e): "Lexer.swift, renamed from Scanner.swift".
+    /// ^w8wdh4e): "Lexer.swift, renamed from Scanner.swift", and with the
+    /// counts of its lines they stay in the label (``AgentPathChip``).
     @Test func aRenamedFileTellsItsOldPathInItsLabel() throws {
       let change = DiffChange(
         operation: .move(

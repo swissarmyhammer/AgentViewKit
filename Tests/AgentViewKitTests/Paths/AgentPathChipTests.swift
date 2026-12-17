@@ -45,4 +45,29 @@ import Testing
   @Test func aRelativePathHasNoFileToActOn() {
     #expect(AgentPathChip(path: "Board/Board.swift").file == nil)
   }
+
+  @Test func aChipWithNoOriginAddsNoLabelOfItsOwn() {
+    #expect(AgentPathChip(path: "/no/such/a.swift", counts: .init(added: 3, removed: 1)).originLabel == nil)
+  }
+
+  @Test func aRenamedFileKeepsItsCountsInItsLabelAndAddsItsOrigin() {
+    let chip = AgentPathChip(
+      path: "/p/Lexer.swift", kind: .renamed, counts: .init(added: 3, removed: 1),
+      origin: .renamed(from: "/p/Scanner.swift"))
+
+    #expect(chip.originLabel == "3 added, 1 removed, renamed from Scanner.swift")
+  }
+
+  @Test func aRenamedFileWithNoCountsLabelsItsOriginAlone() {
+    let chip = AgentPathChip(path: "/p/Lexer.swift", kind: .renamed, origin: .renamed(from: "/p/Scanner.swift"))
+
+    #expect(chip.originLabel == "renamed from Scanner.swift")
+  }
+
+  @Test func aCopiedBinaryFileHasNoCountsInItsLabel() {
+    let chip = AgentPathChip(
+      path: "/p/a.png", kind: .binary, counts: .init(added: 3, removed: 1), origin: .copied(from: "/p/b.png"))
+
+    #expect(chip.originLabel == "copied from b.png")
+  }
 }

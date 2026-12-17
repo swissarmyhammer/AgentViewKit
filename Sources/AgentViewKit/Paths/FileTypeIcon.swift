@@ -47,8 +47,20 @@ enum FileTypeIcon {
   ///   the icon of its type, which the extension of the path gives.
   @MainActor
   static func image(path: String, isFolder: Bool) -> NSImage {
-    let url = path.hasPrefix("/") ? URL(filePath: path, directoryHint: isFolder ? .isDirectory : .notDirectory) : nil
+    let url = fileURL(path: path, isFolder: isFolder)
     return FileThumbnails.placeholder(for: FileThumbnails.placeholderSource(url: url, type: type(of: path, isFolder: isFolder)))
+  }
+
+  /// The URL of the file at a path.
+  ///
+  /// - Parameters:
+  ///   - path: The path.
+  ///   - isFolder: Whether the path is a folder.
+  /// - Returns: The file URL, or `nil` for a path that is not absolute, such
+  ///   as the relative path of a patch: no file is at such a path.
+  static func fileURL(path: String, isFolder: Bool) -> URL? {
+    guard path.hasPrefix("/") else { return nil }
+    return URL(filePath: path, directoryHint: isFolder ? .isDirectory : .notDirectory)
   }
 
   /// The type of a path, from its extension.
@@ -75,7 +87,7 @@ enum FileTypeIcon {
       case .modified: self = .modified
       case .renamed: self = .renamed
       case .copied: self = .copied
-      default: return nil
+      case .document, .folder, .binary, .unknown: return nil
       }
     }
 
@@ -101,16 +113,22 @@ enum FileTypeIcon {
     }
   }
 
+  /// The weight of the symbol of a badge.
+  private static let badgeWeight = NSFont.Weight.bold
+
+  /// The side of a badge, as a part of the side of the icon.
+  private static let badgeScale: CGFloat = 0.5
+
   /// The icon with a badge at its lower trailing corner, drawn when the image
   /// is drawn so it follows the appearance.
   private static func badged(_ base: NSImage, with badge: Badge) -> NSImage {
     let size = base.size
     let image = NSImage(size: size, flipped: false) { rect in
       base.draw(in: rect)
-      let side = rect.width * 0.5
+      let side = rect.width * badgeScale
       let badgeRect = CGRect(x: rect.maxX - side, y: rect.minY, width: side, height: side)
       let configuration = NSImage.SymbolConfiguration(paletteColors: [.white, badge.color])
-        .applying(.init(pointSize: side, weight: .bold))
+        .applying(.init(pointSize: side, weight: badgeWeight))
       if let symbol = NSImage(systemSymbolName: badge.symbol, accessibilityDescription: nil)?
         .withSymbolConfiguration(configuration)
       {

@@ -32,12 +32,12 @@ import UniformTypeIdentifiers
     #expect(png != folder)
   }
 
-  @Test func theSameTypeHasTheSameIconInEachPlace() {
+  @Test func theSameTypeHasTheSameIconInEachPlace() throws {
     let chip = AgentPathChip(path: "/nowhere/A.swift", isFolder: false)
     let other = AgentPathChip(path: "/elsewhere/B.swift", isFolder: false)
 
     #expect(Self.bytes(chip.icon) == Self.bytes(other.icon))
-    #expect(Self.bytes(chip.icon) == Self.bytes(FileTypeIcon.icon(path: "/c/C.swift", isFolder: false)!))
+    #expect(Self.bytes(chip.icon) == Self.bytes(try #require(FileTypeIcon.icon(path: "/c/C.swift", isFolder: false))))
   }
 
   @Test func theFileOfAChangeWearsTheBadgeOfItsChange() {

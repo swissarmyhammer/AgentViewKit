@@ -34,6 +34,7 @@
           .frame(width: narrow, height: 40, alignment: .leading))
       folder.scale = 2
 
+      #expect(first != nil && second != nil)
       #expect(first == second)
       #expect(first != folder.nsImage?.tiffRepresentation)
     }
