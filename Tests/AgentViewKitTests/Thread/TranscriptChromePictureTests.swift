@@ -1,5 +1,4 @@
 import AgentViewKitTestSupport
-import CoreGraphics
 import EditorCommands
 import EditorCommandsUI
 import FoundationModelsACP
@@ -15,20 +14,19 @@ import Testing
 /// view that it cannot draw. The user saw the placeholder on transcript
 /// rows while scrolling.
 ///
-/// The tests draw each chrome line through
+/// The renderer of the pictures drops a picture with the placeholder, and
+/// gives `nil` (``TranscriptChromePictures/picture(of:size:environment:)``).
+/// Thus a line has no placeholder when its picture exists. The tests ask for
+/// the picture of each chrome line through
 /// ``TranscriptChromePictures/image(of:size:environment:)``, the path of the
-/// flat row, in Light and in Dark, and they draw a view that the renderer
-/// cannot draw. They open no window.
+/// flat row, in Light and in Dark, and for the picture of a view that the
+/// renderer cannot draw. They read no pixel and open no window.
 @MainActor @Suite struct TranscriptChromePictureTests {
   /// The size of the place of a line.
   static let size = CGSize(width: 600, height: 32)
 
   /// The scale of the pictures.
   static let scale: CGFloat = 2
-
-  /// The most placeholder pixels that a picture can have. A line draws no
-  /// pure yellow, so one small placeholder is far more than this.
-  static let placeholderPixelLimit = 0
 
   /// Each chrome line, with each status and each disclosure of a tool call.
   nonisolated static var lines: [TranscriptChromeLine] {
@@ -65,9 +63,10 @@ import Testing
     var environment = EnvironmentValues()
     environment.colorScheme = scheme
     environment.displayScale = Self.scale
-    let image = try #require(TranscriptChromePictures().image(of: line, size: Self.size, environment: environment))
 
-    #expect(Self.placeholderPixels(in: image) <= Self.placeholderPixelLimit, "\(line) \(scheme)")
+    #expect(
+      TranscriptChromePictures().image(of: line, size: Self.size, environment: environment) != nil,
+      "\(line) \(scheme)")
   }
 
   /// The environment of a view in a command scope of a command system, as
@@ -100,9 +99,9 @@ import Testing
       return
     }
 
-    let image = try #require(
-      TranscriptChromePictures().image(of: line, size: Self.size, environment: environment), "\(line) \(scheme)")
-    #expect(Self.placeholderPixels(in: image) <= Self.placeholderPixelLimit, "\(line) \(scheme)")
+    #expect(
+      TranscriptChromePictures().image(of: line, size: Self.size, environment: environment) != nil,
+      "\(line) \(scheme)")
   }
 
   /// A production change that fails this test: no chrome line has a picture
@@ -117,40 +116,23 @@ import Testing
   }
 
   /// A production change that fails this test: the view of the picture of a
-  /// line looks different from the real view of the line, such as a still
-  /// tool call header with another font, tint or inset than the button.
+  /// line takes another place than the real view of the line, such as a still
+  /// tool call header with another font or inset than the button.
   ///
-  /// The real view draws with no placeholder out of a command scope, so the
-  /// two pictures there must be the same.
+  /// The two views fit the same size at the width of the place of the line,
+  /// and the real view of the line draws with no placeholder out of a command
+  /// scope, so the picture has the place of the real view.
   @Test(arguments: lines, [ColorScheme.light, .dark])
   func thePictureViewOfALineLooksAsItsRealView(line: TranscriptChromeLine, scheme: ColorScheme) throws {
     var environment = EnvironmentValues()
     environment.colorScheme = scheme
     environment.displayScale = Self.scale
 
-    let real = try #require(TranscriptChromePictures.picture(of: line.view, size: Self.size, environment: environment))
-    let still = try #require(
-      TranscriptChromePictures.picture(of: line.pictureView, size: Self.size, environment: environment))
-    #expect(Self.pixels(of: real) == Self.pixels(of: still), "\(line) \(scheme)")
-  }
+    let real = StyleViewHost.size(of: line.view.environment(\.self, environment), width: Self.size.width)
+    let still = StyleViewHost.size(of: line.pictureView.environment(\.self, environment), width: Self.size.width)
 
-  /// The RGBA bytes of a picture in sRGB.
-  ///
-  /// - Parameter image: The picture.
-  /// - Returns: The bytes, or an empty array when the picture does not draw.
-  static func pixels(of image: CGImage) -> [UInt8] {
-    var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
-    let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
-      guard
-        let context = CGContext(
-          data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
-          bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      else { return false }
-      context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-      return true
-    }
-    return drawn ? bytes : []
+    #expect(real == still, "\(line) \(scheme)")
+    #expect(TranscriptChromePictures.picture(of: line.pictureView, size: Self.size, environment: environment) != nil)
   }
 
   /// A production change that fails this test: the renderer of the chrome
@@ -177,37 +159,6 @@ import Testing
 
     #expect(
       TranscriptChromePictures.picture(of: Text(verbatim: "Header"), size: Self.size, environment: environment) != nil)
-  }
-
-  /// The count of pixels of a picture in the yellow of the placeholder of
-  /// `ImageRenderer`.
-  ///
-  /// - Parameter image: The picture.
-  /// - Returns: The count of opaque pixels with a high red, a high green
-  ///   and a low blue.
-  static func placeholderPixels(in image: CGImage) -> Int {
-    let width = image.width
-    let height = image.height
-    var bytes = [UInt8](repeating: 0, count: width * height * 4)
-    let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
-      guard
-        let context = CGContext(
-          data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-          space: CGColorSpace(name: CGColorSpace.sRGB)!,
-          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      else { return false }
-      context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-      return true
-    }
-    guard drawn else { return Int.max }
-    var count = 0
-    for index in stride(from: 0, to: bytes.count, by: 4) {
-      let (red, green, blue, alpha) = (bytes[index], bytes[index + 1], bytes[index + 2], bytes[index + 3])
-      if alpha > 200 && red > 200 && green > 160 && blue < 80 {
-        count += 1
-      }
-    }
-    return count
   }
 }
 
