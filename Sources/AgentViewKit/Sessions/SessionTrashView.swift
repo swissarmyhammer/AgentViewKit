@@ -30,12 +30,10 @@ nonisolated struct SessionTrashItem: TrashListItem {
 
   /// The working directory of the session, as the absolute path of a folder.
   ///
-  /// The row shows it as the folder chip of the kit (``AgentPathChip``), never
-  /// as text (Docs/decisions/path-chip.md). `TrashListItem` of EditorKit has
-  /// only a text detail, so the row shows no folder until EditorKit gives the
-  /// row a path detail or a view slot for its detail line (^0sghcav, the
-  /// EditorKit request in the report of the card).
-  let folder: String
+  /// The row shows it as the folder chip of the kit (`PathChip` of
+  /// EditorSwiftUI, through `TrashListItem.folder`), never as text
+  /// (Docs/decisions/path-chip.md).
+  let folder: String?
 
   /// The detail line of the row: none. A path is never text, so the folder
   /// is ``folder`` and no detail text.
