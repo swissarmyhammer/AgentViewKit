@@ -278,7 +278,9 @@ nonisolated public struct EditorLayoutTranscriptTextMeasure: TranscriptTextMeasu
   /// run of context folded, in the width that the lanes and the strip of
   /// the change bars of the view leave, with the gutter gap of the style.
   /// The view names no language, so the grammar is the one of the files of
-  /// the patch.
+  /// the patch. The view hides the file header of the diff (`.diffFileHeader(.hidden)`):
+  /// the chip row of the ``DiffView`` shows each file, so the measure leaves out the
+  /// header row too.
   ///
   /// A patch that EditorKit cannot read takes the height of the rows of the
   /// patch text at the full width, and is not exact.
@@ -290,7 +292,9 @@ nonisolated public struct EditorLayoutTranscriptTextMeasure: TranscriptTextMeasu
       return preparedCode(patch, inputs: .output, exactness: .notExact)
     }
     return EditorLayoutPreparedTextPart(
-      prepared: EditorLayoutMeasure.prepare(diff: diff, style: codeStyle, gutterGap: gutterGap), exactness: .exact)
+      prepared: EditorLayoutMeasure.prepare(
+        diff: diff, style: codeStyle, fileHeader: .hidden, gutterGap: gutterGap),
+      exactness: .exact)
   }
 
   /// The height of a label at a width, and whether it is exact.

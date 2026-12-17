@@ -322,6 +322,9 @@ public struct DiffView: View {
       // `Text`, with no diff colors (card ^9ync5h3).
       StaticEditorSlot {
         PreviewField(Self.previewSource(of: patch, file: file?.path))
+          // The chip row above shows each file as an ``AgentPathChip``, so the
+          // diff shows no file header chip of its own under it.
+          .diffFileHeader(.hidden)
           .transcriptSearchMarks(searchMark)
       } still: {
         StaticCodeText(patch)

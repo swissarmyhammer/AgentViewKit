@@ -242,6 +242,16 @@
       #expect(second?.label == Self.chipLabel(of: Self.secondPath, counts: Self.secondCounts))
     }
 
+    /// A production change that fails this test: the EditorKit diff shows its own file header
+    /// chip, with counts, under the chip of the view for the same file.
+    @Test func theEditorKitDiffShowsNoFileHeaderChipUnderTheChipOfTheView() {
+      let harness = Self.mountDiff(log: CallLog(), installsRenderer: false)
+      defer { harness.close() }
+
+      let labels = harness.elements(under: EditorDiffIdentifier.root).compactMap(\.label)
+      #expect(!labels.contains(Self.chipLabel(of: Self.firstPath, counts: Self.firstCounts)), "\(labels)")
+    }
+
     @Test func withOneFileTheChipShows() {
       let harness = DiffHarness.mount(DiffView(patch: Self.oneFilePatch), size: Self.tallSize)
       defer { harness.close() }
