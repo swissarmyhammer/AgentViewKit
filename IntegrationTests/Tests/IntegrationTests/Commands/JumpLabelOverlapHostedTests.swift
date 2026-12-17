@@ -85,7 +85,8 @@
     }
 
     /// Starts a jump session in `layer`, renders its labels, and reads the
-    /// frame of each drawn label (`jump.chip`) from the accessibility tree.
+    /// frame of each drawn label from the accessibility tree: the label of
+    /// each chip of the session, found by `jump.chip:` and its target path.
     ///
     /// - Parameter layer: The path of the scope whose targets get labels.
     /// - Returns: The drawn labels.
@@ -93,11 +94,14 @@
     func showLabels(in layer: FocusPath) throws -> ShownJumpLabels {
       try #require(controller.activate(layer: layer))
       harness.render()
-      let labelCount = try #require(controller.overlayState?.chips.count)
-      let frames = accessibilityElements(
-        identifiedAs: JumpLabelOverlapHostedTests.labelIdentifier, under: harness.hostingView
-      ).compactMap(accessibilityFrame(of:))
-      return ShownJumpLabels(frames: frames, labelCount: labelCount, window: harness.window.frame)
+      let chips = try #require(controller.overlayState?.chips)
+      let frames = chips.flatMap {
+        accessibilityElements(
+          identifiedAs: JumpLabelOverlapHostedTests.labelIdentifier(for: $0.id),
+          under: harness.hostingView
+        ).compactMap(accessibilityFrame(of:))
+      }
+      return ShownJumpLabels(frames: frames, labelCount: chips.count, window: harness.window.frame)
     }
 
     /// Ends the jump session and closes the window.
@@ -110,7 +114,7 @@
   /// Tests that no two jump labels overlap in the dense places of the kit,
   /// and that each label is in the window (TestudoApp, ^9524ap0).
   ///
-  /// EditorKit draws a label (`jump.chip`) over each target of a jump
+  /// EditorKit draws a label (`jump.chip:` and the path of its target) over each target of a jump
   /// session. Its chip layout (EditorKit ^5851ngm) moves a label that hits an
   /// earlier label to a free place inside or next to its own target, in the
   /// visible rect of the window. Each test shows a dense place in a window
@@ -123,10 +127,18 @@
   /// of close targets stand on top of each other; or AVK puts two jump
   /// targets so close that the layout cannot separate their labels.
   @Suite(.serialized, .hostedSerially) @MainActor struct JumpLabelOverlapHostedTests {
-    /// The accessibility identifier of each jump label: the identifier of
-    /// the EditorKit `JumpOverlay` chip, which EditorKit does not make
-    /// public.
-    static let labelIdentifier = "jump.chip"
+    /// What the accessibility identifier of each jump label starts with,
+    /// up to the path of its target: the identifier of the EditorKit
+    /// `JumpOverlay` chip, which EditorKit does not make public.
+    static let labelIdentifierPrefix = "jump.chip:"
+
+    /// The accessibility identifier of the jump label over `target`.
+    ///
+    /// - Parameter target: The path of the target of the label.
+    /// - Returns: The identifier of the label.
+    static func labelIdentifier(for target: FocusPath) -> String {
+      labelIdentifierPrefix + target.description
+    }
 
     /// The least number of drawn labels in a dense place, so that an
     /// overlap check over the labels checks pairs.

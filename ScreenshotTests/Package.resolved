@@ -1,5 +1,5 @@
 {
-  "originHash" : "f9d57f908435513167ca935b7f69eb27af1b610c3e1fba5cb7615af736ccb0f3",
+  "originHash" : "b79117a6a0931933f950524835a447a699d2d1d005ff2e494cff982c799a21d0",
   "pins" : [
     {
       "identity" : "editorkit",
@@ -7,7 +7,7 @@
       "location" : "git@github.com:swissarmyhammer/EditorKit.git",
       "state" : {
         "branch" : "main",
-        "revision" : "accc098c2b7994eebb25c51f371237e6dc5d559a"
+        "revision" : "a7207280b1ba009483f088a15b9455015b5e0065"
       }
     },
     {
