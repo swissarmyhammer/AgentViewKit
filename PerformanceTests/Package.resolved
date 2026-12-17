@@ -1,5 +1,5 @@
 {
-  "originHash" : "14fff3489957106afb1f0b488e10102214db02926dd443ebe5382fc8c9b55cbf",
+  "originHash" : "df4c3cbc97d5886c246fb9ba25ac78e39da69b040c0bda3bf155e4d0a412fa29",
   "pins" : [
     {
       "identity" : "editorkit",
@@ -7,7 +7,7 @@
       "location" : "git@github.com:swissarmyhammer/EditorKit.git",
       "state" : {
         "branch" : "main",
-        "revision" : "accc098c2b7994eebb25c51f371237e6dc5d559a"
+        "revision" : "38a7b76a27b3dbe8a4ca269ae97f0ed3064f686b"
       }
     },
     {
@@ -79,7 +79,7 @@
       "location" : "git@github.com:swissarmyhammer/FoundationModelsCodeContext.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a7b58c9c1c7c4aba6a0cf166c6b78f609c9649df"
+        "revision" : "953b14d79ff75a2e7d0f9c3212cd691cf60f8aab"
       }
     },
     {
@@ -483,8 +483,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ChimeHQ/SwiftTreeSitter",
       "state" : {
-        "revision" : "08ef81eb8620617b55b08868126707ad72bf754f",
-        "version" : "0.25.0"
+        "revision" : "08ef81eb8620617b55b08868126707ad72bf754f"
       }
     },
     {
