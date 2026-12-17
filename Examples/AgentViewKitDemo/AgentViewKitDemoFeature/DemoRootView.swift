@@ -31,5 +31,6 @@ struct DemoRootView: View {
       }
     }
     .placedOnThePrimaryScreen(options.opensOnPrimaryScreen)
+    .focusProbe()
   }
 }

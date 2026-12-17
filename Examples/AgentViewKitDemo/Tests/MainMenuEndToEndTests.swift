@@ -24,6 +24,9 @@ final class MainMenuEndToEndTests: XCTestCase {
   /// (`PermissionView.titleIdentifier`).
   private static let permissionTitle = "permission-title"
 
+  /// The identifier of the focus probe of the demo (`FocusProbe.identifier`).
+  private static let focusProbe = "focus-probe"
+
   /// The normalized offset of the middle of an element, for a click.
   private static let middle = CGVector(dx: 0.5, dy: 0.5)
 
@@ -113,12 +116,42 @@ final class MainMenuEndToEndTests: XCTestCase {
     app.element(DemoTestValues.permissionCard).element(Self.permissionTitle).coordinate(withNormalizedOffset: Self.middle)
       .click()
 
-    let rows = openMenu(Self.sessionMenu)
+    // The probe tells what the real window holds: the first responder, the
+    // focused command path and the views under the click. Read it at once and
+    // again a second later, to tell a wrong path from a path that arrives late.
+    let probe = app.element(Self.focusProbe)
+    let atOnce = probeValue(probe)
+    var readings = "right after the click: \(atOnce)"
+    print("lane31 probe \(readings)")
+
+    var rows = openMenu(Self.sessionMenu)
+    var approve = rows[Self.approveRow]
+    if !approve.exists {
+      // Diagnostic: close the menu, wait a second, then read the menu again.
+      app.typeKey(.escape, modifierFlags: [])
+      Thread.sleep(forTimeInterval: 1)
+      readings += "; one second later: \(probeValue(probe))"
+      rows = openMenu(Self.sessionMenu)
+      approve = rows[Self.approveRow]
+      readings += "; Approve Request in the menu one second later: \(approve.exists)"
+    }
+    print("lane31 probe \(readings)")
+    XCTContext.runActivity(named: "Focus probe") { activity in
+      let attachment = XCTAttachment(string: readings)
+      attachment.lifetime = .keepAlways
+      activity.add(attachment)
+    }
 
     for title in [Self.approveRow, Self.rejectRow] {
       let row = rows[title]
-      XCTAssertTrue(row.exists, "The Session menu has no \(title) row.")
-      XCTAssertTrue(row.isEnabled, "\(title) is disabled while a request waits.")
+      XCTAssertTrue(row.exists, "The Session menu has no \(title) row. Focus probe: \(readings)")
+      XCTAssertTrue(row.isEnabled, "\(title) is disabled while a request waits. Focus probe: \(readings)")
     }
+  }
+
+  /// The value of the focus probe of the demo app.
+  private func probeValue(_ probe: XCUIElement) -> String {
+    guard probe.waitForExistence(timeout: DemoTestValues.elementTimeout) else { return "no focus-probe element" }
+    return (probe.value as? String) ?? "no value"
   }
 }
