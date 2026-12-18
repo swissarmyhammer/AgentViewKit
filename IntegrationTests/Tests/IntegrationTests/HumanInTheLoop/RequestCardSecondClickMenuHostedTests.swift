@@ -77,24 +77,29 @@ import Testing
     let secondCard = AgentCommandScopeHostedTests.path(of: AgentScopeKind.request(second.id), in: session.model)
     try #require(await waitForLiveBeacons([firstCard, secondCard], in: system))
 
-    func settle() async {
+    /// Waits for the move of the focus, then for the focused path to reach
+    /// `card` when there is one, which the menu bar reads one step after the move.
+    func settle(on card: FocusPath? = nil) async {
       _ = await ObservationWait.untilOutcome(within: .seconds(2)) { system.geometry.lastFocusMove != nil }
+      _ = await ObservationWait.untilOutcome(within: .seconds(2)) { card == nil || focus.path == card }
       await RunLoopBlockFence.afterPendingBlocks()
       harness.render()
     }
 
+    let beforeFirst =
+      "before any press: first responder \(Self.responderName(in: harness)); focused path \(String(describing: focus.path)); first card \(firstCard)"
     try await harness.sendClick(atWindowPoint: try harness.windowCenter(of: PermissionView.titleIdentifier))
-    await settle()
+    await settle(on: firstCard)
     let afterFirst =
       "after the press on the first title: first responder \(Self.responderName(in: harness)); focused path \(String(describing: focus.path)); last focus move \(String(describing: system.geometry.lastFocusMove?.path))"
-    #expect(focus.path == firstCard, "\(afterFirst)")
+    #expect(focus.path == firstCard, "\(beforeFirst); \(afterFirst)")
 
     try await harness.sendClick(identifier: RequestDeck.nextIdentifier)
     await settle()
     try #require(session.model.frontRequestID == second.id, "Next did not bring the second card to the front")
 
     try await harness.sendClick(atWindowPoint: try harness.windowCenter(of: PermissionView.titleIdentifier))
-    await settle()
+    await settle(on: secondCard)
     let afterSecond =
       "after the press on the second title: first responder \(Self.responderName(in: harness)); focused path \(String(describing: focus.path)); last focus move \(String(describing: system.geometry.lastFocusMove?.path))"
     #expect(focus.path == secondCard, "\(afterFirst); \(afterSecond); second card \(secondCard)")
