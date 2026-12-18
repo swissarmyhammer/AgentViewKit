@@ -49,17 +49,19 @@
     /// Records the chain of views under each left click.
     private func watchClicks() {
       NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+        // AppKit calls a local monitor on the main thread.
+        nonisolated(unsafe) let mouseDown = event
         MainActor.assumeIsolated {
-        guard let content = event.window?.contentView else { return event }
-        let point = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
-        var names: [String] = []
-        var view = content.hitTest(point)
-        while let current = view, names.count < 6 {
-          names.append(String(describing: type(of: current)))
-          view = current.superview
-        }
-        click = names.joined(separator: " < ")
-        return event
+          guard let content = mouseDown.window?.contentView else { return mouseDown }
+          let point = content.superview?.convert(mouseDown.locationInWindow, from: nil) ?? mouseDown.locationInWindow
+          var names: [String] = []
+          var view = content.hitTest(point)
+          while let current = view, names.count < 6 {
+            names.append(String(describing: type(of: current)))
+            view = current.superview
+          }
+          click = names.joined(separator: " < ")
+          return mouseDown
         }
       }
     }
