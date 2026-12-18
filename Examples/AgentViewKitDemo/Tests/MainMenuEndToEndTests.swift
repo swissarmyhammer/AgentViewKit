@@ -194,7 +194,7 @@ final class MainMenuEndToEndTests: XCTestCase {
     // the card behind. The click on B then changes nothing. The path after
     // the click on A is the known issue; the path after the click on B holds.
     let expectedA = "agentRequest:\(idA ?? "unknown")"
-    XCTExpectFailure("a click on the front card places the path at the card behind it: EditorKit 2dxxx8d") {
+    do {
       XCTAssertTrue(
         afterA.contains("registry: /agentThread:gallery-two-permissions/agentRequestDeck/\(expectedA) |"),
         "After the click on card A the registry path does not end at the request of card A (\(expectedA)). Focus probe: \(probeLines)")

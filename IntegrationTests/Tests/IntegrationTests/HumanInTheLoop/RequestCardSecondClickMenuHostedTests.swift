@@ -42,9 +42,6 @@ import Testing
     """#
   }
 
-  /// The known issue of the path after the second press.
-  static let knownIssue: Comment = "second click does not re-place the path: EditorKit 2dxxx8d"
-
   /// The class name of the first responder of the window.
   private static func responderName(in harness: HostedViewHarness<some View>) -> String {
     harness.window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
@@ -101,11 +98,7 @@ import Testing
     await settle()
     let afterSecond =
       "after the press on the second title: first responder \(Self.responderName(in: harness)); focused path \(String(describing: focus.path)); last focus move \(String(describing: system.geometry.lastFocusMove?.path))"
-    // The known gap: the pane-wide hosting view stays first responder, so the
-    // second press fires no first-responder change and the path does not move.
-    withKnownIssue(Self.knownIssue) {
-      #expect(focus.path == secondCard, "\(afterFirst); \(afterSecond); second card \(secondCard)")
-    }
+    #expect(focus.path == secondCard, "\(afterFirst); \(afterSecond); second card \(secondCard)")
 
     let menu = AgentMainMenuHostedTests.openMenu(
       .session, at: focus.path ?? FocusPath.root(FocusSegment(kind: "window")), in: system)
