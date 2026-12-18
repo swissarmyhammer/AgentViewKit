@@ -6,7 +6,8 @@
 /// ``InMemoryDemoScript/gallery`` script, so that the Gallery shows the
 /// views of those kinds next to the recorded sessions:
 ///
-/// - a permission request, a form elicitation and a URL elicitation, which
+/// - a permission request, two permission requests of one session, a form
+///   elicitation and a URL elicitation, which
 ///   the agent sends after each resume and which wait for the user. These
 ///   sessions end in `requires_action`, as other agents send it,
 /// - a permission request that waits while the session is idle, as
@@ -37,7 +38,7 @@ nonisolated public enum DemoGallery {
 
   /// The scripted sessions, in list order.
   public static let sessions: [DemoGallerySession] =
-    [permission, idlePermission, formElicitation, urlElicitation, plan, compaction, notices, error, attachments]
+    [permission, twoPermissions, idlePermission, formElicitation, urlElicitation, plan, compaction, notices, error, attachments]
     + stopReasons.map(makeStopReasonSession)
 
   // MARK: - Sessions
@@ -67,6 +68,48 @@ nonisolated public enum DemoGallery {
                        {"optionId": "reject-once", "name": "Reject", "kind": "reject_once"},
                        {"optionId": "reject-always", "name": "Always Reject", "kind": "reject_always"}]}
           """#)
+      ])
+  }()
+
+  /// The title of the permission request that the deck shows first in
+  /// ``twoPermissions``: the request that waits the longest.
+  public static let firstOfTwoPermissionsTitle = "Edit Greeting.swift"
+
+  /// The title of the permission request that the deck shows second in
+  /// ``twoPermissions``.
+  public static let secondOfTwoPermissionsTitle = "Edit Farewell.swift"
+
+  /// Two permission requests of one session, each for its own edit, so that
+  /// the deck holds two cards. The titles tell the cards apart
+  /// (``firstOfTwoPermissionsTitle``, ``secondOfTwoPermissionsTitle``). The
+  /// agent sends the first request first, so it keeps the front of the deck.
+  static let twoPermissions: DemoGallerySession = {
+    let id = idPrefix + "two-permissions"
+    func request(_ title: String, tool: String) -> DemoAgentRequest {
+      .permission(
+        #"""
+        {"sessionId": "\#(id)", "title": "\#(title)",
+         "subject": {"type": "tool_call", "toolCall": {"toolCallId": "\#(id)-\#(tool)"}},
+         "options": [{"optionId": "allow-once", "name": "Allow", "kind": "allow_once"},
+                     {"optionId": "reject-once", "name": "Reject", "kind": "reject_once"}]}
+        """#)
+    }
+    func pendingEdit(_ title: String, tool: String) -> String {
+      #"""
+      {"sessionUpdate": "tool_call_update", "toolCallId": "\#(id)-\#(tool)", "title": "\#(title)",
+       "kind": "edit", "status": "pending"}
+      """#
+    }
+    return waitingSession(
+      id: id, title: "Two permission requests", prompt: "Change the greeting and the farewell.",
+      reply: "I will edit two files. Each edit needs your permission.",
+      pending: [
+        pendingEdit(firstOfTwoPermissionsTitle, tool: "greeting"),
+        pendingEdit(secondOfTwoPermissionsTitle, tool: "farewell"),
+      ],
+      requests: [
+        request(firstOfTwoPermissionsTitle, tool: "greeting"),
+        request(secondOfTwoPermissionsTitle, tool: "farewell"),
       ])
   }()
 

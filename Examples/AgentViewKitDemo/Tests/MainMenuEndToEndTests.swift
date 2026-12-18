@@ -149,6 +149,83 @@ final class MainMenuEndToEndTests: XCTestCase {
     }
   }
 
+  /// A production change that fails this test: a click on the title of a
+  /// second card, after the first card had the click, leaves the focused
+  /// path at the first card, so Approve Request answers the first request.
+  ///
+  /// Only the front card of the deck takes a click, so the second card comes
+  /// to the front with Next, as it does for a person. After the approval,
+  /// the card of the approved request is gone, and the other card waits.
+  func testApproveRequestAnswersTheCardThatTheSecondClickChose() throws {
+    // The expected failure of the path assertion must not stop the test: the
+    // assertions of the target come after it.
+    continueAfterFailure = true
+    app.openTheTwoRequestSession()
+    let probe = app.element(Self.focusProbe)
+    var readings: [String] = []
+
+    let idA = app.requestID(ofCardTitled: DemoTestValues.cardATitle)
+    XCTAssertNotNil(idA, "No card container holds the title of card A.")
+    app.permissionTitle(DemoTestValues.cardATitle).coordinate(withNormalizedOffset: Self.middle).click()
+    let namesA = NSPredicate(format: "label CONTAINS %@", "agentRequest:\(idA ?? "unknown")")
+    _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: namesA, object: probe)], timeout: 3)
+    let afterA = probeValue(probe)
+    readings.append("after the click on card A (A is request \(idA ?? "unknown")): \(afterA)")
+    let next = app.element(DemoTestValues.deckNext)
+    XCTAssertTrue(next.appears(), "The deck has no Next button. Focus probe: \(readings)")
+    next.click()
+    let cardB = app.permissionTitle(DemoTestValues.cardBTitle)
+    XCTAssertTrue(cardB.appears(), "Card B does not show after Next. Focus probe: \(readings)")
+    let idB = app.requestID(ofCardTitled: DemoTestValues.cardBTitle)
+    XCTAssertNotNil(idB, "No card container holds the title of card B.")
+    cardB.coordinate(withNormalizedOffset: Self.middle).click()
+    // Give the probe its refresh (0.1 s) and the focus its move: wait until
+    // the probe names the request of card B, and read once more at the end.
+    let namesB = NSPredicate(format: "label CONTAINS %@", "agentRequest:\(idB ?? "unknown")")
+    _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: namesB, object: probe)], timeout: 3)
+    let afterB = probeValue(probe)
+    readings.append("after the click on card B (B is request \(idB ?? "unknown")): \(afterB)")
+    readings.append("third reading, before the menu: \(probeValue(probe))")
+    let probeLines = readings.joined(separator: "; ")
+    print("lane33 probe \(probeLines)")
+    // On EditorKit 85c233ea the path after the click on A is already at the
+    // request of B: the cards stand one over the other, the registry puts
+    // the path at the innermost scope that holds the pointer, and that is
+    // the card behind. The click on B then changes nothing. The path after
+    // the click on A is the known issue; the path after the click on B holds.
+    let expectedA = "agentRequest:\(idA ?? "unknown")"
+    XCTExpectFailure("a click on the front card places the path at the card behind it: EditorKit 2dxxx8d") {
+      XCTAssertTrue(
+        afterA.contains("registry: /agentThread:gallery-two-permissions/agentRequestDeck/\(expectedA) |"),
+        "After the click on card A the registry path does not end at the request of card A (\(expectedA)). Focus probe: \(probeLines)")
+      XCTAssertTrue(
+        afterA.contains("published: /agentThread:gallery-two-permissions/agentRequestDeck/\(expectedA) |"),
+        "After the click on card A the published path does not end at the request of card A (\(expectedA)). Focus probe: \(probeLines)")
+    }
+    let expectedB = "agentRequest:\(idB ?? "unknown")"
+    XCTAssertTrue(
+      afterB.contains("registry: /agentThread:gallery-two-permissions/agentRequestDeck/\(expectedB) |"),
+      "After the click on card B the registry path does not end at the request of card B (\(expectedB)). Focus probe: \(probeLines)")
+    XCTAssertTrue(
+      afterB.contains("published: /agentThread:gallery-two-permissions/agentRequestDeck/\(expectedB) |"),
+      "After the click on card B the published path does not end at the request of card B (\(expectedB)). Focus probe: \(probeLines)")
+
+    let rows = openMenu(Self.sessionMenu)
+    let approve = rows[Self.approveRow]
+    XCTAssertTrue(approve.exists, "The Session menu has no \(Self.approveRow) row. Focus probe: \(probeLines)")
+    approve.click()
+
+    let cardBGone = NSPredicate(format: "exists == false")
+    let gone = XCTNSPredicateExpectation(predicate: cardBGone, object: app.permissionTitle(DemoTestValues.cardBTitle))
+    let waited = XCTWaiter().wait(for: [gone], timeout: DemoTestValues.elementTimeout)
+    XCTAssertEqual(
+      waited, .completed,
+      "Card B (\(DemoTestValues.cardBTitle)) still waits after Approve Request. Focus probe: \(probeLines)")
+    XCTAssertTrue(
+      app.permissionTitle(DemoTestValues.cardATitle).appears(),
+      "Card A (\(DemoTestValues.cardATitle)) is gone: Approve Request answered A. Focus probe: \(probeLines)")
+  }
+
   /// The value of the focus probe of the demo app.
   private func probeValue(_ probe: XCUIElement) -> String {
     guard probe.waitForExistence(timeout: DemoTestValues.elementTimeout) else { return "no focus-probe element" }

@@ -88,7 +88,10 @@ import Testing
 
     #expect(
       requiresAction.map(\.id)
-        == [DemoGallery.permission, DemoGallery.formElicitation, DemoGallery.urlElicitation].map(\.id))
+        == [
+          DemoGallery.permission, DemoGallery.twoPermissions, DemoGallery.formElicitation,
+          DemoGallery.urlElicitation,
+        ].map(\.id))
   }
 
   /// The resume replays the history before its response, so the state of the
