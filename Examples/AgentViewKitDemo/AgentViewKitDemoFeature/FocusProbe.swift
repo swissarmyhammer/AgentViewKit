@@ -7,7 +7,10 @@
   /// responder has the focus in the key window and which focused command path
   /// the window publishes, so that a UI test can read what the menu bar reads.
   ///
-  /// The value is `"<first responder class> | <focused path> | <last click>"`.
+  /// The value is
+  /// `"<first responder class> | registry: <path> | published: <path> | <last click>"`.
+  /// The registry path is `GeometryRegistry.focusedPath(in:)`, sampled on the timer. The
+  /// published path is what `@FocusedCommandPath` and the menus read.
   /// The last click is the chain of view classes that the last left click hit.
   /// The value refreshes on a short timer of the main run loop.
   struct FocusProbe: View {
@@ -19,6 +22,12 @@
 
     /// The focused command path that the window publishes.
     @FocusedCommandPath private var focusedPath
+
+    /// The command system of the window.
+    @Environment(\.commandSystem) private var system
+
+    /// The path that the registry reads from the first responder of the key window.
+    @State private var registryPath = "nil"
 
     /// The class of the first responder of the key window.
     @State private var responder = "none"
@@ -32,7 +41,7 @@
         .accessibilityElement()
         .accessibilityIdentifier(Self.identifier)
         .accessibilityLabel("Focus probe")
-        .accessibilityValue("\(responder) | \(focusedPath.map(String.init(describing:)) ?? "nil") | \(click)")
+        .accessibilityValue("\(responder) | registry: \(registryPath) | published: \(focusedPath.map(String.init(describing:)) ?? "nil") | \(click)")
         .task { await refresh() }
         .task { watchClicks() }
     }
@@ -40,7 +49,9 @@
     /// Reads the first responder of the key window on a timer.
     private func refresh() async {
       while !Task.isCancelled {
-        let first = NSApp.keyWindow?.firstResponder
+        let window = NSApp.keyWindow
+        let first = window?.firstResponder
+        registryPath = window.flatMap { system?.geometry.focusedPath(in: $0) }.map(String.init(describing:)) ?? "nil"
         responder = first.map { String(describing: type(of: $0)) } ?? "nil"
         try? await Task.sleep(for: .seconds(Self.refreshInterval))
       }
