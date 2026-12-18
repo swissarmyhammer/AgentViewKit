@@ -7,7 +7,7 @@
   /// responder has the focus in the key window and which focused command path
   /// the window publishes, so that a UI test can read what the menu bar reads.
   ///
-  /// The value is
+  /// The label is
   /// `"<first responder class> | registry: <path> | published: <path> | <last click>"`.
   /// The registry path is `GeometryRegistry.focusedPath(in:)`, sampled on the timer. The
   /// published path is what `@FocusedCommandPath` and the menus read.
@@ -40,8 +40,7 @@
         .frame(width: 2, height: 2)
         .accessibilityElement()
         .accessibilityIdentifier(Self.identifier)
-        .accessibilityLabel("Focus probe")
-        .accessibilityValue("\(responder) | registry: \(registryPath) | published: \(focusedPath.map(String.init(describing:)) ?? "nil") | \(click)")
+        .accessibilityLabel("\(responder) | registry: \(registryPath) | published: \(focusedPath.map(String.init(describing:)) ?? "nil") | \(click)")
         .task { await refresh() }
         .task { watchClicks() }
     }

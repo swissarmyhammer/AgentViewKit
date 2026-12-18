@@ -152,6 +152,7 @@ final class MainMenuEndToEndTests: XCTestCase {
   /// The value of the focus probe of the demo app.
   private func probeValue(_ probe: XCUIElement) -> String {
     guard probe.waitForExistence(timeout: DemoTestValues.elementTimeout) else { return "no focus-probe element" }
-    return (probe.value as? String) ?? "no value"
+    // The probe puts its text in the label: an empty element reports no value.
+    return probe.label
   }
 }
