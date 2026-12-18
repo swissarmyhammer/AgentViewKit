@@ -668,6 +668,12 @@ private struct DeckCard: View {
 
   /// The card view of the request, at the whole frame of the card.
   ///
+  /// A card is something a person clicks to choose, so each card wears
+  /// `.focusesScopeOnClick()` inside its scope: SwiftUI hit-tests the click,
+  /// so the front card takes the press, and a card behind it, which takes no
+  /// hit (`allowsHitTesting`), never does. The pointer placement of the
+  /// registry stays the fallback for content without the modifier.
+  ///
   /// The request card takes the keyboard focus itself (``RequestCardFocus``),
   /// so a jump or a move gives the focus to the card and not to the beacon of
   /// its scope. The card shows that focus as the focused fill of its surface,
@@ -680,12 +686,14 @@ private struct DeckCard: View {
     case .permission(let permission):
       if let session = source.session {
         framed(PermissionView(request: permission, session: session))
+          .focusesScopeOnClick()
           .agentItemScope(
             AgentScopeKind.request(permission.id), subject: permission, isTargetable: role.showsWhole,
             focusLook: .contentSurface)
       }
     case .elicitation(let elicitation):
       framed(ElicitationCard(request: elicitation, owner: source.elicitationOwner))
+        .focusesScopeOnClick()
         .agentItemScope(
           AgentScopeKind.elicitation(elicitation.id), subject: elicitation, isTargetable: role.showsWhole,
           focusLook: .contentSurface)
