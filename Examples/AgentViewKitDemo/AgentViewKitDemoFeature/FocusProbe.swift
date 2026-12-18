@@ -52,7 +52,7 @@
         // AppKit calls a local monitor on the main thread.
         nonisolated(unsafe) let mouseDown = event
         MainActor.assumeIsolated {
-          guard let content = mouseDown.window?.contentView else { return mouseDown }
+          guard let content = mouseDown.window?.contentView else { return }
           let point = content.superview?.convert(mouseDown.locationInWindow, from: nil) ?? mouseDown.locationInWindow
           var names: [String] = []
           var view = content.hitTest(point)
@@ -61,8 +61,8 @@
             view = current.superview
           }
           click = names.joined(separator: " < ")
-          return mouseDown
         }
+        return mouseDown
       }
     }
   }
