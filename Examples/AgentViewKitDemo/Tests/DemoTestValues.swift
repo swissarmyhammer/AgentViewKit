@@ -45,6 +45,31 @@ enum DemoTestValues {
   /// (`PermissionView.identifier`).
   static let permissionCard = "permission-card"
 
+  /// The identifier of the row of the scripted session with two waiting
+  /// permission requests in the session list of the Gallery tab.
+  static let twoPermissionsSessionRow = "session-row-gallery-two-permissions"
+
+  /// The title of the permission card that waits first in that session
+  /// (`DemoGallery.firstOfTwoPermissionsTitle`): card A, at the front of the
+  /// deck.
+  static let cardATitle = "Edit Greeting.swift"
+
+  /// The title of the permission card that waits second in that session
+  /// (`DemoGallery.secondOfTwoPermissionsTitle`): card B.
+  static let cardBTitle = "Edit Farewell.swift"
+
+  /// The identifier of the title of a permission card
+  /// (`PermissionView.titleIdentifier`).
+  static let permissionTitle = "permission-title"
+
+  /// The start of the identifier of the container of each card of the deck
+  /// (`RequestDeck.identifier(for:)`): the rest is the id of the request.
+  static let pendingCardPrefix = "pending-card-"
+
+  /// The identifier of the Next button of the request deck
+  /// (`RequestDeck.nextIdentifier`).
+  static let deckNext = "request-deck-next"
+
   /// The launch arguments that each test gives to the app before its own
   /// arguments.
   ///
@@ -137,6 +162,44 @@ extension XCUIApplication {
     XCTAssertTrue(
       element(DemoTestValues.permissionCard).appears(),
       "The permission session shows no waiting request.")
+  }
+
+  /// Opens the scripted session with two waiting permission requests with a
+  /// double click on its row, and waits until the title of card A shows.
+  ///
+  /// The app must run on the Gallery tab
+  /// (`DemoTestValues.galleryLaunchArguments`).
+  func openTheTwoRequestSession() {
+    let row = element(DemoTestValues.twoPermissionsSessionRow)
+    XCTAssertTrue(row.appears(), "The Gallery lists no session with two permission requests.")
+    row.doubleClick()
+    XCTAssertTrue(
+      permissionTitle(DemoTestValues.cardATitle).appears(), "The session shows no card for \(DemoTestValues.cardATitle).")
+  }
+
+  /// The id of the request of the card with the title `text`, read from the
+  /// identifier of the container of the card.
+  ///
+  /// - Parameter text: The title of the card, as its request gives it.
+  /// - Returns: The id of the request, or `nil` when no card container holds
+  ///   a title with that text.
+  func requestID(ofCardTitled text: String) -> String? {
+    let container = descendants(matching: .any)
+      .matching(NSPredicate(format: "identifier BEGINSWITH %@", DemoTestValues.pendingCardPrefix))
+      .containing(NSPredicate(format: "identifier == %@ AND label == %@", DemoTestValues.permissionTitle, text))
+      .firstMatch
+    guard container.exists else { return nil }
+    return String(container.identifier.dropFirst(DemoTestValues.pendingCardPrefix.count))
+  }
+
+  /// The title of the permission card with the text `text`.
+  ///
+  /// - Parameter text: The title of the card, as its request gives it.
+  /// - Returns: The element of the title. It exists while the card shows.
+  func permissionTitle(_ text: String) -> XCUIElement {
+    descendants(matching: .any).matching(
+      NSPredicate(format: "identifier == %@ AND label == %@", DemoTestValues.permissionTitle, text)
+    ).firstMatch
   }
 }
 

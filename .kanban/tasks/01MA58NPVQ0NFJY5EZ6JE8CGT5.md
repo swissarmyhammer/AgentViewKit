@@ -1,8 +1,8 @@
 ---
 assignees:
 - claude-code
-position_column: todo
-position_ordinal: '80'
+position_column: done
+position_ordinal: fffffffffff180
 title: 'Real-window UI test: a second click on the next request card makes Approve Request answer that card'
 ---
 The only proof in the real app window for the stacked request deck. The hosted twin (RequestCardSecondClickMenuHostedTests) passes plain on EditorKit 23ab8e31; this UI test would run it in the demo with the session gallery-two-permissions (Sources/AgentViewKitDemoSupport/DemoGallery.swift): press card A's title, Next, press card B's title, then the Session menu's Approve answers B and A stays pending.
