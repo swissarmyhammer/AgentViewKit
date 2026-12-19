@@ -172,9 +172,11 @@ extension XCUIApplication {
   func openTheTwoRequestSession() {
     let row = element(DemoTestValues.twoPermissionsSessionRow)
     XCTAssertTrue(row.becomesHittable(), "The Gallery lists no session with two permission requests to click.")
+    let before = "frame \(row.frame), hittable \(row.isHittable), window \(windows.firstMatch.frame)"
     row.doubleClick()
     XCTAssertTrue(
-      permissionTitle(DemoTestValues.cardATitle).appears(), "The session shows no card for \(DemoTestValues.cardATitle).")
+      permissionTitle(DemoTestValues.cardATitle).appears(),
+      "The session shows no card for \(DemoTestValues.cardATitle).\nBefore the double click: \(before)\nAfter it: \(row.diagnosis(in: self))")
   }
 
   /// The id of the request of the card with the title `text`, read from the
