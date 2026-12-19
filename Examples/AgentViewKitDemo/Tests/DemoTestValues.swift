@@ -154,7 +154,7 @@ extension XCUIApplication {
   /// (`DemoTestValues.galleryLaunchArguments`).
   func openThePermissionSession() {
     let row = element(DemoTestValues.permissionSessionRow)
-    XCTAssertTrue(row.appears(), "The Gallery lists no permission session.")
+    XCTAssertTrue(row.becomesHittable(), "The Gallery lists no permission session to click.")
     row.doubleClick()
     XCTAssertTrue(
       element(DemoTestValues.permissionAgentMessageRow).appears(),
@@ -171,7 +171,7 @@ extension XCUIApplication {
   /// (`DemoTestValues.galleryLaunchArguments`).
   func openTheTwoRequestSession() {
     let row = element(DemoTestValues.twoPermissionsSessionRow)
-    XCTAssertTrue(row.appears(), "The Gallery lists no session with two permission requests.")
+    XCTAssertTrue(row.becomesHittable(), "The Gallery lists no session with two permission requests to click.")
     row.doubleClick()
     XCTAssertTrue(
       permissionTitle(DemoTestValues.cardATitle).appears(), "The session shows no card for \(DemoTestValues.cardATitle).")

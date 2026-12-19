@@ -93,7 +93,9 @@ final class MainMenuEndToEndTests: XCTestCase {
     app.openThePermissionSession()
     // A click on the text of the message makes the EditorKit text view the
     // first responder, which stands in the scope of the message row.
-    app.element(DemoTestValues.permissionAgentMessageRow).element(Self.responseText).click()
+    let text = app.element(DemoTestValues.permissionAgentMessageRow).element(Self.responseText)
+    XCTAssertTrue(text.becomesHittable(), "The text of the message is not hittable.")
+    text.click()
 
     let rows = openMenu(Self.editMenu)
 

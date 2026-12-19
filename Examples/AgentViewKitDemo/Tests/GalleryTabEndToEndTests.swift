@@ -38,7 +38,7 @@ final class GalleryTabEndToEndTests: XCTestCase {
 
   func testOpeningARecordedSessionShowsItsTranscript() throws {
     let row = app.element(withIdentifierPrefix: Self.sessionRowPrefix)
-    let rowShows = row.appears()
+    let rowShows = row.becomesHittable()
     XCTAssertFalse(app.element(Self.failure).exists, "The start of the Gallery failed.")
     XCTAssertTrue(rowShows, "The Gallery lists no recorded session.")
 

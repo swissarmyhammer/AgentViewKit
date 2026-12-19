@@ -118,7 +118,9 @@ final class ACPTabEndToEndTests: XCTestCase {
   func testSelectingTheSavedSessionShowsItsReplayedHistory() throws {
     waitForTheSession()
 
-    app.element(Self.sessionRow).doubleClick()
+    let row = app.element(Self.sessionRow)
+    XCTAssertTrue(row.becomesHittable(), "The session row is not hittable.")
+    row.doubleClick()
 
     XCTAssertTrue(waitForElement(Self.replayedReplyRow), "The resumed session shows no replayed message.")
   }
@@ -127,7 +129,9 @@ final class ACPTabEndToEndTests: XCTestCase {
     waitForTheSession()
     XCTAssertFalse(app.element(Self.disconnectedBanner).exists, "The banner shows before the agent stops.")
 
-    app.element(Self.stopAgentButton).click()
+    let stop = app.element(Self.stopAgentButton)
+    XCTAssertTrue(stop.becomesHittable(), "The Stop Agent button is not hittable.")
+    stop.click()
 
     XCTAssertTrue(waitForElement(Self.disconnectedBanner), "The thread shows no disconnected banner.")
   }
@@ -135,7 +139,9 @@ final class ACPTabEndToEndTests: XCTestCase {
   func testTheSettingsSheetShowsTheAgentAuthenticationAndNoAgentConnection() throws {
     waitForTheSession()
 
-    app.element(Self.settingsButton).click()
+    let settings = app.element(Self.settingsButton)
+    XCTAssertTrue(settings.becomesHittable(), "The Settings button is not hittable.")
+    settings.click()
 
     // The in-memory agent lists an auth method, so the thread also shows an
     // auth card while `authState` is `.required`. Thus the test finds the
@@ -149,7 +155,7 @@ final class ACPTabEndToEndTests: XCTestCase {
       sheet.element(Self.connectionsEmpty).exists,
       "ConnectionsView shows an MCP server. The demo agent reports no MCP server.")
     let done = sheet.element(Self.settingsDone)
-    XCTAssertTrue(done.exists)
+    XCTAssertTrue(done.becomesHittable(), "The Done button of the sheet is not hittable.")
     done.click()
     XCTAssertTrue(sheet.waitForNonExistence(timeout: DemoTestValues.elementTimeout), "The sheet did not close.")
   }
