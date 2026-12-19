@@ -278,10 +278,17 @@ import Testing
   }
 
   /// Takes the keyboard focus from each view of the row: the window becomes
-  /// the first responder. Then SwiftUI gives the new focused values to the
-  /// row (``settleFocus()``).
-  func removeFocus() {
+  /// the first responder, and the focused command path leaves the item scope
+  /// of the row for the outermost live scope, as a `nav.*` move out of the row
+  /// gives it. A window that never was key keeps its focused path when its
+  /// first responder goes, so the first responder alone does not move it.
+  /// Then SwiftUI gives the new focused values to the row (``settleFocus()``).
+  func removeFocus() throws {
     window.makeFirstResponder(nil)
+    let system = try #require(commandSystem, "the host has no command system")
+    let outermost = try #require(
+      system.geometry.livePaths.min { $0.segments.count < $1.segments.count }, "no live scope")
+    try #require(system.geometry.requestFocus(at: outermost), "the outermost scope did not take the focus")
     settleFocus()
   }
 

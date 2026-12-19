@@ -55,7 +55,7 @@ import Testing
   @Test func aRowMadeAgainAfterTheFocusLeavesIsStaticWhileTheRowsMove() async throws {
     let host = try await focusedRowAtRest()
 
-    host.removeFocus()
+    try host.removeFocus()
     host.enterWhileMoving()
 
     #expect(host.textViewCount == 0)

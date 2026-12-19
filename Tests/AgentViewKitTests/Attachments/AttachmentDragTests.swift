@@ -46,6 +46,7 @@ import UniformTypeIdentifiers
   /// no longer be dragged.
   @Test func anExistingFileCanBeDragged() throws {
     let folder = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { folder.remove() }
     let existing = try AttachmentFixtures.attachment(named: "report.pdf", in: folder)
 
     #expect(AttachmentDrag.canDrag(existing))
@@ -56,6 +57,7 @@ import UniformTypeIdentifiers
   /// writes the files under one default name.
   @Test func theDocumentOfAFileKeepsTheNameOfTheFile() throws {
     let folder = try TemporaryFolder(prefix: TestFolderPrefix.agentViewKit)
+    defer { folder.remove() }
     let existing = try AttachmentFixtures.attachment(named: "report.pdf", in: folder)
 
     #expect(try AttachmentDocument(url: existing.url).makeWrapper().preferredFilename == "report.pdf")
